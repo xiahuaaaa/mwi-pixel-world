@@ -2,10 +2,17 @@ import { MWI_SELECTORS, queryFirst } from './selectors.ts';
 
 export type IslandZone =
   | 'milking'
+  | 'foraging'
   | 'woodcutting'
+  | 'cheesesmithing'
   | 'crafting'
-  | 'labyrinth'
+  | 'tailoring'
+  | 'cooking'
+  | 'brewing'
+  | 'alchemy'
+  | 'enhancing'
   | 'combat'
+  | 'labyrinth'
   | 'market'
   | 'idle';
 
@@ -26,9 +33,14 @@ export interface MirrorState {
   actionName: string;
   actionHrid: string | null;
   progress: number;
+  currentCount: number | null;
+  maxCount: number | null;
+  primaryItemHash: string | null;
+  monsterName: string | null;
   characterName: string;
   recentLoot: LootDelta[];
   recentXp: XpDelta[];
+  completionCount: number;
   updatedAt: number;
   source: 'dom' | 'fiber' | 'override' | 'idle';
 }
@@ -38,9 +50,14 @@ export const INITIAL_MIRROR_STATE: Readonly<MirrorState> = Object.freeze({
   actionName: 'Idle',
   actionHrid: null,
   progress: 0,
+  currentCount: null,
+  maxCount: null,
+  primaryItemHash: null,
+  monsterName: null,
   characterName: 'Adventurer',
   recentLoot: [],
   recentXp: [],
+  completionCount: 0,
   updatedAt: 0,
   source: 'idle',
 });
@@ -51,24 +68,52 @@ interface ZoneRule {
 }
 
 /**
- * Ordered classification rules for MWI action HRIDs and EN/CN display strings.
- * Specific zones (labyrinth, market) are evaluated before broader categories.
+ * Pass 1: Exact MWI action HRID prefixes (/actions/<skill>/...).
  */
-const ZONE_RULES: readonly ZoneRule[] = [
+const HRID_RULES: readonly ZoneRule[] = [
+  { zone: 'milking', patterns: [/\/actions\/milking\b/i] },
+  { zone: 'foraging', patterns: [/\/actions\/foraging\b/i] },
+  { zone: 'woodcutting', patterns: [/\/actions\/woodcutting\b/i] },
+  { zone: 'cheesesmithing', patterns: [/\/actions\/cheesesmithing\b/i] },
+  { zone: 'crafting', patterns: [/\/actions\/crafting\b/i] },
+  { zone: 'tailoring', patterns: [/\/actions\/tailoring\b/i] },
+  { zone: 'cooking', patterns: [/\/actions\/cooking\b/i] },
+  { zone: 'brewing', patterns: [/\/actions\/brewing\b/i] },
+  { zone: 'alchemy', patterns: [/\/actions\/alchemy\b/i] },
+  { zone: 'enhancing', patterns: [/\/actions\/enhancing\b/i] },
+  { zone: 'labyrinth', patterns: [/\/actions\/labyrinth\b/i] },
+  { zone: 'market', patterns: [/\/actions\/market/i] },
+  { zone: 'combat', patterns: [/\/actions\/combat\b/i] },
+];
+
+/**
+ * Pass 2: Explicit skill verbs & display headers (EN/CN).
+ * Production/enhancing/alchemy verbs are evaluated BEFORE gathering nouns
+ * so actions like "强化 · 伐木工下装" classify as 'enhancing', not 'woodcutting'.
+ */
+const SKILL_VERB_RULES: readonly ZoneRule[] = [
+  {
+    zone: 'enhancing',
+    patterns: [/\benhanc(?:ing|e)\b/i, /强化/, /增幅/],
+  },
+  {
+    zone: 'alchemy',
+    patterns: [
+      /\balchemy\b/i,
+      /\b(?:coinify|decompose|transmute)\b/i,
+      /炼金/,
+      /点金/,
+      /分解/,
+      /转化/,
+    ],
+  },
   {
     zone: 'labyrinth',
-    patterns: [
-      /\/actions\/labyrinth\b/i,
-      /\blabyrinth\b/i,
-      /\bshroud\b/i,
-      /\bmaze\b/i,
-      /迷宫/,
-    ],
+    patterns: [/\blabyrinth\b/i, /\bshroud\b/i, /\bmaze\b/i, /迷宫/],
   },
   {
     zone: 'market',
     patterns: [
-      /\/actions\/market/i,
       /\bmarketplace\b/i,
       /\bmarket\b/i,
       /\border[_ ]?book\b/i,
@@ -81,78 +126,90 @@ const ZONE_RULES: readonly ZoneRule[] = [
     ],
   },
   {
+    zone: 'cheesesmithing',
+    patterns: [
+      /\bcheesesmithing\b/i,
+      /\bsmelt(?:ing)?\b/i,
+      /\bsmith(?:ing)?\b/i,
+      /奶酪锻造/,
+      /锻造/,
+    ],
+  },
+  {
+    zone: 'tailoring',
+    patterns: [/\btailoring\b/i, /\bsew(?:ing)?\b/i, /裁缝/, /缝纫/],
+  },
+  {
+    zone: 'cooking',
+    patterns: [/\bcooking\b/i, /\bcook\b/i, /烹饪/, /料理/],
+  },
+  {
+    zone: 'brewing',
+    patterns: [/\bbrewing\b/i, /\bbrew\b/i, /冲泡/, /泡茶/, /酿造/],
+  },
+  {
+    zone: 'crafting',
+    patterns: [/\bcrafting\b/i, /\bcraft\b/i, /制作/, /手工/],
+  },
+  {
+    zone: 'combat',
+    patterns: [/\bcombat\b/i, /\bfighting\b/i, /\bbattle\b/i, /\bdungeon\b/i, /战斗/, /副本/, /狩猎/],
+  },
+  {
+    zone: 'milking',
+    patterns: [/\bmilking\b/i, /\bmilk\b/i, /挤奶/, /牧场/],
+  },
+  {
+    zone: 'foraging',
+    patterns: [/\bforaging\b/i, /\bforage\b/i, /采摘/, /采集/],
+  },
+  {
+    zone: 'woodcutting',
+    patterns: [/\bwoodcutting\b/i, /\bwoodcut\b/i, /伐木/, /砍树/],
+  },
+];
+
+/**
+ * Pass 3: Specific resource / zone / boss nouns (fallback when verb is omitted).
+ */
+const NOUN_FALLBACK_RULES: readonly ZoneRule[] = [
+  {
     zone: 'milking',
     patterns: [
-      /\/actions\/milking\b/i,
-      /\bmilking\b/i,
-      /\bmilk(?:ing)?\b/i,
       /\b(?:verdant|azure|burble|crimson|rainbow|holy|radiant|starlight|cosmic)?[_ ]?cow\b/i,
-      /挤奶/,
       /奶牛/,
-      /牧场/,
+    ],
+  },
+  {
+    zone: 'foraging',
+    patterns: [
+      /\b(?:asteroid|meteorite|star_fruit|olympus|mooberry|marshmallows|gummy_bear|arabica|cotton|flax|bamboo|cocoon|radiant_fiber|burble_tea)\b/i,
+      /光辉纤维/,
+      /星果/,
+      /陨石/,
+      /星光花圃/,
     ],
   },
   {
     zone: 'woodcutting',
     patterns: [
-      /\/actions\/(?:woodcutting|foraging)\b/i,
-      /\bwoodcutting\b/i,
-      /\bforaging\b/i,
       /\b(?:tree|log|lumber|birch|cedar|purpleheart|ginkgo|redwood|arcane_tree|arcane_log|starlight_tree|radiant_tree|celestial_tree)\b/i,
-      /\b(?:asteroid|meteorite|star_fruit|olympus|mooberry|marshmallows|gummy_bear|arabica|cotton|flax|bamboo|cocoon|radiant_fiber|burble_tea)\b/i,
-      /伐木/,
-      /采摘/,
-      /采集/,
-      /砍树/,
       /星辰树/,
       /光辉树/,
       /星光树/,
       /奥术树/,
-      /光辉纤维/,
-      /星果/,
-      /陨石/,
-    ],
-  },
-  {
-    zone: 'crafting',
-    patterns: [
-      /\/actions\/(?:cheesesmithing|crafting|tailoring|cooking|brewing|alchemy|enhancing)\b/i,
-      /\b(?:cheesesmithing|crafting|tailoring|cooking|brewing|alchemy|enhancing)\b/i,
-      /\b(?:coinify|decompose|transmute|smelt(?:ing)?|forg(?:e|ing)|smith(?:ing)?|sew(?:ing)?|brew(?:ing)?|cook(?:ing)?|enhanc(?:e|ing))\b/i,
-      /奶酪锻造/,
-      /锻造/,
-      /制作/,
-      /手工/,
-      /裁缝/,
-      /缝纫/,
-      /烹饪/,
-      /料理/,
-      /冲泡/,
-      /泡茶/,
-      /酿造/,
-      /炼金/,
-      /强化/,
-      /增幅/,
-      /点金/,
-      /分解/,
-      /转化/,
+      /远古林地/,
     ],
   },
   {
     zone: 'combat',
     patterns: [
-      /\/actions\/combat\b/i,
-      /\bcombat\b/i,
-      /\bdungeon\b/i,
       /\bboss\b/i,
       /\bdragon[_ ]?planet\b/i,
       /\bconstellation[_ ]?temple\b/i,
       /\b(?:chimerical_den|sinister_circus|enchanted_fortress|pirate_cove)\b/i,
       /\b(?:smelly_planet|swamp_planet|aqua_planet|jungle_planet|gobo_planet|planet_of_the_eyes|sorcerers_tower|bear_with_it|golem_cave|twilight_zone|infernal_abyss)\b/i,
-      /\b(?:fighting|battle|slime|monster|arena|hunting)\b/i,
-      /战斗/,
-      /副本/,
-      /狩猎/,
+      /\b(?:slime|monster|arena|hunting)\b/i,
       /龙星/,
       /龙之星/,
       /巨龙星球/,
@@ -175,8 +232,8 @@ const IDLE_PATTERN =
   /^(?:\s*|idle|none|resting|doing nothing|no active action|空闲|待机|休息|无动作)$/i;
 
 /**
- * Pure classifier mapping any MWI action name or HRID (EN or CN)
- * into one of the 6 Pixel World island zones or 'idle'.
+ * Pure 1:1 classifier mapping any MWI action name or HRID (EN or CN)
+ * into one of the 13 distinct Pixel World skill stations or 'idle'.
  */
 export function classifyActionCategory(
   actionTextOrHrid: string | null | undefined,
@@ -187,15 +244,29 @@ export function classifyActionCategory(
     return 'idle';
   }
 
-  for (const rule of ZONE_RULES) {
-    for (const pattern of rule.patterns) {
-      if (pattern.test(normalized)) {
-        return rule.zone;
+  for (const pass of [HRID_RULES, SKILL_VERB_RULES, NOUN_FALLBACK_RULES]) {
+    for (const rule of pass) {
+      for (const pattern of rule.patterns) {
+        if (pattern.test(normalized)) {
+          return rule.zone;
+        }
       }
     }
   }
 
   return 'idle';
+}
+
+export function humanizeHridSegment(hrid: string | null | undefined): string {
+  if (!hrid) return '';
+  const cleaned = hrid.split('::')[0] ?? hrid;
+  const parts = cleaned.split('/').filter(Boolean);
+  const tail = parts[parts.length - 1] ?? cleaned;
+  return tail
+    .split('_')
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
 }
 
 function clampProgress(value: number): number {
@@ -230,6 +301,19 @@ function parseProgressFromElement(el: HTMLElement | null): number {
     if (Number.isFinite(pct)) return clampProgress(pct / 100);
   }
 
+  // Fallback: compute rendered pixel width ratio when CSS transform/width is computed
+  if (
+    fill !== el &&
+    typeof el.getBoundingClientRect === 'function' &&
+    typeof fill.getBoundingClientRect === 'function'
+  ) {
+    const outerRect = el.getBoundingClientRect();
+    const innerRect = fill.getBoundingClientRect();
+    if (outerRect.width > 0 && innerRect.width >= 0) {
+      return clampProgress(innerRect.width / outerRect.width);
+    }
+  }
+
   const textMatch = (el.textContent ?? '').match(/(\d+(?:\.\d+)?)\s*%/);
   if (textMatch) {
     return clampProgress(Number.parseFloat(textMatch[1]) / 100);
@@ -238,45 +322,237 @@ function parseProgressFromElement(el: HTMLElement | null): number {
   return 0;
 }
 
-interface FiberSnapshot {
+export interface FiberSnapshot {
   actionHrid?: string;
   actionName?: string;
   progress?: number;
+  currentCount?: number | null;
+  maxCount?: number | null;
+  primaryItemHash?: string | null;
+  monsterName?: string | null;
+  characterName?: string;
 }
 
 /**
- * Safely inspects React Fiber props on an element in strictly read-only mode.
+ * Pure read-only extractor for MWI `gameCore.state` objects (or React component state).
+ * Inspects `characterActions[0]` (`actionHrid`, `currentCount`, `maxCount`,
+ * `primaryItemHash`), active `monsters` / `combatUnit`, and `character.name`.
+ */
+export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
+  if (!candidate || typeof candidate !== 'object') return null;
+  const root = candidate as Record<string, unknown>;
+  const stateObj =
+    root.state && typeof root.state === 'object'
+      ? (root.state as Record<string, unknown>)
+      : root;
+
+  const snapshot: FiberSnapshot = {};
+
+  // 1. characterActions[0]
+  const actions = stateObj.characterActions;
+  if (Array.isArray(actions) && actions.length > 0) {
+    const first = actions[0] as Record<string, unknown> | null | undefined;
+    if (first && typeof first === 'object') {
+      if (typeof first.actionHrid === 'string' && first.actionHrid.trim()) {
+        snapshot.actionHrid = first.actionHrid.trim();
+      }
+      if (typeof first.currentCount === 'number' && Number.isFinite(first.currentCount)) {
+        snapshot.currentCount = first.currentCount;
+      }
+      if (typeof first.maxCount === 'number' && Number.isFinite(first.maxCount)) {
+        snapshot.maxCount = first.maxCount;
+      }
+      if (typeof first.primaryItemHash === 'string' && first.primaryItemHash.trim()) {
+        snapshot.primaryItemHash = first.primaryItemHash.trim();
+      }
+      if (typeof first.progress === 'number' && Number.isFinite(first.progress)) {
+        snapshot.progress = clampProgress(first.progress);
+      }
+    }
+  }
+
+  // 2. Active monster from monsters[] or combatUnit
+  const monsters =
+    (Array.isArray(stateObj.monsters) ? stateObj.monsters : null) ??
+    (Array.isArray(stateObj.combatMonsters) ? stateObj.combatMonsters : null);
+  if (monsters && monsters.length > 0) {
+    const alive =
+      monsters.find((m) => {
+        if (!m || typeof m !== 'object') return false;
+        const rec = m as Record<string, unknown>;
+        const details = rec.combatDetails as Record<string, unknown> | undefined;
+        const hp = details?.currentHitpoints ?? rec.currentHitpoints;
+        return typeof hp !== 'number' || hp > 0;
+      }) ?? monsters[0];
+
+    if (alive && typeof alive === 'object') {
+      const mRec = alive as Record<string, unknown>;
+      const details = mRec.combatDetails as Record<string, unknown> | undefined;
+      const rawName =
+        (typeof details?.name === 'string' && details.name.trim()) ||
+        (typeof mRec.name === 'string' && mRec.name.trim()) ||
+        (typeof mRec.hrid === 'string' ? humanizeHridSegment(mRec.hrid) : '');
+      if (rawName) {
+        snapshot.monsterName = rawName;
+      }
+    }
+  } else if (stateObj.combatUnit && typeof stateObj.combatUnit === 'object') {
+    const unit = stateObj.combatUnit as Record<string, unknown>;
+    const target = (unit.target ?? unit.monster ?? unit) as Record<string, unknown>;
+    const details = target.combatDetails as Record<string, unknown> | undefined;
+    const rawName =
+      (typeof target.monsterName === 'string' && target.monsterName.trim()) ||
+      (typeof details?.name === 'string' && details.name.trim()) ||
+      (typeof target.hrid === 'string' ? humanizeHridSegment(target.hrid) : '');
+    if (rawName && target.isPlayer !== true) {
+      snapshot.monsterName = rawName;
+    }
+  }
+
+  // 3. Character name
+  if (stateObj.character && typeof stateObj.character === 'object') {
+    const charRec = stateObj.character as Record<string, unknown>;
+    if (typeof charRec.name === 'string' && charRec.name.trim()) {
+      snapshot.characterName = charRec.name.trim();
+    }
+  }
+
+  return Object.keys(snapshot).length > 0 ? snapshot : null;
+}
+
+/**
+ * Safely walks React Fiber nodes on a DOM element in strictly read-only mode
+ * to locate either `gameCore.state` or direct action props.
  * Never mutates React internals or dispatches events.
  */
-function readFiberSnapshot(el: Element | null): FiberSnapshot | null {
+function readFiberSnapshot(el: Element | null, maxSteps = 45): FiberSnapshot | null {
   if (!el) return null;
   try {
     const record = el as unknown as Record<string, unknown>;
     const fiberKey = Object.keys(record).find(
-      (k) => k.startsWith('__reactFiber$') || k.startsWith('__reactProps$'),
+      (k) =>
+        k.startsWith('__reactFiber$') ||
+        k.startsWith('__reactContainer$') ||
+        k.startsWith('__reactProps$'),
     );
     if (!fiberKey) return null;
 
-    const node = record[fiberKey] as Record<string, unknown> | undefined;
-    if (!node || typeof node !== 'object') return null;
+    const startNode = record[fiberKey] as Record<string, unknown> | undefined;
+    if (!startNode || typeof startNode !== 'object') return null;
 
-    const props = (node.memoizedProps ?? node) as Record<string, unknown>;
-    const snapshot: FiberSnapshot = {};
+    const directProps = (startNode.memoizedProps ?? startNode) as Record<string, unknown>;
+    const merged: FiberSnapshot = {};
 
-    if (typeof props.actionHrid === 'string') {
-      snapshot.actionHrid = props.actionHrid;
+    if (typeof directProps.actionHrid === 'string') {
+      merged.actionHrid = directProps.actionHrid;
     }
-    if (typeof props.actionName === 'string') {
-      snapshot.actionName = props.actionName;
+    if (typeof directProps.actionName === 'string') {
+      merged.actionName = directProps.actionName;
     }
-    if (typeof props.progress === 'number') {
-      snapshot.progress = clampProgress(props.progress);
+    if (typeof directProps.progress === 'number') {
+      merged.progress = clampProgress(directProps.progress);
+    }
+    if (typeof directProps.currentCount === 'number') {
+      merged.currentCount = directProps.currentCount;
+    }
+    if (typeof directProps.maxCount === 'number') {
+      merged.maxCount = directProps.maxCount;
+    }
+    if (typeof directProps.primaryItemHash === 'string') {
+      merged.primaryItemHash = directProps.primaryItemHash;
+    }
+    if (typeof directProps.monsterName === 'string') {
+      merged.monsterName = directProps.monsterName;
     }
 
-    return Object.keys(snapshot).length > 0 ? snapshot : null;
+    // Walk up `.return` chain and shallow `.child` chain to find `gameCore` / `characterActions`
+    const inspectNode = (node: Record<string, unknown>): FiberSnapshot | null => {
+      const stateNode = node.stateNode as Record<string, unknown> | undefined;
+      if (stateNode && typeof stateNode === 'object') {
+        const fromGameCore =
+          extractGameCoreState(stateNode.gameCore) ??
+          extractGameCoreState(stateNode.state);
+        if (fromGameCore) return fromGameCore;
+      }
+      const mProps = node.memoizedProps as Record<string, unknown> | undefined;
+      if (mProps && typeof mProps === 'object') {
+        const fromProps =
+          extractGameCoreState(mProps.gameCore) ??
+          extractGameCoreState(mProps);
+        if (fromProps) return fromProps;
+      }
+      return null;
+    };
+
+    let cursor: Record<string, unknown> | undefined = startNode;
+    for (let i = 0; i < maxSteps && cursor; i++) {
+      const found = inspectNode(cursor);
+      if (found) {
+        return { ...merged, ...found };
+      }
+      cursor = cursor.return as Record<string, unknown> | undefined;
+    }
+
+    // Shallow downward scan from container root (e.g. #root)
+    cursor = startNode;
+    for (let i = 0; i < Math.min(20, maxSteps) && cursor; i++) {
+      const found = inspectNode(cursor);
+      if (found) {
+        return { ...merged, ...found };
+      }
+      cursor = cursor.child as Record<string, unknown> | undefined;
+    }
+
+    return Object.keys(merged).length > 0 ? merged : null;
   } catch {
     return null;
   }
+}
+
+/**
+ * Pure 1:1 action completion detector.
+ * Returns true ONLY when an active (non-idle) action genuinely completes
+ * via `currentCount` increment or progress bar wrap-around.
+ * Never fires when paused, idle, or switching actions.
+ */
+export function detectActionCompletion(
+  prev: Pick<MirrorState, 'zone' | 'actionHrid' | 'actionName' | 'progress' | 'currentCount'>,
+  next: Pick<MirrorState, 'zone' | 'actionHrid' | 'actionName' | 'progress' | 'currentCount'>,
+): boolean {
+  if (next.zone === 'idle' || prev.zone !== next.zone) {
+    return false;
+  }
+
+  const sameAction =
+    prev.actionHrid && next.actionHrid
+      ? prev.actionHrid === next.actionHrid
+      : prev.actionName === next.actionName;
+  if (!sameAction) {
+    return false;
+  }
+
+  // Priority 1: Exact MWI characterActions[0].currentCount increment
+  if (
+    typeof next.currentCount === 'number' &&
+    typeof prev.currentCount === 'number'
+  ) {
+    if (next.currentCount > prev.currentCount) {
+      return true;
+    }
+    // When currentCount is present and unchanged, do NOT fire a fake completion
+    // unless progress clearly wrapped from >0.85 to <0.15 (count lag edge case)
+    return prev.progress > 0.85 && next.progress < 0.15;
+  }
+
+  // Priority 2: DOM progress bar wrap-around (or hitting 100% from <99%)
+  if (prev.progress > 0.65 && next.progress < 0.35) {
+    return true;
+  }
+  if (prev.progress < 0.99 && next.progress >= 0.99) {
+    return true;
+  }
+
+  return false;
 }
 
 function readLootDeltas(root: ParentNode): LootDelta[] {
@@ -341,7 +617,7 @@ export interface StateMirrorOptions {
 
 /**
  * Strictly read-only MWI state mirror.
- * Polls DOM / React Fiber on a throttled interval and automatically pauses
+ * Polls React Fiber / DOM on a throttled interval and automatically pauses
  * whenever the browser tab is hidden.
  */
 export class MwiStateMirror {
@@ -364,7 +640,7 @@ export class MwiStateMirror {
   };
 
   constructor(options?: StateMirrorOptions) {
-    this.pollIntervalMs = Math.max(250, options?.pollIntervalMs ?? 1000);
+    this.pollIntervalMs = Math.max(250, options?.pollIntervalMs ?? 500);
     this.root = options?.root ?? document;
   }
 
@@ -409,12 +685,29 @@ export class MwiStateMirror {
   }
 
   public pollOnce(): MirrorState {
-    const next = this.readSnapshot();
+    const rawNext = this.readSnapshot();
+    const completed = detectActionCompletion(this.state, rawNext);
+    const completionCount = completed
+      ? this.state.completionCount + 1
+      : rawNext.zone !== this.state.zone
+        ? 0
+        : this.state.completionCount;
+
+    const next: MirrorState = {
+      ...rawNext,
+      completionCount,
+    };
+
     const changed =
+      completed ||
       next.zone !== this.state.zone ||
       next.actionName !== this.state.actionName ||
       next.actionHrid !== this.state.actionHrid ||
       Math.abs(next.progress - this.state.progress) > 0.005 ||
+      next.currentCount !== this.state.currentCount ||
+      next.maxCount !== this.state.maxCount ||
+      next.primaryItemHash !== this.state.primaryItemHash ||
+      next.monsterName !== this.state.monsterName ||
       next.characterName !== this.state.characterName ||
       next.recentLoot.length !== this.state.recentLoot.length ||
       next.recentXp.length !== this.state.recentXp.length;
@@ -456,7 +749,10 @@ export class MwiStateMirror {
     if (this.overrideState) {
       const actionName =
         this.overrideState.actionName ?? this.state.actionName ?? 'Idle';
-      const actionHrid = this.overrideState.actionHrid ?? null;
+      const actionHrid =
+        this.overrideState.actionHrid !== undefined
+          ? this.overrideState.actionHrid
+          : null;
       const zone =
         this.overrideState.zone ??
         classifyActionCategory(actionHrid ?? actionName);
@@ -465,10 +761,15 @@ export class MwiStateMirror {
         actionName,
         actionHrid,
         progress: clampProgress(this.overrideState.progress ?? 0),
+        currentCount: this.overrideState.currentCount ?? null,
+        maxCount: this.overrideState.maxCount ?? null,
+        primaryItemHash: this.overrideState.primaryItemHash ?? null,
+        monsterName: this.overrideState.monsterName ?? null,
         characterName:
           this.overrideState.characterName ?? this.state.characterName,
         recentLoot: this.overrideState.recentLoot ?? this.state.recentLoot,
         recentXp: this.overrideState.recentXp ?? this.state.recentXp,
+        completionCount: this.state.completionCount,
         updatedAt: now,
         source: 'override',
       };
@@ -482,6 +783,10 @@ export class MwiStateMirror {
       MWI_SELECTORS.headerActionName,
       this.root,
     );
+    const monsterNameEl = queryFirst<HTMLElement>(
+      MWI_SELECTORS.combatMonsterName,
+      this.root,
+    );
     const characterNameEl = queryFirst<HTMLElement>(
       MWI_SELECTORS.characterName,
       this.root,
@@ -490,23 +795,48 @@ export class MwiStateMirror {
       MWI_SELECTORS.progressBar,
       this.root,
     );
+    const reactRootEl = queryFirst<HTMLElement>(
+      MWI_SELECTORS.reactRoot,
+      this.root,
+    );
 
-    const fiber = readFiberSnapshot(headerActionEl ?? actionNameEl);
+    // Priority 1: React Fiber / gameCore.state
+    const fiber =
+      readFiberSnapshot(headerActionEl ?? actionNameEl) ??
+      readFiberSnapshot(reactRootEl);
+
+    // Priority 2: DOM action bar text & attributes
     const domActionHrid =
       actionNameEl?.getAttribute('data-action-hrid') ??
       headerActionEl?.getAttribute('data-action-hrid') ??
       null;
     const actionHrid = fiber?.actionHrid ?? domActionHrid;
 
-    const rawActionText =
-      fiber?.actionName ?? (actionNameEl?.textContent ?? '').trim();
-    const actionName = rawActionText || 'Idle';
-    const zone = classifyActionCategory(actionHrid ?? actionName);
+    const domActionText = (actionNameEl?.textContent ?? '').trim();
+    const domMonsterText =
+      monsterNameEl?.getAttribute('data-mwi-monster') ??
+      (monsterNameEl?.textContent ?? '').trim();
+    const monsterName = fiber?.monsterName ?? (domMonsterText || null);
+    const primaryItemHash = fiber?.primaryItemHash ?? null;
 
+    let actionName = fiber?.actionName ?? domActionText;
+    if (!actionName && actionHrid) {
+      const targetName =
+        (primaryItemHash ? humanizeHridSegment(primaryItemHash) : '') ||
+        monsterName ||
+        humanizeHridSegment(actionHrid);
+      actionName = targetName || 'Idle';
+    }
+    if (!actionName) {
+      actionName = 'Idle';
+    }
+
+    const zone = classifyActionCategory(actionHrid ?? actionName);
     const progress =
       fiber?.progress ?? parseProgressFromElement(progressEl);
     const characterName =
-      (characterNameEl?.textContent ?? '').trim() || 'Adventurer';
+      fiber?.characterName ??
+      ((characterNameEl?.textContent ?? '').trim() || 'Adventurer');
 
     const recentLoot = readLootDeltas(this.root);
     const recentXp = readXpDeltas(this.root);
@@ -516,11 +846,16 @@ export class MwiStateMirror {
       actionName,
       actionHrid,
       progress,
+      currentCount: fiber?.currentCount ?? null,
+      maxCount: fiber?.maxCount ?? null,
+      primaryItemHash,
+      monsterName,
       characterName,
       recentLoot,
       recentXp,
+      completionCount: this.state.completionCount,
       updatedAt: now,
-      source: fiber ? 'fiber' : rawActionText ? 'dom' : 'idle',
+      source: fiber ? 'fiber' : domActionText ? 'dom' : 'idle',
     };
   }
 }

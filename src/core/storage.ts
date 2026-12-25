@@ -1,7 +1,6 @@
 export type WorldMode = 'fullscreen' | 'halfscreen';
 
 export interface UserPreferences {
-  skinEnabled: boolean;
   worldMode: WorldMode;
   fps: number;
 }
@@ -19,7 +18,6 @@ export interface GmStorageApi {
 export const STORAGE_KEY = 'mwi_pixel_world_prefs_v1';
 
 export const DEFAULT_PREFERENCES: Readonly<UserPreferences> = Object.freeze({
-  skinEnabled: true,
   worldMode: 'fullscreen',
   fps: 12,
 });
@@ -30,11 +28,6 @@ const MAX_FPS = 30;
 export function normalizePreferences(
   raw: Partial<UserPreferences> | null | undefined,
 ): UserPreferences {
-  const skinEnabled =
-    typeof raw?.skinEnabled === 'boolean'
-      ? raw.skinEnabled
-      : DEFAULT_PREFERENCES.skinEnabled;
-
   const worldMode: WorldMode =
     raw?.worldMode === 'halfscreen' || raw?.worldMode === 'fullscreen'
       ? raw.worldMode
@@ -45,7 +38,7 @@ export function normalizePreferences(
     fps = Math.min(MAX_FPS, Math.max(MIN_FPS, Math.round(raw.fps)));
   }
 
-  return { skinEnabled, worldMode, fps };
+  return { worldMode, fps };
 }
 
 function createMemoryBackend(): StorageBackend {

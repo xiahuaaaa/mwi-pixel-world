@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { classifyActionCategory } from '../src/core/state-mirror.ts';
+import {
+  classifyActionCategory,
+  detectActionCompletion,
+  extractGameCoreState,
+} from '../src/core/state-mirror.ts';
 import {
   DEFAULT_PREFERENCES,
   STORAGE_KEY,
@@ -12,93 +16,97 @@ import {
 } from '../src/core/storage.ts';
 import { checkArchitecture } from '../scripts/check-architecture.mjs';
 
-test('classifyActionCategory: milking (EN, CN, HRID, Lv100 gathering)', () => {
-  assert.equal(classifyActionCategory('/actions/milking/cow'), 'milking');
-  assert.equal(classifyActionCategory('/actions/milking/radiant_cow'), 'milking');
-  assert.equal(classifyActionCategory('Milking Holy Cow'), 'milking');
-  assert.equal(classifyActionCategory('Milking Radiant Cow'), 'milking');
-  assert.equal(classifyActionCategory('挤奶'), 'milking');
-  assert.equal(classifyActionCategory('神圣奶牛'), 'milking');
-  assert.equal(classifyActionCategory('光辉奶牛'), 'milking');
-});
-
-test('classifyActionCategory: woodcutting & foraging (EN, CN, HRID, Lv100 gathering)', () => {
-  assert.equal(classifyActionCategory('/actions/woodcutting/birch_tree'), 'woodcutting');
-  assert.equal(classifyActionCategory('/actions/woodcutting/starlight_tree'), 'woodcutting');
-  assert.equal(classifyActionCategory('/actions/foraging/asteroid_belt'), 'woodcutting');
-  assert.equal(classifyActionCategory('/actions/foraging/radiant_fiber'), 'woodcutting');
-  assert.equal(classifyActionCategory('Woodcutting Arcane Tree'), 'woodcutting');
-  assert.equal(classifyActionCategory('Foraging Olympus'), 'woodcutting');
-  assert.equal(classifyActionCategory('伐木'), 'woodcutting');
-  assert.equal(classifyActionCategory('采摘星果'), 'woodcutting');
-  assert.equal(classifyActionCategory('星辰树'), 'woodcutting');
-  assert.equal(classifyActionCategory('光辉纤维'), 'woodcutting');
-});
-
-test('classifyActionCategory: crafting skills (all 7 production/enhancing skills EN & CN)', () => {
+test('classifyActionCategory: all 13 MWI skills map 1:1 (HRID, EN, CN)', () => {
   const cases = [
-    '/actions/cheesesmithing/holy_cheese',
-    '/actions/crafting/celestial_bow',
-    '/actions/tailoring/radiant_robe',
-    '/actions/cooking/star_pie',
-    '/actions/brewing/super_tea',
-    '/actions/alchemy/coinify',
-    '/actions/enhancing/enhance_sword',
-    'Cheesesmithing',
-    'Crafting',
-    'Tailoring',
-    'Cooking',
-    'Brewing',
-    'Alchemy - Transmute',
-    'Enhancing +12',
-    '奶酪锻造',
-    '制作装备',
-    '裁缝',
-    '烹饪料理',
-    '冲泡魔茶',
-    '炼金术',
-    '装备强化',
-    '点金',
-    '分解',
+    // 1. Milking
+    ['/actions/milking/cow', 'milking'],
+    ['/actions/milking/radiant_cow', 'milking'],
+    ['Milking Holy Cow', 'milking'],
+    ['挤奶 · 永恒神圣奶牛', 'milking'],
+    ['光辉奶牛', 'milking'],
+
+    // 2. Foraging
+    ['/actions/foraging/asteroid_belt', 'foraging'],
+    ['/actions/foraging/radiant_fiber', 'foraging'],
+    ['Foraging Olympus', 'foraging'],
+    ['采摘星果', 'foraging'],
+    ['光辉纤维', 'foraging'],
+
+    // 3. Woodcutting
+    ['/actions/woodcutting/birch_tree', 'woodcutting'],
+    ['/actions/woodcutting/starlight_tree', 'woodcutting'],
+    ['Woodcutting Arcane Tree', 'woodcutting'],
+    ['伐木 · 远古星辰树', 'woodcutting'],
+    ['星辰树', 'woodcutting'],
+
+    // 4. Cheesesmithing
+    ['/actions/cheesesmithing/holy_cheese', 'cheesesmithing'],
+    ['Cheesesmithing', 'cheesesmithing'],
+    ['奶酪锻造 · 神圣奶酪', 'cheesesmithing'],
+
+    // 5. Crafting
+    ['/actions/crafting/celestial_bow', 'crafting'],
+    ['Crafting Celestial Bow', 'crafting'],
+    ['制作装备', 'crafting'],
+
+    // 6. Tailoring
+    ['/actions/tailoring/radiant_robe', 'tailoring'],
+    ['Tailoring Radiant Robe', 'tailoring'],
+    ['裁缝 · 光辉法袍', 'tailoring'],
+    ['缝纫', 'tailoring'],
+
+    // 7. Cooking
+    ['/actions/cooking/star_pie', 'cooking'],
+    ['Cooking Star Pie', 'cooking'],
+    ['烹饪料理', 'cooking'],
+
+    // 8. Brewing
+    ['/actions/brewing/super_tea', 'brewing'],
+    ['Brewing Super Tea', 'brewing'],
+    ['冲泡魔茶', 'brewing'],
+
+    // 9. Alchemy
+    ['/actions/alchemy/coinify', 'alchemy'],
+    ['Alchemy - Transmute', 'alchemy'],
+    ['炼金术', 'alchemy'],
+    ['点金', 'alchemy'],
+    ['分解', 'alchemy'],
+
+    // 10. Enhancing (including cross-skill item names like 伐木工下装!)
+    ['/actions/enhancing/enhance', 'enhancing'],
+    ['Enhancing +12', 'enhancing'],
+    ['强化 · 伐木工下装', 'enhancing'],
+    ['装备强化', 'enhancing'],
+
+    // 11. Labyrinth
+    ['/actions/labyrinth/floor_3', 'labyrinth'],
+    ['Labyrinth Shroud', 'labyrinth'],
+    ['迷宫探索', 'labyrinth'],
+
+    // 12. Combat
+    ['/actions/combat/dragon_planet', 'combat'],
+    ['/actions/combat/constellation_temple', 'combat'],
+    ['/actions/combat/infernal_abyss', 'combat'],
+    ['Dragon Planet', 'combat'],
+    ['Constellation Temple', 'combat'],
+    ['战斗 · 巨龙星球', 'combat'],
+    ['星象神殿', 'combat'],
+    ['炼狱深渊', 'combat'],
+
+    // 13. Market
+    ['/actions/market/order_book', 'market'],
+    ['Marketplace', 'market'],
+    ['银河交易所', 'market'],
+    ['市场交易', 'market'],
   ];
-  for (const input of cases) {
-    assert.equal(classifyActionCategory(input), 'crafting', `Expected crafting for "${input}"`);
+
+  for (const [input, expected] of cases) {
+    assert.equal(
+      classifyActionCategory(input),
+      expected,
+      `Expected "${expected}" for "${input}"`,
+    );
   }
-});
-
-test('classifyActionCategory: labyrinth (EN, CN, HRID)', () => {
-  assert.equal(classifyActionCategory('/actions/labyrinth/floor_3'), 'labyrinth');
-  assert.equal(classifyActionCategory('Labyrinth Shroud'), 'labyrinth');
-  assert.equal(classifyActionCategory('迷宫探索'), 'labyrinth');
-  assert.equal(classifyActionCategory('Labyrinth'), 'labyrinth');
-});
-
-test('classifyActionCategory: combat, Dragon Planet, Constellation Temple (EN, CN, HRID)', () => {
-  const cases = [
-    '/actions/combat/dragon_planet',
-    '/actions/combat/constellation_temple',
-    '/actions/combat/infernal_abyss',
-    'Dragon Planet',
-    'Constellation Temple',
-    'Chimerical Den Dungeon',
-    '龙星',
-    '巨龙星球',
-    '星象神殿',
-    '星座神殿',
-    '战斗',
-    '副本狩猎',
-    '炼狱深渊',
-  ];
-  for (const input of cases) {
-    assert.equal(classifyActionCategory(input), 'combat', `Expected combat for "${input}"`);
-  }
-});
-
-test('classifyActionCategory: market (EN, CN, HRID)', () => {
-  assert.equal(classifyActionCategory('/actions/market/order_book'), 'market');
-  assert.equal(classifyActionCategory('Marketplace'), 'market');
-  assert.equal(classifyActionCategory('市场交易'), 'market');
-  assert.equal(classifyActionCategory('交易所挂单'), 'market');
 });
 
 test('classifyActionCategory: idle & unknown inputs', () => {
@@ -111,8 +119,97 @@ test('classifyActionCategory: idle & unknown inputs', () => {
   assert.equal(classifyActionCategory('unknown_future_thing'), 'idle');
 });
 
-test('storage: GM_* adapter, localStorage fallback, memory fallback, and preference normalization', () => {
-  // 1. GM_* adapter
+test('extractGameCoreState: reads characterActions[0], primaryItemHash, counts, monster, and character', () => {
+  const mockGameCore = {
+    state: {
+      character: { name: 'CosmicKnight' },
+      characterActions: [
+        {
+          actionHrid: '/actions/enhancing/enhance',
+          currentCount: 12,
+          maxCount: 50,
+          primaryItemHash: '/items/lumberjack_bottoms::10',
+          progress: 0.62,
+        },
+      ],
+      monsters: [
+        {
+          hrid: '/monsters/ancient_dragon',
+          combatDetails: {
+            name: 'Ancient Star Dragon',
+            currentHitpoints: 1450,
+          },
+        },
+      ],
+    },
+  };
+
+  const snap = extractGameCoreState(mockGameCore);
+  assert.ok(snap);
+  assert.equal(snap.actionHrid, '/actions/enhancing/enhance');
+  assert.equal(snap.currentCount, 12);
+  assert.equal(snap.maxCount, 50);
+  assert.equal(snap.primaryItemHash, '/items/lumberjack_bottoms::10');
+  assert.equal(snap.progress, 0.62);
+  assert.equal(snap.monsterName, 'Ancient Star Dragon');
+  assert.equal(snap.characterName, 'CosmicKnight');
+});
+
+test('detectActionCompletion: triggers 1:1 on currentCount increment or progress wrap, never when paused/idle', () => {
+  const base = {
+    zone: 'enhancing',
+    actionHrid: '/actions/enhancing/enhance',
+    actionName: '强化 · 伐木工下装',
+    progress: 0.72,
+    currentCount: 5,
+  };
+
+  // 1. Paused (identical progress & count) -> NO completion
+  assert.equal(detectActionCompletion(base, { ...base }), false);
+
+  // 2. Normal mid-action progress tick -> NO completion
+  assert.equal(
+    detectActionCompletion(base, { ...base, progress: 0.85, currentCount: 5 }),
+    false,
+  );
+
+  // 3. Real currentCount increment -> YES completion!
+  assert.equal(
+    detectActionCompletion(base, { ...base, progress: 0.08, currentCount: 6 }),
+    true,
+  );
+
+  // 4. DOM-only progress wrap-around (currentCount null) -> YES completion!
+  assert.equal(
+    detectActionCompletion(
+      { ...base, currentCount: null, progress: 0.82 },
+      { ...base, currentCount: null, progress: 0.12 },
+    ),
+    true,
+  );
+
+  // 5. Idle -> NEVER completes
+  assert.equal(
+    detectActionCompletion(
+      { ...base, zone: 'idle', progress: 0.9, currentCount: 0 },
+      { ...base, zone: 'idle', progress: 0.1, currentCount: 1 },
+    ),
+    false,
+  );
+
+  // 6. Switching zones -> NEVER fires false completion
+  assert.equal(
+    detectActionCompletion(
+      base,
+      { ...base, zone: 'cooking', actionHrid: '/actions/cooking/star_pie', progress: 0.1, currentCount: 6 },
+    ),
+    false,
+  );
+});
+
+test('storage: GM_* adapter, localStorage fallback, memory fallback, and preference normalization (no skinEnabled)', () => {
+  assert.equal('skinEnabled' in DEFAULT_PREFERENCES, false);
+
   const gmMap = new Map();
   const gmAdapter = createStorageAdapter({
     gm: {
@@ -124,18 +221,16 @@ test('storage: GM_* adapter, localStorage fallback, memory fallback, and prefere
 
   assert.deepEqual(loadPreferences(gmAdapter), DEFAULT_PREFERENCES);
   const saved = savePreferences(
-    { skinEnabled: false, worldMode: 'halfscreen', fps: 99 },
+    { worldMode: 'halfscreen', fps: 99 },
     gmAdapter,
   );
   assert.deepEqual(saved, {
-    skinEnabled: false,
     worldMode: 'halfscreen',
-    fps: 30, // clamped to MAX_FPS
+    fps: 30,
   });
   assert.deepEqual(loadPreferences(gmAdapter), saved);
   assert.ok(gmMap.has(STORAGE_KEY));
 
-  // 2. localStorage fallback when GM_* is absent
   const lsMap = new Map();
   const lsAdapter = createStorageAdapter({
     gm: {},
@@ -146,12 +241,10 @@ test('storage: GM_* adapter, localStorage fallback, memory fallback, and prefere
   });
   savePreferences({ worldMode: 'halfscreen', fps: 2 }, lsAdapter);
   assert.deepEqual(loadPreferences(lsAdapter), {
-    skinEnabled: true,
     worldMode: 'halfscreen',
-    fps: 4, // clamped to MIN_FPS
+    fps: 4,
   });
 
-  // 3. In-memory fallback when both GM_* and localStorage throw
   const memAdapter = createStorageAdapter({
     gm: {},
     localStorage: {
@@ -163,15 +256,15 @@ test('storage: GM_* adapter, localStorage fallback, memory fallback, and prefere
       },
     },
   });
-  savePreferences({ skinEnabled: false }, memAdapter);
-  assert.equal(loadPreferences(memAdapter).skinEnabled, false);
+  savePreferences({ worldMode: 'halfscreen' }, memAdapter);
+  assert.equal(loadPreferences(memAdapter).worldMode, 'halfscreen');
 
-  // 4. Corrupted JSON resilience
   assert.deepEqual(normalizePreferences(null), DEFAULT_PREFERENCES);
 });
 
-test('architecture invariants: 0 ws.send, @require=0, MutationObserver<=1, @version sync', () => {
+test('architecture invariants: v0.3.0, 0 ws.send, @require=0, MutationObserver<=1, @version sync', () => {
   const result = checkArchitecture();
   assert.equal(result.ok, true, `Architecture errors:\n${result.errors.join('\n')}`);
+  assert.equal(result.stats.version, '0.3.0');
   assert.ok(result.stats.distObserverCount <= 1);
 });

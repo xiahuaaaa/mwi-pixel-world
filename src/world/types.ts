@@ -3,7 +3,6 @@ import type { WorldMode } from '../core/storage.ts';
 
 /**
  * Core rendering engine interface for the panoramic Pixel World canvas.
- * Wave 1 shipped StarterPixelWorldEngine; Wave 2 upgrades to IslandDioramaEngine.
  */
 export interface PixelWorldEngine {
   mount(canvas: HTMLCanvasElement): void;
@@ -15,7 +14,6 @@ export interface PixelWorldEngine {
   destroy(): void;
 }
 
-/** Alias exported for Wave 2 renderer interoperability. */
 export type PixelWorldRenderer = PixelWorldEngine;
 
 export interface ZoneMeta {
@@ -23,7 +21,7 @@ export interface ZoneMeta {
   labelEn: string;
   labelCn: string;
   accent: string;
-  /** Normalized logical anchor coordinates (0..1) on the 384x216 island canvas */
+  /** Normalized logical anchor coordinates (0..1) on the 640x360 island canvas */
   nx: number;
   ny: number;
 }
@@ -34,65 +32,128 @@ export const ISLAND_ZONES: readonly ZoneMeta[] = [
     labelEn: 'Pasture',
     labelCn: '神圣牧场',
     accent: '#8ad4ff',
-    nx: 74 / 384,
-    ny: 124 / 216,
+    nx: 98 / 640,
+    ny: 210 / 360,
+  },
+  {
+    id: 'foraging',
+    labelEn: 'Garden',
+    labelCn: '星光花圃',
+    accent: '#9ef58c',
+    nx: 126 / 640,
+    ny: 152 / 360,
   },
   {
     id: 'woodcutting',
     labelEn: 'Grove',
     labelCn: '远古林地',
-    accent: '#7ee081',
-    nx: 114 / 384,
-    ny: 94 / 216,
+    accent: '#5be095',
+    nx: 196 / 640,
+    ny: 122 / 360,
+  },
+  {
+    id: 'cheesesmithing',
+    labelEn: 'Forge',
+    labelCn: '奶酪铁砧',
+    accent: '#ffad5c',
+    nx: 272 / 640,
+    ny: 112 / 360,
   },
   {
     id: 'crafting',
-    labelEn: 'Workshop',
-    labelCn: '星光工坊',
-    accent: '#ffb36b',
-    nx: 192 / 384,
-    ny: 86 / 216,
+    labelEn: 'Bench',
+    labelCn: '制作工台',
+    accent: '#e6c27a',
+    nx: 346 / 640,
+    ny: 112 / 360,
+  },
+  {
+    id: 'tailoring',
+    labelEn: 'Loom',
+    labelCn: '缝纫纺车',
+    accent: '#ff9ed2',
+    nx: 420 / 640,
+    ny: 118 / 360,
+  },
+  {
+    id: 'cooking',
+    labelEn: 'Hearth',
+    labelCn: '像素灶台',
+    accent: '#ff8a5b',
+    nx: 218 / 640,
+    ny: 178 / 360,
+  },
+  {
+    id: 'brewing',
+    labelEn: 'Tea Kiln',
+    labelCn: '冲泡茶炉',
+    accent: '#7ce8d0',
+    nx: 258 / 640,
+    ny: 242 / 360,
+  },
+  {
+    id: 'alchemy',
+    labelEn: 'Cauldron',
+    labelCn: '炼金坩埚',
+    accent: '#b48cff',
+    nx: 396 / 640,
+    ny: 178 / 360,
+  },
+  {
+    id: 'enhancing',
+    labelEn: 'Altar',
+    labelCn: '强化祭坛',
+    accent: '#7efce0',
+    nx: 464 / 640,
+    ny: 174 / 360,
   },
   {
     id: 'labyrinth',
     labelEn: 'Labyrinth',
     labelCn: '迷宫石门',
     accent: '#c792ff',
-    nx: 270 / 384,
-    ny: 94 / 216,
+    nx: 502 / 640,
+    ny: 136 / 360,
   },
   {
     id: 'combat',
-    labelEn: 'Dragon Rift',
-    labelCn: '巨龙传送门',
+    labelEn: 'Arena',
+    labelCn: '星座战阵',
     accent: '#ff6b9d',
-    nx: 310 / 384,
-    ny: 124 / 216,
+    nx: 542 / 640,
+    ny: 210 / 360,
   },
   {
     id: 'market',
     labelEn: 'Market',
     labelCn: '银河交易所',
     accent: '#f5c96b',
-    nx: 192 / 384,
-    ny: 148 / 216,
+    nx: 366 / 640,
+    ny: 246 / 360,
   },
 ] as const;
 
 export const ZONE_MAP: Readonly<Record<IslandZone, ZoneMeta>> = {
   milking: ISLAND_ZONES[0],
-  woodcutting: ISLAND_ZONES[1],
-  crafting: ISLAND_ZONES[2],
-  labyrinth: ISLAND_ZONES[3],
-  combat: ISLAND_ZONES[4],
-  market: ISLAND_ZONES[5],
+  foraging: ISLAND_ZONES[1],
+  woodcutting: ISLAND_ZONES[2],
+  cheesesmithing: ISLAND_ZONES[3],
+  crafting: ISLAND_ZONES[4],
+  tailoring: ISLAND_ZONES[5],
+  cooking: ISLAND_ZONES[6],
+  brewing: ISLAND_ZONES[7],
+  alchemy: ISLAND_ZONES[8],
+  enhancing: ISLAND_ZONES[9],
+  labyrinth: ISLAND_ZONES[10],
+  combat: ISLAND_ZONES[11],
+  market: ISLAND_ZONES[12],
   idle: {
     id: 'idle',
     labelEn: 'Starlit Plaza',
     labelCn: '星光广场',
     accent: '#7ec8ff',
-    nx: 192 / 384,
-    ny: 118 / 216,
+    nx: 314 / 640,
+    ny: 198 / 360,
   },
 };
 
@@ -103,6 +164,4 @@ export function getZoneLabel(zone: IslandZone): string {
 
 export interface WorldShellCallbacks {
   onModeChange: (mode: WorldMode) => void;
-  onSkinToggle: () => boolean;
-  isSkinEnabled: () => boolean;
 }

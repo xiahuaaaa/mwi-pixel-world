@@ -1,10 +1,11 @@
 /**
  * Centralized hash-resilient DOM selectors for Milky Way Idle.
  * Uses substring attribute selectors ([class*="..."]) so CSS module hash
- * rotations during game updates do not break the skin or state mirror.
+ * rotations during game updates do not break the read-only state mirror.
  */
 
 export const MWI_SELECTORS = {
+  reactRoot: ['#root', '[class*="GamePage_gamePage"]', '[class*="GamePage_"]'],
   gamePage: [
     '[class*="GamePage_gamePage"]',
     '[class*="GamePage_"]',
@@ -23,6 +24,12 @@ export const MWI_SELECTORS = {
     '[class*="SkillActionDetail_name"]',
     '[class*="CombatPanel_zoneName"]',
   ],
+  combatMonsterName: [
+    '[class*="CombatUnit_name"]',
+    '[class*="CombatPanel_monsterName"]',
+    '[class*="Monster_name"]',
+    '[data-mwi-monster]',
+  ],
   characterName: [
     '[class*="Header_characterName"]',
     '[class*="CharacterName_name"]',
@@ -38,34 +45,6 @@ export const MWI_SELECTORS = {
     '[class*="ProgressBar_fill"]',
     '[class*="ProgressBar_bar"]',
     '[class*="ProgressBar_inner"]',
-  ],
-  navigationBar: [
-    '[class*="NavigationBar_navigationBar"]',
-    '[class*="NavigationBar_"]',
-  ],
-  mainPanel: [
-    '[class*="MainPanel_mainPanel"]',
-    '[class*="MainPanel_"]',
-  ],
-  skillActionDetail: [
-    '[class*="SkillActionDetail_skillActionDetail"]',
-    '[class*="SkillActionDetail_"]',
-  ],
-  chatPanel: [
-    '[class*="Chat_chat"]',
-    '[class*="Chat_"]',
-  ],
-  itemSlot: [
-    '[class*="Item_item"]',
-  ],
-  button: [
-    '[class*="Button_button"]',
-  ],
-  modal: [
-    '[class*="Modal_modal"]',
-  ],
-  tabs: [
-    '[class*="TabsComponent_"]',
   ],
   lootEntry: [
     '[class*="LootLog_entry"]',

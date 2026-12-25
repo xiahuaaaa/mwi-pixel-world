@@ -6,7 +6,6 @@ import {
   savePreferences,
 } from './core/storage.ts';
 import type { WorldMode } from './core/storage.ts';
-import { HugunnSkin } from './skin/hugunn-skin.ts';
 import { IslandDioramaEngine } from './world/island-engine.ts';
 import { PanoramicWorldShell } from './world/shell.ts';
 
@@ -18,8 +17,6 @@ export interface PixelWorldRuntimeApi {
   closeWorld: () => void;
   toggleWorld: () => boolean;
   setMode: (mode: WorldMode) => void;
-  toggleSkin: () => boolean;
-  setSkinEnabled: (enabled: boolean) => void;
   getState: () => MirrorState;
   setMockState: (override: Partial<MirrorState> | null) => void;
   setZoneClickHandler: (handler: ((zone: IslandZone) => void) | null) => void;
@@ -38,10 +35,7 @@ function bootstrap(): void {
   const storage = createStorageAdapter();
   const prefs = loadPreferences(storage);
 
-  const skin = new HugunnSkin();
-  skin.setEnabled(prefs.skinEnabled);
-
-  const mirror = new MwiStateMirror({ pollIntervalMs: 1000 });
+  const mirror = new MwiStateMirror({ pollIntervalMs: 500 });
   const engine = new IslandDioramaEngine(prefs.fps);
 
   let customZoneClickHandler: ((zone: IslandZone) => void) | null = null;
@@ -60,14 +54,6 @@ function bootstrap(): void {
     onModeChange(mode) {
       savePreferences({ worldMode: mode }, storage);
     },
-    onSkinToggle() {
-      const next = skin.toggle();
-      savePreferences({ skinEnabled: next }, storage);
-      return next;
-    },
-    isSkinEnabled() {
-      return skin.isEnabled();
-    },
   });
 
   shell.mount();
@@ -77,22 +63,11 @@ function bootstrap(): void {
   mirror.start();
 
   window.__MWI_PIXEL_WORLD__ = {
-    version: typeof __MWI_PW_VERSION__ === 'string' ? __MWI_PW_VERSION__ : '0.2.0',
+    version: typeof __MWI_PW_VERSION__ === 'string' ? __MWI_PW_VERSION__ : '0.3.0',
     openWorld: () => shell.openWorld(),
     closeWorld: () => shell.close(),
     toggleWorld: () => shell.toggleWorld(),
     setMode: (mode) => shell.setMode(mode),
-    toggleSkin: () => {
-      const next = skin.toggle();
-      savePreferences({ skinEnabled: next }, storage);
-      shell.syncHudControls();
-      return next;
-    },
-    setSkinEnabled: (enabled) => {
-      skin.setEnabled(enabled);
-      savePreferences({ skinEnabled: enabled }, storage);
-      shell.syncHudControls();
-    },
     getState: () => mirror.getState(),
     setMockState: (override) => mirror.setOverrideState(override),
     setZoneClickHandler: (handler) => {
