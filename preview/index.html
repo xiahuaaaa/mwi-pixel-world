@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%230c0e1a'/><rect x='6' y='2' width='4' height='12' fill='%237ec8ff'/><rect x='2' y='6' width='12' height='4' fill='%237ec8ff'/></svg>" />
     <title>MWI · Pixel World — Local Preview</title>
     <style>
       * {
@@ -127,6 +128,47 @@
         color: #7ec8ff;
         margin-right: 4px;
       }
+      .preview-world-dock {
+        position: fixed;
+        left: 50%;
+        top: 46px;
+        transform: translateX(-50%);
+        z-index: 10002;
+        display: none;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+        padding: 5px 10px;
+        background: rgba(12, 14, 26, 0.88);
+        border: 2px solid #3d4b80;
+        box-shadow: inset 0 0 0 1px #232b4d, 0 4px 16px rgba(0, 0, 0, 0.45);
+        font-family: "Courier New", ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        max-width: calc(100vw - 24px);
+      }
+      .preview-world-dock.visible {
+        display: flex;
+      }
+      .preview-dock-btn {
+        padding: 4px 8px;
+        background: #1a203c;
+        color: #dbe4ff;
+        border: 2px solid #3d4b80;
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .preview-dock-btn:hover {
+        border-color: #7ec8ff;
+        background: #253059;
+      }
+      .preview-dock-btn.active {
+        border-color: #ffd166;
+        color: #ffd166;
+        background: #29335e;
+      }
     </style>
   </head>
   <body>
@@ -153,22 +195,22 @@
 
       <nav class="NavigationBar_navigationBar__mock">
         <button class="Button_button__mock" type="button" data-zone="milking">
-          Milking / 挤奶
+          Milking / 神圣牧场
         </button>
         <button class="Button_button__mock" type="button" data-zone="woodcutting">
-          Woodcutting / 伐木
+          Woodcutting / 远古林地
         </button>
         <button class="Button_button__mock" type="button" data-zone="crafting">
-          Cheesesmithing / 锻造
+          Cheesesmithing / 星光工坊
         </button>
         <button class="Button_button__mock" type="button" data-zone="labyrinth">
-          Labyrinth / 迷宫
+          Labyrinth / 迷宫石门
         </button>
         <button class="Button_button__mock" type="button" data-zone="combat">
-          Dragon Planet / 龙星
+          Dragon Planet / 巨龙传送门
         </button>
         <button class="Button_button__mock" type="button" data-zone="market">
-          Marketplace / 市场
+          Marketplace / 银河交易所
         </button>
       </nav>
 
@@ -177,7 +219,7 @@
           <h3 style="margin: 0 0 6px 0">Current Skill Action</h3>
           <p style="margin: 0; font-size: 13px; color: #9aa7d1">
             Mocked Milky Way Idle panel demonstrating Hugunn 9-slice pixel frames,
-            hash-resilient selectors, and Direction C panoramic overlay toggle.
+            hash-resilient selectors, and the Wave 2 16-bit panoramic floating island diorama.
           </p>
           <div class="item-grid">
             <div class="Item_item__mock" data-mwi-loot="Radiant Milk" data-amount="12">
@@ -198,21 +240,32 @@
 
       <aside class="Chat_chat__mock">
         <strong>General Chat (Mock)</strong>
-        <div>[System] Welcome to Milky Way Idle Pixel World Preview!</div>
-        <div>[Info] Click "✦ 像素世界" in the top-right header to toggle the diorama.</div>
+        <div>[System] Welcome to Milky Way Idle Pixel World v0.2.0 Preview!</div>
+        <div>[Info] Click "✦ 像素世界" in the top-right header, or click any building on the island!</div>
       </aside>
 
       <footer class="preview-controls">
         <strong>Preview Simulator:</strong>
-        <button class="Button_button__mock" type="button" id="sim-milking">Milking (Lv100)</button>
+        <button class="Button_button__mock" type="button" id="sim-milking">Milking</button>
         <button class="Button_button__mock" type="button" id="sim-woodcutting">Woodcutting</button>
-        <button class="Button_button__mock" type="button" id="sim-crafting">Crafting / Forge</button>
+        <button class="Button_button__mock" type="button" id="sim-crafting">Crafting</button>
         <button class="Button_button__mock" type="button" id="sim-labyrinth">Labyrinth</button>
-        <button class="Button_button__mock" type="button" id="sim-combat">Dragon Planet</button>
+        <button class="Button_button__mock" type="button" id="sim-combat">Combat</button>
         <button class="Button_button__mock" type="button" id="sim-market">Market</button>
         <button class="Button_button__mock" type="button" id="sim-idle">Idle</button>
+        <button class="Button_button__mock" type="button" id="sim-progress">Auto Progress: ON</button>
         <button class="Button_button__mock" type="button" id="sim-skin">Toggle Hugunn Skin</button>
       </footer>
+    </div>
+
+    <div class="preview-world-dock" id="preview-world-dock" aria-label="Preview Action Switcher">
+      <button class="preview-dock-btn" type="button" data-dock-zone="milking">牧场 Milking</button>
+      <button class="preview-dock-btn" type="button" data-dock-zone="woodcutting">林地 Woodcutting</button>
+      <button class="preview-dock-btn" type="button" data-dock-zone="crafting">工坊 Crafting</button>
+      <button class="preview-dock-btn" type="button" data-dock-zone="labyrinth">迷宫 Labyrinth</button>
+      <button class="preview-dock-btn" type="button" data-dock-zone="combat">龙星 Combat</button>
+      <button class="preview-dock-btn" type="button" data-dock-zone="market">集市 Market</button>
+      <button class="preview-dock-btn" type="button" data-dock-zone="idle">广场 Idle</button>
     </div>
 
     <script src="../dist/mwi-pixel-world.user.js"></script>
@@ -222,41 +275,68 @@
           hrid: '/actions/milking/radiant_cow',
           name: 'Milking Radiant Cow · 挤奶(光辉奶牛)',
           progress: 68,
+          loot: { item: 'Cosmic Milk', amount: 1 },
+          xp: { skill: 'Milking', amount: 42 },
         },
         woodcutting: {
           hrid: '/actions/woodcutting/starlight_tree',
           name: 'Woodcutting Starlight Tree · 伐木(星辰树)',
           progress: 45,
+          loot: { item: 'Arcane Log', amount: 1 },
+          xp: { skill: 'Woodcutting', amount: 58 },
         },
         crafting: {
           hrid: '/actions/cheesesmithing/holy_cheese',
-          name: 'Cheesesmithing · 奶酪锻造',
+          name: 'Cheesesmithing · 星光工坊锻造',
           progress: 82,
+          loot: { item: 'Starlight Bar', amount: 1 },
+          xp: { skill: 'Crafting', amount: 75 },
         },
         labyrinth: {
           hrid: '/actions/labyrinth/shroud_floor_5',
-          name: 'Labyrinth Exploration · 迷宫探索',
+          name: 'Labyrinth Exploration · 迷宫石门探索',
           progress: 54,
+          loot: { item: 'Shroud Relic', amount: 1 },
+          xp: { skill: 'Labyrinth', amount: 90 },
         },
         combat: {
           hrid: '/actions/combat/dragon_planet',
-          name: 'Dragon Planet · 巨龙星球',
+          name: 'Dragon Planet · 巨龙传送门战斗',
           progress: 91,
+          loot: { item: 'Dragon Scale', amount: 1 },
+          xp: { skill: 'Combat', amount: 120 },
         },
         market: {
           hrid: '/actions/market/order_book',
-          name: 'Marketplace Trading · 市场交易',
+          name: 'Marketplace Trading · 银河交易所',
           progress: 30,
+          loot: { item: 'Star Coins', amount: 250 },
+          xp: { skill: 'Market', amount: 0 },
         },
         idle: {
           hrid: '',
-          name: 'Idle',
+          name: 'Idle · 星光广场休息',
           progress: 0,
+          loot: null,
+          xp: null,
         },
       };
 
-      function applyScenario(key) {
-        const s = scenarios[key];
+      let activeZoneKey = 'milking';
+      let currentProgress = scenarios.milking.progress;
+      let autoProgress = true;
+
+      function syncDockButtons() {
+        document.querySelectorAll('[data-dock-zone]').forEach((btn) => {
+          btn.classList.toggle(
+            'active',
+            btn.getAttribute('data-dock-zone') === activeZoneKey,
+          );
+        });
+      }
+
+      function pushStateToWorld() {
+        const s = scenarios[activeZoneKey];
         if (!s) return;
         const actionContainer = document.querySelector('.Header_action__mock');
         const nameEl = document.getElementById('mock-action-name');
@@ -264,8 +344,27 @@
         const fillEl = document.getElementById('mock-progress-fill');
         if (actionContainer) actionContainer.setAttribute('data-action-hrid', s.hrid);
         if (nameEl) nameEl.textContent = s.name;
-        if (barEl) barEl.setAttribute('aria-valuenow', String(s.progress));
-        if (fillEl) fillEl.style.width = s.progress + '%';
+        if (barEl) barEl.setAttribute('aria-valuenow', String(Math.round(currentProgress)));
+        if (fillEl) fillEl.style.width = Math.round(currentProgress) + '%';
+
+        window.__MWI_PIXEL_WORLD__?.setMockState({
+          zone: activeZoneKey,
+          actionName: s.name,
+          actionHrid: s.hrid || null,
+          progress: currentProgress / 100,
+          characterName: 'StarlightHero',
+          recentLoot: s.loot ? [{ ...s.loot, timestamp: Date.now() }] : [],
+          recentXp: s.xp && s.xp.amount > 0 ? [{ ...s.xp, timestamp: Date.now() }] : [],
+        });
+      }
+
+      function applyScenario(key) {
+        const s = scenarios[key];
+        if (!s) return;
+        activeZoneKey = key;
+        currentProgress = s.progress;
+        syncDockButtons();
+        pushStateToWorld();
       }
 
       for (const key of Object.keys(scenarios)) {
@@ -277,11 +376,73 @@
         btn.addEventListener('click', () => applyScenario(btn.getAttribute('data-zone')));
       });
 
+      document.querySelectorAll('[data-dock-zone]').forEach((btn) => {
+        btn.addEventListener('click', () => applyScenario(btn.getAttribute('data-dock-zone')));
+      });
+
+      // Clicking a building directly on the floating island switches preview zone
+      window.addEventListener('mwi-pw:zone-click', (ev) => {
+        const zone = ev && ev.detail && ev.detail.zone;
+        if (zone && scenarios[zone]) {
+          applyScenario(zone);
+        }
+      });
+
+      const progressToggleBtn = document.getElementById('sim-progress');
+      if (progressToggleBtn) {
+        progressToggleBtn.addEventListener('click', () => {
+          autoProgress = !autoProgress;
+          progressToggleBtn.textContent = autoProgress
+            ? 'Auto Progress: ON'
+            : 'Auto Progress: OFF';
+        });
+      }
+
       const skinBtn = document.getElementById('sim-skin');
       if (skinBtn) {
         skinBtn.addEventListener('click', () => {
           window.__MWI_PIXEL_WORLD__?.toggleSkin();
         });
+      }
+
+      // Smooth progress simulation loop (wraps around to trigger +XP & loot pops)
+      setInterval(() => {
+        if (!autoProgress || activeZoneKey === 'idle') return;
+        currentProgress += 11;
+        if (currentProgress >= 100) {
+          currentProgress = 6;
+        }
+        pushStateToWorld();
+      }, 450);
+
+      // Show floating preview dock whenever Pixel World overlay is open
+      const dockEl = document.getElementById('preview-world-dock');
+      function syncDockVisibility() {
+        const overlay = document.getElementById('mwi-pw-overlay');
+        if (!dockEl || !overlay) return;
+        dockEl.classList.toggle('visible', overlay.classList.contains('mwi-pw-open'));
+      }
+      setInterval(syncDockVisibility, 200);
+
+      // Support URL query params for direct preview / verification (e.g. ?open=1&zone=combat)
+      function initPreviewFromParams() {
+        const params = new URLSearchParams(window.location.search);
+        const initialZone = params.get('zone');
+        if (initialZone && scenarios[initialZone]) {
+          applyScenario(initialZone);
+        } else {
+          applyScenario('milking');
+        }
+        if (params.get('open') === '1') {
+          window.__MWI_PIXEL_WORLD__?.openWorld();
+          syncDockVisibility();
+        }
+      }
+
+      if (window.__MWI_PIXEL_WORLD__) {
+        initPreviewFromParams();
+      } else {
+        document.addEventListener('DOMContentLoaded', initPreviewFromParams, { once: true });
       }
     </script>
   </body>

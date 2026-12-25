@@ -1,8 +1,7 @@
 import { MWI_SELECTORS, queryFirst } from '../core/selectors.ts';
 import type { MirrorState } from '../core/state-mirror.ts';
 import type { WorldMode } from '../core/storage.ts';
-import { getZoneLabel } from './starter-canvas.ts';
-import { ZONE_MAP } from './types.ts';
+import { ZONE_MAP, getZoneLabel } from './types.ts';
 import type { PixelWorldEngine, WorldShellCallbacks } from './types.ts';
 
 declare const GM_addStyle: ((css: string) => void) | undefined;

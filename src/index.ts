@@ -1,5 +1,5 @@
 import { MwiStateMirror } from './core/state-mirror.ts';
-import type { MirrorState } from './core/state-mirror.ts';
+import type { IslandZone, MirrorState } from './core/state-mirror.ts';
 import {
   createStorageAdapter,
   loadPreferences,
@@ -7,8 +7,8 @@ import {
 } from './core/storage.ts';
 import type { WorldMode } from './core/storage.ts';
 import { HugunnSkin } from './skin/hugunn-skin.ts';
+import { IslandDioramaEngine } from './world/island-engine.ts';
 import { PanoramicWorldShell } from './world/shell.ts';
-import { StarterPixelWorldEngine } from './world/starter-canvas.ts';
 
 declare const __MWI_PW_VERSION__: string;
 
@@ -22,6 +22,7 @@ export interface PixelWorldRuntimeApi {
   setSkinEnabled: (enabled: boolean) => void;
   getState: () => MirrorState;
   setMockState: (override: Partial<MirrorState> | null) => void;
+  setZoneClickHandler: (handler: ((zone: IslandZone) => void) | null) => void;
 }
 
 declare global {
@@ -41,7 +42,19 @@ function bootstrap(): void {
   skin.setEnabled(prefs.skinEnabled);
 
   const mirror = new MwiStateMirror({ pollIntervalMs: 1000 });
-  const engine = new StarterPixelWorldEngine(prefs.fps);
+  const engine = new IslandDioramaEngine(prefs.fps);
+
+  let customZoneClickHandler: ((zone: IslandZone) => void) | null = null;
+  engine.setZoneClickHandler((zone) => {
+    if (customZoneClickHandler) {
+      customZoneClickHandler(zone);
+    }
+    if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('mwi-pw:zone-click', { detail: { zone } }),
+      );
+    }
+  });
 
   const shell = new PanoramicWorldShell(engine, prefs.worldMode, {
     onModeChange(mode) {
@@ -64,7 +77,7 @@ function bootstrap(): void {
   mirror.start();
 
   window.__MWI_PIXEL_WORLD__ = {
-    version: typeof __MWI_PW_VERSION__ === 'string' ? __MWI_PW_VERSION__ : '0.1.0',
+    version: typeof __MWI_PW_VERSION__ === 'string' ? __MWI_PW_VERSION__ : '0.2.0',
     openWorld: () => shell.openWorld(),
     closeWorld: () => shell.close(),
     toggleWorld: () => shell.toggleWorld(),
@@ -82,6 +95,9 @@ function bootstrap(): void {
     },
     getState: () => mirror.getState(),
     setMockState: (override) => mirror.setOverrideState(override),
+    setZoneClickHandler: (handler) => {
+      customZoneClickHandler = handler;
+    },
   };
 }
 
