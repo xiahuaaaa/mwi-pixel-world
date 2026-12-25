@@ -1,0 +1,443 @@
+/**
+ * Layer 2: Remote WebP Texture Atlas + IndexedDB Cache & GPU Texture Lifecycle.
+ *
+ * - Fetches scene WebP + JSON from configurable remote CDN/GitHub URL
+ *   using CSP-safe `GM_xmlhttpRequest` (when available) with `fetch` fallback.
+ * - Persists binary WebP blobs & manifests in IndexedDB for instant reloads.
+ * - Decodes blobs via `createImageBitmap` (with HTMLImageElement fallback).
+ * - Explicitly evicts & deletes previous scene GPU textures (`gl.deleteTexture`)
+ *   when switching scenes so VRAM stays minimal.
+ */
+
+export interface AtlasFrame {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+  readonly anchorX: number;
+  readonly anchorY: number;
+}
+
+export interface AtlasManifest {
+  readonly id: string;
+  readonly version: number;
+  readonly image: string;
+  readonly width: number;
+  readonly height: number;
+  readonly logicalWidth: number;
+  readonly logicalHeight: number;
+  readonly frames: Readonly<Record<string, AtlasFrame>>;
+}
+
+export type AtlasLoadSource = 'memory' | 'idb' | 'network';
+
+export interface LoadedAtlas {
+  readonly sceneId: string;
+  readonly manifest: AtlasManifest;
+  readonly image: ImageBitmap | HTMLImageElement;
+  readonly source: AtlasLoadSource;
+}
+
+export interface AtlasCacheDiagnostics {
+  readonly lastLoadSource: AtlasLoadSource | null;
+  readonly loadedScenes: readonly string[];
+  readonly activeGpuScenes: readonly string[];
+  readonly deletedTextureCount: number;
+  readonly idbHits: number;
+  readonly networkLoads: number;
+}
+
+interface StoredAtlasRecord {
+  key: string;
+  sceneId: string;
+  manifest: AtlasManifest;
+  blob: Blob;
+  cachedAt: number;
+}
+
+interface GmXhrDetails {
+  method: 'GET';
+  url: string;
+  responseType: 'blob' | 'text';
+  onload: (response: { status: number; response: unknown; responseText?: string }) => void;
+  onerror: (err: unknown) => void;
+}
+
+declare const GM_xmlhttpRequest: ((details: GmXhrDetails) => void) | undefined;
+
+declare global {
+  interface Window {
+    __MWI_PIXEL_WORLD_ATLAS_BASE__?: string;
+  }
+}
+
+export const DEFAULT_ATLAS_BASE_URL =
+  'https://raw.githubusercontent.com/xiahuaaaa/mwi-pixel-world/main/assets/atlases';
+
+const IDB_NAME = 'mwi_pixel_world_atlas_cache_v1';
+const IDB_STORE = 'atlases';
+const IDB_VERSION = 1;
+
+export function resolveAtlasBaseUrl(explicitBase?: string): string {
+  const raw =
+    explicitBase ??
+    (typeof window !== 'undefined' ? window.__MWI_PIXEL_WORLD_ATLAS_BASE__ : undefined) ??
+    DEFAULT_ATLAS_BASE_URL;
+  return raw.replace(/\/+$/, '');
+}
+
+function gmRequest<T>(url: string, responseType: 'blob' | 'text'): Promise<T> {
+  return new Promise((resolve, reject) => {
+    if (typeof GM_xmlhttpRequest !== 'function') {
+      reject(new Error('GM_xmlhttpRequest unavailable'));
+      return;
+    }
+    GM_xmlhttpRequest({
+      method: 'GET',
+      url,
+      responseType,
+      onload(res) {
+        if (res.status >= 200 && res.status < 300) {
+          if (responseType === 'text') {
+            resolve((res.responseText ?? String(res.response ?? '')) as T);
+          } else {
+            resolve(res.response as T);
+          }
+        } else {
+          reject(new Error(`GM_xmlhttpRequest HTTP ${res.status} for ${url}`));
+        }
+      },
+      onerror(err) {
+        reject(err instanceof Error ? err : new Error(`GM_xmlhttpRequest failed for ${url}`));
+      },
+    });
+  });
+}
+
+async function fetchTextSafe(url: string): Promise<string> {
+  if (typeof GM_xmlhttpRequest === 'function') {
+    try {
+      return await gmRequest<string>(url, 'text');
+    } catch {
+      // Fall through to fetch
+    }
+  }
+  const resp = await fetch(url, { cache: 'no-cache' });
+  if (!resp.ok) {
+    throw new Error(`HTTP ${resp.status} loading ${url}`);
+  }
+  return resp.text();
+}
+
+async function fetchBlobSafe(url: string): Promise<Blob> {
+  if (typeof GM_xmlhttpRequest === 'function') {
+    try {
+      const blob = await gmRequest<Blob>(url, 'blob');
+      if (blob && blob.size > 0) return blob;
+    } catch {
+      // Fall through to fetch
+    }
+  }
+  const resp = await fetch(url, { cache: 'no-cache' });
+  if (!resp.ok) {
+    throw new Error(`HTTP ${resp.status} loading ${url}`);
+  }
+  return resp.blob();
+}
+
+async function decodeImageBlob(blob: Blob): Promise<ImageBitmap | HTMLImageElement> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      return await createImageBitmap(blob);
+    } catch {
+      // Fall back to HTMLImageElement
+    }
+  }
+  if (typeof Image !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+    return new Promise<HTMLImageElement>((resolve, reject) => {
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.onerror = (err) => {
+        URL.revokeObjectURL(url);
+        reject(err);
+      };
+      img.src = url;
+    });
+  }
+  throw new Error('No image decoder available (createImageBitmap / Image missing)');
+}
+
+function openAtlasDb(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === 'undefined') {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE, { keyPath: 'key' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function readFromIdb(key: string): Promise<StoredAtlasRecord | null> {
+  const db = await openAtlasDb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const store = tx.objectStore(IDB_STORE);
+      const req = store.get(key);
+      req.onsuccess = () => {
+        db.close();
+        resolve((req.result as StoredAtlasRecord | undefined) ?? null);
+      };
+      req.onerror = () => {
+        db.close();
+        resolve(null);
+      };
+    } catch {
+      db.close();
+      resolve(null);
+    }
+  });
+}
+
+async function writeToIdb(record: StoredAtlasRecord): Promise<void> {
+  const db = await openAtlasDb();
+  if (!db) return;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      const store = tx.objectStore(IDB_STORE);
+      store.put(record);
+      tx.oncomplete = () => {
+        db.close();
+        resolve();
+      };
+      tx.onerror = () => {
+        db.close();
+        resolve();
+      };
+    } catch {
+      db.close();
+      resolve();
+    }
+  });
+}
+
+export interface AtlasCacheOptions {
+  baseUrl?: string;
+}
+
+export interface GpuTextureDeletable {
+  deleteTexture(texture: WebGLTexture | null): void;
+}
+
+export class AtlasCache {
+  private readonly baseUrlOverride?: string;
+  private readonly memoryCache = new Map<string, LoadedAtlas>();
+  private readonly gpuTextures = new Map<string, WebGLTexture>();
+  private readonly inflight = new Map<string, Promise<LoadedAtlas>>();
+
+  private lastLoadSource: AtlasLoadSource | null = null;
+  private deletedTextureCount = 0;
+  private idbHits = 0;
+  private networkLoads = 0;
+
+  constructor(options?: AtlasCacheOptions) {
+    this.baseUrlOverride = options?.baseUrl;
+  }
+
+  public getBaseUrl(): string {
+    return resolveAtlasBaseUrl(this.baseUrlOverride);
+  }
+
+  public getDiagnostics(): AtlasCacheDiagnostics {
+    return Object.freeze({
+      lastLoadSource: this.lastLoadSource,
+      loadedScenes: Object.freeze([...this.memoryCache.keys()]),
+      activeGpuScenes: Object.freeze([...this.gpuTextures.keys()]),
+      deletedTextureCount: this.deletedTextureCount,
+      idbHits: this.idbHits,
+      networkLoads: this.networkLoads,
+    });
+  }
+
+  public async loadAtlas(sceneId: string): Promise<LoadedAtlas> {
+    const cached = this.memoryCache.get(sceneId);
+    if (cached) {
+      this.lastLoadSource = 'memory';
+      return cached;
+    }
+
+    const existing = this.inflight.get(sceneId);
+    if (existing) return existing;
+
+    const promise = this.loadAtlasInternal(sceneId).finally(() => {
+      this.inflight.delete(sceneId);
+    });
+    this.inflight.set(sceneId, promise);
+    return promise;
+  }
+
+  private async loadAtlasInternal(sceneId: string): Promise<LoadedAtlas> {
+    const cacheKey = `${sceneId}:v1`;
+
+    // 1. Check IndexedDB binary cache first
+    const idbRecord = await readFromIdb(cacheKey);
+    if (idbRecord && idbRecord.blob && idbRecord.manifest) {
+      try {
+        const image = await decodeImageBlob(idbRecord.blob);
+        const loaded: LoadedAtlas = {
+          sceneId,
+          manifest: idbRecord.manifest,
+          image,
+          source: 'idb',
+        };
+        this.memoryCache.set(sceneId, loaded);
+        this.lastLoadSource = 'idb';
+        this.idbHits += 1;
+        return loaded;
+      } catch {
+        // Corrupt cached blob -> fall back to network
+      }
+    }
+
+    // 2. Network fetch via GM_xmlhttpRequest / fetch
+    const base = this.getBaseUrl();
+    const jsonUrl = `${base}/${sceneId}.json`;
+    const jsonText = await fetchTextSafe(jsonUrl);
+    const manifest = JSON.parse(jsonText) as AtlasManifest;
+    const imgUrl = `${base}/${manifest.image || `${sceneId}.webp`}`;
+    const blob = await fetchBlobSafe(imgUrl);
+
+    // Store binary blob + manifest in IndexedDB asynchronously
+    await writeToIdb({
+      key: cacheKey,
+      sceneId,
+      manifest,
+      blob,
+      cachedAt: Date.now(),
+    });
+
+    const image = await decodeImageBlob(blob);
+    const loaded: LoadedAtlas = {
+      sceneId,
+      manifest,
+      image,
+      source: 'network',
+    };
+    this.memoryCache.set(sceneId, loaded);
+    this.lastLoadSource = 'network';
+    this.networkLoads += 1;
+    return loaded;
+  }
+
+  /**
+   * Uploads (or reuses) a pixel-crisp GL_NEAREST WebGL2 texture for the scene.
+   */
+  public getOrCreateWebGLTexture(
+    gl: WebGL2RenderingContext,
+    atlas: LoadedAtlas,
+  ): WebGLTexture | null {
+    const existing = this.gpuTextures.get(atlas.sceneId);
+    if (existing) return existing;
+
+    const tex = gl.createTexture();
+    if (!tex) return null;
+
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.RGBA,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      atlas.image,
+    );
+    gl.bindTexture(gl.TEXTURE_2D, null);
+
+    this.gpuTextures.set(atlas.sceneId, tex);
+    return tex;
+  }
+
+  /**
+   * Register a GPU texture externally (useful for unit testing eviction).
+   */
+  public registerGpuTexture(sceneId: string, texture: WebGLTexture): void {
+    this.gpuTextures.set(sceneId, texture);
+  }
+
+  /**
+   * Explicitly evicts and calls `gl.deleteTexture` on a scene's GPU texture
+   * and closes its decoded ImageBitmap to prevent VRAM/RAM leaks.
+   */
+  public evictScene(gl: GpuTextureDeletable | null, sceneId: string): boolean {
+    let evicted = false;
+    const tex = this.gpuTextures.get(sceneId);
+    if (tex) {
+      if (gl) {
+        gl.deleteTexture(tex);
+      }
+      this.gpuTextures.delete(sceneId);
+      this.deletedTextureCount += 1;
+      evicted = true;
+    }
+
+    const mem = this.memoryCache.get(sceneId);
+    if (mem) {
+      if (typeof ImageBitmap !== 'undefined' && mem.image instanceof ImageBitmap) {
+        try {
+          mem.image.close();
+        } catch {
+          // Ignore close errors
+        }
+      }
+      this.memoryCache.delete(sceneId);
+      evicted = true;
+    }
+    return evicted;
+  }
+
+  /**
+   * Evicts all cached GPU textures & decoded bitmaps EXCEPT `keepSceneId`.
+   * Called automatically on every scene switch.
+   */
+  public evictExcept(gl: GpuTextureDeletable | null, keepSceneId: string | null): number {
+    const toEvict = new Set<string>([
+      ...this.gpuTextures.keys(),
+      ...this.memoryCache.keys(),
+    ]);
+    if (keepSceneId) {
+      toEvict.delete(keepSceneId);
+    }
+    let count = 0;
+    for (const id of toEvict) {
+      if (this.evictScene(gl, id)) {
+        count += 1;
+      }
+    }
+    return count;
+  }
+
+  public disposeAll(gl: GpuTextureDeletable | null): void {
+    this.evictExcept(gl, null);
+  }
+}

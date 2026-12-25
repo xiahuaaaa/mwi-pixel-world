@@ -226,10 +226,15 @@ test('storage: GM_* adapter, localStorage fallback, memory fallback, and prefere
   );
   assert.deepEqual(saved, {
     worldMode: 'halfscreen',
-    fps: 30,
+    fps: 60,
   });
   assert.deepEqual(loadPreferences(gmAdapter), saved);
   assert.ok(gmMap.has(STORAGE_KEY));
+
+  // Strict < 30 KB guard on GM_setValue
+  const hugePayload = 'x'.repeat(30 * 1024);
+  gmAdapter.setItem('oversized_key', hugePayload);
+  assert.equal(gmMap.has('oversized_key'), false);
 
   const lsMap = new Map();
   const lsAdapter = createStorageAdapter({
@@ -242,7 +247,7 @@ test('storage: GM_* adapter, localStorage fallback, memory fallback, and prefere
   savePreferences({ worldMode: 'halfscreen', fps: 2 }, lsAdapter);
   assert.deepEqual(loadPreferences(lsAdapter), {
     worldMode: 'halfscreen',
-    fps: 4,
+    fps: 12,
   });
 
   const memAdapter = createStorageAdapter({
@@ -262,9 +267,9 @@ test('storage: GM_* adapter, localStorage fallback, memory fallback, and prefere
   assert.deepEqual(normalizePreferences(null), DEFAULT_PREFERENCES);
 });
 
-test('architecture invariants: v0.3.0, 0 ws.send, @require=0, MutationObserver<=1, @version sync', () => {
+test('architecture invariants: v0.4.0, 0 ws.send, @require=0, MutationObserver<=1, GM_setValue<30KB, @version sync', () => {
   const result = checkArchitecture();
   assert.equal(result.ok, true, `Architecture errors:\n${result.errors.join('\n')}`);
-  assert.equal(result.stats.version, '0.3.0');
+  assert.equal(result.stats.version, '0.4.0');
   assert.ok(result.stats.distObserverCount <= 1);
 });

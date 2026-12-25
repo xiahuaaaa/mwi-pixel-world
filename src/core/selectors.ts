@@ -55,6 +55,26 @@ export const MWI_SELECTORS = {
     '[class*="XpTracker_entry"]',
     '[data-mwi-xp]',
   ],
+  combatPlayerHp: [
+    '[class*="CombatUnit_player"] [class*="HitpointsBar_"]',
+    '[data-mwi-player-hp]',
+  ],
+  combatMonsterHp: [
+    '[class*="CombatUnit_monster"] [class*="HitpointsBar_"]',
+    '[data-mwi-boss-hp]',
+  ],
+  combatDamagePopup: [
+    '[class*="CombatUnit_damage"]',
+    '[data-mwi-damage]',
+  ],
+  equippedWeapon: [
+    '[class*="EquipmentPanel_mainHand"]',
+    '[data-mwi-weapon]',
+  ],
+  equippedArmor: [
+    '[class*="EquipmentPanel_body"]',
+    '[data-mwi-armor]',
+  ],
 } as const;
 
 /**

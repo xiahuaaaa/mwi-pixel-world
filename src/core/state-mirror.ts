@@ -28,21 +28,84 @@ export interface XpDelta {
   timestamp: number;
 }
 
+export type WeaponTier = 'novice' | 'holy' | 'celestial' | 'radiant';
+export type ArmorTier = 'cloth' | 'leather' | 'plate' | 'celestial';
+export type CombatMode = 'live' | 'demo';
+
+export interface CombatEvent {
+  readonly id: number;
+  readonly source: 'player' | 'boss';
+  readonly amount: number;
+  readonly isCrit: boolean;
+  readonly isAoE: boolean;
+  readonly timestamp: number;
+}
+
+export interface AoeTelegraphState {
+  readonly active: boolean;
+  readonly progress: number;
+  readonly kind: 'ring' | 'sector';
+  readonly x: number;
+  readonly y: number;
+  readonly radius: number;
+}
+
+export interface PlayerEquipment {
+  readonly weaponTier: WeaponTier;
+  readonly armorTier: ArmorTier;
+  readonly weaponHrid: string | null;
+  readonly armorHrid: string | null;
+}
+
+export interface CombatTelemetry {
+  readonly mode: CombatMode;
+  readonly events: readonly CombatEvent[];
+  readonly swingSeq: number;
+  readonly bossSwingSeq: number;
+  readonly playerHp: number | null;
+  readonly playerMaxHp: number | null;
+  readonly bossHp: number | null;
+  readonly bossMaxHp: number | null;
+  readonly equipment: PlayerEquipment;
+  readonly aoeTelegraph: AoeTelegraphState | null;
+}
+
+export const DEFAULT_EQUIPMENT: Readonly<PlayerEquipment> = Object.freeze({
+  weaponTier: 'holy',
+  armorTier: 'plate',
+  weaponHrid: null,
+  armorHrid: null,
+});
+
+export const INITIAL_COMBAT_TELEMETRY: Readonly<CombatTelemetry> = Object.freeze({
+  mode: 'live',
+  events: Object.freeze([]),
+  swingSeq: 0,
+  bossSwingSeq: 0,
+  playerHp: null,
+  playerMaxHp: null,
+  bossHp: null,
+  bossMaxHp: null,
+  equipment: DEFAULT_EQUIPMENT,
+  aoeTelegraph: null,
+});
+
 export interface MirrorState {
-  zone: IslandZone;
-  actionName: string;
-  actionHrid: string | null;
-  progress: number;
-  currentCount: number | null;
-  maxCount: number | null;
-  primaryItemHash: string | null;
-  monsterName: string | null;
-  characterName: string;
-  recentLoot: LootDelta[];
-  recentXp: XpDelta[];
-  completionCount: number;
-  updatedAt: number;
-  source: 'dom' | 'fiber' | 'override' | 'idle';
+  readonly zone: IslandZone;
+  readonly actionName: string;
+  readonly actionHrid: string | null;
+  readonly progress: number;
+  readonly currentCount: number | null;
+  readonly maxCount: number | null;
+  readonly primaryItemHash: string | null;
+  readonly monsterName: string | null;
+  readonly characterName: string;
+  readonly recentLoot: readonly LootDelta[];
+  readonly recentXp: readonly XpDelta[];
+  readonly completionCount: number;
+  readonly combat: CombatTelemetry;
+  readonly updatedAt: number;
+  readonly source: 'dom' | 'fiber' | 'override' | 'idle';
 }
 
 export const INITIAL_MIRROR_STATE: Readonly<MirrorState> = Object.freeze({
@@ -55,9 +118,10 @@ export const INITIAL_MIRROR_STATE: Readonly<MirrorState> = Object.freeze({
   primaryItemHash: null,
   monsterName: null,
   characterName: 'Adventurer',
-  recentLoot: [],
-  recentXp: [],
+  recentLoot: Object.freeze([]),
+  recentXp: Object.freeze([]),
   completionCount: 0,
+  combat: INITIAL_COMBAT_TELEMETRY,
   updatedAt: 0,
   source: 'idle',
 });
@@ -322,6 +386,30 @@ function parseProgressFromElement(el: HTMLElement | null): number {
   return 0;
 }
 
+export function classifyWeaponTier(hridOrName: string | null | undefined): WeaponTier {
+  if (!hridOrName) return 'holy';
+  const s = hridOrName.toLowerCase();
+  if (/(radiant|solar|astral|sun|eternal|mythic|光辉|耀阳|永恒)/.test(s)) {
+    return 'radiant';
+  }
+  if (/(celestial|starlight|cosmic|dragon|arcane|void|天界|星辰|巨龙|奥术)/.test(s)) {
+    return 'celestial';
+  }
+  if (/(holy|rainbow|crimson|paladin|gold|神圣|彩虹|猩红)/.test(s)) {
+    return 'holy';
+  }
+  return 'novice';
+}
+
+export function classifyArmorTier(hridOrName: string | null | undefined): ArmorTier {
+  if (!hridOrName) return 'plate';
+  const s = hridOrName.toLowerCase();
+  if (/(celestial|radiant|astral|cosmic|天界|光辉|星辰)/.test(s)) return 'celestial';
+  if (/(plate|cheese|holy|crimson|iron|steel|铠甲|板甲|神圣)/.test(s)) return 'plate';
+  if (/(leather|hide|scale|皮甲|龙鳞)/.test(s)) return 'leather';
+  return 'cloth';
+}
+
 export interface FiberSnapshot {
   actionHrid?: string;
   actionName?: string;
@@ -331,6 +419,12 @@ export interface FiberSnapshot {
   primaryItemHash?: string | null;
   monsterName?: string | null;
   characterName?: string;
+  playerHp?: number | null;
+  playerMaxHp?: number | null;
+  bossHp?: number | null;
+  bossMaxHp?: number | null;
+  weaponHrid?: string | null;
+  armorHrid?: string | null;
 }
 
 /**
@@ -395,6 +489,14 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
       if (rawName) {
         snapshot.monsterName = rawName;
       }
+      const bHp = details?.currentHitpoints ?? mRec.currentHitpoints;
+      const bMaxHp = details?.maxHitpoints ?? mRec.maxHitpoints;
+      if (typeof bHp === 'number' && Number.isFinite(bHp)) {
+        snapshot.bossHp = Math.max(0, bHp);
+      }
+      if (typeof bMaxHp === 'number' && Number.isFinite(bMaxHp) && bMaxHp > 0) {
+        snapshot.bossMaxHp = bMaxHp;
+      }
     }
   } else if (stateObj.combatUnit && typeof stateObj.combatUnit === 'object') {
     const unit = stateObj.combatUnit as Record<string, unknown>;
@@ -406,6 +508,50 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
       (typeof target.hrid === 'string' ? humanizeHridSegment(target.hrid) : '');
     if (rawName && target.isPlayer !== true) {
       snapshot.monsterName = rawName;
+    }
+    const bHp = details?.currentHitpoints ?? target.currentHitpoints;
+    const bMaxHp = details?.maxHitpoints ?? target.maxHitpoints;
+    if (typeof bHp === 'number' && Number.isFinite(bHp)) {
+      snapshot.bossHp = Math.max(0, bHp);
+    }
+    if (typeof bMaxHp === 'number' && Number.isFinite(bMaxHp) && bMaxHp > 0) {
+      snapshot.bossMaxHp = bMaxHp;
+    }
+  }
+
+  // 2b. Player HP (from players[0] / combatPlayer / combatUnit)
+  const players = Array.isArray(stateObj.players) ? stateObj.players : null;
+  const playerRec =
+    (players && players.length > 0 ? (players[0] as Record<string, unknown>) : null) ??
+    (stateObj.combatPlayer && typeof stateObj.combatPlayer === 'object'
+      ? (stateObj.combatPlayer as Record<string, unknown>)
+      : null);
+  if (playerRec) {
+    const pDetails = playerRec.combatDetails as Record<string, unknown> | undefined;
+    const pHp = pDetails?.currentHitpoints ?? playerRec.currentHitpoints;
+    const pMaxHp = pDetails?.maxHitpoints ?? playerRec.maxHitpoints;
+    if (typeof pHp === 'number' && Number.isFinite(pHp)) {
+      snapshot.playerHp = Math.max(0, pHp);
+    }
+    if (typeof pMaxHp === 'number' && Number.isFinite(pMaxHp) && pMaxHp > 0) {
+      snapshot.playerMaxHp = pMaxHp;
+    }
+  }
+
+  // 2c. Equipped weapon / body armor from characterItems
+  const charItems = Array.isArray(stateObj.characterItems) ? stateObj.characterItems : null;
+  if (charItems) {
+    for (const raw of charItems) {
+      if (!raw || typeof raw !== 'object') continue;
+      const item = raw as Record<string, unknown>;
+      const loc = typeof item.itemLocationHrid === 'string' ? item.itemLocationHrid : '';
+      const hrid = typeof item.itemHrid === 'string' ? item.itemHrid : '';
+      if (!hrid) continue;
+      if (loc.includes('main_hand') || loc.includes('two_hand')) {
+        snapshot.weaponHrid = hrid;
+      } else if (loc.includes('/body')) {
+        snapshot.armorHrid = hrid;
+      }
     }
   }
 
@@ -608,6 +754,31 @@ function readXpDeltas(root: ParentNode): XpDelta[] {
   return results;
 }
 
+function parseHpPair(el: HTMLElement | null): { current: number | null; max: number | null } {
+  if (!el) return { current: null, max: null };
+  const nowAttr = el.getAttribute('aria-valuenow') ?? el.getAttribute('data-hp');
+  const maxAttr = el.getAttribute('aria-valuemax') ?? el.getAttribute('data-max-hp');
+  if (nowAttr !== null) {
+    const cur = Number.parseFloat(nowAttr);
+    const max = maxAttr !== null ? Number.parseFloat(maxAttr) : null;
+    if (Number.isFinite(cur)) {
+      return {
+        current: Math.max(0, cur),
+        max: max !== null && Number.isFinite(max) && max > 0 ? max : null,
+      };
+    }
+  }
+  const textMatch = (el.textContent ?? '').match(/(\d+(?:,\d+)*)\s*\/\s*(\d+(?:,\d+)*)/);
+  if (textMatch) {
+    const cur = Number.parseInt(textMatch[1].replace(/,/g, ''), 10);
+    const max = Number.parseInt(textMatch[2].replace(/,/g, ''), 10);
+    if (Number.isFinite(cur) && Number.isFinite(max) && max > 0) {
+      return { current: Math.max(0, cur), max };
+    }
+  }
+  return { current: null, max: null };
+}
+
 export type MirrorListener = (state: MirrorState) => void;
 
 export interface StateMirrorOptions {
@@ -619,15 +790,21 @@ export interface StateMirrorOptions {
  * Strictly read-only MWI state mirror.
  * Polls React Fiber / DOM on a throttled interval and automatically pauses
  * whenever the browser tab is hidden.
+ * Publishes immutable frozen snapshots with real combat telemetry (zero ws.send).
  */
 export class MwiStateMirror {
   private readonly pollIntervalMs: number;
   private readonly root: ParentNode;
   private readonly listeners = new Set<MirrorListener>();
-  private state: MirrorState = { ...INITIAL_MIRROR_STATE };
+  private state: MirrorState = INITIAL_MIRROR_STATE;
   private overrideState: Partial<MirrorState> | null = null;
   private timerId: ReturnType<typeof setInterval> | null = null;
   private running = false;
+  private nextCombatEventId = 1;
+  private pendingCombatEvents: CombatEvent[] = [];
+  private swingSeq = 0;
+  private bossSwingSeq = 0;
+  private combatMode: CombatMode = 'live';
 
   private readonly handleVisibilityChange = (): void => {
     if (!this.running) return;
@@ -679,6 +856,33 @@ export class MwiStateMirror {
     }
   }
 
+  public setDemoMode(enabled: boolean): void {
+    this.combatMode = enabled ? 'demo' : 'live';
+    this.pollOnce();
+  }
+
+  public pushCombatEvent(event: Omit<CombatEvent, 'id' | 'timestamp'> & { timestamp?: number }): void {
+    const id = this.nextCombatEventId++;
+    const full: CombatEvent = Object.freeze({
+      id,
+      source: event.source,
+      amount: Math.max(0, Math.round(event.amount)),
+      isCrit: Boolean(event.isCrit),
+      isAoE: Boolean(event.isAoE),
+      timestamp: event.timestamp ?? Date.now(),
+    });
+    this.pendingCombatEvents.push(full);
+    if (this.pendingCombatEvents.length > 12) {
+      this.pendingCombatEvents.splice(0, this.pendingCombatEvents.length - 12);
+    }
+    if (full.source === 'player') {
+      this.swingSeq += 1;
+    } else {
+      this.bossSwingSeq += 1;
+    }
+    this.pollOnce();
+  }
+
   public setOverrideState(override: Partial<MirrorState> | null): void {
     this.overrideState = override;
     this.pollOnce();
@@ -693,10 +897,84 @@ export class MwiStateMirror {
         ? 0
         : this.state.completionCount;
 
-    const next: MirrorState = {
+    const prevCombat = this.state.combat;
+    const rawCombat = rawNext.combat;
+
+    // Derive real combat damage events from observed HP drops when in live combat
+    const derivedEvents: CombatEvent[] = [];
+    if (
+      rawNext.zone === 'combat' &&
+      prevCombat.bossHp !== null &&
+      rawCombat.bossHp !== null &&
+      rawCombat.bossHp < prevCombat.bossHp
+    ) {
+      const dmg = Math.round(prevCombat.bossHp - rawCombat.bossHp);
+      if (dmg > 0) {
+        this.swingSeq += 1;
+        derivedEvents.push(
+          Object.freeze({
+            id: this.nextCombatEventId++,
+            source: 'player',
+            amount: dmg,
+            isCrit: rawCombat.bossMaxHp ? dmg >= rawCombat.bossMaxHp * 0.14 : dmg >= 450,
+            isAoE: false,
+            timestamp: rawNext.updatedAt,
+          }),
+        );
+      }
+    }
+    if (
+      rawNext.zone === 'combat' &&
+      prevCombat.playerHp !== null &&
+      rawCombat.playerHp !== null &&
+      rawCombat.playerHp < prevCombat.playerHp
+    ) {
+      const dmg = Math.round(prevCombat.playerHp - rawCombat.playerHp);
+      if (dmg > 0) {
+        this.bossSwingSeq += 1;
+        derivedEvents.push(
+          Object.freeze({
+            id: this.nextCombatEventId++,
+            source: 'boss',
+            amount: dmg,
+            isCrit: false,
+            isAoE: Boolean(rawCombat.aoeTelegraph?.active),
+            timestamp: rawNext.updatedAt,
+          }),
+        );
+      }
+    }
+
+    // Merge pending explicit events + derived HP-drop events + override events
+    const mergedEvents = Object.freeze([
+      ...(rawCombat.events.length > 0 ? rawCombat.events : []),
+      ...this.pendingCombatEvents,
+      ...derivedEvents,
+    ].slice(-12));
+    this.pendingCombatEvents = [];
+
+    const combat: CombatTelemetry = Object.freeze({
+      mode: rawCombat.mode,
+      events: mergedEvents,
+      swingSeq: Math.max(rawCombat.swingSeq, this.swingSeq),
+      bossSwingSeq: Math.max(rawCombat.bossSwingSeq, this.bossSwingSeq),
+      playerHp: rawCombat.playerHp,
+      playerMaxHp: rawCombat.playerMaxHp,
+      bossHp: rawCombat.bossHp,
+      bossMaxHp: rawCombat.bossMaxHp,
+      equipment: Object.freeze({ ...rawCombat.equipment }),
+      aoeTelegraph: rawCombat.aoeTelegraph
+        ? Object.freeze({ ...rawCombat.aoeTelegraph })
+        : null,
+    });
+
+    const next: MirrorState = Object.freeze({
       ...rawNext,
+      recentLoot: Object.freeze([...rawNext.recentLoot]),
+      recentXp: Object.freeze([...rawNext.recentXp]),
       completionCount,
-    };
+      combat,
+    });
 
     const changed =
       completed ||
@@ -710,7 +988,17 @@ export class MwiStateMirror {
       next.monsterName !== this.state.monsterName ||
       next.characterName !== this.state.characterName ||
       next.recentLoot.length !== this.state.recentLoot.length ||
-      next.recentXp.length !== this.state.recentXp.length;
+      next.recentXp.length !== this.state.recentXp.length ||
+      next.combat.mode !== this.state.combat.mode ||
+      next.combat.swingSeq !== this.state.combat.swingSeq ||
+      next.combat.bossSwingSeq !== this.state.combat.bossSwingSeq ||
+      next.combat.bossHp !== this.state.combat.bossHp ||
+      next.combat.playerHp !== this.state.combat.playerHp ||
+      next.combat.equipment.weaponTier !== this.state.combat.equipment.weaponTier ||
+      next.combat.equipment.armorTier !== this.state.combat.equipment.armorTier ||
+      next.combat.aoeTelegraph?.active !== this.state.combat.aoeTelegraph?.active ||
+      (next.combat.aoeTelegraph?.progress ?? -1) !== (this.state.combat.aoeTelegraph?.progress ?? -1) ||
+      next.combat.events.length > 0;
 
     this.state = next;
     if (changed) {
@@ -756,6 +1044,15 @@ export class MwiStateMirror {
       const zone =
         this.overrideState.zone ??
         classifyActionCategory(actionHrid ?? actionName);
+      const ovCombat = this.overrideState.combat;
+      const weaponHrid = ovCombat?.equipment?.weaponHrid ?? this.state.combat.equipment.weaponHrid;
+      const armorHrid = ovCombat?.equipment?.armorHrid ?? this.state.combat.equipment.armorHrid;
+      const equipment: PlayerEquipment = {
+        weaponTier: ovCombat?.equipment?.weaponTier ?? classifyWeaponTier(weaponHrid),
+        armorTier: ovCombat?.equipment?.armorTier ?? classifyArmorTier(armorHrid),
+        weaponHrid,
+        armorHrid,
+      };
       return {
         zone,
         actionName,
@@ -770,6 +1067,18 @@ export class MwiStateMirror {
         recentLoot: this.overrideState.recentLoot ?? this.state.recentLoot,
         recentXp: this.overrideState.recentXp ?? this.state.recentXp,
         completionCount: this.state.completionCount,
+        combat: {
+          mode: ovCombat?.mode ?? this.combatMode,
+          events: ovCombat?.events ?? [],
+          swingSeq: ovCombat?.swingSeq ?? this.swingSeq,
+          bossSwingSeq: ovCombat?.bossSwingSeq ?? this.bossSwingSeq,
+          playerHp: ovCombat?.playerHp ?? null,
+          playerMaxHp: ovCombat?.playerMaxHp ?? null,
+          bossHp: ovCombat?.bossHp ?? null,
+          bossMaxHp: ovCombat?.bossMaxHp ?? null,
+          equipment,
+          aoeTelegraph: ovCombat?.aoeTelegraph ?? null,
+        },
         updatedAt: now,
         source: 'override',
       };
@@ -797,6 +1106,22 @@ export class MwiStateMirror {
     );
     const reactRootEl = queryFirst<HTMLElement>(
       MWI_SELECTORS.reactRoot,
+      this.root,
+    );
+    const playerHpEl = queryFirst<HTMLElement>(
+      MWI_SELECTORS.combatPlayerHp,
+      this.root,
+    );
+    const bossHpEl = queryFirst<HTMLElement>(
+      MWI_SELECTORS.combatMonsterHp,
+      this.root,
+    );
+    const weaponEl = queryFirst<HTMLElement>(
+      MWI_SELECTORS.equippedWeapon,
+      this.root,
+    );
+    const armorEl = queryFirst<HTMLElement>(
+      MWI_SELECTORS.equippedArmor,
       this.root,
     );
 
@@ -838,6 +1163,17 @@ export class MwiStateMirror {
       fiber?.characterName ??
       ((characterNameEl?.textContent ?? '').trim() || 'Adventurer');
 
+    const domPlayerHp = parseHpPair(playerHpEl);
+    const domBossHp = parseHpPair(bossHpEl);
+    const weaponHrid =
+      fiber?.weaponHrid ??
+      weaponEl?.getAttribute('data-mwi-weapon') ??
+      ((weaponEl?.textContent ?? '').trim() || null);
+    const armorHrid =
+      fiber?.armorHrid ??
+      armorEl?.getAttribute('data-mwi-armor') ??
+      ((armorEl?.textContent ?? '').trim() || null);
+
     const recentLoot = readLootDeltas(this.root);
     const recentXp = readXpDeltas(this.root);
 
@@ -854,6 +1190,23 @@ export class MwiStateMirror {
       recentLoot,
       recentXp,
       completionCount: this.state.completionCount,
+      combat: {
+        mode: this.combatMode,
+        events: [],
+        swingSeq: this.swingSeq,
+        bossSwingSeq: this.bossSwingSeq,
+        playerHp: fiber?.playerHp ?? domPlayerHp.current,
+        playerMaxHp: fiber?.playerMaxHp ?? domPlayerHp.max,
+        bossHp: fiber?.bossHp ?? domBossHp.current,
+        bossMaxHp: fiber?.bossMaxHp ?? domBossHp.max,
+        equipment: {
+          weaponTier: classifyWeaponTier(weaponHrid),
+          armorTier: classifyArmorTier(armorHrid),
+          weaponHrid,
+          armorHrid,
+        },
+        aoeTelegraph: null,
+      },
       updatedAt: now,
       source: fiber ? 'fiber' : domActionText ? 'dom' : 'idle',
     };
