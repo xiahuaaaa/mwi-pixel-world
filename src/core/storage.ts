@@ -1,0 +1,161 @@
+export type WorldMode = 'fullscreen' | 'halfscreen';
+
+export interface UserPreferences {
+  skinEnabled: boolean;
+  worldMode: WorldMode;
+  fps: number;
+}
+
+export interface StorageBackend {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+export interface GmStorageApi {
+  getValue?: (key: string, defaultValue?: string) => string | undefined;
+  setValue?: (key: string, value: string) => void;
+}
+
+export const STORAGE_KEY = 'mwi_pixel_world_prefs_v1';
+
+export const DEFAULT_PREFERENCES: Readonly<UserPreferences> = Object.freeze({
+  skinEnabled: true,
+  worldMode: 'fullscreen',
+  fps: 12,
+});
+
+const MIN_FPS = 4;
+const MAX_FPS = 30;
+
+export function normalizePreferences(
+  raw: Partial<UserPreferences> | null | undefined,
+): UserPreferences {
+  const skinEnabled =
+    typeof raw?.skinEnabled === 'boolean'
+      ? raw.skinEnabled
+      : DEFAULT_PREFERENCES.skinEnabled;
+
+  const worldMode: WorldMode =
+    raw?.worldMode === 'halfscreen' || raw?.worldMode === 'fullscreen'
+      ? raw.worldMode
+      : DEFAULT_PREFERENCES.worldMode;
+
+  let fps = DEFAULT_PREFERENCES.fps;
+  if (typeof raw?.fps === 'number' && Number.isFinite(raw.fps)) {
+    fps = Math.min(MAX_FPS, Math.max(MIN_FPS, Math.round(raw.fps)));
+  }
+
+  return { skinEnabled, worldMode, fps };
+}
+
+function createMemoryBackend(): StorageBackend {
+  const map = new Map<string, string>();
+  return {
+    getItem(key: string): string | null {
+      return map.has(key) ? (map.get(key) ?? null) : null;
+    },
+    setItem(key: string, value: string): void {
+      map.set(key, value);
+    },
+  };
+}
+
+declare const GM_getValue:
+  | ((key: string, defaultValue?: string) => string | undefined)
+  | undefined;
+declare const GM_setValue: ((key: string, value: string) => void) | undefined;
+
+export function createStorageAdapter(options?: {
+  gm?: GmStorageApi;
+  localStorage?: StorageBackend | null;
+}): StorageBackend {
+  const gmGet =
+    options?.gm?.getValue ??
+    (typeof GM_getValue === 'function' ? GM_getValue : undefined);
+  const gmSet =
+    options?.gm?.setValue ??
+    (typeof GM_setValue === 'function' ? GM_setValue : undefined);
+
+  if (typeof gmGet === 'function' && typeof gmSet === 'function') {
+    return {
+      getItem(key: string): string | null {
+        try {
+          const val = gmGet(key);
+          return typeof val === 'string' ? val : null;
+        } catch {
+          return null;
+        }
+      },
+      setItem(key: string, value: string): void {
+        try {
+          gmSet(key, value);
+        } catch {
+          // Ignore GM write failures
+        }
+      },
+    };
+  }
+
+  const ls =
+    options && 'localStorage' in options
+      ? options.localStorage
+      : typeof globalThis !== 'undefined' && 'localStorage' in globalThis
+        ? (globalThis.localStorage as StorageBackend)
+        : null;
+
+  if (ls) {
+    try {
+      const probeKey = '__mwi_pw_probe__';
+      ls.setItem(probeKey, '1');
+      if (ls.getItem(probeKey) === '1') {
+        return {
+          getItem(key: string): string | null {
+            try {
+              return ls.getItem(key);
+            } catch {
+              return null;
+            }
+          },
+          setItem(key: string, value: string): void {
+            try {
+              ls.setItem(key, value);
+            } catch {
+              // Ignore quota/security errors
+            }
+          },
+        };
+      }
+    } catch {
+      // Fall through to in-memory storage
+    }
+  }
+
+  return createMemoryBackend();
+}
+
+export function loadPreferences(
+  backend: StorageBackend = createStorageAdapter(),
+): UserPreferences {
+  try {
+    const raw = backend.getItem(STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_PREFERENCES };
+    const parsed = JSON.parse(raw) as Partial<UserPreferences>;
+    return normalizePreferences(parsed);
+  } catch {
+    return { ...DEFAULT_PREFERENCES };
+  }
+}
+
+export function savePreferences(
+  prefs: Partial<UserPreferences>,
+  backend: StorageBackend = createStorageAdapter(),
+): UserPreferences {
+  const current = loadPreferences(backend);
+  const merged = normalizePreferences({ ...current, ...prefs });
+  try {
+    backend.setItem(STORAGE_KEY, JSON.stringify(merged));
+  } catch {
+    // Ignore serialization/write errors
+  }
+  return merged;
+}

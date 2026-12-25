@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MWI · Pixel World — Local Preview</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #141724;
+        color: #dbe4ff;
+        min-height: 100vh;
+      }
+      .GamePage_gamePage__mock {
+        display: grid;
+        grid-template-rows: 52px 1fr 118px;
+        grid-template-columns: 220px 1fr 260px;
+        gap: 10px;
+        padding: 10px;
+        min-height: 100vh;
+      }
+      .Header_header__mock {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 0 14px;
+        background: #1e2338;
+        border-radius: 6px;
+      }
+      .Header_characterName__mock {
+        font-weight: 700;
+        color: #f5c96b;
+      }
+      .Header_action__mock {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex: 1;
+        max-width: 460px;
+      }
+      .Header_actionName__mock {
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .ProgressBar_progressBar__mock {
+        flex: 1;
+        height: 14px;
+        background: #10131f;
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .ProgressBar_fill__mock {
+        height: 100%;
+        width: 68%;
+        background: #4c8fe0;
+      }
+      .NavigationBar_navigationBar__mock {
+        padding: 12px;
+        background: #1e2338;
+        border-radius: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .MainPanel_mainPanel__mock {
+        padding: 14px;
+        background: #1e2338;
+        border-radius: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .SkillActionDetail_skillActionDetail__mock {
+        padding: 14px;
+        background: #252c47;
+        border-radius: 6px;
+      }
+      .Chat_chat__mock {
+        padding: 12px;
+        background: #1e2338;
+        border-radius: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        font-size: 13px;
+      }
+      .item-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .Item_item__mock {
+        padding: 10px 8px;
+        background: #2a314f;
+        border-radius: 6px;
+        text-align: center;
+        font-size: 12px;
+      }
+      .Button_button__mock {
+        padding: 7px 11px;
+        background: #2e3860;
+        color: #fff;
+        border: 1px solid #4c5d99;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 12px;
+        text-align: left;
+      }
+      .preview-controls {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        background: #101322;
+        border: 2px solid #2c3763;
+        font-size: 12px;
+      }
+      .preview-controls strong {
+        color: #7ec8ff;
+        margin-right: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="GamePage_gamePage__mock">
+      <header class="Header_header__mock">
+        <span class="Header_characterName__mock">StarlightHero</span>
+        <div
+          class="Header_action__mock"
+          data-action-hrid="/actions/milking/radiant_cow"
+        >
+          <span class="Header_actionName__mock" id="mock-action-name">
+            Milking Radiant Cow · 挤奶(光辉奶牛)
+          </span>
+          <div
+            class="ProgressBar_progressBar__mock"
+            id="mock-progress-bar"
+            aria-valuenow="68"
+            aria-valuemax="100"
+          >
+            <div class="ProgressBar_fill__mock" id="mock-progress-fill"></div>
+          </div>
+        </div>
+      </header>
+
+      <nav class="NavigationBar_navigationBar__mock">
+        <button class="Button_button__mock" type="button" data-zone="milking">
+          Milking / 挤奶
+        </button>
+        <button class="Button_button__mock" type="button" data-zone="woodcutting">
+          Woodcutting / 伐木
+        </button>
+        <button class="Button_button__mock" type="button" data-zone="crafting">
+          Cheesesmithing / 锻造
+        </button>
+        <button class="Button_button__mock" type="button" data-zone="labyrinth">
+          Labyrinth / 迷宫
+        </button>
+        <button class="Button_button__mock" type="button" data-zone="combat">
+          Dragon Planet / 龙星
+        </button>
+        <button class="Button_button__mock" type="button" data-zone="market">
+          Marketplace / 市场
+        </button>
+      </nav>
+
+      <main class="MainPanel_mainPanel__mock">
+        <section class="SkillActionDetail_skillActionDetail__mock">
+          <h3 style="margin: 0 0 6px 0">Current Skill Action</h3>
+          <p style="margin: 0; font-size: 13px; color: #9aa7d1">
+            Mocked Milky Way Idle panel demonstrating Hugunn 9-slice pixel frames,
+            hash-resilient selectors, and Direction C panoramic overlay toggle.
+          </p>
+          <div class="item-grid">
+            <div class="Item_item__mock" data-mwi-loot="Radiant Milk" data-amount="12">
+              Radiant Milk ×12
+            </div>
+            <div class="Item_item__mock" data-mwi-loot="Starlight Log" data-amount="8">
+              Starlight Log ×8
+            </div>
+            <div class="Item_item__mock" data-mwi-loot="Dragon Scale" data-amount="3">
+              Dragon Scale ×3
+            </div>
+            <div class="Item_item__mock" data-mwi-xp="Milking" data-amount="420">
+              +420 XP
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <aside class="Chat_chat__mock">
+        <strong>General Chat (Mock)</strong>
+        <div>[System] Welcome to Milky Way Idle Pixel World Preview!</div>
+        <div>[Info] Click "✦ 像素世界" in the top-right header to toggle the diorama.</div>
+      </aside>
+
+      <footer class="preview-controls">
+        <strong>Preview Simulator:</strong>
+        <button class="Button_button__mock" type="button" id="sim-milking">Milking (Lv100)</button>
+        <button class="Button_button__mock" type="button" id="sim-woodcutting">Woodcutting</button>
+        <button class="Button_button__mock" type="button" id="sim-crafting">Crafting / Forge</button>
+        <button class="Button_button__mock" type="button" id="sim-labyrinth">Labyrinth</button>
+        <button class="Button_button__mock" type="button" id="sim-combat">Dragon Planet</button>
+        <button class="Button_button__mock" type="button" id="sim-market">Market</button>
+        <button class="Button_button__mock" type="button" id="sim-idle">Idle</button>
+        <button class="Button_button__mock" type="button" id="sim-skin">Toggle Hugunn Skin</button>
+      </footer>
+    </div>
+
+    <script src="../dist/mwi-pixel-world.user.js"></script>
+    <script>
+      const scenarios = {
+        milking: {
+          hrid: '/actions/milking/radiant_cow',
+          name: 'Milking Radiant Cow · 挤奶(光辉奶牛)',
+          progress: 68,
+        },
+        woodcutting: {
+          hrid: '/actions/woodcutting/starlight_tree',
+          name: 'Woodcutting Starlight Tree · 伐木(星辰树)',
+          progress: 45,
+        },
+        crafting: {
+          hrid: '/actions/cheesesmithing/holy_cheese',
+          name: 'Cheesesmithing · 奶酪锻造',
+          progress: 82,
+        },
+        labyrinth: {
+          hrid: '/actions/labyrinth/shroud_floor_5',
+          name: 'Labyrinth Exploration · 迷宫探索',
+          progress: 54,
+        },
+        combat: {
+          hrid: '/actions/combat/dragon_planet',
+          name: 'Dragon Planet · 巨龙星球',
+          progress: 91,
+        },
+        market: {
+          hrid: '/actions/market/order_book',
+          name: 'Marketplace Trading · 市场交易',
+          progress: 30,
+        },
+        idle: {
+          hrid: '',
+          name: 'Idle',
+          progress: 0,
+        },
+      };
+
+      function applyScenario(key) {
+        const s = scenarios[key];
+        if (!s) return;
+        const actionContainer = document.querySelector('.Header_action__mock');
+        const nameEl = document.getElementById('mock-action-name');
+        const barEl = document.getElementById('mock-progress-bar');
+        const fillEl = document.getElementById('mock-progress-fill');
+        if (actionContainer) actionContainer.setAttribute('data-action-hrid', s.hrid);
+        if (nameEl) nameEl.textContent = s.name;
+        if (barEl) barEl.setAttribute('aria-valuenow', String(s.progress));
+        if (fillEl) fillEl.style.width = s.progress + '%';
+      }
+
+      for (const key of Object.keys(scenarios)) {
+        const btn = document.getElementById('sim-' + key);
+        if (btn) btn.addEventListener('click', () => applyScenario(key));
+      }
+
+      document.querySelectorAll('[data-zone]').forEach((btn) => {
+        btn.addEventListener('click', () => applyScenario(btn.getAttribute('data-zone')));
+      });
+
+      const skinBtn = document.getElementById('sim-skin');
+      if (skinBtn) {
+        skinBtn.addEventListener('click', () => {
+          window.__MWI_PIXEL_WORLD__?.toggleSkin();
+        });
+      }
+    </script>
+  </body>
+</html>

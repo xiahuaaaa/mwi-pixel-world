@@ -1,0 +1,18 @@
+{
+  "name": "mwi-pixel-world",
+  "version": "0.1.0",
+  "description": "Milky Way Idle — Pixel World: Hugunn 9-slice pixel UI skin + live 16-bit panoramic floating island diorama userscript",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node build.mjs",
+    "check:arch": "node scripts/check-architecture.mjs",
+    "test:unit": "node --test tests/*.test.mjs",
+    "test": "npm run typecheck && npm run build && npm run check:arch && npm run test:unit"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0"
+  }
+}
