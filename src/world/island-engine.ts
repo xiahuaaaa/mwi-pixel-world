@@ -1,4 +1,7 @@
-import { INITIAL_MIRROR_STATE } from '../core/state-mirror.ts';
+import {
+  INITIAL_MIRROR_STATE,
+  detectActionCompletion,
+} from '../core/state-mirror.ts';
 import type { IslandZone, MirrorState } from '../core/state-mirror.ts';
 import {
   FloatingTextManager,
@@ -18,30 +21,52 @@ import {
   drawActiveZoneAura,
   drawAdventurer,
   drawCosmosBackdrop,
+  drawCrispActionHud,
+  drawCrispFloatingTexts,
+  drawCrispMonsterPlate,
+  drawCrispZoneLabels,
+  drawCrispZoneTooltip,
   drawFloatingIslandTerrain,
-  drawFloatingTexts,
   drawParticles,
-  drawProgressRibbon,
   drawZoneBuilding,
-  drawZoneLabels,
-  drawZoneTooltip,
 } from './sprites.ts';
-import type { Particle } from './sprites.ts';
+import type { Particle, ScreenTransform } from './sprites.ts';
+import { ISLAND_ZONES } from './types.ts';
 import type { PixelWorldEngine } from './types.ts';
 
-const WALK_SPEED_PX_PER_TICK = 4.6;
+const WALK_SPEED_PX_PER_TICK = 7.5;
 const COMBAT_DAMAGE_SAMPLES = ['-184', '-246', '-312', 'CRIT 520!'] as const;
 
+const ACTIVE_ZONES_BY_Y: readonly Exclude<IslandZone, 'idle'>[] = [
+  ...ISLAND_ZONES.map((z) => z.id as Exclude<IslandZone, 'idle'>),
+].sort((a, b) => ZONE_BUILDINGS[a].y - ZONE_BUILDINGS[b].y);
+
 /**
- * Wave 2 High-Craft 16-Bit Panoramic Floating Island Diorama Engine.
- * Renders at 384x216 integer virtual pixels (imageSmoothingEnabled = false)
- * at a throttled 12fps with automatic document.hidden pause, waypoint
- * pathfinding, context-aware action animations, diegetic floating text,
- * and interactive zone hover/click tooltips.
+ * v0.3.0 High-Craft 640x360 Panoramic Floating Island Diorama Engine.
+ *
+ * Two-pass rendering pipeline:
+ *   Pass 1: Draws crisp 640x360 integer pixel art onto an offscreen pixel buffer.
+ *   Pass 2: Blits the buffer onto a devicePixelRatio-aware display canvas with
+ *           imageSmoothingEnabled = false (exact 3x at 1080p, 4x at 1440p) and
+ *           renders razor-sharp native-resolution zone labels, tooltips,
+ *           floating +XP/loot/damage text, and live action HUD on top.
  */
 export class IslandDioramaEngine implements PixelWorldEngine {
   private canvas: HTMLCanvasElement | null = null;
   private ctx: CanvasRenderingContext2D | null = null;
+  private pixelCanvas: HTMLCanvasElement | null = null;
+  private pixelCtx: CanvasRenderingContext2D | null = null;
+  private resizeObserver: ResizeObserver | null = null;
+
+  private transform: ScreenTransform = {
+    offsetX: 0,
+    offsetY: 0,
+    destW: VIRTUAL_WIDTH,
+    destH: VIRTUAL_HEIGHT,
+    scale: 1,
+    dpr: 1,
+  };
+
   private state: MirrorState = { ...INITIAL_MIRROR_STATE };
   private fps: number;
   private running = false;
@@ -49,7 +74,7 @@ export class IslandDioramaEngine implements PixelWorldEngine {
   private lastFrameTime = 0;
   private tick = 0;
 
-  private readonly stars = createStarfield(90);
+  private readonly stars = createStarfield(140);
   private readonly floatingText = new FloatingTextManager(16);
   private particles: Particle[] = [];
 
@@ -60,7 +85,7 @@ export class IslandDioramaEngine implements PixelWorldEngine {
   private advFacing: 'left' | 'right' = 'right';
   private advMoving = false;
   private walkFrame = 0;
-  private lastProgress = 0;
+  private lastProgressChangeAt = 0;
   private damageIdx = 0;
 
   // Interactive hover/click state
@@ -74,6 +99,13 @@ export class IslandDioramaEngine implements PixelWorldEngine {
     } else {
       this.lastFrameTime = 0;
       this.scheduleRaf();
+    }
+  };
+
+  private readonly handleWindowResize = (): void => {
+    this.syncDisplayCanvasSize();
+    if (!this.running) {
+      this.renderFrame();
     }
   };
 
@@ -116,15 +148,37 @@ export class IslandDioramaEngine implements PixelWorldEngine {
   public mount(canvas: HTMLCanvasElement): void {
     this.detachCanvasListeners();
     this.canvas = canvas;
-    this.canvas.width = VIRTUAL_WIDTH;
-    this.canvas.height = VIRTUAL_HEIGHT;
     this.ctx = canvas.getContext('2d');
-    if (this.ctx) {
-      this.ctx.imageSmoothingEnabled = false;
+
+    if (typeof document !== 'undefined') {
+      this.pixelCanvas = document.createElement('canvas');
+      this.pixelCanvas.width = VIRTUAL_WIDTH;
+      this.pixelCanvas.height = VIRTUAL_HEIGHT;
+      this.pixelCtx = this.pixelCanvas.getContext('2d');
+      if (this.pixelCtx) {
+        this.pixelCtx.imageSmoothingEnabled = false;
+      }
     }
+
+    this.syncDisplayCanvasSize();
+
     this.canvas.addEventListener('pointermove', this.handlePointerMove);
     this.canvas.addEventListener('pointerleave', this.handlePointerLeave);
     this.canvas.addEventListener('click', this.handleClick);
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('resize', this.handleWindowResize);
+    }
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => {
+        this.syncDisplayCanvasSize();
+        if (!this.running) {
+          this.renderFrame();
+        }
+      });
+      this.resizeObserver.observe(canvas);
+    }
+
     this.renderFrame();
   }
 
@@ -135,10 +189,16 @@ export class IslandDioramaEngine implements PixelWorldEngine {
   }
 
   public setState(state: MirrorState): void {
+    const prevState = this.state;
     const prevZone = this.currentZone;
-    const prevProgress = this.lastProgress;
     this.state = state;
-    this.lastProgress = state.progress;
+
+    const progressChanged =
+      Math.abs(state.progress - prevState.progress) > 0.004 ||
+      (state.currentCount !== null && state.currentCount !== prevState.currentCount);
+    if (progressChanged && state.zone !== 'idle') {
+      this.lastProgressChangeAt = Date.now();
+    }
 
     if (state.zone !== prevZone) {
       this.currentZone = state.zone;
@@ -147,8 +207,8 @@ export class IslandDioramaEngine implements PixelWorldEngine {
     } else if (
       state.zone !== 'idle' &&
       !this.advMoving &&
-      ((prevProgress > 0.65 && state.progress < 0.35) ||
-        (prevProgress < 0.99 && state.progress >= 0.99))
+      (state.completionCount > prevState.completionCount ||
+        detectActionCompletion(prevState, state))
     ) {
       this.emitActionCompletionBurst(state);
     }
@@ -166,6 +226,7 @@ export class IslandDioramaEngine implements PixelWorldEngine {
     if (this.running) return;
     this.running = true;
     this.lastFrameTime = 0;
+    this.syncDisplayCanvasSize();
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', this.handleVisibilityChange);
     }
@@ -191,16 +252,59 @@ export class IslandDioramaEngine implements PixelWorldEngine {
     this.detachCanvasListeners();
     this.canvas = null;
     this.ctx = null;
+    this.pixelCanvas = null;
+    this.pixelCtx = null;
     this.particles = [];
     this.floatingText.clear();
   }
 
   private detachCanvasListeners(): void {
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = null;
+    }
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('resize', this.handleWindowResize);
+    }
     if (!this.canvas) return;
     this.canvas.removeEventListener('pointermove', this.handlePointerMove);
     this.canvas.removeEventListener('pointerleave', this.handlePointerLeave);
     this.canvas.removeEventListener('click', this.handleClick);
     this.canvas.style.cursor = '';
+  }
+
+  private syncDisplayCanvasSize(): void {
+    if (!this.canvas) return;
+    const dpr =
+      typeof window !== 'undefined' && Number.isFinite(window.devicePixelRatio)
+        ? Math.min(3, Math.max(1, window.devicePixelRatio))
+        : 1;
+    const rect = this.canvas.getBoundingClientRect();
+    const cssW = rect.width > 0 ? rect.width : VIRTUAL_WIDTH;
+    const cssH = rect.height > 0 ? rect.height : VIRTUAL_HEIGHT;
+    const backingW = Math.max(VIRTUAL_WIDTH, Math.round(cssW * dpr));
+    const backingH = Math.max(VIRTUAL_HEIGHT, Math.round(cssH * dpr));
+
+    if (this.canvas.width !== backingW || this.canvas.height !== backingH) {
+      this.canvas.width = backingW;
+      this.canvas.height = backingH;
+    }
+
+    const rawScale = Math.min(backingW / VIRTUAL_WIDTH, backingH / VIRTUAL_HEIGHT);
+    const nearestInt = Math.round(rawScale);
+    const scale =
+      rawScale >= 1 && Math.abs(rawScale - nearestInt) < 0.03
+        ? nearestInt
+        : rawScale;
+    const destW = Math.round(VIRTUAL_WIDTH * scale);
+    const destH = Math.round(VIRTUAL_HEIGHT * scale);
+    const offsetX = Math.floor((backingW - destW) / 2);
+    const offsetY = Math.floor((backingH - destH) / 2);
+
+    this.transform = { offsetX, offsetY, destW, destH, scale, dpr };
+    if (this.ctx) {
+      this.ctx.imageSmoothingEnabled = false;
+    }
   }
 
   private setHoveredZone(zone: Exclude<IslandZone, 'idle'> | null): void {
@@ -215,39 +319,26 @@ export class IslandDioramaEngine implements PixelWorldEngine {
   }
 
   /**
-   * Maps viewport client coordinates to virtual 384x216 coordinates,
-   * accounting for CSS `object-fit: contain` letterboxing.
+   * Maps viewport client coordinates into virtual 640x360 pixel coordinates.
    */
   private clientToVirtual(clientX: number, clientY: number): Point | null {
     if (!this.canvas) return null;
     const rect = this.canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
 
-    const targetAspect = VIRTUAL_WIDTH / VIRTUAL_HEIGHT;
-    const rectAspect = rect.width / rect.height;
+    const backingX = ((clientX - rect.left) / rect.width) * this.canvas.width;
+    const backingY = ((clientY - rect.top) / rect.height) * this.canvas.height;
 
-    let renderW = rect.width;
-    let renderH = rect.height;
-    let offsetX = 0;
-    let offsetY = 0;
-
-    if (rectAspect > targetAspect) {
-      renderW = rect.height * targetAspect;
-      offsetX = (rect.width - renderW) / 2;
-    } else {
-      renderH = rect.width / targetAspect;
-      offsetY = (rect.height - renderH) / 2;
-    }
-
-    const localX = clientX - rect.left - offsetX;
-    const localY = clientY - rect.top - offsetY;
-    if (localX < 0 || localY < 0 || localX > renderW || localY > renderH) {
+    const { offsetX, offsetY, destW, destH } = this.transform;
+    const localX = backingX - offsetX;
+    const localY = backingY - offsetY;
+    if (localX < 0 || localY < 0 || localX > destW || localY > destH) {
       return null;
     }
 
     return {
-      x: (localX / renderW) * VIRTUAL_WIDTH,
-      y: (localY / renderH) * VIRTUAL_HEIGHT,
+      x: (localX / destW) * VIRTUAL_WIDTH,
+      y: (localY / destH) * VIRTUAL_HEIGHT,
     };
   }
 
@@ -282,11 +373,10 @@ export class IslandDioramaEngine implements PixelWorldEngine {
   }
 
   private getBobOffset(): number {
-    return Math.round(Math.sin(this.tick * 0.12) * 1.2);
+    return Math.round(Math.sin(this.tick * 0.11) * 1.5);
   }
 
   private stepSimulation(): void {
-    // 1. Advance adventurer along waypoint path
     if (this.advPath.length > 0) {
       const stepped = stepAlongPath(
         this.advPos,
@@ -307,26 +397,34 @@ export class IslandDioramaEngine implements PixelWorldEngine {
       this.faceBuilding(this.state.zone);
     }
 
-    // 2. Emit ambient context-aware action particles when stationed
+    // Emit ambient particles when stationed at an active skill
+    const activelyProgressing =
+      this.state.zone !== 'idle' &&
+      Date.now() - this.lastProgressChangeAt < 4000;
+
     if (!this.advMoving && this.state.zone !== 'idle') {
       this.emitAmbientActionParticles(this.state.zone);
-      if (this.state.zone === 'combat' && this.tick % 16 === 6) {
+      // Only emit combat hit numbers while MWI is actively progressing (never when paused)
+      if (
+        this.state.zone === 'combat' &&
+        activelyProgressing &&
+        this.tick % 16 === 6
+      ) {
         const dmg =
           COMBAT_DAMAGE_SAMPLES[this.damageIdx % COMBAT_DAMAGE_SAMPLES.length];
         this.damageIdx += 1;
         const b = ZONE_BUILDINGS.combat;
         this.floatingText.spawn(
           dmg,
-          b.x + ((this.damageIdx % 3) - 1) * 7,
-          b.y - 24,
+          b.x - 10 + ((this.damageIdx % 3) - 1) * 10,
+          b.y - 32,
           dmg.startsWith('CRIT') ? '#ffd166' : '#ff6b9d',
           16,
-          -0.8,
+          -1.1,
         );
       }
     }
 
-    // 3. Step particles and floating text
     this.stepParticles();
     this.floatingText.step();
   }
@@ -346,25 +444,25 @@ export class IslandDioramaEngine implements PixelWorldEngine {
     if (this.tick % 4 !== 0) return;
     const spec = getActionAnimation(zone);
     const dir = this.advFacing === 'left' ? -1 : 1;
-    const originX = this.advPos.x + dir * 7;
-    const originY = this.advPos.y - 9;
+    const originX = this.advPos.x + dir * 10;
+    const originY = this.advPos.y - 13;
 
     this.spawnParticle({
       x: originX,
       y: originY,
-      vx: dir * (0.4 + (this.tick % 3) * 0.25),
-      vy: -0.9 - (this.tick % 2) * 0.35,
+      vx: dir * (0.5 + (this.tick % 3) * 0.3),
+      vy: -1.1 - (this.tick % 2) * 0.4,
       color: this.tick % 8 === 0 ? spec.primaryColor : spec.secondaryColor,
       size: 2,
       age: 0,
-      maxAge: 10,
+      maxAge: 11,
     });
   }
 
   private emitActionCompletionBurst(state: MirrorState): void {
     const spec = getActionAnimation(state.zone);
     const bx = this.advPos.x;
-    const by = this.advPos.y - 18;
+    const by = this.advPos.y - 26;
 
     const xpEntry = state.recentXp[0];
     const xpText =
@@ -377,37 +475,36 @@ export class IslandDioramaEngine implements PixelWorldEngine {
       ? `+${lootEntry.amount} ${lootEntry.item}`
       : spec.defaultLootLabel;
 
-    this.floatingText.spawn(xpText, bx, by, spec.primaryColor, 22, -0.65);
+    this.floatingText.spawn(xpText, bx, by, spec.primaryColor, 22, -0.95);
     if (lootText) {
-      this.floatingText.spawn(lootText, bx, by - 9, '#ffd166', 24, -0.55);
+      this.floatingText.spawn(lootText, bx, by - 12, '#ffd166', 24, -0.85);
     }
 
-    // Sparkle celebration burst
     const offsets: readonly [number, number][] = [
-      [-1.1, -1.2],
-      [1.1, -1.2],
-      [-0.6, -1.6],
-      [0.6, -1.6],
-      [0, -1.8],
+      [-1.4, -1.5],
+      [1.4, -1.5],
+      [-0.8, -2.0],
+      [0.8, -2.0],
+      [0, -2.3],
     ];
     for (const [vx, vy] of offsets) {
       this.spawnParticle({
         x: bx,
-        y: by + 6,
+        y: by + 8,
         vx,
         vy,
         color: vx === 0 ? '#ffffff' : spec.primaryColor,
         size: 2,
         age: 0,
-        maxAge: 12,
+        maxAge: 13,
       });
     }
   }
 
   private spawnParticle(p: Particle): void {
     this.particles.push(p);
-    if (this.particles.length > 48) {
-      this.particles.splice(0, this.particles.length - 48);
+    if (this.particles.length > 64) {
+      this.particles.splice(0, this.particles.length - 64);
     }
   }
 
@@ -417,7 +514,7 @@ export class IslandDioramaEngine implements PixelWorldEngine {
       p.age += 1;
       p.x += p.vx;
       p.y += p.vy;
-      p.vy += 0.08; // gentle gravity
+      p.vy += 0.1;
       if (p.age < p.maxAge) {
         next.push(p);
       }
@@ -427,30 +524,19 @@ export class IslandDioramaEngine implements PixelWorldEngine {
 
   private renderFrame(): void {
     const ctx = this.ctx;
-    if (!ctx) return;
-    ctx.imageSmoothingEnabled = false;
+    const pCtx = this.pixelCtx;
+    const pCanvas = this.pixelCanvas;
+    if (!ctx || !pCtx || !pCanvas || !this.canvas) return;
 
+    pCtx.imageSmoothingEnabled = false;
     const bob = this.getBobOffset();
 
-    // 1. Deep cosmos sky, nebula, stars, shooting stars, moon, distant islets
-    drawCosmosBackdrop(ctx, this.stars, this.tick);
+    // --- PASS 1: Crisp 640x360 pixel art on offscreen buffer ---
+    drawCosmosBackdrop(pCtx, this.stars, this.tick);
+    drawFloatingIslandTerrain(pCtx, bob, this.tick);
+    drawActiveZoneAura(pCtx, this.state.zone, bob, this.tick);
 
-    // 2. Multi-tiered floating island cliff, crystals, waterfalls, turf & cobblestone plaza
-    drawFloatingIslandTerrain(ctx, bob, this.tick);
-
-    // 3. Active zone ground aura
-    drawActiveZoneAura(ctx, this.state.zone, bob, this.tick);
-
-    // 4. Back-row buildings (Workshop y=86, Grove y=94, Labyrinth y=94)
-    drawZoneBuilding(ctx, 'crafting', bob, this.tick, this.state.zone === 'crafting');
-    drawZoneBuilding(ctx, 'woodcutting', bob, this.tick, this.state.zone === 'woodcutting');
-    drawZoneBuilding(ctx, 'labyrinth', bob, this.tick, this.state.zone === 'labyrinth');
-
-    // 5. Middle-row buildings (Milking Pasture y=124, Dragon Portal y=124)
-    drawZoneBuilding(ctx, 'milking', bob, this.tick, this.state.zone === 'milking');
-    drawZoneBuilding(ctx, 'combat', bob, this.tick, this.state.zone === 'combat');
-
-    // 6. Y-sorted adventurer & front-row Galactic Market (y=148)
+    // Y-sorted rendering of all 13 workstations + adventurer
     const advRender = {
       x: this.advPos.x,
       y: this.advPos.y,
@@ -461,23 +547,50 @@ export class IslandDioramaEngine implements PixelWorldEngine {
       tick: this.tick,
     };
 
-    if (this.advPos.y < ZONE_BUILDINGS.market.y - 4) {
-      drawAdventurer(ctx, advRender, bob);
-      drawZoneBuilding(ctx, 'market', bob, this.tick, this.state.zone === 'market');
-    } else {
-      drawZoneBuilding(ctx, 'market', bob, this.tick, this.state.zone === 'market');
-      drawAdventurer(ctx, advRender, bob);
+    let drewAdventurer = false;
+    for (const zone of ACTIVE_ZONES_BY_Y) {
+      if (!drewAdventurer && this.advPos.y < ZONE_BUILDINGS[zone].y) {
+        drawAdventurer(pCtx, advRender, bob);
+        drewAdventurer = true;
+      }
+      drawZoneBuilding(
+        pCtx,
+        zone,
+        bob,
+        this.tick,
+        this.state.zone === zone,
+        zone === 'combat' ? this.state.monsterName : null,
+      );
+    }
+    if (!drewAdventurer) {
+      drawAdventurer(pCtx, advRender, bob);
     }
 
-    // 7. Particles & diegetic floating text (+XP, loot pops, damage numbers)
-    drawParticles(ctx, this.particles);
-    drawFloatingTexts(ctx, this.floatingText.getActive());
+    drawParticles(pCtx, this.particles);
 
-    // 8. Zone labels, interactive hover tooltip & bottom progress ribbon
-    drawZoneLabels(ctx, this.state.zone, this.hoveredZone, bob);
+    // --- BLIT: Nearest-neighbor integer/crisp upscale onto display canvas ---
+    ctx.fillStyle = '#060813';
+    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(
+      pCanvas,
+      0,
+      0,
+      VIRTUAL_WIDTH,
+      VIRTUAL_HEIGHT,
+      this.transform.offsetX,
+      this.transform.offsetY,
+      this.transform.destW,
+      this.transform.destH,
+    );
+
+    // --- PASS 2: Razor-sharp native-resolution UI overlays ---
+    drawCrispZoneLabels(ctx, this.transform, this.state.zone, this.hoveredZone, bob);
+    drawCrispMonsterPlate(ctx, this.transform, this.state, bob);
+    drawCrispFloatingTexts(ctx, this.transform, this.floatingText.getActive());
     if (this.hoveredZone) {
-      drawZoneTooltip(ctx, this.hoveredZone, this.state, bob);
+      drawCrispZoneTooltip(ctx, this.transform, this.hoveredZone, this.state, bob);
     }
-    drawProgressRibbon(ctx, this.state);
+    drawCrispActionHud(ctx, this.transform, this.state);
   }
 }

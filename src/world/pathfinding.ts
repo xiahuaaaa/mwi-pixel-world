@@ -1,7 +1,7 @@
 import type { IslandZone } from '../core/state-mirror.ts';
 
-export const VIRTUAL_WIDTH = 384;
-export const VIRTUAL_HEIGHT = 216;
+export const VIRTUAL_WIDTH = 640;
+export const VIRTUAL_HEIGHT = 360;
 
 export interface Point {
   readonly x: number;
@@ -16,19 +16,28 @@ export interface ZoneHitbox {
   readonly h: number;
 }
 
-export type ActionAnimKind =
-  | 'milking'
-  | 'woodcutting'
-  | 'crafting'
-  | 'labyrinth'
-  | 'combat'
-  | 'market'
-  | 'idle';
+export type ActionAnimKind = IslandZone;
+
+export type ActionToolKind =
+  | 'pail'
+  | 'basket'
+  | 'axe'
+  | 'hammer'
+  | 'chisel'
+  | 'needle'
+  | 'ladle'
+  | 'teapot'
+  | 'flask'
+  | 'wand'
+  | 'torch'
+  | 'blade'
+  | 'coin'
+  | 'none';
 
 export interface ActionAnimationSpec {
   readonly zone: IslandZone;
   readonly kind: ActionAnimKind;
-  readonly tool: 'pail' | 'axe' | 'hammer' | 'torch' | 'blade' | 'coin' | 'none';
+  readonly tool: ActionToolKind;
   readonly primaryColor: string;
   readonly secondaryColor: string;
   readonly defaultXpLabel: string;
@@ -36,58 +45,85 @@ export interface ActionAnimationSpec {
   readonly frameCount: number;
 }
 
-/** Central starlit cobblestone plaza hub where all island paths meet. */
-export const PLAZA_HUB: Point = Object.freeze({ x: 192, y: 118 });
+/** Central starlit cobblestone plaza hub where all island paths meet (640x360). */
+export const PLAZA_HUB: Point = Object.freeze({ x: 314, y: 198 });
 
-/** Building focal points in virtual 384x216 coordinates (before levitation bob). */
+/** Building focal points in virtual 640x360 coordinates (before levitation bob). */
 export const ZONE_BUILDINGS: Readonly<Record<IslandZone, Point>> = Object.freeze({
-  milking: Object.freeze({ x: 74, y: 124 }),
-  woodcutting: Object.freeze({ x: 114, y: 94 }),
-  crafting: Object.freeze({ x: 192, y: 86 }),
-  labyrinth: Object.freeze({ x: 270, y: 94 }),
-  combat: Object.freeze({ x: 310, y: 124 }),
-  market: Object.freeze({ x: 192, y: 148 }),
+  milking: Object.freeze({ x: 98, y: 210 }),
+  foraging: Object.freeze({ x: 126, y: 152 }),
+  woodcutting: Object.freeze({ x: 196, y: 122 }),
+  cheesesmithing: Object.freeze({ x: 272, y: 112 }),
+  crafting: Object.freeze({ x: 346, y: 112 }),
+  tailoring: Object.freeze({ x: 420, y: 118 }),
+  cooking: Object.freeze({ x: 218, y: 178 }),
+  brewing: Object.freeze({ x: 258, y: 242 }),
+  alchemy: Object.freeze({ x: 396, y: 178 }),
+  enhancing: Object.freeze({ x: 464, y: 174 }),
+  labyrinth: Object.freeze({ x: 502, y: 136 }),
+  combat: Object.freeze({ x: 542, y: 210 }),
+  market: Object.freeze({ x: 366, y: 246 }),
   idle: PLAZA_HUB,
 });
 
 /**
- * Standing / working anchor for the adventurer at each zone.
- * Offset slightly from each building center so the adventurer stands in front
- * of the prop rather than clipping through the roof or portal.
+ * Standing / working anchor for the adventurer at each of the 13 stations + plaza.
+ * Positioned neatly in front of each workstation so the character faces the prop cleanly.
  */
 export const ZONE_ANCHORS: Readonly<Record<IslandZone, Point>> = Object.freeze({
-  milking: Object.freeze({ x: 96, y: 126 }),
-  woodcutting: Object.freeze({ x: 128, y: 104 }),
-  crafting: Object.freeze({ x: 192, y: 100 }),
-  labyrinth: Object.freeze({ x: 256, y: 104 }),
-  combat: Object.freeze({ x: 288, y: 126 }),
-  market: Object.freeze({ x: 192, y: 136 }),
+  milking: Object.freeze({ x: 134, y: 212 }),
+  foraging: Object.freeze({ x: 158, y: 158 }),
+  woodcutting: Object.freeze({ x: 220, y: 134 }),
+  cheesesmithing: Object.freeze({ x: 272, y: 134 }),
+  crafting: Object.freeze({ x: 346, y: 134 }),
+  tailoring: Object.freeze({ x: 412, y: 138 }),
+  cooking: Object.freeze({ x: 246, y: 186 }),
+  brewing: Object.freeze({ x: 282, y: 232 }),
+  alchemy: Object.freeze({ x: 372, y: 186 }),
+  enhancing: Object.freeze({ x: 440, y: 188 }),
+  labyrinth: Object.freeze({ x: 478, y: 150 }),
+  combat: Object.freeze({ x: 500, y: 214 }),
+  market: Object.freeze({ x: 348, y: 230 }),
   idle: PLAZA_HUB,
 });
 
-/** Intermediate cobblestone path elbows radiating from PLAZA_HUB to each zone. */
-const ZONE_APPROACH_WAYPOINTS: Readonly<Record<IslandZone, readonly Point[]>> =
+/** Intermediate cobblestone path elbows radiating from PLAZA_HUB to each station. */
+export const ZONE_APPROACH_WAYPOINTS: Readonly<Record<IslandZone, readonly Point[]>> =
   Object.freeze({
-    milking: Object.freeze([Object.freeze({ x: 142, y: 122 })]),
-    woodcutting: Object.freeze([Object.freeze({ x: 154, y: 110 })]),
-    crafting: Object.freeze([]),
-    labyrinth: Object.freeze([Object.freeze({ x: 230, y: 110 })]),
-    combat: Object.freeze([Object.freeze({ x: 242, y: 122 })]),
+    milking: Object.freeze([Object.freeze({ x: 212, y: 204 })]),
+    foraging: Object.freeze([Object.freeze({ x: 238, y: 182 })]),
+    woodcutting: Object.freeze([Object.freeze({ x: 266, y: 162 })]),
+    cheesesmithing: Object.freeze([Object.freeze({ x: 294, y: 160 })]),
+    crafting: Object.freeze([Object.freeze({ x: 330, y: 160 })]),
+    tailoring: Object.freeze([Object.freeze({ x: 366, y: 162 })]),
+    cooking: Object.freeze([]),
+    brewing: Object.freeze([]),
+    alchemy: Object.freeze([]),
+    enhancing: Object.freeze([Object.freeze({ x: 382, y: 194 })]),
+    labyrinth: Object.freeze([Object.freeze({ x: 406, y: 170 })]),
+    combat: Object.freeze([Object.freeze({ x: 420, y: 208 })]),
     market: Object.freeze([]),
     idle: Object.freeze([]),
   });
 
 /**
- * Non-overlapping hitboxes for interactive hover/click on the 6 zone buildings.
- * Coordinates are in virtual 384x216 space (matching un-bobbed island geometry).
+ * Strictly non-overlapping hitboxes for interactive hover/click on all 13 workstations.
+ * Coordinates are in virtual 640x360 space (matching un-bobbed island geometry).
  */
 export const ZONE_HITBOXES: readonly ZoneHitbox[] = Object.freeze([
-  Object.freeze({ zone: 'milking', x: 46, y: 108, w: 54, h: 30 }),
-  Object.freeze({ zone: 'woodcutting', x: 90, y: 58, w: 48, h: 40 }),
-  Object.freeze({ zone: 'crafting', x: 168, y: 56, w: 48, h: 38 }),
-  Object.freeze({ zone: 'labyrinth', x: 250, y: 64, w: 40, h: 34 }),
-  Object.freeze({ zone: 'combat', x: 286, y: 100, w: 48, h: 36 }),
-  Object.freeze({ zone: 'market', x: 164, y: 126, w: 56, h: 32 }),
+  Object.freeze({ zone: 'milking', x: 64, y: 186, w: 62, h: 42 }),
+  Object.freeze({ zone: 'foraging', x: 96, y: 132, w: 56, h: 36 }),
+  Object.freeze({ zone: 'woodcutting', x: 164, y: 80, w: 62, h: 52 }),
+  Object.freeze({ zone: 'cheesesmithing', x: 242, y: 76, w: 58, h: 48 }),
+  Object.freeze({ zone: 'crafting', x: 316, y: 82, w: 56, h: 42 }),
+  Object.freeze({ zone: 'tailoring', x: 390, y: 86, w: 56, h: 44 }),
+  Object.freeze({ zone: 'cooking', x: 190, y: 152, w: 54, h: 38 }),
+  Object.freeze({ zone: 'brewing', x: 230, y: 214, w: 54, h: 42 }),
+  Object.freeze({ zone: 'alchemy', x: 370, y: 150, w: 54, h: 40 }),
+  Object.freeze({ zone: 'enhancing', x: 438, y: 146, w: 54, h: 42 }),
+  Object.freeze({ zone: 'labyrinth', x: 472, y: 98, w: 58, h: 44 }),
+  Object.freeze({ zone: 'combat', x: 506, y: 172, w: 72, h: 54 }),
+  Object.freeze({ zone: 'market', x: 332, y: 214, w: 68, h: 46 }),
 ]);
 
 export const ACTION_ANIMATION_MAP: Readonly<Record<IslandZone, ActionAnimationSpec>> =
@@ -99,27 +135,97 @@ export const ACTION_ANIMATION_MAP: Readonly<Record<IslandZone, ActionAnimationSp
       primaryColor: '#ffffff',
       secondaryColor: '#8ad4ff',
       defaultXpLabel: '+42 Milk XP',
-      defaultLootLabel: '+1 Cosmic Milk',
+      defaultLootLabel: '+1 Holy Milk',
+      frameCount: 4,
+    }),
+    foraging: Object.freeze({
+      zone: 'foraging',
+      kind: 'foraging',
+      tool: 'basket',
+      primaryColor: '#9ef58c',
+      secondaryColor: '#ff9ec4',
+      defaultXpLabel: '+48 Forage XP',
+      defaultLootLabel: '+1 Star Fruit',
       frameCount: 4,
     }),
     woodcutting: Object.freeze({
       zone: 'woodcutting',
       kind: 'woodcutting',
       tool: 'axe',
-      primaryColor: '#7ee081',
+      primaryColor: '#5be095',
       secondaryColor: '#d4a36a',
-      defaultXpLabel: '+58 Grove XP',
+      defaultXpLabel: '+58 Wood XP',
       defaultLootLabel: '+1 Arcane Log',
+      frameCount: 4,
+    }),
+    cheesesmithing: Object.freeze({
+      zone: 'cheesesmithing',
+      kind: 'cheesesmithing',
+      tool: 'hammer',
+      primaryColor: '#ffd166',
+      secondaryColor: '#ff8c42',
+      defaultXpLabel: '+75 Smith XP',
+      defaultLootLabel: '+1 Holy Cheese',
       frameCount: 4,
     }),
     crafting: Object.freeze({
       zone: 'crafting',
       kind: 'crafting',
-      tool: 'hammer',
-      primaryColor: '#ffd166',
-      secondaryColor: '#ff8c42',
-      defaultXpLabel: '+75 Forge XP',
-      defaultLootLabel: '+1 Starlight Bar',
+      tool: 'chisel',
+      primaryColor: '#e6c27a',
+      secondaryColor: '#9ee8ff',
+      defaultXpLabel: '+72 Craft XP',
+      defaultLootLabel: '+1 Starlight Gear',
+      frameCount: 4,
+    }),
+    tailoring: Object.freeze({
+      zone: 'tailoring',
+      kind: 'tailoring',
+      tool: 'needle',
+      primaryColor: '#ff9ed2',
+      secondaryColor: '#fff0f8',
+      defaultXpLabel: '+68 Tailor XP',
+      defaultLootLabel: '+1 Radiant Cloth',
+      frameCount: 4,
+    }),
+    cooking: Object.freeze({
+      zone: 'cooking',
+      kind: 'cooking',
+      tool: 'ladle',
+      primaryColor: '#ff8a5b',
+      secondaryColor: '#ffe394',
+      defaultXpLabel: '+64 Cook XP',
+      defaultLootLabel: '+1 Star Pie',
+      frameCount: 4,
+    }),
+    brewing: Object.freeze({
+      zone: 'brewing',
+      kind: 'brewing',
+      tool: 'teapot',
+      primaryColor: '#7ce8d0',
+      secondaryColor: '#d4fff5',
+      defaultXpLabel: '+66 Brew XP',
+      defaultLootLabel: '+1 Super Tea',
+      frameCount: 4,
+    }),
+    alchemy: Object.freeze({
+      zone: 'alchemy',
+      kind: 'alchemy',
+      tool: 'flask',
+      primaryColor: '#b48cff',
+      secondaryColor: '#7ee081',
+      defaultXpLabel: '+85 Alchemy XP',
+      defaultLootLabel: '+1 Essence',
+      frameCount: 4,
+    }),
+    enhancing: Object.freeze({
+      zone: 'enhancing',
+      kind: 'enhancing',
+      tool: 'wand',
+      primaryColor: '#7efce0',
+      secondaryColor: '#ffd166',
+      defaultXpLabel: '+110 Enhance XP',
+      defaultLootLabel: 'Enhance Spark!',
       frameCount: 4,
     }),
     labyrinth: Object.freeze({
@@ -128,7 +234,7 @@ export const ACTION_ANIMATION_MAP: Readonly<Record<IslandZone, ActionAnimationSp
       tool: 'torch',
       primaryColor: '#c792ff',
       secondaryColor: '#ffd166',
-      defaultXpLabel: '+90 Maze XP',
+      defaultXpLabel: '+95 Maze XP',
       defaultLootLabel: '+1 Shroud Relic',
       frameCount: 4,
     }),
@@ -149,7 +255,7 @@ export const ACTION_ANIMATION_MAP: Readonly<Record<IslandZone, ActionAnimationSp
       primaryColor: '#ffd166',
       secondaryColor: '#7ec8ff',
       defaultXpLabel: '+250 Gold',
-      defaultLootLabel: 'Trade Filled!',
+      defaultLootLabel: 'Order Filled!',
       frameCount: 4,
     }),
     idle: Object.freeze({
@@ -184,7 +290,7 @@ function dedupeConsecutive(points: Point[]): Point[] {
 }
 
 /**
- * Pure waypoint pathfinder between any two island zones along the
+ * Pure waypoint pathfinder between any two island stations along the
  * cobblestone starlit plaza network.
  */
 export function computeZonePath(
@@ -200,7 +306,6 @@ export function computeZonePath(
   const start = ZONE_ANCHORS[fromZone] ?? PLAZA_HUB;
   waypoints.push(start);
 
-  // Walk back along the departure spoke to the central plaza hub
   const departSpoke = ZONE_APPROACH_WAYPOINTS[fromZone] ?? [];
   for (let i = departSpoke.length - 1; i >= 0; i--) {
     waypoints.push(departSpoke[i]);
@@ -210,7 +315,6 @@ export function computeZonePath(
     waypoints.push(PLAZA_HUB);
   }
 
-  // Walk out along the destination spoke to the destination zone anchor
   const arriveSpoke = ZONE_APPROACH_WAYPOINTS[toZone] ?? [];
   for (const wp of arriveSpoke) {
     waypoints.push(wp);
@@ -222,8 +326,7 @@ export function computeZonePath(
 
 /**
  * Computes a smooth path from the adventurer's current arbitrary position
- * to a new destination zone, routing via the central plaza hub when crossing
- * between different zones.
+ * to a new destination station, routing via PLAZA_HUB when crossing zones.
  */
 export function computePathFromPoint(
   current: Point,
@@ -238,7 +341,7 @@ export function computePathFromPoint(
   const distToHub = Math.hypot(current.x - PLAZA_HUB.x, current.y - PLAZA_HUB.y);
   const waypoints: Point[] = [];
 
-  if (distToHub > 10 && fromZone !== 'idle') {
+  if (distToHub > 14 && fromZone !== 'idle') {
     const departSpoke = ZONE_APPROACH_WAYPOINTS[fromZone] ?? [];
     for (let i = departSpoke.length - 1; i >= 0; i--) {
       const wp = departSpoke[i];
@@ -271,12 +374,11 @@ export interface StepPathResult {
 
 /**
  * Advances an entity along a waypoint path by `speedPxPerTick` pixels.
- * Returns integer-snapped coordinates for crisp 16-bit pixel rendering.
  */
 export function stepAlongPath(
   current: Point,
   path: readonly Point[],
-  speedPxPerTick = 4.5,
+  speedPxPerTick = 7.5,
   previousFacing: 'left' | 'right' = 'right',
 ): StepPathResult {
   if (path.length === 0) {
@@ -328,7 +430,7 @@ export function stepAlongPath(
 }
 
 /**
- * Hit-tests a virtual (384x216) point against the 6 interactive island buildings.
+ * Hit-tests a virtual (640x360) point against all 13 interactive workstations.
  */
 export function hitTestZone(
   vx: number,
@@ -356,7 +458,7 @@ export interface FloatingTextItem {
 }
 
 /**
- * Pure lifecycle manager for diegetic pixel floating text (+XP, loot pops, damage numbers).
+ * Pure lifecycle manager for diegetic floating text (+XP, loot pops, combat damage).
  */
 export class FloatingTextManager {
   private items: FloatingTextItem[] = [];
@@ -373,7 +475,7 @@ export class FloatingTextManager {
     y: number,
     color: string,
     maxAge = 20,
-    vy = -0.65,
+    vy = -0.95,
   ): FloatingTextItem | null {
     const trimmed = text.trim();
     if (!trimmed) return null;

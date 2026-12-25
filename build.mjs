@@ -12,7 +12,7 @@ const userscriptBanner = [
   '// @name         MWI · Pixel World',
   '// @namespace    mwi-pixel-world',
   `// @version      ${version}`,
-  '// @description  Milky Way Idle — Hugunn 9-slice pixel UI skin + read-only 16-bit panoramic floating island world overlay',
+  '// @description  Milky Way Idle — Read-only crisp 640x360 16-bit panoramic floating island world overlay with 1:1 live action sync',
   '// @match        https://www.milkywayidle.com/*',
   '// @match        https://test.milkywayidle.com/*',
   '// @grant        GM_addStyle',

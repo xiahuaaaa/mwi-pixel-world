@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%230c0e1a'/><rect x='6' y='2' width='4' height='12' fill='%237ec8ff'/><rect x='2' y='6' width='12' height='4' fill='%237ec8ff'/></svg>" />
-    <title>MWI · Pixel World — Local Preview</title>
+    <title>MWI · Pixel World v0.3.0 — Local Preview</title>
     <style>
       * {
         box-sizing: border-box;
@@ -42,7 +42,7 @@
         align-items: center;
         gap: 10px;
         flex: 1;
-        max-width: 460px;
+        max-width: 520px;
       }
       .Header_actionName__mock {
         font-size: 13px;
@@ -66,7 +66,8 @@
         border-radius: 6px;
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 6px;
+        overflow-y: auto;
       }
       .MainPanel_mainPanel__mock {
         padding: 14px;
@@ -92,7 +93,7 @@
       }
       .item-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
         gap: 8px;
         margin-top: 10px;
       }
@@ -104,7 +105,7 @@
         font-size: 12px;
       }
       .Button_button__mock {
-        padding: 7px 11px;
+        padding: 6px 10px;
         background: #2e3860;
         color: #fff;
         border: 1px solid #4c5d99;
@@ -118,10 +119,11 @@
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
         padding: 10px 14px;
         background: #101322;
-        border: 2px solid #2c3763;
+        border: 1px solid #2c3763;
+        border-radius: 6px;
         font-size: 12px;
       }
       .preview-controls strong {
@@ -138,12 +140,11 @@
         align-items: center;
         flex-wrap: wrap;
         justify-content: center;
-        gap: 6px;
-        padding: 5px 10px;
-        background: rgba(12, 14, 26, 0.88);
+        gap: 4px;
+        padding: 4px 8px;
+        background: rgba(10, 13, 26, 0.86);
         border: 2px solid #3d4b80;
-        box-shadow: inset 0 0 0 1px #232b4d, 0 4px 16px rgba(0, 0, 0, 0.45);
-        font-family: "Courier New", ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-family: "Microsoft YaHei", ui-monospace, SFMono-Regular, Menlo, monospace;
         font-size: 11px;
         max-width: calc(100vw - 24px);
       }
@@ -151,10 +152,10 @@
         display: flex;
       }
       .preview-dock-btn {
-        padding: 4px 8px;
+        padding: 3px 7px;
         background: #1a203c;
         color: #dbe4ff;
-        border: 2px solid #3d4b80;
+        border: 1px solid #3d4b80;
         cursor: pointer;
         font-family: inherit;
         font-size: 11px;
@@ -177,10 +178,10 @@
         <span class="Header_characterName__mock">StarlightHero</span>
         <div
           class="Header_action__mock"
-          data-action-hrid="/actions/milking/radiant_cow"
+          data-action-hrid="/actions/milking/holy_cow"
         >
           <span class="Header_actionName__mock" id="mock-action-name">
-            Milking Radiant Cow · 挤奶(光辉奶牛)
+            挤奶 · 永恒神圣奶牛
           </span>
           <div
             class="ProgressBar_progressBar__mock"
@@ -194,129 +195,222 @@
       </header>
 
       <nav class="NavigationBar_navigationBar__mock">
-        <button class="Button_button__mock" type="button" data-zone="milking">
-          Milking / 神圣牧场
-        </button>
-        <button class="Button_button__mock" type="button" data-zone="woodcutting">
-          Woodcutting / 远古林地
-        </button>
-        <button class="Button_button__mock" type="button" data-zone="crafting">
-          Cheesesmithing / 星光工坊
-        </button>
-        <button class="Button_button__mock" type="button" data-zone="labyrinth">
-          Labyrinth / 迷宫石门
-        </button>
-        <button class="Button_button__mock" type="button" data-zone="combat">
-          Dragon Planet / 巨龙传送门
-        </button>
-        <button class="Button_button__mock" type="button" data-zone="market">
-          Marketplace / 银河交易所
-        </button>
+        <button class="Button_button__mock" type="button" data-zone="milking">Milking / 神圣牧场</button>
+        <button class="Button_button__mock" type="button" data-zone="foraging">Foraging / 星光花圃</button>
+        <button class="Button_button__mock" type="button" data-zone="woodcutting">Woodcutting / 远古林地</button>
+        <button class="Button_button__mock" type="button" data-zone="cheesesmithing">Cheesesmithing / 奶酪铁砧</button>
+        <button class="Button_button__mock" type="button" data-zone="crafting">Crafting / 制作工台</button>
+        <button class="Button_button__mock" type="button" data-zone="tailoring">Tailoring / 缝纫纺车</button>
+        <button class="Button_button__mock" type="button" data-zone="cooking">Cooking / 像素灶台</button>
+        <button class="Button_button__mock" type="button" data-zone="brewing">Brewing / 冲泡茶炉</button>
+        <button class="Button_button__mock" type="button" data-zone="alchemy">Alchemy / 炼金坩埚</button>
+        <button class="Button_button__mock" type="button" data-zone="enhancing">Enhancing / 强化祭坛</button>
+        <button class="Button_button__mock" type="button" data-zone="labyrinth">Labyrinth / 迷宫石门</button>
+        <button class="Button_button__mock" type="button" data-zone="combat">Combat / 星座战阵</button>
+        <button class="Button_button__mock" type="button" data-zone="market">Market / 银河交易所</button>
       </nav>
 
       <main class="MainPanel_mainPanel__mock">
         <section class="SkillActionDetail_skillActionDetail__mock">
-          <h3 style="margin: 0 0 6px 0">Current Skill Action</h3>
+          <h3 style="margin: 0 0 6px 0">Native Milky Way Idle UI (100% Untouched)</h3>
           <p style="margin: 0; font-size: 13px; color: #9aa7d1">
-            Mocked Milky Way Idle panel demonstrating Hugunn 9-slice pixel frames,
-            hash-resilient selectors, and the Wave 2 16-bit panoramic floating island diorama.
+            v0.3.0 completely removes invasive CSS skinning. The original MWI layout,
+            rounded borders, fonts, and panels remain 100% untouched. Click "✦ 像素世界"
+            in the header to open the crisp 640×360 panoramic Pixel World overlay.
           </p>
           <div class="item-grid">
-            <div class="Item_item__mock" data-mwi-loot="Radiant Milk" data-amount="12">
-              Radiant Milk ×12
-            </div>
-            <div class="Item_item__mock" data-mwi-loot="Starlight Log" data-amount="8">
-              Starlight Log ×8
-            </div>
-            <div class="Item_item__mock" data-mwi-loot="Dragon Scale" data-amount="3">
-              Dragon Scale ×3
-            </div>
-            <div class="Item_item__mock" data-mwi-xp="Milking" data-amount="420">
-              +420 XP
-            </div>
+            <div class="Item_item__mock" data-mwi-loot="Holy Milk" data-amount="12">Holy Milk ×12</div>
+            <div class="Item_item__mock" data-mwi-loot="Starlight Log" data-amount="8">Starlight Log ×8</div>
+            <div class="Item_item__mock" data-mwi-loot="Dragon Scale" data-amount="3">Dragon Scale ×3</div>
+            <div class="Item_item__mock" data-mwi-xp="Milking" data-amount="420">+420 XP</div>
           </div>
         </section>
       </main>
 
       <aside class="Chat_chat__mock">
         <strong>General Chat (Mock)</strong>
-        <div>[System] Welcome to Milky Way Idle Pixel World v0.2.0 Preview!</div>
-        <div>[Info] Click "✦ 像素世界" in the top-right header, or click any building on the island!</div>
+        <div>[System] Welcome to MWI · Pixel World v0.3.0 Preview!</div>
+        <div>[Info] Native MWI UI is 100% un-skinned. Open "✦ 像素世界" for crisp 640×360 pixel art across all 13 skills.</div>
       </aside>
 
       <footer class="preview-controls">
-        <strong>Preview Simulator:</strong>
-        <button class="Button_button__mock" type="button" id="sim-milking">Milking</button>
-        <button class="Button_button__mock" type="button" id="sim-woodcutting">Woodcutting</button>
-        <button class="Button_button__mock" type="button" id="sim-crafting">Crafting</button>
-        <button class="Button_button__mock" type="button" id="sim-labyrinth">Labyrinth</button>
-        <button class="Button_button__mock" type="button" id="sim-combat">Combat</button>
-        <button class="Button_button__mock" type="button" id="sim-market">Market</button>
-        <button class="Button_button__mock" type="button" id="sim-idle">Idle</button>
+        <strong>Simulator (13 Skills + Idle):</strong>
+        <button class="Button_button__mock" type="button" data-zone="milking">挤奶</button>
+        <button class="Button_button__mock" type="button" data-zone="foraging">采摘</button>
+        <button class="Button_button__mock" type="button" data-zone="woodcutting">伐木</button>
+        <button class="Button_button__mock" type="button" data-zone="cheesesmithing">奶酪锻造</button>
+        <button class="Button_button__mock" type="button" data-zone="crafting">制作</button>
+        <button class="Button_button__mock" type="button" data-zone="tailoring">缝纫</button>
+        <button class="Button_button__mock" type="button" data-zone="cooking">烹饪</button>
+        <button class="Button_button__mock" type="button" data-zone="brewing">冲泡</button>
+        <button class="Button_button__mock" type="button" data-zone="alchemy">炼金</button>
+        <button class="Button_button__mock" type="button" data-zone="enhancing">强化</button>
+        <button class="Button_button__mock" type="button" data-zone="labyrinth">迷宫</button>
+        <button class="Button_button__mock" type="button" data-zone="combat">战斗</button>
+        <button class="Button_button__mock" type="button" data-zone="market">交易所</button>
+        <button class="Button_button__mock" type="button" data-zone="idle">空闲</button>
         <button class="Button_button__mock" type="button" id="sim-progress">Auto Progress: ON</button>
-        <button class="Button_button__mock" type="button" id="sim-skin">Toggle Hugunn Skin</button>
       </footer>
     </div>
 
     <div class="preview-world-dock" id="preview-world-dock" aria-label="Preview Action Switcher">
-      <button class="preview-dock-btn" type="button" data-dock-zone="milking">牧场 Milking</button>
-      <button class="preview-dock-btn" type="button" data-dock-zone="woodcutting">林地 Woodcutting</button>
-      <button class="preview-dock-btn" type="button" data-dock-zone="crafting">工坊 Crafting</button>
-      <button class="preview-dock-btn" type="button" data-dock-zone="labyrinth">迷宫 Labyrinth</button>
-      <button class="preview-dock-btn" type="button" data-dock-zone="combat">龙星 Combat</button>
-      <button class="preview-dock-btn" type="button" data-dock-zone="market">集市 Market</button>
-      <button class="preview-dock-btn" type="button" data-dock-zone="idle">广场 Idle</button>
+      <button class="preview-dock-btn" type="button" data-dock-zone="milking">牧场</button>
+      <button class="preview-dock-btn" type="button" data-dock-zone="foraging">花圃</button>
+      <button class="preview-dock-btn" type="button" data-dock-zone="woodcutting">伐木</button>
+      <button class="preview-dock-btn" type="button" data-dock-zone="cheesesmithing">铁砧</button>
+      <button class="preview-dock-btn" type="button" data-dock-zone="crafting">工台</button>
+      <button class="preview-dock-btn" type="button" data-dock-zone="tailoring">纺车</button>
+      <button class="preview-dock-btn" type="button" data-dock-zone="cooking">灶台</button>
+      <button class="preview-dock-btn" type="button" data-dock-zone="brewing">茶炉</button>
+      <button class="preview-dock-btn" type="button" data-dock-zone="alchemy">炼金</button>
+      <button class="preview-dock-btn" type="button" data-dock-zone="enhancing">强化</button>
+      <button class="preview-dock-btn" type="button" data-dock-zone="labyrinth">迷宫</button>
+      <button class="preview-dock-btn" type="button" data-dock-zone="combat">战阵</button>
+      <button class="preview-dock-btn" type="button" data-dock-zone="market">集市</button>
+      <button class="preview-dock-btn" type="button" data-dock-zone="idle">广场</button>
     </div>
 
     <script src="../dist/mwi-pixel-world.user.js"></script>
     <script>
       const scenarios = {
         milking: {
-          hrid: '/actions/milking/radiant_cow',
-          name: 'Milking Radiant Cow · 挤奶(光辉奶牛)',
+          hrid: '/actions/milking/holy_cow',
+          name: '挤奶 · 永恒神圣奶牛',
           progress: 68,
-          loot: { item: 'Cosmic Milk', amount: 1 },
+          count: 14,
+          maxCount: 100,
+          monsterName: null,
+          loot: { item: 'Holy Milk', amount: 1 },
           xp: { skill: 'Milking', amount: 42 },
+        },
+        foraging: {
+          hrid: '/actions/foraging/star_fruit',
+          name: '采摘 · 星果花圃',
+          progress: 52,
+          count: 23,
+          maxCount: 100,
+          monsterName: null,
+          loot: { item: 'Star Fruit', amount: 1 },
+          xp: { skill: 'Foraging', amount: 48 },
         },
         woodcutting: {
           hrid: '/actions/woodcutting/starlight_tree',
-          name: 'Woodcutting Starlight Tree · 伐木(星辰树)',
+          name: '伐木 · 远古星辰树',
           progress: 45,
-          loot: { item: 'Arcane Log', amount: 1 },
+          count: 31,
+          maxCount: 200,
+          monsterName: null,
+          loot: { item: 'Starlight Log', amount: 1 },
           xp: { skill: 'Woodcutting', amount: 58 },
         },
-        crafting: {
+        cheesesmithing: {
           hrid: '/actions/cheesesmithing/holy_cheese',
-          name: 'Cheesesmithing · 星光工坊锻造',
-          progress: 82,
-          loot: { item: 'Starlight Bar', amount: 1 },
-          xp: { skill: 'Crafting', amount: 75 },
+          name: '奶酪锻造 · 神圣奶酪',
+          progress: 74,
+          count: 9,
+          maxCount: 50,
+          monsterName: null,
+          loot: { item: 'Holy Cheese', amount: 1 },
+          xp: { skill: 'Cheesesmithing', amount: 75 },
+        },
+        crafting: {
+          hrid: '/actions/crafting/celestial_bow',
+          name: '制作 · 天界星弓',
+          progress: 61,
+          count: 4,
+          maxCount: 20,
+          monsterName: null,
+          loot: { item: 'Celestial Bow', amount: 1 },
+          xp: { skill: 'Crafting', amount: 72 },
+        },
+        tailoring: {
+          hrid: '/actions/tailoring/radiant_robe',
+          name: '缝纫 · 光辉法袍',
+          progress: 38,
+          count: 6,
+          maxCount: 30,
+          monsterName: null,
+          loot: { item: 'Radiant Robe', amount: 1 },
+          xp: { skill: 'Tailoring', amount: 68 },
+        },
+        cooking: {
+          hrid: '/actions/cooking/star_pie',
+          name: '烹饪 · 星光派',
+          progress: 80,
+          count: 45,
+          maxCount: 150,
+          monsterName: null,
+          loot: { item: 'Star Pie', amount: 1 },
+          xp: { skill: 'Cooking', amount: 64 },
+        },
+        brewing: {
+          hrid: '/actions/brewing/super_tea',
+          name: '冲泡 · 超级魔法茶',
+          progress: 57,
+          count: 18,
+          maxCount: 80,
+          monsterName: null,
+          loot: { item: 'Super Tea', amount: 1 },
+          xp: { skill: 'Brewing', amount: 66 },
+        },
+        alchemy: {
+          hrid: '/actions/alchemy/transmute',
+          name: '炼金 · 星辰转化',
+          progress: 64,
+          count: 11,
+          maxCount: 50,
+          monsterName: null,
+          loot: { item: 'Star Essence', amount: 1 },
+          xp: { skill: 'Alchemy', amount: 85 },
+        },
+        enhancing: {
+          hrid: '/actions/enhancing/enhance',
+          name: '强化 · 伐木工下装 +10',
+          progress: 83,
+          count: 7,
+          maxCount: 25,
+          primaryItemHash: '/items/lumberjack_bottoms::10',
+          monsterName: null,
+          loot: { item: 'Enhance Spark', amount: 1 },
+          xp: { skill: 'Enhancing', amount: 110 },
         },
         labyrinth: {
           hrid: '/actions/labyrinth/shroud_floor_5',
-          name: 'Labyrinth Exploration · 迷宫石门探索',
+          name: '迷宫 · 暗影第五层',
           progress: 54,
+          count: 5,
+          maxCount: 10,
+          monsterName: null,
           loot: { item: 'Shroud Relic', amount: 1 },
-          xp: { skill: 'Labyrinth', amount: 90 },
+          xp: { skill: 'Labyrinth', amount: 95 },
         },
         combat: {
           hrid: '/actions/combat/dragon_planet',
-          name: 'Dragon Planet · 巨龙传送门战斗',
-          progress: 91,
+          name: '战斗 · 巨龙星球',
+          progress: 76,
+          count: 19,
+          maxCount: 0,
+          monsterName: 'Ancient Star Dragon',
           loot: { item: 'Dragon Scale', amount: 1 },
           xp: { skill: 'Combat', amount: 120 },
         },
         market: {
           hrid: '/actions/market/order_book',
-          name: 'Marketplace Trading · 银河交易所',
+          name: '银河交易所 · 挂单交易',
           progress: 30,
+          count: 3,
+          maxCount: 10,
+          monsterName: null,
           loot: { item: 'Star Coins', amount: 250 },
           xp: { skill: 'Market', amount: 0 },
         },
         idle: {
           hrid: '',
-          name: 'Idle · 星光广场休息',
+          name: '空闲 · 星光广场休息',
           progress: 0,
+          count: null,
+          maxCount: null,
+          monsterName: null,
           loot: null,
           xp: null,
         },
@@ -324,7 +418,10 @@
 
       let activeZoneKey = 'milking';
       let currentProgress = scenarios.milking.progress;
+      let currentCount = scenarios.milking.count;
       let autoProgress = true;
+      const params = new URLSearchParams(window.location.search);
+      const hideDock = params.get('dock') === '0';
 
       function syncDockButtons() {
         document.querySelectorAll('[data-dock-zone]').forEach((btn) => {
@@ -352,6 +449,10 @@
           actionName: s.name,
           actionHrid: s.hrid || null,
           progress: currentProgress / 100,
+          currentCount: currentCount,
+          maxCount: s.maxCount,
+          primaryItemHash: s.primaryItemHash || null,
+          monsterName: s.monsterName || null,
           characterName: 'StarlightHero',
           recentLoot: s.loot ? [{ ...s.loot, timestamp: Date.now() }] : [],
           recentXp: s.xp && s.xp.amount > 0 ? [{ ...s.xp, timestamp: Date.now() }] : [],
@@ -363,13 +464,9 @@
         if (!s) return;
         activeZoneKey = key;
         currentProgress = s.progress;
+        currentCount = s.count;
         syncDockButtons();
         pushStateToWorld();
-      }
-
-      for (const key of Object.keys(scenarios)) {
-        const btn = document.getElementById('sim-' + key);
-        if (btn) btn.addEventListener('click', () => applyScenario(key));
       }
 
       document.querySelectorAll('[data-zone]').forEach((btn) => {
@@ -380,7 +477,6 @@
         btn.addEventListener('click', () => applyScenario(btn.getAttribute('data-dock-zone')));
       });
 
-      // Clicking a building directly on the floating island switches preview zone
       window.addEventListener('mwi-pw:zone-click', (ev) => {
         const zone = ev && ev.detail && ev.detail.zone;
         if (zone && scenarios[zone]) {
@@ -398,35 +494,27 @@
         });
       }
 
-      const skinBtn = document.getElementById('sim-skin');
-      if (skinBtn) {
-        skinBtn.addEventListener('click', () => {
-          window.__MWI_PIXEL_WORLD__?.toggleSkin();
-        });
-      }
-
-      // Smooth progress simulation loop (wraps around to trigger +XP & loot pops)
       setInterval(() => {
         if (!autoProgress || activeZoneKey === 'idle') return;
         currentProgress += 11;
         if (currentProgress >= 100) {
           currentProgress = 6;
+          if (typeof currentCount === 'number') {
+            currentCount += 1;
+          }
         }
         pushStateToWorld();
       }, 450);
 
-      // Show floating preview dock whenever Pixel World overlay is open
       const dockEl = document.getElementById('preview-world-dock');
       function syncDockVisibility() {
         const overlay = document.getElementById('mwi-pw-overlay');
         if (!dockEl || !overlay) return;
-        dockEl.classList.toggle('visible', overlay.classList.contains('mwi-pw-open'));
+        dockEl.classList.toggle('visible', !hideDock && overlay.classList.contains('mwi-pw-open'));
       }
       setInterval(syncDockVisibility, 200);
 
-      // Support URL query params for direct preview / verification (e.g. ?open=1&zone=combat)
       function initPreviewFromParams() {
-        const params = new URLSearchParams(window.location.search);
         const initialZone = params.get('zone');
         if (initialZone && scenarios[initialZone]) {
           applyScenario(initialZone);

@@ -20,15 +20,27 @@ import { ISLAND_ZONES, ZONE_MAP, getZoneLabel } from '../src/world/types.ts';
 
 const ALL_ZONES = [
   'milking',
+  'foraging',
   'woodcutting',
+  'cheesesmithing',
   'crafting',
+  'tailoring',
+  'cooking',
+  'brewing',
+  'alchemy',
+  'enhancing',
   'labyrinth',
   'combat',
   'market',
   'idle',
 ];
 
-test('computeZonePath: routes cleanly across all 7x7 zone pairs via plaza hub', () => {
+test('virtual resolution: crisp 640x360 (exact 3x at 1080p, 4x at 1440p)', () => {
+  assert.equal(VIRTUAL_WIDTH, 640);
+  assert.equal(VIRTUAL_HEIGHT, 360);
+});
+
+test('computeZonePath: routes cleanly across all 14x14 zone pairs via plaza hub', () => {
   for (const from of ALL_ZONES) {
     for (const to of ALL_ZONES) {
       const path = computeZonePath(from, to);
@@ -67,7 +79,7 @@ test('computeZonePath: routes cleanly across all 7x7 zone pairs via plaza hub', 
   }
 });
 
-test('stepAlongPath & computePathFromPoint: walks smoothly to destination and sets facing', () => {
+test('stepAlongPath & computePathFromPoint: walks smoothly across 640x360 island and sets facing', () => {
   const path = computePathFromPoint(ZONE_ANCHORS.milking, 'milking', 'combat');
   assert.ok(path.length >= 2);
 
@@ -77,7 +89,7 @@ test('stepAlongPath & computePathFromPoint: walks smoothly to destination and se
   let steps = 0;
 
   while (remaining.length > 0 && steps < 120) {
-    const res = stepAlongPath(pos, remaining, 5, facing);
+    const res = stepAlongPath(pos, remaining, 7.5, facing);
     pos = res.pos;
     remaining = res.remaining;
     facing = res.facing;
@@ -96,9 +108,9 @@ test('stepAlongPath & computePathFromPoint: walks smoothly to destination and se
   assert.equal(facing, 'right');
 });
 
-test('zone coordinate & hitbox integrity: bounds, non-overlap, and hitTestZone accuracy', () => {
-  assert.equal(ISLAND_ZONES.length, 6);
-  assert.equal(ZONE_HITBOXES.length, 6);
+test('640x360 coordinate & hitbox integrity: all 13 stations in bounds, non-overlapping, accurate hitTestZone', () => {
+  assert.equal(ISLAND_ZONES.length, 13);
+  assert.equal(ZONE_HITBOXES.length, 13);
 
   for (const zone of ALL_ZONES) {
     const meta = ZONE_MAP[zone];
@@ -113,7 +125,6 @@ test('zone coordinate & hitbox integrity: bounds, non-overlap, and hitTestZone a
     assert.ok(a.x >= 0 && a.x <= VIRTUAL_WIDTH && a.y >= 0 && a.y <= VIRTUAL_HEIGHT);
   }
 
-  // Verify hitboxes stay in bounds, don't overlap each other, and hitTestZone resolves their centers
   for (let i = 0; i < ZONE_HITBOXES.length; i++) {
     const boxA = ZONE_HITBOXES[i];
     assert.ok(boxA.x >= 0 && boxA.x + boxA.w <= VIRTUAL_WIDTH);
@@ -139,10 +150,10 @@ test('zone coordinate & hitbox integrity: bounds, non-overlap, and hitTestZone a
   }
 
   // Sky corner should not hit any building
-  assert.equal(hitTestZone(5, 5), null);
+  assert.equal(hitTestZone(8, 8), null);
 });
 
-test('action-to-animation mapping: every zone has distinct animation spec', () => {
+test('action-to-animation mapping: all 14 zones have distinct tool/pose animation specs', () => {
   const seenTools = new Set();
   for (const zone of ALL_ZONES) {
     const spec = getActionAnimation(zone);
@@ -154,7 +165,7 @@ test('action-to-animation mapping: every zone has distinct animation spec', () =
     assert.ok(spec.frameCount >= 2);
     seenTools.add(spec.tool);
   }
-  assert.equal(seenTools.size, 7, 'Each of the 7 zones should have its own tool/pose');
+  assert.equal(seenTools.size, 14, 'Each of the 14 zones should have its own tool/pose');
 });
 
 test('FloatingTextManager: spawn, upward float, expiry pruning, and max cap', () => {
@@ -163,16 +174,15 @@ test('FloatingTextManager: spawn, upward float, expiry pruning, and max cap', ()
   assert.equal(mgr.spawn('   ', 100, 100, '#ffffff'), null);
   assert.equal(mgr.getActive().length, 0);
 
-  const item1 = mgr.spawn('+58 Grove XP', 120.4, 90.6, '#7ee081', 6, -1);
+  const item1 = mgr.spawn('+58 Wood XP', 220.4, 130.6, '#5be095', 6, -1);
   assert.ok(item1);
-  assert.equal(item1.x, 120);
-  assert.equal(item1.y, 91);
+  assert.equal(item1.x, 220);
+  assert.equal(item1.y, 131);
 
-  mgr.spawn('+1 Arcane Log', 120, 82, '#ffd166', 8, -0.5);
-  mgr.spawn('-246', 290, 100, '#ff6b9d', 4, -1);
-  mgr.spawn('CRIT 520!', 292, 96, '#ffd166', 4, -1);
+  mgr.spawn('+1 Arcane Log', 220, 120, '#ffd166', 8, -0.5);
+  mgr.spawn('-246', 530, 180, '#ff6b9d', 4, -1);
+  mgr.spawn('CRIT 520!', 534, 174, '#ffd166', 4, -1);
 
-  // Max cap = 3 should drop the oldest item
   assert.equal(mgr.getActive().length, 3);
   assert.equal(mgr.getActive()[0].text, '+1 Arcane Log');
 
@@ -181,7 +191,6 @@ test('FloatingTextManager: spawn, upward float, expiry pruning, and max cap', ()
     mgr.step();
   }
 
-  // The two maxAge=4 items should be pruned; '+1 Arcane Log' (maxAge=8) remains and floated upward
   assert.equal(mgr.getActive().length, 1);
   assert.equal(mgr.getActive()[0].text, '+1 Arcane Log');
   assert.ok(mgr.getActive()[0].y < initialY);

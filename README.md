@@ -1,10 +1,15 @@
-# MWI · Pixel World (v0.1.0)
+# MWI · Pixel World (v0.3.0)
 
-Standalone, strictly read-only Tampermonkey userscript for **Milky Way Idle** (`milkywayidle.com` & `test.milkywayidle.com`) combining:
+Standalone, strictly read-only Tampermonkey userscript for **Milky Way Idle** (`milkywayidle.com` & `test.milkywayidle.com`).
 
-1. **Hugunn 9-Slice Pixel Skin** (`src/skin/hugunn-skin.ts`) — Deep midnight-indigo (`#0c0e1a` / `#13172b`) double-border pixel frames (`#3d4b80` outer, `#232b4d` inner bevel), crisp buttons, progress bars, and `image-rendering: pixelated` using hash-resilient `[class*="..."]` selectors. Toggleable on/off at any time.
-2. **Read-Only MWI State Mirror** (`src/core/state-mirror.ts`) — Strictly `0 ws.send`, zero synthetic clicks. Safely observes DOM / React Fiber state on a throttled interval (auto-pauses when `document.hidden`) and classifies EN/CN actions into 6 island zones (`milking`, `woodcutting`, `crafting`, `labyrinth`, `combat`, `market`) + `idle`.
-3. **Direction C Panoramic World Toggle Shell** (`src/world/`) — Glowing `✦ 像素世界` header toggle button that opens a fullscreen or halfscreen panoramic 16-bit floating island diorama canvas (`12fps` integer-pixel rendering, `imageSmoothingEnabled = false`, auto-pause when hidden) with a compact HUD bar.
+## Highlights (v0.3.0)
+
+1. **Zero Invasive Skinning** — The original Milky Way Idle interface remains 100% untouched. Only a clean `✦ 像素世界` toggle button in the header and the fullscreen/halfscreen Pixel World overlay are mounted.
+2. **Crisp `640×360` High-Detail Pixel Art + Native-Res Overlays** (`src/world/`) — Upgraded to classic 16:9 Stardew/Celeste pixel density (`640×360`, exact 3× integer scale at 1080p, 4× at 1440p) with `devicePixelRatio`-aware nearest-neighbor scaling (`imageSmoothingEnabled = false`) and razor-sharp native-resolution zone labels, tooltips, floating `+XP`/combat numbers, and live action HUD.
+3. **1:1 Live MWI Action & Monster Sync** (`src/core/state-mirror.ts`) — Strictly `0 ws.send`, zero synthetic clicks. Inspects React Fiber / `gameCore.state` (`characterActions[0]`, `currentCount`, `maxCount`, `primaryItemHash`, active monster) with DOM fallback, mapping **all 13 MWI skills/activities + Idle 1:1** to distinct island workstations and character tool animations:
+   - `milking` (神圣牧场), `foraging` (星光花圃), `woodcutting` (远古林地),
+   - `cheesesmithing` (奶酪铁砧), `crafting` (制作工台), `tailoring` (缝纫纺车), `cooking` (像素灶台), `brewing` (冲泡茶炉), `alchemy` (炼金坩埚), `enhancing` (强化祭坛),
+   - `combat` (星座战阵), `labyrinth` (迷宫石门), `market` (银河交易所), `idle` (星光广场).
 
 ## Build & Verify
 
@@ -22,29 +27,4 @@ node --check dist/mwi-pixel-world.user.js
 
 ## Local Preview
 
-Open `preview/index.html` via any local static server (for example `npx serve .` or `python3 -m http.server 8080`) and navigate to `/preview/index.html` to test the Hugunn 9-slice skin and panoramic Pixel World overlay in a mocked Milky Way Idle DOM.
-
-## Architecture
-
-```text
-src/
-  core/
-    selectors.ts      # Hash-resilient [class*="..."] DOM selectors
-    state-mirror.ts   # Pure classifyActionCategory + read-only throttled poller
-    storage.ts        # GM_getValue/GM_setValue with localStorage & memory fallback
-  skin/
-    hugunn-skin.ts    # Toggleable <style id="mwi-pw-skin-style">
-  world/
-    types.ts          # PixelWorldEngine / PixelWorldRenderer interface & zone metadata
-    starter-canvas.ts # Wave 1 12fps 16-bit floating island starter canvas
-    shell.ts          # Header toggle button, fullscreen/halfscreen overlay, HUD bar
-  index.ts            # Userscript entrypoint
-scripts/
-  check-architecture.mjs
-preview/
-  index.html
-tests/
-  state-mirror.test.mjs
-dist/
-  mwi-pixel-world.user.js
-```
+Open `preview/index.html` via any local static server (for example `python3 -m http.server 8080`) and navigate to `/preview/index.html` to test the un-skinned native MWI page and panoramic `640×360` Pixel World overlay across all 13 skills + idle.

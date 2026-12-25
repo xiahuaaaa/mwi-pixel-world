@@ -10,8 +10,12 @@ const SHELL_STYLE_ID = 'mwi-pw-shell-style';
 const TOGGLE_BTN_ID = 'mwi-pw-toggle-btn';
 const OVERLAY_ID = 'mwi-pw-overlay';
 
+/**
+ * Strictly scoped styles for ONLY the Pixel World toggle button and overlay.
+ * Zero CSS rules target or modify any native Milky Way Idle UI element.
+ */
 const SHELL_CSS = /* css */ `
-/* === MWI · Pixel World — Panoramic World Toggle Shell === */
+/* === MWI · Pixel World — Clean Panoramic World Toggle Shell === */
 #${TOGGLE_BTN_ID} {
   display: inline-flex;
   align-items: center;
@@ -57,14 +61,13 @@ const SHELL_CSS = /* css */ `
   z-index: 9999;
   display: flex;
   flex-direction: column;
-  background: #0c0e1a;
-  border-bottom: 3px solid #3d4b80;
+  background: #060813;
   box-shadow: 0 10px 32px rgba(0, 0, 0, 0.65);
   opacity: 0;
   pointer-events: none;
   transform: translateY(-10px);
   transition: opacity 160ms ease, transform 160ms ease, height 180ms ease;
-  font-family: "Courier New", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "Microsoft YaHei", "PingFang SC", ui-monospace, SFMono-Regular, Menlo, monospace;
   color: #e6ecff;
 }
 
@@ -81,18 +84,23 @@ const SHELL_CSS = /* css */ `
 #${OVERLAY_ID}.mwi-pw-mode-halfscreen {
   height: 50vh;
   bottom: auto;
+  border-bottom: 3px solid #3d4b80;
 }
 
 .mwi-pw-hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 6px 12px;
-  background: #13172b;
+  padding: 6px 14px;
+  background: rgba(13, 17, 34, 0.86);
   border-bottom: 2px solid #3d4b80;
   box-shadow: inset 0 -2px 0 0 #232b4d;
-  flex-shrink: 0;
   flex-wrap: wrap;
 }
 
@@ -115,12 +123,12 @@ const SHELL_CSS = /* css */ `
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 8px;
-  background: #0c0e1a;
-  border: 2px solid #232b4d;
+  padding: 3px 9px;
+  background: rgba(9, 12, 24, 0.9);
+  border: 2px solid #2b355e;
   font-size: 12px;
   color: #e6ecff;
-  max-width: min(640px, 55vw);
+  max-width: min(720px, 60vw);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -134,7 +142,7 @@ const SHELL_CSS = /* css */ `
 }
 
 .mwi-pw-hud-btn {
-  padding: 4px 9px;
+  padding: 4px 10px;
   font-family: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -165,18 +173,19 @@ const SHELL_CSS = /* css */ `
 .mwi-pw-stage {
   position: relative;
   flex: 1;
+  width: 100%;
+  height: 100%;
   min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #090b16;
+  background: #060813;
   overflow: hidden;
 }
 
 .mwi-pw-canvas {
   width: 100%;
   height: 100%;
-  object-fit: contain;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   display: block;
@@ -204,10 +213,9 @@ function injectShellStyle(): void {
 
 /**
  * Direction C Panoramic World Toggle Shell.
- * Mounts a single glowing header button and manages the fullscreen/halfscreen
- * pixel island overlay + compact HUD bar.
- * Uses at most ONE MutationObserver across the entire userscript to keep the
- * header toggle button attached across React re-renders.
+ * Mounts a single glowing header toggle button and manages the fullscreen/halfscreen
+ * 640x360 pixel island overlay + sleek HUD bar. Never modifies native MWI UI styles.
+ * Uses at most ONE MutationObserver across the entire userscript.
  */
 export class PanoramicWorldShell {
   private readonly engine: PixelWorldEngine;
@@ -219,7 +227,6 @@ export class PanoramicWorldShell {
   private statusDotEl: HTMLSpanElement | null = null;
   private statusTextEl: HTMLSpanElement | null = null;
   private modeBtnEl: HTMLButtonElement | null = null;
-  private skinBtnEl: HTMLButtonElement | null = null;
   private mountObserver: MutationObserver | null = null;
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
@@ -317,20 +324,25 @@ export class PanoramicWorldShell {
 
     const meta = ZONE_MAP[state.zone] ?? ZONE_MAP.idle;
     const pct = Math.round(state.progress * 100);
+    const countInfo =
+      state.currentCount !== null
+        ? state.maxCount !== null && state.maxCount > 0
+          ? ` [${state.currentCount}/${state.maxCount}]`
+          : ` [×${state.currentCount}]`
+        : '';
+    const monsterInfo =
+      state.zone === 'combat' && state.monsterName && !state.actionName.includes(state.monsterName)
+        ? ` · ⚔ ${state.monsterName}`
+        : '';
+
     this.statusDotEl.style.backgroundColor = meta.accent;
-    this.statusTextEl.textContent = `${state.characterName} · ${getZoneLabel(state.zone)} · ${state.actionName} (${pct}%)`;
+    this.statusTextEl.textContent = `${state.characterName} · ${getZoneLabel(state.zone)} · ${state.actionName}${monsterInfo}${countInfo} (${pct}%)`;
   }
 
   public syncHudControls(): void {
     if (this.modeBtnEl) {
       this.modeBtnEl.textContent =
         this.mode === 'fullscreen' ? '模式: 全屏 / Full' : '模式: 半屏 / Half';
-    }
-    if (this.skinBtnEl) {
-      const enabled = this.callbacks.isSkinEnabled();
-      this.skinBtnEl.textContent = enabled
-        ? '像素皮肤: 开'
-        : '像素皮肤: 关';
     }
   }
 
@@ -384,7 +396,7 @@ export class PanoramicWorldShell {
     overlay.setAttribute('aria-label', 'MWI Pixel World');
     overlay.setAttribute('aria-hidden', 'true');
 
-    // Compact HUD bar
+    // Floating compact top HUD bar
     const hud = document.createElement('div');
     hud.className = 'mwi-pw-hud';
 
@@ -401,7 +413,7 @@ export class PanoramicWorldShell {
     const statusDot = document.createElement('span');
     statusDot.className = 'mwi-pw-status-dot';
     const statusText = document.createElement('span');
-    statusText.textContent = 'Adventurer · 营地 · Idle (0%)';
+    statusText.textContent = 'Adventurer · 星光广场 · Idle (0%)';
     statusChip.append(statusDot, statusText);
 
     leftGroup.append(brand, statusChip);
@@ -416,14 +428,6 @@ export class PanoramicWorldShell {
       this.setMode(this.mode === 'fullscreen' ? 'halfscreen' : 'fullscreen');
     });
 
-    const skinBtn = document.createElement('button');
-    skinBtn.type = 'button';
-    skinBtn.className = 'mwi-pw-hud-btn';
-    skinBtn.addEventListener('click', () => {
-      this.callbacks.onSkinToggle();
-      this.syncHudControls();
-    });
-
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'mwi-pw-hud-btn mwi-pw-hud-btn-close';
@@ -431,10 +435,10 @@ export class PanoramicWorldShell {
     closeBtn.title = 'Close Pixel World (ESC)';
     closeBtn.addEventListener('click', () => this.close());
 
-    rightGroup.append(modeBtn, skinBtn, closeBtn);
+    rightGroup.append(modeBtn, closeBtn);
     hud.append(leftGroup, rightGroup);
 
-    // Panoramic canvas stage
+    // Panoramic canvas stage (fills 100% of overlay for exact 3x integer scale at 1080p)
     const stage = document.createElement('div');
     stage.className = 'mwi-pw-stage';
 
@@ -449,7 +453,6 @@ export class PanoramicWorldShell {
     this.statusDotEl = statusDot;
     this.statusTextEl = statusText;
     this.modeBtnEl = modeBtn;
-    this.skinBtnEl = skinBtn;
 
     this.engine.mount(canvas);
   }
