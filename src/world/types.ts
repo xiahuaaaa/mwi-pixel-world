@@ -3,12 +3,13 @@ import type { WorldMode } from '../core/storage.ts';
 
 /**
  * Core rendering engine interface for the panoramic Pixel World canvas.
- * Wave 1 ships StarterPixelWorldEngine; Wave 2 upgrades to full 16-bit diorama.
+ * Wave 1 shipped StarterPixelWorldEngine; Wave 2 upgrades to IslandDioramaEngine.
  */
 export interface PixelWorldEngine {
   mount(canvas: HTMLCanvasElement): void;
   setState(state: MirrorState): void;
   setFps?(fps: number): void;
+  setZoneClickHandler?(handler: ((zone: IslandZone) => void) | null): void;
   start(): void;
   stop(): void;
   destroy(): void;
@@ -22,7 +23,7 @@ export interface ZoneMeta {
   labelEn: string;
   labelCn: string;
   accent: string;
-  /** Normalized logical anchor coordinates (0..1) on the 320x180 island canvas */
+  /** Normalized logical anchor coordinates (0..1) on the 384x216 island canvas */
   nx: number;
   ny: number;
 }
@@ -30,51 +31,51 @@ export interface ZoneMeta {
 export const ISLAND_ZONES: readonly ZoneMeta[] = [
   {
     id: 'milking',
-    labelEn: 'Milking',
-    labelCn: '牧场',
-    accent: '#9ee8ff',
-    nx: 0.21,
-    ny: 0.56,
+    labelEn: 'Pasture',
+    labelCn: '神圣牧场',
+    accent: '#8ad4ff',
+    nx: 74 / 384,
+    ny: 124 / 216,
   },
   {
     id: 'woodcutting',
     labelEn: 'Grove',
-    labelCn: '林地',
+    labelCn: '远古林地',
     accent: '#7ee081',
-    nx: 0.34,
-    ny: 0.48,
+    nx: 114 / 384,
+    ny: 94 / 216,
   },
   {
     id: 'crafting',
-    labelEn: 'Forge',
-    labelCn: '工坊',
+    labelEn: 'Workshop',
+    labelCn: '星光工坊',
     accent: '#ffb36b',
-    nx: 0.49,
-    ny: 0.45,
+    nx: 192 / 384,
+    ny: 86 / 216,
   },
   {
     id: 'labyrinth',
     labelEn: 'Labyrinth',
-    labelCn: '迷宫',
+    labelCn: '迷宫石门',
     accent: '#c792ff',
-    nx: 0.64,
-    ny: 0.48,
+    nx: 270 / 384,
+    ny: 94 / 216,
   },
   {
     id: 'combat',
-    labelEn: 'Arena',
-    labelCn: '星域',
-    accent: '#ff6b8b',
-    nx: 0.78,
-    ny: 0.55,
+    labelEn: 'Dragon Rift',
+    labelCn: '巨龙传送门',
+    accent: '#ff6b9d',
+    nx: 310 / 384,
+    ny: 124 / 216,
   },
   {
     id: 'market',
     labelEn: 'Market',
-    labelCn: '集市',
+    labelCn: '银河交易所',
     accent: '#f5c96b',
-    nx: 0.50,
-    ny: 0.63,
+    nx: 192 / 384,
+    ny: 148 / 216,
   },
 ] as const;
 
@@ -87,13 +88,18 @@ export const ZONE_MAP: Readonly<Record<IslandZone, ZoneMeta>> = {
   market: ISLAND_ZONES[5],
   idle: {
     id: 'idle',
-    labelEn: 'Campfire',
-    labelCn: '营地',
+    labelEn: 'Starlit Plaza',
+    labelCn: '星光广场',
     accent: '#7ec8ff',
-    nx: 0.50,
-    ny: 0.55,
+    nx: 192 / 384,
+    ny: 118 / 216,
   },
 };
+
+export function getZoneLabel(zone: IslandZone): string {
+  const meta = ZONE_MAP[zone] ?? ZONE_MAP.idle;
+  return `${meta.labelCn} · ${meta.labelEn}`;
+}
 
 export interface WorldShellCallbacks {
   onModeChange: (mode: WorldMode) => void;
