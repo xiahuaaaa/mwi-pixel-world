@@ -1,0 +1,153 @@
+import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const rootDir = resolve(__dirname, '..');
+
+function collectTsFiles(dir) {
+  const results = [];
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    const stat = statSync(full);
+    if (stat.isDirectory()) {
+      results.push(...collectTsFiles(full));
+    } else if (entry.endsWith('.ts')) {
+      results.push(full);
+    }
+  }
+  return results;
+}
+
+function stripComments(source) {
+  return source
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:])\/\/.*$/gm, '$1');
+}
+
+export function checkArchitecture() {
+  const errors = [];
+  const pkgPath = resolve(rootDir, 'package.json');
+  const distPath = resolve(rootDir, 'dist/mwi-pixel-world.user.js');
+  const srcDir = resolve(rootDir, 'src');
+
+  const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
+
+  if (!existsSync(distPath)) {
+    errors.push(`Built userscript not found at ${distPath}`);
+    return { ok: false, errors };
+  }
+
+  const distContent = readFileSync(distPath, 'utf8');
+  const headerMatch = distContent.match(/\/\/ ==UserScript==[\s\S]*?\/\/ ==\/UserScript==/);
+  if (!headerMatch) {
+    errors.push('Missing Tampermonkey ==UserScript== metadata header in dist/mwi-pixel-world.user.js');
+  } else {
+    const header = headerMatch[0];
+
+    // 1. @require = 0
+    const requireMatches = header.match(/^\s*\/\/\s*@require\b/gm) ?? [];
+    if (requireMatches.length > 0) {
+      errors.push(`Forbidden @require directives found: ${requireMatches.length} (must be 0)`);
+    }
+
+    // 2. @version matches package.json
+    const versionMatch = header.match(/^\s*\/\/\s*@version\s+([^\s]+)\s*$/m);
+    if (!versionMatch) {
+      errors.push('Missing @version in userscript metadata header');
+    } else if (versionMatch[1] !== pkg.version) {
+      errors.push(`Userscript @version (${versionMatch[1]}) does not match package.json (${pkg.version})`);
+    }
+
+    // 3. Required @match and @grant metadata
+    const requiredMeta = [
+      '@match        https://www.milkywayidle.com/*',
+      '@match        https://test.milkywayidle.com/*',
+      '@grant        GM_addStyle',
+      '@grant        GM_getValue',
+      '@grant        GM_setValue',
+      '@run-at       document-idle',
+    ];
+    for (const meta of requiredMeta) {
+      const [key, val] = meta.split(/\s+/);
+      const regex = new RegExp(`^\\s*//\\s*${key}\\s+${val.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'm');
+      if (!regex.test(header)) {
+        errors.push(`Missing required metadata directive: ${key} ${val}`);
+      }
+    }
+  }
+
+  // 4. 0 ws.send across src/ and dist/
+  const filesToInspect = [
+    ...collectTsFiles(srcDir).map((p) => ({ path: p, content: readFileSync(p, 'utf8') })),
+    { path: distPath, content: distContent },
+  ];
+
+  const wsSendPatterns = [
+    /\bws\s*\.\s*send\s*\(/g,
+    /\bWebSocket\s*\.\s*prototype\s*\.\s*send\b/g,
+    /\bsocket\s*\.\s*send\s*\(/g,
+  ];
+
+  for (const file of filesToInspect) {
+    const code = stripComments(file.content);
+    for (const pattern of wsSendPatterns) {
+      const matches = code.match(pattern);
+      if (matches && matches.length > 0) {
+        errors.push(`Forbidden read-only violation (${pattern}) in ${file.path}: ${matches.length} occurrence(s)`);
+      }
+    }
+  }
+
+  // 5. new MutationObserver <= 1 across src/ and dist/
+  const srcFiles = collectTsFiles(srcDir);
+  let srcObserverCount = 0;
+  for (const filePath of srcFiles) {
+    const code = stripComments(readFileSync(filePath, 'utf8'));
+    const matches = code.match(/\bnew\s+MutationObserver\s*\(/g) ?? [];
+    srcObserverCount += matches.length;
+  }
+  if (srcObserverCount > 1) {
+    errors.push(`Too many MutationObserver instances in src/: ${srcObserverCount} (max 1)`);
+  }
+
+  const distObserverMatches = stripComments(distContent).match(/\bnew\s+MutationObserver\s*\(/g) ?? [];
+  if (distObserverMatches.length > 1) {
+    errors.push(`Too many MutationObserver instances in dist bundle: ${distObserverMatches.length} (max 1)`);
+  }
+
+  // 6. No hardcoded CSS module hashes in src/core/selectors.ts
+  const selectorsPath = resolve(rootDir, 'src/core/selectors.ts');
+  if (existsSync(selectorsPath)) {
+    const selectorsCode = stripComments(readFileSync(selectorsPath, 'utf8'));
+    const hashRegex = /__[a-zA-Z0-9]{4,}/g;
+    const hashMatches = selectorsCode.match(hashRegex) ?? [];
+    if (hashMatches.length > 0) {
+      errors.push(`Hardcoded CSS module hash(es) detected in src/core/selectors.ts: ${hashMatches.join(', ')}`);
+    }
+  }
+
+  return {
+    ok: errors.length === 0,
+    errors,
+    stats: {
+      version: pkg.version,
+      srcObserverCount,
+      distObserverCount: distObserverMatches.length,
+    },
+  };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const result = checkArchitecture();
+  if (!result.ok) {
+    console.error('[check:arch] Architecture invariant check FAILED:');
+    for (const err of result.errors) {
+      console.error(`  - ${err}`);
+    }
+    process.exit(1);
+  }
+  console.log(
+    `[check:arch] PASS (v${result.stats.version}, ws.send=0, @require=0, MutationObserver=${result.stats.distObserverCount}/1)`
+  );
+}
