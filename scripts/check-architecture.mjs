@@ -66,6 +66,7 @@ export function checkArchitecture() {
       '@grant        GM_addStyle',
       '@grant        GM_getValue',
       '@grant        GM_setValue',
+      '@grant        GM_xmlhttpRequest',
       '@run-at       document-idle',
     ];
     for (const meta of requiredMeta) {
@@ -127,6 +128,39 @@ export function checkArchitecture() {
     }
   }
 
+  // 7. GM_setValue < 30 KB guard present in src/core/storage.ts
+  const storagePath = resolve(rootDir, 'src/core/storage.ts');
+  if (existsSync(storagePath)) {
+    const storageCode = stripComments(readFileSync(storagePath, 'utf8'));
+    if (!storageCode.includes('MAX_GM_STORAGE_BYTES')) {
+      errors.push('Missing MAX_GM_STORAGE_BYTES (<30 KB) guard in src/core/storage.ts');
+    }
+  }
+
+  // 8. Zero heavy third-party engines (PixiJS, Phaser, Three.js)
+  const deps = { ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) };
+  for (const banned of ['pixi.js', 'phaser', 'three']) {
+    if (banned in deps) {
+      errors.push(`Forbidden heavy third-party engine dependency in package.json: ${banned}`);
+    }
+  }
+
+  // 9. Retired floating island procedural slop files must be removed
+  for (const retired of ['src/world/sprites.ts', 'src/world/pathfinding.ts', 'src/world/island-engine.ts']) {
+    if (existsSync(resolve(rootDir, retired))) {
+      errors.push(`Retired procedural floating island file still exists: ${retired}`);
+    }
+  }
+
+  // 10. Boss Arena committed WebP + JSON atlas artifacts must exist
+  for (const asset of ['assets/atlases/boss-arena.webp', 'assets/atlases/boss-arena.json']) {
+    if (!existsSync(resolve(rootDir, asset))) {
+      errors.push(`Missing committed Phase 1 atlas artifact: ${asset}`);
+    }
+  }
+
+  const distBytes = statSync(distPath).size;
+
   return {
     ok: errors.length === 0,
     errors,
@@ -134,6 +168,7 @@ export function checkArchitecture() {
       version: pkg.version,
       srcObserverCount,
       distObserverCount: distObserverMatches.length,
+      distBytes,
     },
   };
 }
@@ -148,6 +183,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exit(1);
   }
   console.log(
-    `[check:arch] PASS (v${result.stats.version}, ws.send=0, @require=0, MutationObserver=${result.stats.distObserverCount}/1)`
+    `[check:arch] PASS (v${result.stats.version}, ws.send=0, @require=0, MutationObserver=${result.stats.distObserverCount}/1, GM_setValue<30KB, bundle=${(result.stats.distBytes / 1024).toFixed(1)}KB)`
   );
 }

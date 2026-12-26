@@ -7,8 +7,9 @@ import type { WorldMode } from '../core/storage.ts';
 export interface PixelWorldEngine {
   mount(canvas: HTMLCanvasElement): void;
   setState(state: MirrorState): void;
-  setFps?(fps: number): void;
-  setZoneClickHandler?(handler: ((zone: IslandZone) => void) | null): void;
+  switchScene?(zone: IslandZone, pin?: boolean): void;
+  getActiveScene?(): IslandZone;
+  setSceneChangeHandler?(handler: ((zone: IslandZone) => void) | null): void;
   start(): void;
   stop(): void;
   destroy(): void;
@@ -117,8 +118,8 @@ export const ISLAND_ZONES: readonly ZoneMeta[] = [
   },
   {
     id: 'combat',
-    labelEn: 'Arena',
-    labelCn: '星座战阵',
+    labelEn: 'Boss Arena',
+    labelCn: 'Boss 战阵',
     accent: '#ff6b9d',
     nx: 542 / 640,
     ny: 210 / 360,

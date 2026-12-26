@@ -17,13 +17,23 @@ export interface GmStorageApi {
 
 export const STORAGE_KEY = 'mwi_pixel_world_prefs_v1';
 
+/** Strict compliance redline: GM_setValue payload must stay strictly under 30 KB. */
+export const MAX_GM_STORAGE_BYTES = 28 * 1024;
+
+export function getUtf8ByteLength(value: string): number {
+  if (typeof TextEncoder !== 'undefined') {
+    return new TextEncoder().encode(value).byteLength;
+  }
+  return value.length * 2;
+}
+
 export const DEFAULT_PREFERENCES: Readonly<UserPreferences> = Object.freeze({
   worldMode: 'fullscreen',
-  fps: 12,
+  fps: 60,
 });
 
-const MIN_FPS = 4;
-const MAX_FPS = 30;
+const MIN_FPS = 12;
+const MAX_FPS = 60;
 
 export function normalizePreferences(
   raw: Partial<UserPreferences> | null | undefined,
@@ -80,6 +90,9 @@ export function createStorageAdapter(options?: {
         }
       },
       setItem(key: string, value: string): void {
+        if (getUtf8ByteLength(value) >= MAX_GM_STORAGE_BYTES) {
+          return;
+        }
         try {
           gmSet(key, value);
         } catch {

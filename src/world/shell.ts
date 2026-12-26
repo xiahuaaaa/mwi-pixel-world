@@ -1,6 +1,7 @@
 import { MWI_SELECTORS, queryFirst } from '../core/selectors.ts';
-import type { MirrorState } from '../core/state-mirror.ts';
+import type { IslandZone, MirrorState } from '../core/state-mirror.ts';
 import type { WorldMode } from '../core/storage.ts';
+import { MiniOverworldDrawer } from '../scenes/mini-overworld.ts';
 import { ZONE_MAP, getZoneLabel } from './types.ts';
 import type { PixelWorldEngine, WorldShellCallbacks } from './types.ts';
 
@@ -184,11 +185,168 @@ const SHELL_CSS = /* css */ `
 }
 
 .mwi-pw-canvas {
-  width: 100%;
-  height: 100%;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   display: block;
+}
+
+.mwi-pw-upcoming-card {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 440px;
+  padding: 22px 26px;
+  text-align: center;
+  background: rgba(11, 14, 29, 0.9);
+  border: 2px solid #4e63a8;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7), inset 0 0 0 2px #1c2444;
+}
+
+.mwi-pw-upcoming-badge {
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: #ffd166;
+  background: rgba(56, 42, 16, 0.8);
+  border: 1px solid #b58932;
+}
+
+.mwi-pw-upcoming-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #e6ecff;
+}
+
+.mwi-pw-upcoming-desc {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #a6b4de;
+}
+
+.mwi-pw-overworld-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 20px 20px 20px;
+  background: rgba(5, 7, 17, 0.72);
+  backdrop-filter: blur(2px);
+}
+
+.mwi-pw-overworld-backdrop.mwi-pw-overworld-open {
+  display: flex;
+}
+
+.mwi-pw-overworld-panel {
+  width: min(760px, 94vw);
+  max-height: min(620px, 84vh);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  background: #0d1124;
+  border: 2px solid #6ba6e8;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.82), inset 0 0 0 2px #1f284c;
+  overflow-y: auto;
+}
+
+.mwi-pw-overworld-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #25305a;
+}
+
+.mwi-pw-overworld-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #8ad4ff;
+  letter-spacing: 0.5px;
+}
+
+.mwi-pw-overworld-sub {
+  margin-top: 3px;
+  font-size: 11px;
+  color: #9aa8d4;
+}
+
+.mwi-pw-overworld-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 8px;
+}
+
+.mwi-pw-region-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 11px;
+  text-align: left;
+  font-family: inherit;
+  color: #dbe4ff;
+  background: #141a33;
+  border: 2px solid #2b3763;
+  cursor: pointer;
+}
+
+.mwi-pw-region-card:hover {
+  background: #1c2447;
+  border-color: #7ec8ff;
+}
+
+.mwi-pw-region-card.mwi-pw-region-active {
+  background: linear-gradient(180deg, #271b4a 0%, #171834 100%);
+  border-color: #e8a848;
+  box-shadow: 0 0 12px rgba(232, 168, 72, 0.28);
+}
+
+.mwi-pw-region-card.mwi-pw-region-selected {
+  border-color: #7ec8ff;
+  box-shadow: inset 0 0 0 1px #7ec8ff;
+}
+
+.mwi-pw-region-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mwi-pw-region-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: #eef3ff;
+}
+
+.mwi-pw-region-badge {
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.mwi-pw-badge-active {
+  color: #161124;
+  background: #ffd166;
+}
+
+.mwi-pw-badge-upcoming {
+  color: #9aa8d4;
+  background: #1e274a;
+  border: 1px solid #354375;
+}
+
+.mwi-pw-region-desc {
+  font-size: 11px;
+  color: #98a6d4;
 }
 `;
 
@@ -227,11 +385,18 @@ export class PanoramicWorldShell {
   private statusDotEl: HTMLSpanElement | null = null;
   private statusTextEl: HTMLSpanElement | null = null;
   private modeBtnEl: HTMLButtonElement | null = null;
+  private overworldDrawer: MiniOverworldDrawer | null = null;
   private mountObserver: MutationObserver | null = null;
+  private observerRafId: number | null = null;
+  private lastMirrorZone: IslandZone = 'idle';
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && this.open) {
-      this.close();
+    if (event.key === 'Escape') {
+      if (this.overworldDrawer?.isOpen()) {
+        this.overworldDrawer.close();
+      } else if (this.open) {
+        this.close();
+      }
     }
   };
 
@@ -254,12 +419,20 @@ export class PanoramicWorldShell {
 
     document.addEventListener('keydown', this.handleKeyDown);
 
-    // Single resilient MutationObserver to re-attach header button if React redraws Header_
+    // Single resilient MutationObserver with rAF coalescing (strictly <= 1 observer)
     if (typeof MutationObserver !== 'undefined' && !this.mountObserver) {
       this.mountObserver = new MutationObserver(() => {
-        if (!document.getElementById(TOGGLE_BTN_ID)) {
-          this.ensureToggleButton();
-        }
+        if (this.observerRafId !== null) return;
+        const schedule =
+          typeof requestAnimationFrame === 'function'
+            ? requestAnimationFrame
+            : (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 16) as unknown as number;
+        this.observerRafId = schedule(() => {
+          this.observerRafId = null;
+          if (!document.getElementById(TOGGLE_BTN_ID)) {
+            this.ensureToggleButton();
+          }
+        });
       });
       if (document.body) {
         this.mountObserver.observe(document.body, {
@@ -288,9 +461,24 @@ export class PanoramicWorldShell {
 
   public close(): void {
     this.open = false;
+    this.overworldDrawer?.close();
     this.overlayEl?.classList.remove('mwi-pw-open');
     this.overlayEl?.setAttribute('aria-hidden', 'true');
     this.engine.stop();
+  }
+
+  public openOverworld(): void {
+    if (!this.open) this.openWorld();
+    this.overworldDrawer?.openDrawer();
+  }
+
+  public closeOverworld(): void {
+    this.overworldDrawer?.close();
+  }
+
+  public toggleOverworld(): boolean {
+    if (!this.open) this.openWorld();
+    return this.overworldDrawer?.toggle() ?? false;
   }
 
   public toggleWorld(): boolean {
@@ -319,7 +507,12 @@ export class PanoramicWorldShell {
   }
 
   public updateState(state: MirrorState): void {
+    this.lastMirrorZone = state.zone;
     this.engine.setState(state);
+    this.overworldDrawer?.setZones(
+      this.engine.getActiveScene?.() ?? 'combat',
+      state.zone,
+    );
     if (!this.statusTextEl || !this.statusDotEl) return;
 
     const meta = ZONE_MAP[state.zone] ?? ZONE_MAP.idle;
@@ -349,6 +542,12 @@ export class PanoramicWorldShell {
   public destroy(): void {
     this.close();
     this.engine.destroy();
+    if (this.observerRafId !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(this.observerRafId);
+      this.observerRafId = null;
+    }
+    this.overworldDrawer?.destroy();
+    this.overworldDrawer = null;
     if (this.mountObserver) {
       this.mountObserver.disconnect();
       this.mountObserver = null;
@@ -421,6 +620,14 @@ export class PanoramicWorldShell {
     const rightGroup = document.createElement('div');
     rightGroup.className = 'mwi-pw-hud-group';
 
+    const overworldBtn = document.createElement('button');
+    overworldBtn.type = 'button';
+    overworldBtn.id = 'mwi-pw-overworld-btn';
+    overworldBtn.className = 'mwi-pw-hud-btn';
+    overworldBtn.textContent = '🗺 世界地图 / Map';
+    overworldBtn.title = 'Open Mini-Overworld Region Map';
+    overworldBtn.addEventListener('click', () => this.toggleOverworld());
+
     const modeBtn = document.createElement('button');
     modeBtn.type = 'button';
     modeBtn.className = 'mwi-pw-hud-btn';
@@ -435,10 +642,10 @@ export class PanoramicWorldShell {
     closeBtn.title = 'Close Pixel World (ESC)';
     closeBtn.addEventListener('click', () => this.close());
 
-    rightGroup.append(modeBtn, closeBtn);
+    rightGroup.append(overworldBtn, modeBtn, closeBtn);
     hud.append(leftGroup, rightGroup);
 
-    // Panoramic canvas stage (fills 100% of overlay for exact 3x integer scale at 1080p)
+    // Panoramic canvas stage (integer-scaled 480x270 -> 1920x1080 exact 4x)
     const stage = document.createElement('div');
     stage.className = 'mwi-pw-stage';
 
@@ -449,11 +656,26 @@ export class PanoramicWorldShell {
     overlay.append(hud, stage);
     document.body?.appendChild(overlay);
 
+    const drawer = new MiniOverworldDrawer({
+      onSelectZone: (zone) => {
+        this.engine.switchScene?.(zone, true);
+        drawer.setZones(zone, this.lastMirrorZone);
+      },
+      onClose: () => {
+        // Keep active scene running
+      },
+    });
+    drawer.mount(overlay);
+
     this.overlayEl = overlay;
     this.statusDotEl = statusDot;
     this.statusTextEl = statusText;
     this.modeBtnEl = modeBtn;
+    this.overworldDrawer = drawer;
 
+    this.engine.setSceneChangeHandler?.((zone) => {
+      this.overworldDrawer?.setZones(zone, this.lastMirrorZone);
+    });
     this.engine.mount(canvas);
   }
 }

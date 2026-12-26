@@ -1,13 +1,16 @@
 // ==UserScript==
 // @name         MWI · Pixel World
 // @namespace    mwi-pixel-world
-// @version      0.3.0
-// @description  Milky Way Idle — Read-only crisp 640x360 16-bit panoramic floating island world overlay with 1:1 live action sync
+// @version      0.4.0
+// @description  Milky Way Idle — Native WebGL2 Hi-Bit Boss Arena, WebP Atlas/IndexedDB Cache & Mini-Overworld Entry
 // @match        https://www.milkywayidle.com/*
 // @match        https://test.milkywayidle.com/*
 // @grant        GM_addStyle
 // @grant        GM_getValue
 // @grant        GM_setValue
+// @grant        GM_xmlhttpRequest
+// @connect      raw.githubusercontent.com
+// @connect      *
 // @run-at       document-idle
 // ==/UserScript==
 
@@ -64,6 +67,26 @@
     xpEntry: [
       '[class*="XpTracker_entry"]',
       "[data-mwi-xp]"
+    ],
+    combatPlayerHp: [
+      '[class*="CombatUnit_player"] [class*="HitpointsBar_"]',
+      "[data-mwi-player-hp]"
+    ],
+    combatMonsterHp: [
+      '[class*="CombatUnit_monster"] [class*="HitpointsBar_"]',
+      "[data-mwi-boss-hp]"
+    ],
+    combatDamagePopup: [
+      '[class*="CombatUnit_damage"]',
+      "[data-mwi-damage]"
+    ],
+    equippedWeapon: [
+      '[class*="EquipmentPanel_mainHand"]',
+      "[data-mwi-weapon]"
+    ],
+    equippedArmor: [
+      '[class*="EquipmentPanel_body"]',
+      "[data-mwi-armor]"
     ]
   };
   function queryFirst(selectors, root = document) {
@@ -78,6 +101,24 @@
   }
 
   // src/core/state-mirror.ts
+  var DEFAULT_EQUIPMENT = Object.freeze({
+    weaponTier: "holy",
+    armorTier: "plate",
+    weaponHrid: null,
+    armorHrid: null
+  });
+  var INITIAL_COMBAT_TELEMETRY = Object.freeze({
+    mode: "live",
+    events: Object.freeze([]),
+    swingSeq: 0,
+    bossSwingSeq: 0,
+    playerHp: null,
+    playerMaxHp: null,
+    bossHp: null,
+    bossMaxHp: null,
+    equipment: DEFAULT_EQUIPMENT,
+    aoeTelegraph: null
+  });
   var INITIAL_MIRROR_STATE = Object.freeze({
     zone: "idle",
     actionName: "Idle",
@@ -88,9 +129,10 @@
     primaryItemHash: null,
     monsterName: null,
     characterName: "Adventurer",
-    recentLoot: [],
-    recentXp: [],
+    recentLoot: Object.freeze([]),
+    recentXp: Object.freeze([]),
     completionCount: 0,
+    combat: INITIAL_COMBAT_TELEMETRY,
     updatedAt: 0,
     source: "idle"
   });
@@ -306,6 +348,28 @@
     }
     return 0;
   }
+  function classifyWeaponTier(hridOrName) {
+    if (!hridOrName) return "holy";
+    const s = hridOrName.toLowerCase();
+    if (/(radiant|solar|astral|sun|eternal|mythic|光辉|耀阳|永恒)/.test(s)) {
+      return "radiant";
+    }
+    if (/(celestial|starlight|cosmic|dragon|arcane|void|天界|星辰|巨龙|奥术)/.test(s)) {
+      return "celestial";
+    }
+    if (/(holy|rainbow|crimson|paladin|gold|神圣|彩虹|猩红)/.test(s)) {
+      return "holy";
+    }
+    return "novice";
+  }
+  function classifyArmorTier(hridOrName) {
+    if (!hridOrName) return "plate";
+    const s = hridOrName.toLowerCase();
+    if (/(celestial|radiant|astral|cosmic|天界|光辉|星辰)/.test(s)) return "celestial";
+    if (/(plate|cheese|holy|crimson|iron|steel|铠甲|板甲|神圣)/.test(s)) return "plate";
+    if (/(leather|hide|scale|皮甲|龙鳞)/.test(s)) return "leather";
+    return "cloth";
+  }
   function extractGameCoreState(candidate) {
     if (!candidate || typeof candidate !== "object") return null;
     const root = candidate;
@@ -348,6 +412,14 @@
         if (rawName) {
           snapshot.monsterName = rawName;
         }
+        const bHp = details?.currentHitpoints ?? mRec.currentHitpoints;
+        const bMaxHp = details?.maxHitpoints ?? mRec.maxHitpoints;
+        if (typeof bHp === "number" && Number.isFinite(bHp)) {
+          snapshot.bossHp = Math.max(0, bHp);
+        }
+        if (typeof bMaxHp === "number" && Number.isFinite(bMaxHp) && bMaxHp > 0) {
+          snapshot.bossMaxHp = bMaxHp;
+        }
       }
     } else if (stateObj.combatUnit && typeof stateObj.combatUnit === "object") {
       const unit = stateObj.combatUnit;
@@ -356,6 +428,42 @@
       const rawName = typeof target.monsterName === "string" && target.monsterName.trim() || typeof details?.name === "string" && details.name.trim() || (typeof target.hrid === "string" ? humanizeHridSegment(target.hrid) : "");
       if (rawName && target.isPlayer !== true) {
         snapshot.monsterName = rawName;
+      }
+      const bHp = details?.currentHitpoints ?? target.currentHitpoints;
+      const bMaxHp = details?.maxHitpoints ?? target.maxHitpoints;
+      if (typeof bHp === "number" && Number.isFinite(bHp)) {
+        snapshot.bossHp = Math.max(0, bHp);
+      }
+      if (typeof bMaxHp === "number" && Number.isFinite(bMaxHp) && bMaxHp > 0) {
+        snapshot.bossMaxHp = bMaxHp;
+      }
+    }
+    const players = Array.isArray(stateObj.players) ? stateObj.players : null;
+    const playerRec = (players && players.length > 0 ? players[0] : null) ?? (stateObj.combatPlayer && typeof stateObj.combatPlayer === "object" ? stateObj.combatPlayer : null);
+    if (playerRec) {
+      const pDetails = playerRec.combatDetails;
+      const pHp = pDetails?.currentHitpoints ?? playerRec.currentHitpoints;
+      const pMaxHp = pDetails?.maxHitpoints ?? playerRec.maxHitpoints;
+      if (typeof pHp === "number" && Number.isFinite(pHp)) {
+        snapshot.playerHp = Math.max(0, pHp);
+      }
+      if (typeof pMaxHp === "number" && Number.isFinite(pMaxHp) && pMaxHp > 0) {
+        snapshot.playerMaxHp = pMaxHp;
+      }
+    }
+    const charItems = Array.isArray(stateObj.characterItems) ? stateObj.characterItems : null;
+    if (charItems) {
+      for (const raw of charItems) {
+        if (!raw || typeof raw !== "object") continue;
+        const item = raw;
+        const loc = typeof item.itemLocationHrid === "string" ? item.itemLocationHrid : "";
+        const hrid = typeof item.itemHrid === "string" ? item.itemHrid : "";
+        if (!hrid) continue;
+        if (loc.includes("main_hand") || loc.includes("two_hand")) {
+          snapshot.weaponHrid = hrid;
+        } else if (loc.includes("/body")) {
+          snapshot.armorHrid = hrid;
+        }
       }
     }
     if (stateObj.character && typeof stateObj.character === "object") {
@@ -501,14 +609,43 @@
     }
     return results;
   }
+  function parseHpPair(el) {
+    if (!el) return { current: null, max: null };
+    const nowAttr = el.getAttribute("aria-valuenow") ?? el.getAttribute("data-hp");
+    const maxAttr = el.getAttribute("aria-valuemax") ?? el.getAttribute("data-max-hp");
+    if (nowAttr !== null) {
+      const cur = Number.parseFloat(nowAttr);
+      const max = maxAttr !== null ? Number.parseFloat(maxAttr) : null;
+      if (Number.isFinite(cur)) {
+        return {
+          current: Math.max(0, cur),
+          max: max !== null && Number.isFinite(max) && max > 0 ? max : null
+        };
+      }
+    }
+    const textMatch = (el.textContent ?? "").match(/(\d+(?:,\d+)*)\s*\/\s*(\d+(?:,\d+)*)/);
+    if (textMatch) {
+      const cur = Number.parseInt(textMatch[1].replace(/,/g, ""), 10);
+      const max = Number.parseInt(textMatch[2].replace(/,/g, ""), 10);
+      if (Number.isFinite(cur) && Number.isFinite(max) && max > 0) {
+        return { current: Math.max(0, cur), max };
+      }
+    }
+    return { current: null, max: null };
+  }
   var MwiStateMirror = class {
     pollIntervalMs;
     root;
     listeners = /* @__PURE__ */ new Set();
-    state = { ...INITIAL_MIRROR_STATE };
+    state = INITIAL_MIRROR_STATE;
     overrideState = null;
     timerId = null;
     running = false;
+    nextCombatEventId = 1;
+    pendingCombatEvents = [];
+    swingSeq = 0;
+    bossSwingSeq = 0;
+    combatMode = "live";
     handleVisibilityChange = () => {
       if (!this.running) return;
       if (typeof document !== "undefined" && document.hidden) {
@@ -553,6 +690,31 @@
         );
       }
     }
+    setDemoMode(enabled) {
+      this.combatMode = enabled ? "demo" : "live";
+      this.pollOnce();
+    }
+    pushCombatEvent(event) {
+      const id = this.nextCombatEventId++;
+      const full = Object.freeze({
+        id,
+        source: event.source,
+        amount: Math.max(0, Math.round(event.amount)),
+        isCrit: Boolean(event.isCrit),
+        isAoE: Boolean(event.isAoE),
+        timestamp: event.timestamp ?? Date.now()
+      });
+      this.pendingCombatEvents.push(full);
+      if (this.pendingCombatEvents.length > 12) {
+        this.pendingCombatEvents.splice(0, this.pendingCombatEvents.length - 12);
+      }
+      if (full.source === "player") {
+        this.swingSeq += 1;
+      } else {
+        this.bossSwingSeq += 1;
+      }
+      this.pollOnce();
+    }
     setOverrideState(override) {
       this.overrideState = override;
       this.pollOnce();
@@ -561,11 +723,67 @@
       const rawNext = this.readSnapshot();
       const completed = detectActionCompletion(this.state, rawNext);
       const completionCount = completed ? this.state.completionCount + 1 : rawNext.zone !== this.state.zone ? 0 : this.state.completionCount;
-      const next = {
+      const prevCombat = this.state.combat;
+      const rawCombat = rawNext.combat;
+      const derivedEvents = [];
+      if (rawNext.zone === "combat" && prevCombat.bossHp !== null && rawCombat.bossHp !== null && rawCombat.bossHp < prevCombat.bossHp) {
+        const dmg = Math.round(prevCombat.bossHp - rawCombat.bossHp);
+        if (dmg > 0) {
+          this.swingSeq += 1;
+          derivedEvents.push(
+            Object.freeze({
+              id: this.nextCombatEventId++,
+              source: "player",
+              amount: dmg,
+              isCrit: rawCombat.bossMaxHp ? dmg >= rawCombat.bossMaxHp * 0.14 : dmg >= 450,
+              isAoE: false,
+              timestamp: rawNext.updatedAt
+            })
+          );
+        }
+      }
+      if (rawNext.zone === "combat" && prevCombat.playerHp !== null && rawCombat.playerHp !== null && rawCombat.playerHp < prevCombat.playerHp) {
+        const dmg = Math.round(prevCombat.playerHp - rawCombat.playerHp);
+        if (dmg > 0) {
+          this.bossSwingSeq += 1;
+          derivedEvents.push(
+            Object.freeze({
+              id: this.nextCombatEventId++,
+              source: "boss",
+              amount: dmg,
+              isCrit: false,
+              isAoE: Boolean(rawCombat.aoeTelegraph?.active),
+              timestamp: rawNext.updatedAt
+            })
+          );
+        }
+      }
+      const mergedEvents = Object.freeze([
+        ...rawCombat.events.length > 0 ? rawCombat.events : [],
+        ...this.pendingCombatEvents,
+        ...derivedEvents
+      ].slice(-12));
+      this.pendingCombatEvents = [];
+      const combat = Object.freeze({
+        mode: rawCombat.mode,
+        events: mergedEvents,
+        swingSeq: Math.max(rawCombat.swingSeq, this.swingSeq),
+        bossSwingSeq: Math.max(rawCombat.bossSwingSeq, this.bossSwingSeq),
+        playerHp: rawCombat.playerHp,
+        playerMaxHp: rawCombat.playerMaxHp,
+        bossHp: rawCombat.bossHp,
+        bossMaxHp: rawCombat.bossMaxHp,
+        equipment: Object.freeze({ ...rawCombat.equipment }),
+        aoeTelegraph: rawCombat.aoeTelegraph ? Object.freeze({ ...rawCombat.aoeTelegraph }) : null
+      });
+      const next = Object.freeze({
         ...rawNext,
-        completionCount
-      };
-      const changed = completed || next.zone !== this.state.zone || next.actionName !== this.state.actionName || next.actionHrid !== this.state.actionHrid || Math.abs(next.progress - this.state.progress) > 5e-3 || next.currentCount !== this.state.currentCount || next.maxCount !== this.state.maxCount || next.primaryItemHash !== this.state.primaryItemHash || next.monsterName !== this.state.monsterName || next.characterName !== this.state.characterName || next.recentLoot.length !== this.state.recentLoot.length || next.recentXp.length !== this.state.recentXp.length;
+        recentLoot: Object.freeze([...rawNext.recentLoot]),
+        recentXp: Object.freeze([...rawNext.recentXp]),
+        completionCount,
+        combat
+      });
+      const changed = completed || next.zone !== this.state.zone || next.actionName !== this.state.actionName || next.actionHrid !== this.state.actionHrid || Math.abs(next.progress - this.state.progress) > 5e-3 || next.currentCount !== this.state.currentCount || next.maxCount !== this.state.maxCount || next.primaryItemHash !== this.state.primaryItemHash || next.monsterName !== this.state.monsterName || next.characterName !== this.state.characterName || next.recentLoot.length !== this.state.recentLoot.length || next.recentXp.length !== this.state.recentXp.length || next.combat.mode !== this.state.combat.mode || next.combat.swingSeq !== this.state.combat.swingSeq || next.combat.bossSwingSeq !== this.state.combat.bossSwingSeq || next.combat.bossHp !== this.state.combat.bossHp || next.combat.playerHp !== this.state.combat.playerHp || next.combat.equipment.weaponTier !== this.state.combat.equipment.weaponTier || next.combat.equipment.armorTier !== this.state.combat.equipment.armorTier || next.combat.aoeTelegraph?.active !== this.state.combat.aoeTelegraph?.active || (next.combat.aoeTelegraph?.progress ?? -1) !== (this.state.combat.aoeTelegraph?.progress ?? -1) || next.combat.events.length > 0;
       this.state = next;
       if (changed) {
         for (const listener of this.listeners) {
@@ -599,6 +817,15 @@
         const actionName2 = this.overrideState.actionName ?? this.state.actionName ?? "Idle";
         const actionHrid2 = this.overrideState.actionHrid !== void 0 ? this.overrideState.actionHrid : null;
         const zone2 = this.overrideState.zone ?? classifyActionCategory(actionHrid2 ?? actionName2);
+        const ovCombat = this.overrideState.combat;
+        const weaponHrid2 = ovCombat?.equipment?.weaponHrid ?? this.state.combat.equipment.weaponHrid;
+        const armorHrid2 = ovCombat?.equipment?.armorHrid ?? this.state.combat.equipment.armorHrid;
+        const equipment = {
+          weaponTier: ovCombat?.equipment?.weaponTier ?? classifyWeaponTier(weaponHrid2),
+          armorTier: ovCombat?.equipment?.armorTier ?? classifyArmorTier(armorHrid2),
+          weaponHrid: weaponHrid2,
+          armorHrid: armorHrid2
+        };
         return {
           zone: zone2,
           actionName: actionName2,
@@ -612,6 +839,18 @@
           recentLoot: this.overrideState.recentLoot ?? this.state.recentLoot,
           recentXp: this.overrideState.recentXp ?? this.state.recentXp,
           completionCount: this.state.completionCount,
+          combat: {
+            mode: ovCombat?.mode ?? this.combatMode,
+            events: ovCombat?.events ?? [],
+            swingSeq: ovCombat?.swingSeq ?? this.swingSeq,
+            bossSwingSeq: ovCombat?.bossSwingSeq ?? this.bossSwingSeq,
+            playerHp: ovCombat?.playerHp ?? null,
+            playerMaxHp: ovCombat?.playerMaxHp ?? null,
+            bossHp: ovCombat?.bossHp ?? null,
+            bossMaxHp: ovCombat?.bossMaxHp ?? null,
+            equipment,
+            aoeTelegraph: ovCombat?.aoeTelegraph ?? null
+          },
           updatedAt: now,
           source: "override"
         };
@@ -640,6 +879,22 @@
         MWI_SELECTORS.reactRoot,
         this.root
       );
+      const playerHpEl = queryFirst(
+        MWI_SELECTORS.combatPlayerHp,
+        this.root
+      );
+      const bossHpEl = queryFirst(
+        MWI_SELECTORS.combatMonsterHp,
+        this.root
+      );
+      const weaponEl = queryFirst(
+        MWI_SELECTORS.equippedWeapon,
+        this.root
+      );
+      const armorEl = queryFirst(
+        MWI_SELECTORS.equippedArmor,
+        this.root
+      );
       const fiber = readFiberSnapshot(headerActionEl ?? actionNameEl) ?? readFiberSnapshot(reactRootEl);
       const domActionHrid = actionNameEl?.getAttribute("data-action-hrid") ?? headerActionEl?.getAttribute("data-action-hrid") ?? null;
       const actionHrid = fiber?.actionHrid ?? domActionHrid;
@@ -658,6 +913,10 @@
       const zone = classifyActionCategory(actionHrid ?? actionName);
       const progress = fiber?.progress ?? parseProgressFromElement(progressEl);
       const characterName = fiber?.characterName ?? ((characterNameEl?.textContent ?? "").trim() || "Adventurer");
+      const domPlayerHp = parseHpPair(playerHpEl);
+      const domBossHp = parseHpPair(bossHpEl);
+      const weaponHrid = fiber?.weaponHrid ?? weaponEl?.getAttribute("data-mwi-weapon") ?? ((weaponEl?.textContent ?? "").trim() || null);
+      const armorHrid = fiber?.armorHrid ?? armorEl?.getAttribute("data-mwi-armor") ?? ((armorEl?.textContent ?? "").trim() || null);
       const recentLoot = readLootDeltas(this.root);
       const recentXp = readXpDeltas(this.root);
       return {
@@ -673,6 +932,23 @@
         recentLoot,
         recentXp,
         completionCount: this.state.completionCount,
+        combat: {
+          mode: this.combatMode,
+          events: [],
+          swingSeq: this.swingSeq,
+          bossSwingSeq: this.bossSwingSeq,
+          playerHp: fiber?.playerHp ?? domPlayerHp.current,
+          playerMaxHp: fiber?.playerMaxHp ?? domPlayerHp.max,
+          bossHp: fiber?.bossHp ?? domBossHp.current,
+          bossMaxHp: fiber?.bossMaxHp ?? domBossHp.max,
+          equipment: {
+            weaponTier: classifyWeaponTier(weaponHrid),
+            armorTier: classifyArmorTier(armorHrid),
+            weaponHrid,
+            armorHrid
+          },
+          aoeTelegraph: null
+        },
         updatedAt: now,
         source: fiber ? "fiber" : domActionText ? "dom" : "idle"
       };
@@ -681,12 +957,19 @@
 
   // src/core/storage.ts
   var STORAGE_KEY = "mwi_pixel_world_prefs_v1";
+  var MAX_GM_STORAGE_BYTES = 28 * 1024;
+  function getUtf8ByteLength(value) {
+    if (typeof TextEncoder !== "undefined") {
+      return new TextEncoder().encode(value).byteLength;
+    }
+    return value.length * 2;
+  }
   var DEFAULT_PREFERENCES = Object.freeze({
     worldMode: "fullscreen",
-    fps: 12
+    fps: 60
   });
-  var MIN_FPS = 4;
-  var MAX_FPS = 30;
+  var MIN_FPS = 12;
+  var MAX_FPS = 60;
   function normalizePreferences(raw) {
     const worldMode = raw?.worldMode === "halfscreen" || raw?.worldMode === "fullscreen" ? raw.worldMode : DEFAULT_PREFERENCES.worldMode;
     let fps = DEFAULT_PREFERENCES.fps;
@@ -720,6 +1003,9 @@
           }
         },
         setItem(key, value) {
+          if (getUtf8ByteLength(value) >= MAX_GM_STORAGE_BYTES) {
+            return;
+          }
           try {
             gmSet(key, value);
           } catch {
@@ -774,351 +1060,970 @@
     return merged;
   }
 
-  // src/world/pathfinding.ts
-  var VIRTUAL_WIDTH = 640;
-  var VIRTUAL_HEIGHT = 360;
-  var PLAZA_HUB = Object.freeze({ x: 314, y: 198 });
-  var ZONE_BUILDINGS = Object.freeze({
-    milking: Object.freeze({ x: 98, y: 210 }),
-    foraging: Object.freeze({ x: 126, y: 152 }),
-    woodcutting: Object.freeze({ x: 196, y: 122 }),
-    cheesesmithing: Object.freeze({ x: 272, y: 112 }),
-    crafting: Object.freeze({ x: 346, y: 112 }),
-    tailoring: Object.freeze({ x: 420, y: 118 }),
-    cooking: Object.freeze({ x: 218, y: 178 }),
-    brewing: Object.freeze({ x: 258, y: 242 }),
-    alchemy: Object.freeze({ x: 396, y: 178 }),
-    enhancing: Object.freeze({ x: 464, y: 174 }),
-    labyrinth: Object.freeze({ x: 502, y: 136 }),
-    combat: Object.freeze({ x: 542, y: 210 }),
-    market: Object.freeze({ x: 366, y: 246 }),
-    idle: PLAZA_HUB
-  });
-  var ZONE_ANCHORS = Object.freeze({
-    milking: Object.freeze({ x: 134, y: 212 }),
-    foraging: Object.freeze({ x: 158, y: 158 }),
-    woodcutting: Object.freeze({ x: 220, y: 134 }),
-    cheesesmithing: Object.freeze({ x: 272, y: 134 }),
-    crafting: Object.freeze({ x: 346, y: 134 }),
-    tailoring: Object.freeze({ x: 412, y: 138 }),
-    cooking: Object.freeze({ x: 246, y: 186 }),
-    brewing: Object.freeze({ x: 282, y: 232 }),
-    alchemy: Object.freeze({ x: 372, y: 186 }),
-    enhancing: Object.freeze({ x: 440, y: 188 }),
-    labyrinth: Object.freeze({ x: 478, y: 150 }),
-    combat: Object.freeze({ x: 500, y: 214 }),
-    market: Object.freeze({ x: 348, y: 230 }),
-    idle: PLAZA_HUB
-  });
-  var ZONE_APPROACH_WAYPOINTS = Object.freeze({
-    milking: Object.freeze([Object.freeze({ x: 212, y: 204 })]),
-    foraging: Object.freeze([Object.freeze({ x: 238, y: 182 })]),
-    woodcutting: Object.freeze([Object.freeze({ x: 266, y: 162 })]),
-    cheesesmithing: Object.freeze([Object.freeze({ x: 294, y: 160 })]),
-    crafting: Object.freeze([Object.freeze({ x: 330, y: 160 })]),
-    tailoring: Object.freeze([Object.freeze({ x: 366, y: 162 })]),
-    cooking: Object.freeze([]),
-    brewing: Object.freeze([]),
-    alchemy: Object.freeze([]),
-    enhancing: Object.freeze([Object.freeze({ x: 382, y: 194 })]),
-    labyrinth: Object.freeze([Object.freeze({ x: 406, y: 170 })]),
-    combat: Object.freeze([Object.freeze({ x: 420, y: 208 })]),
-    market: Object.freeze([]),
-    idle: Object.freeze([])
-  });
-  var ZONE_HITBOXES = Object.freeze([
-    Object.freeze({ zone: "milking", x: 64, y: 186, w: 62, h: 42 }),
-    Object.freeze({ zone: "foraging", x: 96, y: 132, w: 56, h: 36 }),
-    Object.freeze({ zone: "woodcutting", x: 164, y: 80, w: 62, h: 52 }),
-    Object.freeze({ zone: "cheesesmithing", x: 242, y: 76, w: 58, h: 48 }),
-    Object.freeze({ zone: "crafting", x: 316, y: 82, w: 56, h: 42 }),
-    Object.freeze({ zone: "tailoring", x: 390, y: 86, w: 56, h: 44 }),
-    Object.freeze({ zone: "cooking", x: 190, y: 152, w: 54, h: 38 }),
-    Object.freeze({ zone: "brewing", x: 230, y: 214, w: 54, h: 42 }),
-    Object.freeze({ zone: "alchemy", x: 370, y: 150, w: 54, h: 40 }),
-    Object.freeze({ zone: "enhancing", x: 438, y: 146, w: 54, h: 42 }),
-    Object.freeze({ zone: "labyrinth", x: 472, y: 98, w: 58, h: 44 }),
-    Object.freeze({ zone: "combat", x: 506, y: 172, w: 72, h: 54 }),
-    Object.freeze({ zone: "market", x: 332, y: 214, w: 68, h: 46 })
-  ]);
-  var ACTION_ANIMATION_MAP = Object.freeze({
-    milking: Object.freeze({
-      zone: "milking",
-      kind: "milking",
-      tool: "pail",
-      primaryColor: "#ffffff",
-      secondaryColor: "#8ad4ff",
-      defaultXpLabel: "+42 Milk XP",
-      defaultLootLabel: "+1 Holy Milk",
-      frameCount: 4
-    }),
-    foraging: Object.freeze({
-      zone: "foraging",
-      kind: "foraging",
-      tool: "basket",
-      primaryColor: "#9ef58c",
-      secondaryColor: "#ff9ec4",
-      defaultXpLabel: "+48 Forage XP",
-      defaultLootLabel: "+1 Star Fruit",
-      frameCount: 4
-    }),
-    woodcutting: Object.freeze({
-      zone: "woodcutting",
-      kind: "woodcutting",
-      tool: "axe",
-      primaryColor: "#5be095",
-      secondaryColor: "#d4a36a",
-      defaultXpLabel: "+58 Wood XP",
-      defaultLootLabel: "+1 Arcane Log",
-      frameCount: 4
-    }),
-    cheesesmithing: Object.freeze({
-      zone: "cheesesmithing",
-      kind: "cheesesmithing",
-      tool: "hammer",
-      primaryColor: "#ffd166",
-      secondaryColor: "#ff8c42",
-      defaultXpLabel: "+75 Smith XP",
-      defaultLootLabel: "+1 Holy Cheese",
-      frameCount: 4
-    }),
-    crafting: Object.freeze({
-      zone: "crafting",
-      kind: "crafting",
-      tool: "chisel",
-      primaryColor: "#e6c27a",
-      secondaryColor: "#9ee8ff",
-      defaultXpLabel: "+72 Craft XP",
-      defaultLootLabel: "+1 Starlight Gear",
-      frameCount: 4
-    }),
-    tailoring: Object.freeze({
-      zone: "tailoring",
-      kind: "tailoring",
-      tool: "needle",
-      primaryColor: "#ff9ed2",
-      secondaryColor: "#fff0f8",
-      defaultXpLabel: "+68 Tailor XP",
-      defaultLootLabel: "+1 Radiant Cloth",
-      frameCount: 4
-    }),
-    cooking: Object.freeze({
-      zone: "cooking",
-      kind: "cooking",
-      tool: "ladle",
-      primaryColor: "#ff8a5b",
-      secondaryColor: "#ffe394",
-      defaultXpLabel: "+64 Cook XP",
-      defaultLootLabel: "+1 Star Pie",
-      frameCount: 4
-    }),
-    brewing: Object.freeze({
-      zone: "brewing",
-      kind: "brewing",
-      tool: "teapot",
-      primaryColor: "#7ce8d0",
-      secondaryColor: "#d4fff5",
-      defaultXpLabel: "+66 Brew XP",
-      defaultLootLabel: "+1 Super Tea",
-      frameCount: 4
-    }),
-    alchemy: Object.freeze({
-      zone: "alchemy",
-      kind: "alchemy",
-      tool: "flask",
-      primaryColor: "#b48cff",
-      secondaryColor: "#7ee081",
-      defaultXpLabel: "+85 Alchemy XP",
-      defaultLootLabel: "+1 Essence",
-      frameCount: 4
-    }),
-    enhancing: Object.freeze({
-      zone: "enhancing",
-      kind: "enhancing",
-      tool: "wand",
-      primaryColor: "#7efce0",
-      secondaryColor: "#ffd166",
-      defaultXpLabel: "+110 Enhance XP",
-      defaultLootLabel: "Enhance Spark!",
-      frameCount: 4
-    }),
-    labyrinth: Object.freeze({
-      zone: "labyrinth",
-      kind: "labyrinth",
-      tool: "torch",
-      primaryColor: "#c792ff",
-      secondaryColor: "#ffd166",
-      defaultXpLabel: "+95 Maze XP",
-      defaultLootLabel: "+1 Shroud Relic",
-      frameCount: 4
-    }),
-    combat: Object.freeze({
-      zone: "combat",
-      kind: "combat",
-      tool: "blade",
-      primaryColor: "#ff6b9d",
-      secondaryColor: "#c792ff",
-      defaultXpLabel: "+120 Combat XP",
-      defaultLootLabel: "+1 Dragon Scale",
-      frameCount: 4
-    }),
-    market: Object.freeze({
-      zone: "market",
-      kind: "market",
-      tool: "coin",
-      primaryColor: "#ffd166",
-      secondaryColor: "#7ec8ff",
-      defaultXpLabel: "+250 Gold",
-      defaultLootLabel: "Order Filled!",
-      frameCount: 4
-    }),
-    idle: Object.freeze({
-      zone: "idle",
-      kind: "idle",
-      tool: "none",
-      primaryColor: "#7ec8ff",
-      secondaryColor: "#b8d7ff",
-      defaultXpLabel: "Resting...",
-      defaultLootLabel: "",
-      frameCount: 2
-    })
-  });
-  function getActionAnimation(zone) {
-    return ACTION_ANIMATION_MAP[zone] ?? ACTION_ANIMATION_MAP.idle;
+  // src/assets/atlas-cache.ts
+  var DEFAULT_ATLAS_BASE_URL = "https://raw.githubusercontent.com/xiahuaaaa/mwi-pixel-world/main/assets/atlases";
+  var IDB_NAME = "mwi_pixel_world_atlas_cache_v1";
+  var IDB_STORE = "atlases";
+  var IDB_VERSION = 1;
+  function resolveAtlasBaseUrl(explicitBase) {
+    const raw = explicitBase ?? (typeof window !== "undefined" ? window.__MWI_PIXEL_WORLD_ATLAS_BASE__ : void 0) ?? DEFAULT_ATLAS_BASE_URL;
+    return raw.replace(/\/+$/, "");
   }
-  function pointsEqual(a, b) {
-    return Math.round(a.x) === Math.round(b.x) && Math.round(a.y) === Math.round(b.y);
+  function gmRequest(url, responseType) {
+    return new Promise((resolve, reject) => {
+      if (typeof GM_xmlhttpRequest !== "function") {
+        reject(new Error("GM_xmlhttpRequest unavailable"));
+        return;
+      }
+      GM_xmlhttpRequest({
+        method: "GET",
+        url,
+        responseType,
+        onload(res) {
+          if (res.status >= 200 && res.status < 300) {
+            if (responseType === "text") {
+              resolve(res.responseText ?? String(res.response ?? ""));
+            } else {
+              resolve(res.response);
+            }
+          } else {
+            reject(new Error(`GM_xmlhttpRequest HTTP ${res.status} for ${url}`));
+          }
+        },
+        onerror(err) {
+          reject(err instanceof Error ? err : new Error(`GM_xmlhttpRequest failed for ${url}`));
+        }
+      });
+    });
   }
-  function dedupeConsecutive(points) {
-    const result = [];
-    for (const pt of points) {
-      const prev = result[result.length - 1];
-      if (!prev || !pointsEqual(prev, pt)) {
-        result.push({ x: Math.round(pt.x), y: Math.round(pt.y) });
+  async function fetchTextSafe(url) {
+    if (typeof GM_xmlhttpRequest === "function") {
+      try {
+        return await gmRequest(url, "text");
+      } catch {
       }
     }
-    return result;
-  }
-  function computePathFromPoint(current, fromZone, toZone) {
-    const target = ZONE_ANCHORS[toZone] ?? PLAZA_HUB;
-    if (fromZone === toZone) {
-      return [{ x: target.x, y: target.y }];
+    const resp = await fetch(url, { cache: "no-cache" });
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status} loading ${url}`);
     }
-    const distToHub = Math.hypot(current.x - PLAZA_HUB.x, current.y - PLAZA_HUB.y);
-    const waypoints = [];
-    if (distToHub > 14 && fromZone !== "idle") {
-      const departSpoke = ZONE_APPROACH_WAYPOINTS[fromZone] ?? [];
-      for (let i = departSpoke.length - 1; i >= 0; i--) {
-        const wp = departSpoke[i];
-        if (Math.hypot(wp.x - PLAZA_HUB.x, wp.y - PLAZA_HUB.y) < distToHub) {
-          waypoints.push(wp);
+    return resp.text();
+  }
+  async function fetchBlobSafe(url) {
+    if (typeof GM_xmlhttpRequest === "function") {
+      try {
+        const blob = await gmRequest(url, "blob");
+        if (blob && blob.size > 0) return blob;
+      } catch {
+      }
+    }
+    const resp = await fetch(url, { cache: "no-cache" });
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status} loading ${url}`);
+    }
+    return resp.blob();
+  }
+  async function decodeImageBlob(blob) {
+    if (typeof createImageBitmap === "function") {
+      try {
+        return await createImageBitmap(blob);
+      } catch {
+      }
+    }
+    if (typeof Image !== "undefined" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve(img);
+        };
+        img.onerror = (err) => {
+          URL.revokeObjectURL(url);
+          reject(err);
+        };
+        img.src = url;
+      });
+    }
+    throw new Error("No image decoder available (createImageBitmap / Image missing)");
+  }
+  function openAtlasDb() {
+    if (typeof indexedDB === "undefined") {
+      return Promise.resolve(null);
+    }
+    return new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE, { keyPath: "key" });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+  async function readFromIdb(key) {
+    const db = await openAtlasDb();
+    if (!db) return null;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDB_STORE, "readonly");
+        const store = tx.objectStore(IDB_STORE);
+        const req = store.get(key);
+        req.onsuccess = () => {
+          db.close();
+          resolve(req.result ?? null);
+        };
+        req.onerror = () => {
+          db.close();
+          resolve(null);
+        };
+      } catch {
+        db.close();
+        resolve(null);
+      }
+    });
+  }
+  async function writeToIdb(record) {
+    const db = await openAtlasDb();
+    if (!db) return;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        const store = tx.objectStore(IDB_STORE);
+        store.put(record);
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => {
+          db.close();
+          resolve();
+        };
+      } catch {
+        db.close();
+        resolve();
+      }
+    });
+  }
+  var AtlasCache = class {
+    baseUrlOverride;
+    memoryCache = /* @__PURE__ */ new Map();
+    gpuTextures = /* @__PURE__ */ new Map();
+    inflight = /* @__PURE__ */ new Map();
+    lastLoadSource = null;
+    deletedTextureCount = 0;
+    idbHits = 0;
+    networkLoads = 0;
+    constructor(options) {
+      this.baseUrlOverride = options?.baseUrl;
+    }
+    getBaseUrl() {
+      return resolveAtlasBaseUrl(this.baseUrlOverride);
+    }
+    getDiagnostics() {
+      return Object.freeze({
+        lastLoadSource: this.lastLoadSource,
+        loadedScenes: Object.freeze([...this.memoryCache.keys()]),
+        activeGpuScenes: Object.freeze([...this.gpuTextures.keys()]),
+        deletedTextureCount: this.deletedTextureCount,
+        idbHits: this.idbHits,
+        networkLoads: this.networkLoads
+      });
+    }
+    async loadAtlas(sceneId) {
+      const cached = this.memoryCache.get(sceneId);
+      if (cached) {
+        this.lastLoadSource = "memory";
+        return cached;
+      }
+      const existing = this.inflight.get(sceneId);
+      if (existing) return existing;
+      const promise = this.loadAtlasInternal(sceneId).finally(() => {
+        this.inflight.delete(sceneId);
+      });
+      this.inflight.set(sceneId, promise);
+      return promise;
+    }
+    async loadAtlasInternal(sceneId) {
+      const cacheKey = `${sceneId}:v1`;
+      const idbRecord = await readFromIdb(cacheKey);
+      if (idbRecord && idbRecord.blob && idbRecord.manifest) {
+        try {
+          const image2 = await decodeImageBlob(idbRecord.blob);
+          const loaded2 = {
+            sceneId,
+            manifest: idbRecord.manifest,
+            image: image2,
+            source: "idb"
+          };
+          this.memoryCache.set(sceneId, loaded2);
+          this.lastLoadSource = "idb";
+          this.idbHits += 1;
+          return loaded2;
+        } catch {
         }
       }
-    }
-    if (toZone !== "idle") {
-      waypoints.push(PLAZA_HUB);
-    }
-    const arriveSpoke = ZONE_APPROACH_WAYPOINTS[toZone] ?? [];
-    for (const wp of arriveSpoke) {
-      waypoints.push(wp);
-    }
-    waypoints.push(target);
-    return dedupeConsecutive(waypoints);
-  }
-  function stepAlongPath(current, path, speedPxPerTick = 7.5, previousFacing = "right") {
-    if (path.length === 0) {
-      return {
-        pos: { x: current.x, y: current.y },
-        remaining: [],
-        arrived: true,
-        moving: false,
-        facing: previousFacing
+      const base = this.getBaseUrl();
+      const jsonUrl = `${base}/${sceneId}.json`;
+      const jsonText = await fetchTextSafe(jsonUrl);
+      const manifest = JSON.parse(jsonText);
+      const imgUrl = `${base}/${manifest.image || `${sceneId}.webp`}`;
+      const blob = await fetchBlobSafe(imgUrl);
+      await writeToIdb({
+        key: cacheKey,
+        sceneId,
+        manifest,
+        blob,
+        cachedAt: Date.now()
+      });
+      const image = await decodeImageBlob(blob);
+      const loaded = {
+        sceneId,
+        manifest,
+        image,
+        source: "network"
       };
+      this.memoryCache.set(sceneId, loaded);
+      this.lastLoadSource = "network";
+      this.networkLoads += 1;
+      return loaded;
     }
-    const queue = path.map((p) => ({ x: p.x, y: p.y }));
-    let cx = current.x;
-    let cy = current.y;
-    let budget = Math.max(0.5, speedPxPerTick);
-    let facing = previousFacing;
-    while (queue.length > 0 && budget > 0) {
-      const next = queue[0];
-      const dx = next.x - cx;
-      const dy = next.y - cy;
-      const dist = Math.hypot(dx, dy);
-      if (Math.abs(dx) > 0.25) {
-        facing = dx < 0 ? "left" : "right";
-      }
-      if (dist <= budget) {
-        cx = next.x;
-        cy = next.y;
-        budget -= dist;
-        queue.shift();
-      } else {
-        const ratio = budget / dist;
-        cx += dx * ratio;
-        cy += dy * ratio;
-        budget = 0;
-      }
+    /**
+     * Uploads (or reuses) a pixel-crisp GL_NEAREST WebGL2 texture for the scene.
+     */
+    getOrCreateWebGLTexture(gl, atlas) {
+      const existing = this.gpuTextures.get(atlas.sceneId);
+      if (existing) return existing;
+      const tex = gl.createTexture();
+      if (!tex) return null;
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        atlas.image
+      );
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      this.gpuTextures.set(atlas.sceneId, tex);
+      return tex;
     }
+    /**
+     * Register a GPU texture externally (useful for unit testing eviction).
+     */
+    registerGpuTexture(sceneId, texture) {
+      this.gpuTextures.set(sceneId, texture);
+    }
+    /**
+     * Explicitly evicts and calls `gl.deleteTexture` on a scene's GPU texture
+     * and closes its decoded ImageBitmap to prevent VRAM/RAM leaks.
+     */
+    evictScene(gl, sceneId) {
+      let evicted = false;
+      const tex = this.gpuTextures.get(sceneId);
+      if (tex) {
+        if (gl) {
+          gl.deleteTexture(tex);
+        }
+        this.gpuTextures.delete(sceneId);
+        this.deletedTextureCount += 1;
+        evicted = true;
+      }
+      const mem = this.memoryCache.get(sceneId);
+      if (mem) {
+        if (typeof ImageBitmap !== "undefined" && mem.image instanceof ImageBitmap) {
+          try {
+            mem.image.close();
+          } catch {
+          }
+        }
+        this.memoryCache.delete(sceneId);
+        evicted = true;
+      }
+      return evicted;
+    }
+    /**
+     * Evicts all cached GPU textures & decoded bitmaps EXCEPT `keepSceneId`.
+     * Called automatically on every scene switch.
+     */
+    evictExcept(gl, keepSceneId) {
+      const toEvict = /* @__PURE__ */ new Set([
+        ...this.gpuTextures.keys(),
+        ...this.memoryCache.keys()
+      ]);
+      if (keepSceneId) {
+        toEvict.delete(keepSceneId);
+      }
+      let count = 0;
+      for (const id of toEvict) {
+        if (this.evictScene(gl, id)) {
+          count += 1;
+        }
+      }
+      return count;
+    }
+    disposeAll(gl) {
+      this.evictExcept(gl, null);
+    }
+  };
+
+  // src/render/webgl2-batcher.ts
+  var LOGICAL_WIDTH = 480;
+  var LOGICAL_HEIGHT = 270;
+  var MAX_INSTANCES = 512;
+  var FLOATS_PER_INSTANCE = 12;
+  function computeIntegerScale(containerWidth, containerHeight, logicalWidth = LOGICAL_WIDTH, logicalHeight = LOGICAL_HEIGHT) {
+    const safeW = Math.max(logicalWidth, Math.floor(containerWidth));
+    const safeH = Math.max(logicalHeight, Math.floor(containerHeight));
+    const scale = Math.max(
+      1,
+      Math.min(Math.floor(safeW / logicalWidth), Math.floor(safeH / logicalHeight))
+    );
     return {
-      pos: { x: cx, y: cy },
-      remaining: queue,
-      arrived: queue.length === 0,
-      moving: true,
-      facing
+      logicalWidth,
+      logicalHeight,
+      scale,
+      cssWidth: logicalWidth * scale,
+      cssHeight: logicalHeight * scale
     };
   }
-  function hitTestZone(vx, vy, bobOffset = 0) {
-    for (const box2 of ZONE_HITBOXES) {
-      const by = box2.y + bobOffset;
-      if (vx >= box2.x && vx <= box2.x + box2.w && vy >= by && vy <= by + box2.h) {
-        return box2.zone;
+  var SPRITE_VS = `#version 300 es
+precision highp float;
+
+layout(location = 0) in vec2 a_corner;
+layout(location = 1) in vec4 a_dstRect;
+layout(location = 2) in vec4 a_uvRect;
+layout(location = 3) in vec4 a_color;
+
+uniform vec2 u_resolution;
+
+out vec2 v_uv;
+out vec4 v_color;
+
+void main() {
+  vec2 pos = a_dstRect.xy + a_corner * a_dstRect.zw;
+  vec2 clip = (pos / u_resolution) * 2.0 - 1.0;
+  gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
+  v_uv = mix(a_uvRect.xy, a_uvRect.zw, a_corner);
+  v_color = a_color;
+}
+`;
+  var SPRITE_FS = `#version 300 es
+precision mediump float;
+
+uniform sampler2D u_tex;
+
+in vec2 v_uv;
+in vec4 v_color;
+
+out vec4 outColor;
+
+void main() {
+  vec4 texel = texture(u_tex, v_uv);
+  if (texel.a < 0.01) discard;
+  // Flash boost when RGB > 1.0 (e.g. hit flash white)
+  vec3 tinted = texel.rgb * min(v_color.rgb, vec3(1.0));
+  float flash = max(0.0, max(v_color.r, max(v_color.g, v_color.b)) - 1.0);
+  tinted = mix(tinted, vec3(1.0, 0.96, 0.9), clamp(flash, 0.0, 1.0));
+  outColor = vec4(tinted, texel.a * v_color.a);
+}
+`;
+  var FX_VS = `#version 300 es
+precision highp float;
+
+layout(location = 0) in vec2 a_corner;
+out vec2 v_uv;
+
+void main() {
+  v_uv = a_corner;
+  vec2 clip = a_corner * 2.0 - 1.0;
+  gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
+}
+`;
+  var FX_FS = `#version 300 es
+precision mediump float;
+
+uniform float u_time;
+uniform vec2 u_resolution;
+uniform vec2 u_arenaCenter;
+uniform vec2 u_bossPos;
+uniform vec2 u_playerPos;
+uniform vec3 u_weaponGlow;
+uniform float u_bossAura;
+uniform float u_hitFlash;
+uniform float u_aoeActive;
+uniform float u_aoeProgress;
+uniform float u_aoeKind;
+uniform vec2 u_aoeCenter;
+uniform float u_aoeRadius;
+
+in vec2 v_uv;
+out vec4 outColor;
+
+void main() {
+  // Snap fragment to exact logical pixel center (480x270)
+  vec2 px = floor(v_uv * u_resolution) + 0.5;
+  vec3 col = vec3(0.0);
+
+  // 1. Rotating arcane rune circle & emissive floor cracks (isometric plane)
+  vec2 dArena = px - u_arenaCenter;
+  vec2 iso = vec2(dArena.x, dArena.y * 2.45);
+  float r = length(iso);
+  float ang = atan(iso.y, iso.x);
+
+  float rot1 = ang + u_time * 0.55;
+  float rot2 = ang - u_time * 0.38;
+
+  // Outer rotating rune ring
+  float ring1 = exp(-pow((r - 78.0) * 0.38, 2.0)) * (0.45 + 0.55 * step(0.15, sin(rot1 * 12.0)));
+  // Inner counter-rotating celestial ring
+  float ring2 = exp(-pow((r - 48.0) * 0.42, 2.0)) * (0.55 + 0.45 * sin(rot2 * 6.0));
+  // Subtle emissive cracks radiating from seal across stone tiles
+  float crackAngle = abs(sin(ang * 4.0 + 0.35 + sin(r * 0.08) * 0.35));
+  float cracks = smoothstep(0.09, 0.0, crackAngle) * smoothstep(168.0, 72.0, r) * smoothstep(32.0, 56.0, r);
+  float pulse = 0.65 + 0.35 * sin(u_time * 2.4 - r * 0.04);
+
+  col += vec3(0.22, 0.72, 1.0) * (ring1 * 0.34 + ring2 * 0.30) * pulse;
+  col += vec3(0.32, 0.68, 0.98) * cracks * 0.28 * pulse;
+
+  // 2. 2D Point Lights (Boss astral core, Player weapon, Pillar crystal sconces)
+  float dBoss = length(px - u_bossPos);
+  float bossGlow = exp(-dBoss * 0.017) * (0.38 + 0.14 * sin(u_time * 3.1)) * u_bossAura;
+  col += vec3(0.56, 0.24, 0.95) * bossGlow;
+  col += vec3(0.18, 0.75, 1.0) * exp(-dBoss * 0.045) * 0.32 * u_bossAura;
+
+  float dPlayer = length(px - u_playerPos);
+  col += u_weaponGlow * exp(-dPlayer * 0.036) * 0.34;
+
+  // Left & Right crystal pillar sconces
+  float dPillarL = length(px - vec2(84.0, 118.0));
+  float dPillarR = length(px - vec2(396.0, 118.0));
+  float sconcePulse = 0.78 + 0.22 * sin(u_time * 3.8);
+  col += vec3(0.24, 0.78, 1.0) * (exp(-dPillarL * 0.045) + exp(-dPillarR * 0.045)) * 0.28 * sconcePulse;
+
+  // 3. Golden / Violet AoE Telegraph Zone (Ring or Directional Sector)
+  if (u_aoeActive > 0.5) {
+    vec2 dAoe = px - u_aoeCenter;
+    vec2 isoAoe = vec2(dAoe.x, dAoe.y * 2.35);
+    float ra = length(isoAoe);
+    float rad = max(16.0, u_aoeRadius);
+    float normR = ra / rad;
+
+    float inShape = step(normR, 1.0);
+    if (u_aoeKind > 0.5) {
+      // Directional sector aimed left toward player
+      float aAng = atan(isoAoe.y, isoAoe.x);
+      float sectorMask = step(abs(abs(aAng) - 3.14159265), 0.78);
+      inShape *= sectorMask;
+    }
+
+    if (inShape > 0.5) {
+      float fillWave = smoothstep(u_aoeProgress + 0.05, u_aoeProgress - 0.04, normR);
+      float outerBorder = smoothstep(0.88, 0.96, normR);
+      float chargeRing = exp(-pow((normR - u_aoeProgress) * 14.0, 2.0));
+      float warnFlash = 0.75 + 0.25 * sin(u_time * 18.0);
+
+      vec3 violetFill = vec3(0.58, 0.18, 0.92);
+      vec3 goldEdge = vec3(1.0, 0.78, 0.22);
+
+      col += violetFill * (0.20 + 0.28 * fillWave) * warnFlash;
+      col += goldEdge * (outerBorder * 0.65 + chargeRing * 0.85);
+    }
+  }
+
+  // 4. Subtle screen-wide kinetic flash on critical hit
+  if (u_hitFlash > 0.01) {
+    col += vec3(0.95, 0.88, 0.62) * u_hitFlash * 0.16;
+  }
+
+  // Subtle quantization for Hi-Bit posterized glow
+  col = floor(col * 16.0) / 16.0;
+  float alpha = clamp(max(col.r, max(col.g, col.b)), 0.0, 0.88);
+  outColor = vec4(col, alpha);
+}
+`;
+  function compileShader(gl, type, source) {
+    const shader = gl.createShader(type);
+    if (!shader) return null;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      gl.deleteShader(shader);
+      return null;
+    }
+    return shader;
+  }
+  function linkProgram(gl, vsSource, fsSource) {
+    const vs = compileShader(gl, gl.VERTEX_SHADER, vsSource);
+    const fs = compileShader(gl, gl.FRAGMENT_SHADER, fsSource);
+    if (!vs || !fs) {
+      if (vs) gl.deleteShader(vs);
+      if (fs) gl.deleteShader(fs);
+      return null;
+    }
+    const prog = gl.createProgram();
+    if (!prog) return null;
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      gl.deleteProgram(prog);
+      return null;
+    }
+    return prog;
+  }
+  var WebGL2SpriteBatcher = class {
+    canvas = null;
+    gl = null;
+    ctx2d = null;
+    backend = "canvas2d";
+    layout = computeIntegerScale(LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    // WebGL2 resources
+    spriteProg = null;
+    fxProg = null;
+    quadVbo = null;
+    instanceVbo = null;
+    spriteVao = null;
+    fxVao = null;
+    uSpriteRes = null;
+    uSpriteTex = null;
+    // FX uniform locations
+    fxUniforms = {};
+    // CPU-side batch buffers
+    alphaData = new Float32Array(MAX_INSTANCES * FLOATS_PER_INSTANCE);
+    alphaCount = 0;
+    addData = new Float32Array(MAX_INSTANCES * FLOATS_PER_INSTANCE);
+    addCount = 0;
+    // Canvas2D fallback command queue
+    c2dAlphaQueue = [];
+    c2dAddQueue = [];
+    activeAtlas = null;
+    activeTexture = null;
+    getBackend() {
+      return this.backend;
+    }
+    getWebGLContext() {
+      return this.gl;
+    }
+    getLayout() {
+      return this.layout;
+    }
+    mount(canvas) {
+      this.canvas = canvas;
+      canvas.width = LOGICAL_WIDTH;
+      canvas.height = LOGICAL_HEIGHT;
+      const gl = canvas.getContext("webgl2", {
+        alpha: false,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        preserveDrawingBuffer: true,
+        powerPreference: "default"
+      });
+      if (gl && this.initWebGL2(gl)) {
+        this.gl = gl;
+        this.ctx2d = null;
+        this.backend = "webgl2";
+      } else {
+        this.gl = null;
+        this.ctx2d = canvas.getContext("2d", { alpha: false });
+        if (this.ctx2d) {
+          this.ctx2d.imageSmoothingEnabled = false;
+        }
+        this.backend = "canvas2d";
+      }
+      return this.backend;
+    }
+    resizeToContainer(containerWidth, containerHeight) {
+      this.layout = computeIntegerScale(containerWidth, containerHeight);
+      if (this.canvas) {
+        if (this.canvas.width !== LOGICAL_WIDTH || this.canvas.height !== LOGICAL_HEIGHT) {
+          this.canvas.width = LOGICAL_WIDTH;
+          this.canvas.height = LOGICAL_HEIGHT;
+        }
+        this.canvas.style.width = `${this.layout.cssWidth}px`;
+        this.canvas.style.height = `${this.layout.cssHeight}px`;
+      }
+      if (this.gl) {
+        this.gl.viewport(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      }
+      return this.layout;
+    }
+    initWebGL2(gl) {
+      const spriteProg = linkProgram(gl, SPRITE_VS, SPRITE_FS);
+      const fxProg = linkProgram(gl, FX_VS, FX_FS);
+      if (!spriteProg || !fxProg) {
+        if (spriteProg) gl.deleteProgram(spriteProg);
+        if (fxProg) gl.deleteProgram(fxProg);
+        return false;
+      }
+      this.spriteProg = spriteProg;
+      this.fxProg = fxProg;
+      this.uSpriteRes = gl.getUniformLocation(spriteProg, "u_resolution");
+      this.uSpriteTex = gl.getUniformLocation(spriteProg, "u_tex");
+      for (const name of [
+        "u_time",
+        "u_resolution",
+        "u_arenaCenter",
+        "u_bossPos",
+        "u_playerPos",
+        "u_weaponGlow",
+        "u_bossAura",
+        "u_hitFlash",
+        "u_aoeActive",
+        "u_aoeProgress",
+        "u_aoeKind",
+        "u_aoeCenter",
+        "u_aoeRadius"
+      ]) {
+        this.fxUniforms[name] = gl.getUniformLocation(fxProg, name);
+      }
+      const quadVerts = new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]);
+      this.quadVbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.quadVbo);
+      gl.bufferData(gl.ARRAY_BUFFER, quadVerts, gl.STATIC_DRAW);
+      this.instanceVbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceVbo);
+      gl.bufferData(
+        gl.ARRAY_BUFFER,
+        MAX_INSTANCES * FLOATS_PER_INSTANCE * 4,
+        gl.DYNAMIC_DRAW
+      );
+      this.spriteVao = gl.createVertexArray();
+      gl.bindVertexArray(this.spriteVao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.quadVbo);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      const stride = FLOATS_PER_INSTANCE * 4;
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceVbo);
+      gl.enableVertexAttribArray(1);
+      gl.vertexAttribPointer(1, 4, gl.FLOAT, false, stride, 0);
+      gl.vertexAttribDivisor(1, 1);
+      gl.enableVertexAttribArray(2);
+      gl.vertexAttribPointer(2, 4, gl.FLOAT, false, stride, 16);
+      gl.vertexAttribDivisor(2, 1);
+      gl.enableVertexAttribArray(3);
+      gl.vertexAttribPointer(3, 4, gl.FLOAT, false, stride, 32);
+      gl.vertexAttribDivisor(3, 1);
+      this.fxVao = gl.createVertexArray();
+      gl.bindVertexArray(this.fxVao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.quadVbo);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.bindVertexArray(null);
+      gl.bindBuffer(gl.ARRAY_BUFFER, null);
+      gl.viewport(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      return true;
+    }
+    beginFrame(r = 0.03, g = 0.04, b = 0.09) {
+      this.alphaCount = 0;
+      this.addCount = 0;
+      this.c2dAlphaQueue.length = 0;
+      this.c2dAddQueue.length = 0;
+      if (this.gl) {
+        this.gl.viewport(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+        this.gl.clearColor(r, g, b, 1);
+        this.gl.clear(this.gl.COLOR_BUFFER_BIT);
+      } else if (this.ctx2d) {
+        this.ctx2d.imageSmoothingEnabled = false;
+        this.ctx2d.fillStyle = `rgb(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)})`;
+        this.ctx2d.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
       }
     }
-    return null;
-  }
-  var FloatingTextManager = class {
-    items = [];
-    nextId = 1;
-    maxItems;
-    constructor(maxItems = 14) {
-      this.maxItems = Math.max(1, maxItems);
+    bindAtlas(atlas, texture) {
+      this.activeAtlas = atlas;
+      this.activeTexture = texture;
     }
-    spawn(text, x, y, color, maxAge = 20, vy = -0.95) {
-      const trimmed = text.trim();
-      if (!trimmed) return null;
-      const item = {
-        id: this.nextId++,
-        text: trimmed,
+    drawSprite(opts) {
+      if (!this.activeAtlas) return;
+      const manifest = this.activeAtlas.manifest;
+      const frame = manifest.frames[opts.frame];
+      if (!frame) return;
+      if (this.backend === "canvas2d") {
+        if (opts.additive) {
+          this.c2dAddQueue.push(opts);
+        } else {
+          this.c2dAlphaQueue.push(opts);
+        }
+        return;
+      }
+      const sx = opts.scaleX ?? 1;
+      const sy = opts.scaleY ?? 1;
+      const dw = Math.round(opts.w ?? frame.w * sx);
+      const dh = Math.round(opts.h ?? frame.h * sy);
+      const dx = Math.round(opts.x - frame.anchorX * dw);
+      const dy = Math.round(opts.y - frame.anchorY * dh);
+      const invW = 1 / manifest.width;
+      const invH = 1 / manifest.height;
+      let u0 = frame.x * invW;
+      const v0 = frame.y * invH;
+      let u1 = (frame.x + frame.w) * invW;
+      const v1 = (frame.y + frame.h) * invH;
+      if (opts.flipX) {
+        const tmp = u0;
+        u0 = u1;
+        u1 = tmp;
+      }
+      const buf = opts.additive ? this.addData : this.alphaData;
+      const count = opts.additive ? this.addCount : this.alphaCount;
+      if (count >= MAX_INSTANCES) return;
+      const base = count * FLOATS_PER_INSTANCE;
+      buf[base] = dx;
+      buf[base + 1] = dy;
+      buf[base + 2] = dw;
+      buf[base + 3] = dh;
+      buf[base + 4] = u0;
+      buf[base + 5] = v0;
+      buf[base + 6] = u1;
+      buf[base + 7] = v1;
+      buf[base + 8] = opts.r ?? 1;
+      buf[base + 9] = opts.g ?? 1;
+      buf[base + 10] = opts.b ?? 1;
+      buf[base + 11] = opts.a ?? 1;
+      if (opts.additive) {
+        this.addCount += 1;
+      } else {
+        this.alphaCount += 1;
+      }
+    }
+    drawRect(x, y, w, h, r, g, b, a = 1, additive = false) {
+      this.drawSprite({
+        frame: "white_px",
         x: Math.round(x),
         y: Math.round(y),
-        vy,
-        color,
-        age: 0,
-        maxAge: Math.max(4, Math.round(maxAge))
-      };
-      this.items.push(item);
-      if (this.items.length > this.maxItems) {
-        this.items.splice(0, this.items.length - this.maxItems);
-      }
-      return item;
+        w: Math.max(0, Math.round(w)),
+        h: Math.max(0, Math.round(h)),
+        r,
+        g,
+        b,
+        a,
+        additive
+      });
     }
-    step() {
-      const alive = [];
-      for (const item of this.items) {
-        item.age += 1;
-        item.y += item.vy;
-        if (item.age < item.maxAge) {
-          alive.push(item);
+    flushAlpha() {
+      if (this.gl) {
+        this.flushWebGLBuffer(this.alphaData, this.alphaCount, false);
+        this.alphaCount = 0;
+      } else if (this.ctx2d) {
+        this.flushCanvas2DQueue(this.c2dAlphaQueue, false);
+        this.c2dAlphaQueue.length = 0;
+      }
+    }
+    flushAdditive() {
+      if (this.gl) {
+        this.flushWebGLBuffer(this.addData, this.addCount, true);
+        this.addCount = 0;
+      } else if (this.ctx2d) {
+        this.flushCanvas2DQueue(this.c2dAddQueue, true);
+        this.c2dAddQueue.length = 0;
+      }
+    }
+    /**
+     * Renders the Boss Arena Fragment Shader effects pass (rotating rune circle,
+     * floor cracks, 2D point lights, and AoE telegraph ring/sector).
+     */
+    drawArenaShaderFx(params) {
+      if (this.gl && this.fxProg && this.fxVao) {
+        const gl = this.gl;
+        gl.useProgram(this.fxProg);
+        gl.bindVertexArray(this.fxVao);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        gl.uniform1f(this.fxUniforms.u_time, params.time);
+        gl.uniform2f(this.fxUniforms.u_resolution, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+        gl.uniform2f(this.fxUniforms.u_arenaCenter, params.arenaCenterX, params.arenaCenterY);
+        gl.uniform2f(this.fxUniforms.u_bossPos, params.bossX, params.bossY);
+        gl.uniform2f(this.fxUniforms.u_playerPos, params.playerX, params.playerY);
+        gl.uniform3f(
+          this.fxUniforms.u_weaponGlow,
+          params.weaponGlowR,
+          params.weaponGlowG,
+          params.weaponGlowB
+        );
+        gl.uniform1f(this.fxUniforms.u_bossAura, params.bossAuraIntensity);
+        gl.uniform1f(this.fxUniforms.u_hitFlash, params.hitFlash);
+        gl.uniform1f(this.fxUniforms.u_aoeActive, params.aoeActive ? 1 : 0);
+        gl.uniform1f(this.fxUniforms.u_aoeProgress, params.aoeProgress);
+        gl.uniform1f(this.fxUniforms.u_aoeKind, params.aoeKind === "sector" ? 1 : 0);
+        gl.uniform2f(this.fxUniforms.u_aoeCenter, params.aoeCenterX, params.aoeCenterY);
+        gl.uniform1f(this.fxUniforms.u_aoeRadius, params.aoeRadius);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.bindVertexArray(null);
+        return;
+      }
+      if (this.ctx2d) {
+        const ctx = this.ctx2d;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const pulse = 0.25 + 0.12 * Math.sin(params.time * 2.4);
+        ctx.strokeStyle = `rgba(92, 198, 255, ${pulse.toFixed(3)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(params.arenaCenterX, params.arenaCenterY, 76, 31, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        if (params.aoeActive) {
+          const rx = params.aoeRadius;
+          const ry = Math.round(params.aoeRadius / 2.35);
+          ctx.fillStyle = "rgba(155, 58, 235, 0.28)";
+          ctx.beginPath();
+          ctx.ellipse(params.aoeCenterX, params.aoeCenterY, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(255, 206, 72, 0.85)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(
+            params.aoeCenterX,
+            params.aoeCenterY,
+            Math.max(4, rx * params.aoeProgress),
+            Math.max(2, ry * params.aoeProgress),
+            0,
+            0,
+            Math.PI * 2
+          );
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+    /**
+     * Renders crisp placeholder starfield + card when viewing an upcoming non-combat scene.
+     */
+    drawPlaceholderBackdrop(time, accentHex) {
+      if (this.gl && this.fxProg && this.fxVao) {
+        this.drawArenaShaderFx({
+          time,
+          arenaCenterX: LOGICAL_WIDTH / 2,
+          arenaCenterY: LOGICAL_HEIGHT * 0.62,
+          bossX: LOGICAL_WIDTH / 2,
+          bossY: LOGICAL_HEIGHT * 0.44,
+          playerX: LOGICAL_WIDTH * 0.35,
+          playerY: LOGICAL_HEIGHT * 0.62,
+          weaponGlowR: 0.4,
+          weaponGlowG: 0.78,
+          weaponGlowB: 1,
+          bossAuraIntensity: 0.65,
+          hitFlash: 0,
+          aoeActive: false,
+          aoeProgress: 0,
+          aoeKind: "ring",
+          aoeCenterX: LOGICAL_WIDTH / 2,
+          aoeCenterY: LOGICAL_HEIGHT / 2,
+          aoeRadius: 60
+        });
+        return;
+      }
+      if (this.ctx2d) {
+        const ctx = this.ctx2d;
+        ctx.save();
+        ctx.strokeStyle = accentHex;
+        ctx.globalAlpha = 0.35;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT * 0.62, 92, 36, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    flushWebGLBuffer(data, count, additive) {
+      const gl = this.gl;
+      if (!gl || !this.spriteProg || !this.spriteVao || !this.instanceVbo || !this.activeTexture) {
+        return;
+      }
+      if (count <= 0) return;
+      gl.useProgram(this.spriteProg);
+      gl.bindVertexArray(this.spriteVao);
+      gl.enable(gl.BLEND);
+      if (additive) {
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+      } else {
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      }
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.activeTexture);
+      gl.uniform1i(this.uSpriteTex, 0);
+      gl.uniform2f(this.uSpriteRes, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceVbo);
+      gl.bufferSubData(
+        gl.ARRAY_BUFFER,
+        0,
+        data.subarray(0, count * FLOATS_PER_INSTANCE)
+      );
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
+      gl.bindVertexArray(null);
+    }
+    flushCanvas2DQueue(queue, additive) {
+      const ctx = this.ctx2d;
+      const atlas = this.activeAtlas;
+      if (!ctx || !atlas || queue.length === 0) return;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      if (additive) {
+        ctx.globalCompositeOperation = "lighter";
+      }
+      for (const opts of queue) {
+        const frame = atlas.manifest.frames[opts.frame];
+        if (!frame) continue;
+        const sx = opts.scaleX ?? 1;
+        const sy = opts.scaleY ?? 1;
+        const dw = Math.round(opts.w ?? frame.w * sx);
+        const dh = Math.round(opts.h ?? frame.h * sy);
+        const dx = Math.round(opts.x - frame.anchorX * dw);
+        const dy = Math.round(opts.y - frame.anchorY * dh);
+        ctx.globalAlpha = opts.a ?? 1;
+        if (opts.frame === "white_px") {
+          const r = Math.min(255, Math.round((opts.r ?? 1) * 255));
+          const g = Math.min(255, Math.round((opts.g ?? 1) * 255));
+          const b = Math.min(255, Math.round((opts.b ?? 1) * 255));
+          ctx.fillStyle = `rgb(${r},${g},${b})`;
+          ctx.fillRect(dx, dy, dw, dh);
+          continue;
+        }
+        if (opts.flipX) {
+          ctx.save();
+          ctx.translate(dx + dw, dy);
+          ctx.scale(-1, 1);
+          ctx.drawImage(atlas.image, frame.x, frame.y, frame.w, frame.h, 0, 0, dw, dh);
+          ctx.restore();
+        } else {
+          ctx.drawImage(atlas.image, frame.x, frame.y, frame.w, frame.h, dx, dy, dw, dh);
         }
       }
-      this.items = alive;
+      ctx.restore();
     }
-    getActive() {
-      return this.items;
-    }
-    clear() {
-      this.items = [];
+    destroy() {
+      const gl = this.gl;
+      if (gl) {
+        if (this.spriteProg) gl.deleteProgram(this.spriteProg);
+        if (this.fxProg) gl.deleteProgram(this.fxProg);
+        if (this.quadVbo) gl.deleteBuffer(this.quadVbo);
+        if (this.instanceVbo) gl.deleteBuffer(this.instanceVbo);
+        if (this.spriteVao) gl.deleteVertexArray(this.spriteVao);
+        if (this.fxVao) gl.deleteVertexArray(this.fxVao);
+      }
+      this.spriteProg = null;
+      this.fxProg = null;
+      this.quadVbo = null;
+      this.instanceVbo = null;
+      this.spriteVao = null;
+      this.fxVao = null;
+      this.gl = null;
+      this.ctx2d = null;
+      this.canvas = null;
+      this.activeAtlas = null;
+      this.activeTexture = null;
     }
   };
 
@@ -1214,8 +2119,8 @@
     },
     {
       id: "combat",
-      labelEn: "Arena",
-      labelCn: "\u661F\u5EA7\u6218\u9635",
+      labelEn: "Boss Arena",
+      labelCn: "Boss \u6218\u9635",
       accent: "#ff6b9d",
       nx: 542 / 640,
       ny: 210 / 360
@@ -1257,1205 +2162,658 @@
     return `${meta.labelCn} \xB7 ${meta.labelEn}`;
   }
 
-  // src/world/sprites.ts
-  var OUTLINE = "#0d1020";
-  var STAR_COLORS = ["#ffffff", "#b8d7ff", "#ffe394", "#ffb3d9", "#c792ff"];
-  function createStarfield(count = 140) {
-    const stars = [];
-    let seed = 4219;
-    const nextRand = () => {
-      seed = seed * 16807 % 2147483647;
-      return (seed - 1) / 2147483646;
-    };
-    for (let i = 0; i < count; i++) {
-      const bright = nextRand() > 0.72;
-      const color = STAR_COLORS[Math.floor(nextRand() * STAR_COLORS.length)] ?? "#ffffff";
-      stars.push({
-        x: Math.floor(nextRand() * VIRTUAL_WIDTH),
-        y: Math.floor(nextRand() * (VIRTUAL_HEIGHT * 0.9)),
-        phase: Math.floor(nextRand() * 32),
-        color,
-        bright
-      });
-    }
-    return stars;
+  // src/scenes/boss-arena.ts
+  function sortEntitiesByY(entities) {
+    return [...entities].sort((a, b) => a.footY - b.footY);
   }
-  function px(ctx, x, y, w, h, color) {
-    ctx.fillStyle = color;
-    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
-  }
-  function box(ctx, x, y, w, h, fill, outline = OUTLINE) {
-    px(ctx, x, y, w, h, outline);
-    if (w > 2 && h > 2) {
-      px(ctx, x + 1, y + 1, w - 2, h - 2, fill);
-    }
-  }
-  function shadowOval(ctx, cx, cy, rx, ry) {
-    px(ctx, cx - rx, cy - ry + 1, rx * 2, Math.max(1, ry * 2 - 2), "rgba(9, 11, 22, 0.38)");
-    px(ctx, cx - rx + 2, cy - ry, Math.max(2, rx * 2 - 4), ry * 2, "rgba(9, 11, 22, 0.44)");
-  }
-  function drawCosmosBackdrop(ctx, stars, tick) {
-    const bands = [
-      { y: 0, h: 56, color: "#060813" },
-      { y: 56, h: 66, color: "#0a0e20" },
-      { y: 122, h: 78, color: "#10162e" },
-      { y: 200, h: 82, color: "#151d3b" },
-      { y: 282, h: 78, color: "#0f1429" }
-    ];
-    for (const b of bands) {
-      px(ctx, 0, b.y, VIRTUAL_WIDTH, b.h, b.color);
-    }
-    for (let i = 0; i < 32; i++) {
-      const nx = 8 + i * 20;
-      const ny = 82 - Math.floor(i * 1.8) + i % 3 * 6;
-      px(ctx, nx, ny, 38, 16, "rgba(104, 152, 255, 0.05)");
-      if (i % 2 === 0) {
-        px(ctx, nx + 8, ny - 6, 26, 11, "rgba(199, 146, 255, 0.048)");
-      }
-      if (i % 3 === 1) {
-        px(ctx, nx + 6, ny + 8, 22, 9, "rgba(126, 224, 180, 0.036)");
-      }
-    }
-    px(ctx, 64, 248, 512, 40, "rgba(126, 160, 255, 0.045)");
-    px(ctx, 140, 264, 360, 28, "rgba(199, 146, 255, 0.04)");
-    for (const s of stars) {
-      const phase = (tick + s.phase) % 24;
-      if (phase < 3) {
-        px(ctx, s.x, s.y, 1, 1, "#394575");
-      } else if (s.bright && phase >= 18) {
-        px(ctx, s.x, s.y, 1, 1, "#ffffff");
-        px(ctx, s.x - 1, s.y, 3, 1, "rgba(200, 224, 255, 0.48)");
-        px(ctx, s.x, s.y - 1, 1, 3, "rgba(200, 224, 255, 0.48)");
-      } else {
-        px(ctx, s.x, s.y, 1, 1, s.color);
-      }
-    }
-    drawShootingStar(ctx, tick, 0, 92, 24, 1, 0.5);
-    drawShootingStar(ctx, tick, 48, 440, 18, -1, 0.42);
-    px(ctx, 566, 28, 22, 22, "rgba(245, 226, 168, 0.12)");
-    px(ctx, 570, 31, 14, 14, "#f5e2a8");
-    px(ctx, 568, 34, 18, 8, "#f5e2a8");
-    px(ctx, 571, 30, 8, 2, "#fff5d6");
-    px(ctx, 575, 31, 11, 12, "#060813");
-    const driftA = Math.round(Math.sin(tick * 0.07) * 1.4);
-    const driftB = Math.round(Math.cos(tick * 0.06) * 1.4);
-    drawMiniIslet(ctx, 26, 76 + driftA, 28);
-    drawMiniIslet(ctx, 582, 92 + driftB, 24);
-    drawMiniIslet(ctx, 54, 286 + driftB, 18);
-    drawMiniIslet(ctx, 566, 294 + driftA, 20);
-    const c1 = tick * 0.35 % (VIRTUAL_WIDTH + 120) - 60;
-    const c2 = (tick * 0.22 + 320) % (VIRTUAL_WIDTH + 120) - 60;
-    drawCosmicCloud(ctx, c1, 52, "#161f3d", "#222e59");
-    drawCosmicCloud(ctx, c2, 36, "#131a34", "#1d274b");
-  }
-  function drawShootingStar(ctx, tick, offset, startX, startY, dirX, slopeY) {
-    const cycle = (tick + offset) % 96;
-    if (cycle > 16) return;
-    const headX = startX + dirX * cycle * 6;
-    const headY = startY + cycle * 6 * slopeY;
-    px(ctx, headX, headY, 2, 2, "#ffffff");
-    px(ctx, headX - dirX * 4, headY - 2, 3, 1, "#b8d7ff");
-    px(ctx, headX - dirX * 9, headY - 4, 3, 1, "rgba(184, 215, 255, 0.55)");
-    px(ctx, headX - dirX * 14, headY - 7, 3, 1, "rgba(184, 215, 255, 0.22)");
-  }
-  function drawMiniIslet(ctx, x, y, w) {
-    px(ctx, x, y, w, 4, "#245242");
-    px(ctx, x + 2, y - 2, w - 4, 3, "#3b7d63");
-    px(ctx, x + 3, y + 4, w - 6, 4, "#26243d");
-    px(ctx, x + 6, y + 8, Math.max(4, w - 12), 4, "#1a182b");
-    px(ctx, x + Math.floor(w / 2) - 1, y + 12, 2, 4, "#7ec8ff");
-  }
-  function drawCosmicCloud(ctx, x, y, shadow, light) {
-    px(ctx, x, y + 4, 54, 7, shadow);
-    px(ctx, x + 6, y, 34, 7, light);
-    px(ctx, x + 15, y - 3, 18, 4, light);
-  }
-  function drawFloatingIslandTerrain(ctx, bob, tick) {
-    const baseY = 186 + bob;
-    const cliffTiers = [
-      { x: 52, y: baseY + 62, w: 536, h: 14, c: "#3d3759" },
-      { x: 74, y: baseY + 76, w: 492, h: 14, c: "#322d4a" },
-      { x: 108, y: baseY + 90, w: 424, h: 13, c: "#28243d" },
-      { x: 154, y: baseY + 103, w: 332, h: 12, c: "#201c33" },
-      { x: 208, y: baseY + 115, w: 224, h: 11, c: "#181529" },
-      { x: 258, y: baseY + 126, w: 124, h: 9, c: "#121020" },
-      { x: 294, y: baseY + 135, w: 52, h: 8, c: "#0d0b18" }
-    ];
-    for (const t of cliffTiers) {
-      px(ctx, t.x - 1, t.y, t.w + 2, t.h + 1, OUTLINE);
-      px(ctx, t.x, t.y, t.w, t.h, t.c);
-    }
-    px(ctx, 68, baseY + 65, 86, 5, "#544d78");
-    px(ctx, 210, baseY + 66, 128, 5, "#544d78");
-    px(ctx, 434, baseY + 65, 114, 5, "#544d78");
-    px(ctx, 122, baseY + 82, 74, 4, "#443e63");
-    px(ctx, 342, baseY + 84, 96, 4, "#443e63");
-    px(ctx, 186, baseY + 70, 4, 28, "#151224");
-    px(ctx, 386, baseY + 72, 4, 30, "#151224");
-    px(ctx, 274, baseY + 94, 4, 24, "#110e1d");
-    const vines = [
-      { x: 116, y: baseY + 84, h: 22 },
-      { x: 194, y: baseY + 98, h: 24 },
-      { x: 422, y: baseY + 94, h: 22 },
-      { x: 504, y: baseY + 76, h: 18 }
-    ];
-    for (const v of vines) {
-      px(ctx, v.x, v.y, 2, v.h, "#2c4f3b");
-      px(ctx, v.x + 1, v.y + 4, 1, v.h - 6, "#4d8263");
-    }
-    const pulse = tick % 12 < 6;
-    drawHangingCrystal(ctx, 318, baseY + 139, pulse ? "#9ee8ff" : "#7ec8ff", "#4b86c9");
-    drawHangingCrystal(ctx, 226, baseY + 122, pulse ? "#d5a8ff" : "#b278f5", "#6e42a8");
-    drawHangingCrystal(ctx, 404, baseY + 120, pulse ? "#9ee8ff" : "#7ec8ff", "#4b86c9");
-    px(ctx, 46, baseY + 50, 548, 13, "#5e4537");
-    px(ctx, 50, baseY + 58, 540, 5, "#422e23");
-    for (let gx = 54; gx < 584; gx += 16) {
-      const toothH = 4 + gx * 7 % 4;
-      px(ctx, gx, baseY + 49, 8, toothH, "#266146");
-      px(ctx, gx + 1, baseY + 49, 6, Math.max(2, toothH - 2), "#337a57");
-    }
-    px(ctx, 42, baseY - 26, 556, 78, OUTLINE);
-    px(ctx, 44, baseY - 24, 552, 74, "#245941");
-    px(ctx, 60, baseY - 46, 520, 96, "#2d6e50");
-    px(ctx, 84, baseY - 68, 472, 114, "#39875f");
-    px(ctx, 118, baseY - 82, 404, 114, "#479c6d");
-    px(ctx, 168, baseY - 88, 304, 72, "#53ad78");
-    for (let gx = 92; gx < 548; gx += 18) {
-      px(ctx, gx, baseY - 58 + gx % 3 * 8, 5, 2, "#5ebc84");
-      px(ctx, gx + 7, baseY + 16 + gx % 2 * 7, 5, 2, "#2a664a");
-    }
-    drawWaterfall(ctx, 74, baseY + 46, 72, tick, 0);
-    drawWaterfall(ctx, 554, baseY + 44, 76, tick, 4);
-    drawCobblestoneNetwork(ctx, bob, tick);
-    const sway = tick % 16 < 8 ? 0 : 1;
-    const tufts = [
-      { x: 66, y: baseY - 6 },
-      { x: 152, y: baseY - 48 },
-      { x: 242, y: baseY - 62 },
-      { x: 382, y: baseY - 62 },
-      { x: 468, y: baseY - 46 },
-      { x: 562, y: baseY - 8 },
-      { x: 168, y: baseY + 34 },
-      { x: 472, y: baseY + 36 }
-    ];
-    for (const t of tufts) {
-      px(ctx, t.x, t.y, 1, 4, "#1f4d38");
-      px(ctx, t.x + 1 + sway, t.y - 1, 1, 4, "#72d18e");
-      px(ctx, t.x + 3, t.y, 1, 3, "#58b57d");
-    }
-    const flowers = [
-      { x: 84, y: baseY + 34, c: "#ffd166" },
-      { x: 144, y: baseY + 26, c: "#ff9ec4" },
-      { x: 204, y: baseY + 40, c: "#9ee8ff" },
-      { x: 424, y: baseY + 38, c: "#ffd166" },
-      { x: 518, y: baseY + 34, c: "#ff9ec4" },
-      { x: 294, y: baseY - 12, c: "#ffffff" },
-      { x: 344, y: baseY - 12, c: "#9ee8ff" }
-    ];
-    for (const f of flowers) {
-      px(ctx, f.x, f.y + 1, 1, 2, "#2a7048");
-      px(ctx, f.x, f.y, 2, 2, f.c);
-    }
-  }
-  function drawHangingCrystal(ctx, x, y, bright, dark) {
-    px(ctx, x - 3, y, 6, 8, OUTLINE);
-    px(ctx, x - 2, y + 1, 4, 7, dark);
-    px(ctx, x - 1, y + 2, 2, 8, bright);
-    px(ctx, x, y + 10, 1, 2, "#ffffff");
-  }
-  function drawWaterfall(ctx, x, y, height, tick, phase) {
-    px(ctx, x - 3, y - 3, 18, 5, "#4c9be8");
-    px(ctx, x - 2, y - 3, 16, 2, "#9ee8ff");
-    px(ctx, x - 1, y, 14, height, "#2560a8");
-    px(ctx, x, y, 12, height, "#3d88d9");
-    px(ctx, x + 3, y, 6, height, "#68b8f7");
-    const f = (tick + phase) % 10;
-    for (let dy = 0; dy < height - 6; dy += 10) {
-      const sy = y + (dy + f * 2) % (height - 6);
-      px(ctx, x + 2, sy, 2, 5, "#b8f0ff");
-      px(ctx, x + 8, y + (dy + f * 2 + 5) % (height - 6), 2, 4, "#e0faff");
-    }
-    const mist = tick % 6 < 3 ? 0 : 2;
-    px(ctx, x - 3 - mist, y + height - 3, 18 + mist * 2, 4, "rgba(158, 232, 255, 0.48)");
-    px(ctx, x + 1, y + height + 1, 10, 2, "rgba(184, 240, 255, 0.25)");
-  }
-  function drawCobblestonePathSegment(ctx, from, to) {
-    const dist = Math.hypot(to.x - from.x, to.y - from.y);
-    const steps = Math.max(1, Math.ceil(dist / 5));
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const x = Math.round(from.x + (to.x - from.x) * t);
-      const y = Math.round(from.y + (to.y - from.y) * t);
-      px(ctx, x - 4, y - 3, 9, 6, "#39405c");
-      px(ctx, x - 3, y - 2, 7, 4, i % 2 === 0 ? "#7884ad" : "#657199");
-      px(ctx, x - 2, y - 2, 3, 1, "#98a5cf");
-    }
-  }
-  function drawCobblestoneNetwork(ctx, bob, tick) {
-    const hub = { x: PLAZA_HUB.x, y: PLAZA_HUB.y + bob };
-    for (const z of ISLAND_ZONES) {
-      const anchor = ZONE_ANCHORS[z.id];
-      const elbows = ZONE_APPROACH_WAYPOINTS[z.id] ?? [];
-      const chain = [
-        hub,
-        ...elbows.map((p) => ({ x: p.x, y: p.y + bob })),
-        { x: anchor.x, y: anchor.y + bob }
-      ];
-      for (let i = 0; i < chain.length - 1; i++) {
-        drawCobblestonePathSegment(ctx, chain[i], chain[i + 1]);
-      }
-    }
-    px(ctx, hub.x - 32, hub.y - 14, 64, 28, OUTLINE);
-    px(ctx, hub.x - 30, hub.y - 13, 60, 26, "#485278");
-    px(ctx, hub.x - 26, hub.y - 16, 52, 32, "#485278");
-    px(ctx, hub.x - 28, hub.y - 11, 56, 22, "#6976a3");
-    px(ctx, hub.x - 22, hub.y - 14, 44, 28, "#7b89ba");
-    const glow = tick % 10 < 5 ? "#ffd166" : "#9ee8ff";
-    px(ctx, hub.x - 7, hub.y - 1, 15, 3, glow);
-    px(ctx, hub.x - 1, hub.y - 7, 3, 15, glow);
-    px(ctx, hub.x - 3, hub.y - 3, 7, 7, "#58648f");
-    px(ctx, hub.x - 2, hub.y - 2, 5, 5, glow);
-    px(ctx, hub.x - 1, hub.y - 1, 3, 3, "#ffffff");
-    const lanterns = [
-      { x: hub.x - 28, y: hub.y - 12 },
-      { x: hub.x + 26, y: hub.y - 12 },
-      { x: hub.x - 28, y: hub.y + 10 },
-      { x: hub.x + 26, y: hub.y + 10 }
-    ];
-    for (const l of lanterns) {
-      px(ctx, l.x, l.y - 5, 3, 7, "#232942");
-      px(ctx, l.x, l.y - 7, 3, 3, tick % 8 < 4 ? "#ffd166" : "#ffab40");
-      px(ctx, l.x + 1, l.y - 6, 1, 1, "#ffffff");
-    }
-  }
-  function drawZoneBuilding(ctx, zone, bob, tick, isActive, monsterName) {
-    const b = ZONE_BUILDINGS[zone];
-    const x = b.x;
-    const y = b.y + bob;
-    switch (zone) {
-      case "milking":
-        drawMilkingPasture(ctx, x, y, tick, isActive);
-        break;
-      case "foraging":
-        drawForagingGarden(ctx, x, y, tick, isActive);
-        break;
-      case "woodcutting":
-        drawAncientGrove(ctx, x, y, tick, isActive);
-        break;
-      case "cheesesmithing":
-        drawCheeseForge(ctx, x, y, tick, isActive);
-        break;
-      case "crafting":
-        drawCraftingBench(ctx, x, y, tick, isActive);
-        break;
-      case "tailoring":
-        drawTailoringLoom(ctx, x, y, tick, isActive);
-        break;
-      case "cooking":
-        drawCookingHearth(ctx, x, y, tick, isActive);
-        break;
-      case "brewing":
-        drawBrewingPavilion(ctx, x, y, tick, isActive);
-        break;
-      case "alchemy":
-        drawAlchemyCauldron(ctx, x, y, tick, isActive);
-        break;
-      case "enhancing":
-        drawEnhancingAltar(ctx, x, y, tick, isActive);
-        break;
-      case "labyrinth":
-        drawLabyrinthGate(ctx, x, y, tick, isActive);
-        break;
-      case "combat":
-        drawCombatArena(ctx, x, y, tick, isActive, monsterName ?? null);
-        break;
-      case "market":
-        drawGalacticMarket(ctx, x, y, tick, isActive);
-        break;
-    }
-  }
-  function drawMilkingPasture(ctx, x, y, tick, isActive) {
-    px(ctx, x - 30, y - 10, 60, 24, "#347550");
-    px(ctx, x - 26, y - 7, 52, 18, "#4ba16b");
-    box(ctx, x - 30, y - 16, 60, 4, "#a6744c");
-    box(ctx, x - 30, y - 11, 60, 4, "#875a38");
-    for (let fx = x - 30; fx <= x + 26; fx += 14) {
-      box(ctx, fx, y - 20, 5, 14, "#70472b");
-      px(ctx, fx + 2, y - 19, 1, 12, "#bf8a5e");
-    }
-    box(ctx, x - 27, y - 7, 13, 9, "#d9a43b");
-    px(ctx, x - 26, y - 6, 11, 4, "#f5d061");
-    px(ctx, x - 25, y - 2, 9, 1, "#9c6e22");
-    drawCosmicCow(ctx, x - 6, y - 1, tick, tick % 12 < 6 ? 0 : 1, 1);
-    drawCosmicCow(ctx, x + 13, y - 8, tick + 5, (tick + 3) % 10 < 5 ? 0 : 1, -1);
-    box(ctx, x + 15, y + 2, 8, 8, "#a6b7db");
-    px(ctx, x + 17, y + 3, 4, 6, "#d4e2ff");
-    px(ctx, x + 16, y + 2, 6, 2, "#ffffff");
-    if (isActive && tick % 6 < 3) {
-      px(ctx, x + 18, y - 2, 2, 3, "#ffffff");
-    }
-    box(ctx, x - 30, y + 10, 38, 4, "#a6744c");
-    box(ctx, x - 30, y + 7, 5, 10, "#70472b");
-    box(ctx, x - 12, y + 7, 5, 10, "#70472b");
-    box(ctx, x + 4, y + 7, 5, 10, "#70472b");
-  }
-  function drawCosmicCow(ctx, x, y, tick, headBob, dir) {
-    shadowOval(ctx, x, y + 5, 9, 2);
-    px(ctx, x - 7, y + 2, 3, 4, "#24417a");
-    px(ctx, x - 2, y + 2, 3, 4, "#24417a");
-    px(ctx, x + 4, y + 2, 3, 4, "#24417a");
-    box(ctx, x - 8, y - 7, 17, 10, "#4e94e8");
-    px(ctx, x - 6, y - 6, 13, 3, "#8ad4ff");
-    px(ctx, x - 4, y - 4, 3, 3, "#e8f7ff");
-    px(ctx, x + 3, y - 3, 3, 2, "#ffd166");
-    const wag = tick % 8 < 4 ? 0 : 1;
-    px(ctx, dir === 1 ? x - 10 : x + 9, y - 4 + wag, 2, 3, "#8ad4ff");
-    const hx = dir === 1 ? x + 6 : x - 12;
-    const hy = y - 9 + headBob;
-    box(ctx, hx, hy, 7, 7, "#72b8ff");
-    px(ctx, hx + 1, hy + 4, 5, 2, "#ffbfd6");
-    px(ctx, hx + (dir === 1 ? 4 : 2), hy + 2, 1, 1, OUTLINE);
-    px(ctx, hx, hy - 3, 2, 3, "#ffd166");
-    px(ctx, hx + 5, hy - 3, 2, 3, "#ffd166");
-  }
-  function drawForagingGarden(ctx, x, y, tick, isActive) {
-    shadowOval(ctx, x, y + 9, 26, 5);
-    box(ctx, x - 26, y - 6, 52, 18, "#5c3c24");
-    px(ctx, x - 24, y - 4, 48, 14, "#473021");
-    px(ctx, x - 22, y - 3, 44, 12, "#3b6e4a");
-    const sway = tick % 10 < 5 ? 0 : 1;
-    box(ctx, x - 22, y - 14, 18, 13, "#1f6b47");
-    px(ctx, x - 20, y - 13, 14, 7, "#349462");
-    px(ctx, x - 18, y - 10, 3, 3, "#ff5c8a");
-    px(ctx, x - 11, y - 11, 3, 3, "#ffd166");
-    box(ctx, x - 2, y - 12, 10, 8, "#9ef58c");
-    px(ctx, x, y - 11, 6, 4, "#d9ffcf");
-    px(ctx, x + 2, y - 4, 3, 5, "#e8e0d0");
-    box(ctx, x + 8, y - 15 + sway, 16, 14, "#297a54");
-    px(ctx, x + 10, y - 14 + sway, 12, 7, "#4bbf82");
-    px(ctx, x + 13, y - 12 + sway, 3, 3, "#9ee8ff");
-    px(ctx, x + 18, y - 9 + sway, 3, 3, "#ff9ec4");
-    box(ctx, x + 14, y + 3, 10, 8, "#b88346");
-    px(ctx, x + 16, y + 4, 6, 2, "#ffd166");
-    px(ctx, x + 18, y + 2, 2, 2, "#ff5c8a");
-    const fx = x - 8 + Math.round(Math.sin(tick * 0.28) * 12);
-    const fy = y - 16 + Math.round(Math.cos(tick * 0.25) * 4);
-    px(ctx, fx, fy, 2, 2, isActive || tick % 6 < 3 ? "#fff3a1" : "#9ef58c");
-  }
-  function drawAncientGrove(ctx, x, y, tick, isActive) {
-    shadowOval(ctx, x, y + 4, 28, 7);
-    box(ctx, x - 9, y - 22, 18, 26, "#593928");
-    px(ctx, x - 6, y - 20, 6, 22, "#784e38");
-    px(ctx, x + 2, y - 20, 4, 22, "#42291c");
-    box(ctx, x - 14, y - 2, 7, 6, "#593928");
-    box(ctx, x + 7, y - 2, 7, 6, "#593928");
-    const rune = tick % 10 < 5 ? "#7efce0" : "#4ec4b6";
-    px(ctx, x - 1, y - 15, 2, 7, rune);
-    px(ctx, x - 3, y - 12, 6, 2, rune);
-    const leafShift = tick % 12 < 6 ? 0 : 1;
-    box(ctx, x - 28, y - 34, 56, 17, "#184a38");
-    box(ctx, x - 24, y - 42, 48, 16, "#246e50");
-    box(ctx, x - 18, y - 49, 36, 14, "#339166");
-    box(ctx, x - 11, y - 54, 22, 9, "#49b57f");
-    px(ctx, x - 18 + leafShift, y - 37, 12, 4, "#6ee39d");
-    px(ctx, x + 4 - leafShift, y - 42, 11, 4, "#7efce0");
-    px(ctx, x - 6, y - 50, 12, 4, "#9ef5c0");
-    if (isActive) {
-      px(ctx, x - 20, y - 31, 2, 2, "#d4fff5");
-      px(ctx, x + 18, y - 35, 2, 2, "#d4fff5");
-    }
-    box(ctx, x + 15, y - 4, 13, 9, "#6b452f");
-    px(ctx, x + 16, y - 6, 11, 3, "#d4a36a");
-    px(ctx, x + 19, y - 5, 5, 1, "#9c6e3b");
-    box(ctx, x - 26, y - 2, 12, 6, "#784e38");
-    px(ctx, x - 24, y - 1, 8, 2, "#a6744c");
-    px(ctx, x - 15, y - 1, 2, 3, "#d4a36a");
-  }
-  function drawCheeseForge(ctx, x, y, tick, isActive) {
-    shadowOval(ctx, x, y + 6, 28, 6);
-    box(ctx, x + 11, y - 42, 10, 22, "#4e5878");
-    px(ctx, x + 13, y - 40, 3, 18, "#6e7ba3");
-    box(ctx, x + 9, y - 44, 14, 4, "#7b89b5");
-    const s1 = tick % 14;
-    const s2 = (tick + 7) % 14;
-    px(ctx, x + 14 + Math.floor(s1 / 4), y - 48 - s1, 5, 4, "rgba(215, 228, 255, 0.58)");
-    px(ctx, x + 15 + Math.floor(s2 / 3), y - 49 - s2, 4, 4, "rgba(180, 196, 235, 0.36)");
-    box(ctx, x - 22, y - 22, 44, 26, "#4c5473");
-    px(ctx, x - 20, y - 14, 40, 1, "#363d57");
-    px(ctx, x - 20, y - 6, 40, 1, "#363d57");
-    px(ctx, x - 21, y - 21, 4, 24, "#734a30");
-    px(ctx, x + 17, y - 21, 4, 24, "#734a30");
-    box(ctx, x - 26, y - 27, 52, 6, "#59273a");
-    box(ctx, x - 22, y - 32, 44, 6, "#7a354e");
-    box(ctx, x - 16, y - 37, 32, 6, "#9c4563");
-    box(ctx, x - 10, y - 40, 20, 4, "#bd5c7b");
-    px(ctx, x - 24, y - 23, 48, 2, "#ffd166");
-    box(ctx, x - 9, y - 13, 18, 15, "#191426");
-    const ff = tick % 6;
-    px(ctx, x - 7, y - 10, 14, 11, ff < 3 ? "#e85d2a" : "#ff7b33");
-    px(ctx, x - 5, y - 8, 10, 8, ff < 2 ? "#ffae42" : "#ffd166");
-    px(ctx, x - 2, y - 5, 4, 4, "#fff6cc");
-    box(ctx, x - 29, y - 5, 12, 4, "#9aa8cf");
-    px(ctx, x - 26, y - 1, 6, 4, "#5a6485");
-    box(ctx, x - 28, y + 2, 10, 4, "#3d4561");
-    if (isActive && tick % 4 < 2) {
-      px(ctx, x - 24, y - 9, 2, 2, "#ffd166");
-      px(ctx, x - 20, y - 7, 2, 2, "#ff8c42");
-    }
-  }
-  function drawCraftingBench(ctx, x, y, tick, isActive) {
-    shadowOval(ctx, x, y + 6, 26, 5);
-    box(ctx, x - 22, y - 28, 44, 24, "#593b25");
-    px(ctx, x - 20, y - 26, 40, 20, "#785134");
-    box(ctx, x - 25, y - 34, 50, 7, "#3c5e8c");
-    px(ctx, x - 23, y - 33, 46, 3, "#5884bf");
-    px(ctx, x - 23, y - 28, 46, 1, "#e6c27a");
-    px(ctx, x - 16, y - 23, 3, 10, "#c7d6f5");
-    px(ctx, x - 17, y - 24, 5, 3, "#a66b38");
-    box(ctx, x - 5, y - 24, 12, 9, "#2b5ca3");
-    px(ctx, x - 3, y - 21, 8, 1, "#9ee8ff");
-    px(ctx, x - 3, y - 18, 6, 1, "#9ee8ff");
-    px(ctx, x + 12, y - 23, 3, 9, "#d9a43b");
-    box(ctx, x - 24, y - 8, 48, 13, "#8c5d3a");
-    px(ctx, x - 22, y - 7, 44, 4, "#bf8758");
-    px(ctx, x - 22, y - 2, 44, 1, "#5e3c24");
-    const shine = tick % 6 < 3 || isActive;
-    box(ctx, x - 4, y - 12, 8, 6, shine ? "#7efce0" : "#4ec4b6");
-    if (shine) {
-      px(ctx, x - 1, y - 15, 2, 2, "#ffffff");
-    }
-    box(ctx, x + 16, y - 4, 8, 9, "#a6744c");
-  }
-  function drawTailoringLoom(ctx, x, y, tick, isActive) {
-    shadowOval(ctx, x, y + 6, 26, 5);
-    box(ctx, x - 22, y - 26, 4, 30, "#6e472b");
-    box(ctx, x + 18, y - 26, 4, 30, "#6e472b");
-    for (let i = 0; i < 8; i++) {
-      const c = i % 2 === 0 ? "#d966a0" : "#ffe6f2";
-      px(ctx, x - 24 + i * 6, y - 33, 6, 8, c);
-      px(ctx, x - 24 + i * 6, y - 25, 6, 2, i % 2 === 0 ? "#9e3e6f" : "#d6b2c4");
-    }
-    px(ctx, x - 25, y - 34, 50, 1, OUTLINE);
-    box(ctx, x - 16, y - 20, 20, 22, "#875938");
-    px(ctx, x - 14, y - 18, 16, 16, "#261e36");
-    const weaveShift = isActive && tick % 6 < 3 ? 1 : 0;
-    px(ctx, x - 12, y - 16, 12, 13, "#ff9ed2");
-    px(ctx, x - 12, y - 12 + weaveShift, 12, 2, "#fff0f8");
-    px(ctx, x - 12, y - 7 + weaveShift, 12, 2, "#c792ff");
-    box(ctx, x + 6, y - 14, 10, 10, "#bf8a5e");
-    px(ctx, x + 8, y - 12, 6, 6, "#3b271a");
-    px(ctx, x + 10, y - 10, 2, 2, tick % 4 < 2 ? "#ffd166" : "#ffffff");
-    box(ctx, x + 6, y - 2, 11, 6, "#7ec8ff");
-    box(ctx, x + 8, y - 6, 9, 5, "#ff9ed2");
-  }
-  function drawCookingHearth(ctx, x, y, tick, isActive) {
-    shadowOval(ctx, x, y + 6, 24, 5);
-    box(ctx, x - 20, y - 14, 24, 19, "#8c4a3e");
-    px(ctx, x - 18, y - 12, 20, 3, "#b56353");
-    px(ctx, x - 18, y - 5, 20, 1, "#5e2e26");
-    box(ctx, x - 14, y - 5, 12, 9, "#1c1218");
-    px(ctx, x - 12, y - 2, 8, 5, tick % 6 < 3 ? "#ff7b33" : "#ffd166");
-    box(ctx, x - 15, y - 22, 14, 9, "#c77238");
-    px(ctx, x - 13, y - 21, 10, 3, "#f2a15e");
-    px(ctx, x - 13, y - 23, 10, 2, "#ffe394");
-    const st = tick % 10;
-    px(ctx, x - 11, y - 26 - Math.floor(st / 2), 3, 3, "rgba(255, 250, 235, 0.72)");
-    if (isActive || tick % 4 < 2) {
-      px(ctx, x - 6, y - 29 - Math.floor((st + 5) % 10 / 2), 3, 3, "rgba(255, 240, 210, 0.55)");
-    }
-    box(ctx, x + 4, y - 10, 18, 14, "#875938");
-    px(ctx, x + 6, y - 9, 14, 3, "#bf8758");
-    box(ctx, x + 8, y - 14, 10, 5, "#f2c95c");
-    px(ctx, x + 11, y - 13, 4, 2, "#ff6b9d");
-  }
-  function drawBrewingPavilion(ctx, x, y, tick, isActive) {
-    shadowOval(ctx, x, y + 6, 25, 5);
-    box(ctx, x - 24, y - 26, 48, 6, "#1f5e59");
-    box(ctx, x - 19, y - 31, 38, 6, "#2d827a");
-    box(ctx, x - 12, y - 34, 24, 4, "#45ad9f");
-    px(ctx, x - 26, y - 23, 52, 2, "#7ce8d0");
-    box(ctx, x - 19, y - 21, 4, 24, "#5e3c24");
-    box(ctx, x + 15, y - 21, 4, 24, "#5e3c24");
-    box(ctx, x - 16, y - 8, 32, 11, "#784e32");
-    px(ctx, x - 14, y - 7, 28, 3, "#a8744f");
-    box(ctx, x - 9, y - 16, 12, 9, "#d9a43b");
-    px(ctx, x - 7, y - 15, 8, 3, "#ffe394");
-    px(ctx, x + 3, y - 14, 3, 2, "#d9a43b");
-    box(ctx, x + 7, y - 12, 5, 5, "#e8f7ff");
-    px(ctx, x + 8, y - 11, 3, 2, "#7ce8d0");
-    const steamY = tick % 8;
-    px(ctx, x - 4, y - 20 - Math.floor(steamY / 2), 2, 3, "rgba(124, 232, 208, 0.78)");
-    if (isActive) {
-      px(ctx, x + 2, y - 19 - Math.floor((steamY + 4) % 8 / 2), 2, 2, "#ffffff");
-    }
-    box(ctx, x - 15, y - 20, 5, 6, tick % 8 < 4 ? "#ff8a5b" : "#ffd166");
-  }
-  function drawAlchemyCauldron(ctx, x, y, tick, isActive) {
-    shadowOval(ctx, x, y + 6, 24, 5);
-    box(ctx, x - 22, y - 3, 44, 8, "#4a436b");
-    px(ctx, x - 20, y - 2, 40, 2, "#6c6399");
-    box(ctx, x - 21, y - 26, 16, 23, "#5c3c24");
-    px(ctx, x - 19, y - 24, 12, 19, "#2b1e38");
-    px(ctx, x - 18, y - 22, 3, 5, "#ff5c8a");
-    px(ctx, x - 13, y - 22, 3, 5, "#7efce0");
-    px(ctx, x - 18, y - 14, 3, 5, "#ffd166");
-    px(ctx, x - 13, y - 14, 3, 5, "#b48cff");
-    box(ctx, x - 2, y - 16, 20, 14, "#2a2e45");
-    px(ctx, x, y - 14, 16, 10, "#3e4466");
-    box(ctx, x - 4, y - 18, 24, 4, "#545c85");
-    const brewColor = tick % 6 < 3 ? "#7ee081" : "#b48cff";
-    px(ctx, x, y - 17, 16, 3, brewColor);
-    const b1 = tick % 8;
-    const b2 = (tick + 4) % 8;
-    px(ctx, x + 4, y - 21 - b1, 3, 3, "#b8ffb8");
-    px(ctx, x + 11, y - 20 - b2, 2, 2, isActive ? "#ffffff" : "#d5a8ff");
-  }
-  function drawEnhancingAltar(ctx, x, y, tick, isActive) {
-    shadowOval(ctx, x, y + 6, 24, 5);
-    box(ctx, x - 22, y - 4, 44, 9, "#2e2545");
-    box(ctx, x - 16, y - 10, 32, 7, "#433566");
-    box(ctx, x - 10, y - 16, 20, 7, "#5a478a");
-    px(ctx, x - 14, y - 9, 28, 1, "#ffd166");
-    px(ctx, x - 8, y - 15, 16, 1, "#7efce0");
-    if (isActive) {
-      px(ctx, x - 5, y - 42, 10, 26, "rgba(126, 252, 224, 0.18)");
-      px(ctx, x - 2, y - 44, 4, 28, "rgba(255, 255, 255, 0.28)");
-    }
-    const floatY = Math.round(Math.sin(tick * 0.25) * 2);
-    box(ctx, x - 6, y - 32 + floatY, 12, 12, "#4ec4b6");
-    px(ctx, x - 4, y - 34 + floatY, 8, 16, "#7efce0");
-    px(ctx, x - 2, y - 32 + floatY, 4, 10, "#d9fff6");
-    px(ctx, x - 1, y - 30 + floatY, 2, 4, "#ffffff");
-    const ox1 = x + Math.round(Math.cos(tick * 0.3) * 15);
-    const oy1 = y - 24 + Math.round(Math.sin(tick * 0.3) * 5);
-    const ox2 = x - Math.round(Math.cos(tick * 0.3) * 15);
-    const oy2 = y - 24 - Math.round(Math.sin(tick * 0.3) * 5);
-    px(ctx, ox1, oy1, 3, 3, "#ffd166");
-    px(ctx, ox2, oy2, 3, 3, "#7efce0");
-  }
-  function drawLabyrinthGate(ctx, x, y, tick, isActive) {
-    shadowOval(ctx, x, y + 4, 24, 5);
-    box(ctx, x - 22, y - 34, 44, 38, "#4a426e");
-    box(ctx, x - 24, y - 38, 48, 8, "#61578f");
-    box(ctx, x - 18, y - 42, 36, 5, "#786cad");
-    px(ctx, x - 20, y - 22, 9, 1, "#2b2542");
-    px(ctx, x + 11, y - 16, 9, 1, "#2b2542");
-    px(ctx, x - 20, y - 36, 6, 3, "#3b8259");
-    px(ctx, x + 14, y - 37, 5, 3, "#3b8259");
-    box(ctx, x - 4, y - 38, 8, 7, tick % 8 < 4 ? "#c792ff" : "#9ee8ff");
-    box(ctx, x - 11, y - 28, 22, 30, "#160f30");
-    px(ctx, x - 9, y - 26, 18, 26, "#2a1c5c");
-    const swirl = tick % 8;
-    px(ctx, x - 6, y - 22, 12, 19, swirl < 4 ? "#5230a1" : "#6b40c9");
-    px(ctx, x - 3, y - 18, 6, 10, swirl % 4 < 2 ? "#c792ff" : "#9c6bf5");
-    const rx = x + Math.round(Math.cos(tick * 0.38) * 5);
-    const ry = y - 14 + Math.round(Math.sin(tick * 0.38) * 6);
-    px(ctx, rx, ry, 2, 2, "#f0e2ff");
-    const fl = tick % 4;
-    drawTorch(ctx, x - 18, y - 18, fl, isActive);
-    drawTorch(ctx, x + 15, y - 18, (fl + 2) % 4, isActive);
-  }
-  function drawTorch(ctx, x, y, frame, bright) {
-    px(ctx, x, y, 3, 7, "#4a3525");
-    px(ctx, x - 2, y - 4, 7, 5, bright ? "rgba(255, 180, 66, 0.35)" : "rgba(255, 160, 66, 0.2)");
-    px(ctx, x, y - 4, 3, 4, frame < 2 ? "#ff8c42" : "#ffd166");
-    px(ctx, x + frame % 2, y - 6, 2, 2, "#fff5cc");
-  }
-  function drawCombatArena(ctx, x, y, tick, isActive, monsterName) {
-    box(ctx, x - 34, y - 2, 68, 12, "#241830");
-    box(ctx, x - 28, y - 6, 56, 7, "#3a264f");
-    px(ctx, x - 24, y - 5, 48, 2, "#5c3c7a");
-    const px0 = x + 6;
-    box(ctx, px0 - 18, y - 38, 36, 34, "#36214a");
-    px(ctx, px0 - 16, y - 44, 5, 8, "#6b3f91");
-    px(ctx, px0 + 11, y - 44, 5, 8, "#6b3f91");
-    px(ctx, px0 - 3, y - 46, 6, 8, "#a855f7");
-    box(ctx, px0 - 11, y - 34, 22, 28, "#210b30");
-    const rp = tick % 6;
-    px(ctx, px0 - 9, y - 32, 18, 24, rp < 3 ? "#581c87" : "#701a75");
-    px(ctx, px0 - 6, y - 28, 12, 16, rp % 3 === 0 ? "#c026d3" : "#9333ea");
-    px(ctx, px0 - 3, y - 24, 6, 8, "#f472b6");
-    const lower = (monsterName ?? "").toLowerCase();
-    const isSlime = /slime|史莱姆|ooze/.test(lower);
-    const isGolem = /golem|傀儡|石像|bear/.test(lower);
-    const isConstellation = /constellation|星|神殿|eye|眼球/.test(lower);
-    const mBob = tick % 8 < 4 ? 0 : -1;
-    const mx = x - 12;
-    const my = y - 6 + mBob;
-    shadowOval(ctx, mx, y - 1, 12, 3);
-    if (isSlime) {
-      box(ctx, mx - 10, my - 12, 20, 12, "#34d399");
-      px(ctx, mx - 7, my - 10, 6, 4, "#a7f3d0");
-      px(ctx, mx - 4, my - 7, 2, 2, OUTLINE);
-      px(ctx, mx + 2, my - 7, 2, 2, OUTLINE);
-    } else if (isGolem) {
-      box(ctx, mx - 10, my - 20, 20, 18, "#64748b");
-      px(ctx, mx - 8, my - 18, 16, 6, "#94a3b8");
-      px(ctx, mx - 5, my - 15, 3, 2, "#ffd166");
-      px(ctx, mx + 2, my - 15, 3, 2, "#ffd166");
-    } else if (isConstellation) {
-      box(ctx, mx - 9, my - 24, 18, 18, "#3b2d7a");
-      px(ctx, mx - 6, my - 21, 12, 12, "#6366f1");
-      px(ctx, mx - 3, my - 18, 6, 6, "#ffd166");
-      px(ctx, mx - 1, my - 16, 2, 2, "#ffffff");
-    } else {
-      px(ctx, mx - 16, my - 22, 7, 10, "#6b1d45");
-      px(ctx, mx + 9, my - 22, 7, 10, "#6b1d45");
-      box(ctx, mx - 9, my - 18, 18, 16, "#8f244d");
-      px(ctx, mx - 5, my - 13, 10, 9, "#d97757");
-      box(ctx, mx - 8, my - 27, 16, 11, "#b32d5e");
-      px(ctx, mx - 10, my - 31, 3, 5, "#ffd166");
-      px(ctx, mx + 7, my - 31, 3, 5, "#ffd166");
-      const eye = tick % 8 < 4 ? "#ffd166" : "#ff3b6b";
-      px(ctx, mx - 5, my - 23, 3, 2, eye);
-      px(ctx, mx + 2, my - 23, 3, 2, eye);
-    }
-    if (isActive) {
-      const sp = tick % 6;
-      if (sp < 3) {
-        px(ctx, mx - 12 + sp * 5, my - 24 + sp * 4, 10, 2, "#ffffff");
-        px(ctx, mx - 13 + sp * 5, my - 23 + sp * 4, 8, 2, "#ff6b9d");
-      } else {
-        px(ctx, mx - 8, my - 16, 16, 2, "#c792ff");
-        px(ctx, mx - 2, my - 22, 4, 14, "#ffd166");
-      }
-    }
-  }
-  function drawGalacticMarket(ctx, x, y, tick, isActive) {
-    shadowOval(ctx, x, y + 6, 32, 6);
-    box(ctx, x - 26, y - 24, 4, 27, "#633f26");
-    box(ctx, x + 22, y - 24, 4, 27, "#633f26");
-    box(ctx, x - 4, y - 21, 8, 8, "#ffe0bd");
-    box(ctx, x - 6, y - 24, 12, 4, "#5894e8");
-    box(ctx, x - 6, y - 14, 12, 8, "#4b3b8c");
-    box(ctx, x - 28, y - 9, 56, 13, "#875938");
-    px(ctx, x - 26, y - 8, 52, 3, "#c28a5d");
-    box(ctx, x - 21, y - 13, 9, 5, "#f5c96b");
-    px(ctx, x - 19, y - 15, 5, 2, "#fff2b2");
-    box(ctx, x + 8, y - 13, 5, 5, "#7efce0");
-    box(ctx, x + 15, y - 13, 5, 5, "#ff6b9d");
-    if (tick % 6 < 3 || isActive) {
-      px(ctx, x - 18, y - 17, 2, 2, "#ffffff");
-      px(ctx, x + 10, y - 16, 2, 2, "#ffffff");
-    }
-    for (let i = 0; i < 10; i++) {
-      const c = i % 2 === 0 ? "#d94862" : "#f5d78e";
-      px(ctx, x - 30 + i * 6, y - 32, 6, 9, c);
-      px(ctx, x - 30 + i * 6, y - 23, 6, 3, i % 2 === 0 ? "#9c2d42" : "#c9a659");
-    }
-    px(ctx, x - 31, y - 33, 62, 1, OUTLINE);
-    box(ctx, x - 22, y - 21, 4, 5, tick % 8 < 4 ? "#ffd166" : "#ffab40");
-    box(ctx, x + 27, y - 6, 10, 9, "#9c6b46");
-    box(ctx, x - 37, y - 5, 9, 8, "#875938");
-  }
-  function drawActiveZoneAura(ctx, zone, bob, tick) {
-    const meta = ZONE_MAP[zone] ?? ZONE_MAP.idle;
-    const b = ZONE_BUILDINGS[zone] ?? PLAZA_HUB;
-    const x = b.x;
-    const y = b.y + bob;
-    const pulse = tick % 10 < 5 ? 2 : 0;
-    ctx.strokeStyle = meta.accent;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(
-      Math.round(x - 32 - pulse) + 0.5,
-      Math.round(y - 8) + 0.5,
-      64 + pulse * 2,
-      18
-    );
-  }
-  function drawAdventurer(ctx, adv, bob) {
-    const x = Math.round(adv.x);
-    const meta = ZONE_MAP[adv.zone] ?? ZONE_MAP.idle;
-    const dir = adv.facing === "left" ? -1 : 1;
-    let bodyBob = 0;
-    let leftLegY = 0;
-    let rightLegY = 0;
-    let armSwing = 0;
-    if (adv.moving) {
-      const wf = adv.walkFrame % 4;
-      bodyBob = wf % 2 === 1 ? -1 : 0;
-      leftLegY = wf === 1 ? -1 : wf === 3 ? 1 : 0;
-      rightLegY = wf === 3 ? -1 : wf === 1 ? 1 : 0;
-      armSwing = wf === 1 ? 2 : wf === 3 ? -2 : 0;
-    } else if (adv.zone === "idle") {
-      bodyBob = adv.tick % 12 < 6 ? 0 : -1;
-    } else {
-      bodyBob = adv.tick % 6 < 3 ? -1 : 0;
-      armSwing = adv.tick % 6 < 3 ? -2 : 1;
-    }
-    const y = Math.round(adv.y) + bob + bodyBob;
-    shadowOval(ctx, x, Math.round(adv.y) + bob + 2, 7, 2);
-    box(ctx, x - 5, y - 4 + leftLegY, 4, 5, "#1e2c59");
-    box(ctx, x + 1, y - 4 + rightLegY, 4, 5, "#1e2c59");
-    box(ctx, x - 6 * dir - (dir === -1 ? 3 : 0), y - 13, 4, 9, "#27386b");
-    box(ctx, x - 5, y - 14, 10, 10, meta.accent);
-    px(ctx, x - 4, y - 8, 8, 2, "#f5c96b");
-    px(ctx, x - 1, y - 8, 2, 2, "#fff3b0");
-    box(ctx, x - 4, y - 21, 8, 7, "#ffe0bd");
-    const eyeX = dir === 1 ? x + 1 : x - 2;
-    px(ctx, eyeX, y - 18, 1, 2, OUTLINE);
-    box(ctx, x - 6, y - 23, 12, 3, "#2d458a");
-    box(ctx, x - 4, y - 26, 8, 4, "#3d5db3");
-    px(ctx, x - 1, y - 27, 3, 2, "#ffd166");
-    if (!adv.moving) {
-      drawActionToolAndEffect(ctx, x, y, dir, adv.zone, adv.tick, armSwing);
-    } else {
-      px(ctx, x + 4 * dir, y - 10 + armSwing, 2, 3, "#ffe0bd");
-    }
-  }
-  function drawActionToolAndEffect(ctx, x, y, dir, zone, tick, armSwing) {
-    const phase = tick % 6;
-    switch (zone) {
-      case "milking": {
-        px(ctx, x + 4 * dir, y - 9 + (phase < 3 ? 0 : 1), 4, 2, "#ffe0bd");
-        if (phase < 3) {
-          px(ctx, x + 8 * dir, y - 8, 2, 3, "#ffffff");
-          px(ctx, x + 10 * dir, y - 5, 2, 2, "#8ad4ff");
-        }
-        break;
-      }
-      case "foraging": {
-        box(ctx, x + 4 * dir - (dir < 0 ? 4 : 0), y - 10 + (phase < 3 ? 0 : 1), 6, 5, "#b88346");
-        px(ctx, x + 6 * dir, y - 12, 2, 2, phase < 3 ? "#9ef58c" : "#ff9ec4");
-        break;
-      }
-      case "woodcutting": {
-        const up = phase < 3;
-        const ax = x + (up ? 5 : 8) * dir;
-        const ay = y - (up ? 20 : 12);
-        px(ctx, ax, ay, 2, 8, "#9c6b46");
-        px(ctx, ax + dir, ay, 4, 4, "#9ee8ff");
-        if (!up) {
-          px(ctx, x + 12 * dir, y - 10, 2, 2, "#d4a36a");
-          px(ctx, x + 10 * dir, y - 15, 2, 2, "#5be095");
-        }
-        break;
-      }
-      case "cheesesmithing": {
-        const strike = phase >= 3;
-        const hx = x + 5 * dir;
-        const hy = y - (strike ? 12 : 21);
-        px(ctx, hx, hy, 2, 7, "#9c6b46");
-        box(ctx, hx - 2, hy - 2, 6, 4, "#b0bede");
-        if (strike) {
-          px(ctx, x + 9 * dir, y - 9, 2, 2, "#ffd166");
-          px(ctx, x + 12 * dir, y - 13, 2, 2, "#ff8c42");
-        }
-        break;
-      }
-      case "crafting": {
-        px(ctx, x + 5 * dir, y - 13 + (phase < 3 ? -1 : 1), 2, 6, "#c7d6f5");
-        px(ctx, x + 7 * dir, y - 12, 2, 2, phase < 3 ? "#ffd166" : "#7efce0");
-        break;
-      }
-      case "tailoring": {
-        px(ctx, x + 5 * dir, y - 14 + (phase < 3 ? -2 : 1), 2, 5, "#ffffff");
-        px(ctx, x + 7 * dir, y - 12, 4, 1, "#ff9ed2");
-        px(ctx, x + 9 * dir, y - 11 + phase % 3, 2, 1, "#fff0f8");
-        break;
-      }
-      case "cooking": {
-        px(ctx, x + 5 * dir, y - 15 + (phase < 3 ? 0 : 2), 2, 7, "#bf8758");
-        px(ctx, x + 6 * dir, y - 8, 3, 2, "#ff8a5b");
-        if (phase < 3) px(ctx, x + 8 * dir, y - 15, 2, 2, "#ffe394");
-        break;
-      }
-      case "brewing": {
-        box(ctx, x + 4 * dir - (dir < 0 ? 4 : 0), y - 13, 6, 5, "#d9a43b");
-        if (phase < 4) {
-          px(ctx, x + 9 * dir, y - 10, 2, 5, "#7ce8d0");
-        }
-        break;
-      }
-      case "alchemy": {
-        box(ctx, x + 5 * dir - (dir < 0 ? 3 : 0), y - 15 + (phase < 3 ? -1 : 1), 5, 6, "#b48cff");
-        px(ctx, x + 7 * dir, y - 18, 2, 2, "#7ee081");
-        break;
-      }
-      case "enhancing": {
-        px(ctx, x + 5 * dir, y - 18, 2, 9, "#ffd166");
-        px(ctx, x + 5 * dir, y - 20, 3, 3, phase < 3 ? "#7efce0" : "#ffffff");
-        px(ctx, x + 9 * dir, y - 19 + phase % 3, 2, 2, "#ffd166");
-        break;
-      }
-      case "labyrinth": {
-        const tx = x + 5 * dir;
-        px(ctx, tx, y - 17, 2, 8, "#6b452f");
-        px(ctx, tx, y - 20, 3, 3, phase < 3 ? "#ffd166" : "#ff8c42");
-        px(ctx, x - 8 * dir, y - 16 - phase % 3, 2, 2, "#c792ff");
-        break;
-      }
-      case "combat": {
-        const slash = phase < 3;
-        px(ctx, x + 5 * dir, y - 17 + armSwing, 2, 10, "#e2e8f0");
-        px(ctx, x + 4 * dir, y - 10 + armSwing, 4, 2, "#ffd166");
-        if (slash) {
-          px(ctx, x + 9 * dir, y - 20, 4, 2, "#ffffff");
-          px(ctx, x + 11 * dir, y - 16, 3, 6, "#ff6b9d");
-          px(ctx, x + 9 * dir, y - 10, 4, 2, "#c792ff");
-        }
-        break;
-      }
-      case "market": {
-        const coinY = y - 19 - (phase < 3 ? phase * 2 : (5 - phase) * 2);
-        px(ctx, x + 5 * dir, coinY, 3, 3, "#ffd166");
-        if (phase === 2) px(ctx, x + 6 * dir, coinY - 2, 1, 1, "#ffffff");
-        break;
-      }
-      case "idle":
+  function getWeaponFrameForTier(tier) {
+    switch (tier) {
+      case "radiant":
+        return "weapon_radiant";
+      case "celestial":
+        return "weapon_celestial";
+      case "holy":
+        return "weapon_holy";
+      case "novice":
       default:
-        break;
+        return "weapon_novice";
     }
   }
-  function drawParticles(ctx, particles) {
-    for (const p of particles) {
-      px(ctx, p.x, p.y, p.size, p.size, p.color);
+  function getWeaponGlowColor(tier) {
+    switch (tier) {
+      case "radiant":
+        return [1, 0.84, 0.34];
+      case "celestial":
+        return [0.32, 0.86, 1];
+      case "holy":
+        return [1, 0.78, 0.42];
+      case "novice":
+      default:
+        return [0.68, 0.76, 0.92];
     }
   }
-  function toScreen(vx, vy, t) {
-    return {
-      x: Math.round(t.offsetX + vx / VIRTUAL_WIDTH * t.destW),
-      y: Math.round(t.offsetY + vy / VIRTUAL_HEIGHT * t.destH)
-    };
-  }
-  function drawCrispOutlinedText(ctx, text, x, y, fill, outlineWidth) {
-    ctx.lineJoin = "round";
-    ctx.lineWidth = outlineWidth;
-    ctx.strokeStyle = "#070914";
-    ctx.strokeText(text, x, y);
-    ctx.fillStyle = fill;
-    ctx.fillText(text, x, y);
-  }
-  function drawCrispZoneLabels(ctx, t, activeZone, hoveredZone, bob) {
-    const uiScale = Math.max(0.85, Math.min(2.2, t.destH / 720));
-    const fontSize = Math.round(11.5 * uiScale);
-    const padX = Math.round(6 * uiScale);
-    const boxH = Math.round(18 * uiScale);
-    const borderW = Math.max(1, Math.round(1.5 * uiScale));
-    ctx.font = `700 ${fontSize}px "Microsoft YaHei", "PingFang SC", system-ui, monospace`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    for (const z of ISLAND_ZONES) {
-      const b = ZONE_BUILDINGS[z.id];
-      const pt = toScreen(b.x, b.y + bob + 20, t);
-      const isActive = activeZone === z.id;
-      const isHovered = hoveredZone === z.id;
-      const label = z.labelCn;
-      const textW = Math.ceil(ctx.measureText(label).width);
-      const boxW = textW + padX * 2;
-      const bx = Math.round(pt.x - boxW / 2);
-      const by = Math.round(pt.y - boxH / 2);
-      ctx.fillStyle = isActive || isHovered ? "rgba(13, 17, 34, 0.94)" : "rgba(9, 12, 24, 0.78)";
-      ctx.fillRect(bx, by, boxW, boxH);
-      ctx.strokeStyle = isHovered ? "#ffffff" : isActive ? z.accent : "rgba(94, 112, 168, 0.55)";
-      ctx.lineWidth = isActive || isHovered ? borderW : 1;
-      ctx.strokeRect(bx + 0.5, by + 0.5, boxW - 1, boxH - 1);
-      ctx.fillStyle = isHovered ? "#ffffff" : isActive ? z.accent : "#cbd6f5";
-      ctx.fillText(label, pt.x, pt.y + 0.5);
+  function formatDamageGlyphString(event) {
+    const amt = Math.max(0, Math.round(event.amount));
+    if (event.source === "player" && event.isCrit) {
+      return `CRIT ${amt}!`;
     }
+    return `-${amt}`;
   }
-  function drawCrispMonsterPlate(ctx, t, state, bob) {
-    if (state.zone !== "combat" || !state.monsterName) return;
-    const uiScale = Math.max(0.85, Math.min(2.2, t.destH / 720));
-    const fontSize = Math.round(12 * uiScale);
-    const b = ZONE_BUILDINGS.combat;
-    const pt = toScreen(b.x + 6, b.y + bob - 44, t);
-    ctx.font = `700 ${fontSize}px "Microsoft YaHei", "PingFang SC", system-ui, monospace`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    const label = `\u2694 ${state.monsterName}`;
-    const padX = Math.round(8 * uiScale);
-    const boxH = Math.round(20 * uiScale);
-    const boxW = Math.ceil(ctx.measureText(label).width) + padX * 2;
-    const bx = Math.round(pt.x - boxW / 2);
-    const by = Math.round(pt.y - boxH / 2);
-    ctx.fillStyle = "rgba(28, 10, 26, 0.92)";
-    ctx.fillRect(bx, by, boxW, boxH);
-    ctx.strokeStyle = "#ff6b9d";
-    ctx.lineWidth = Math.max(1, Math.round(1.5 * uiScale));
-    ctx.strokeRect(bx + 0.5, by + 0.5, boxW - 1, boxH - 1);
-    ctx.fillStyle = "#ffd6e5";
-    ctx.fillText(label, pt.x, pt.y + 0.5);
-  }
-  function drawCrispFloatingTexts(ctx, t, items) {
-    if (items.length === 0) return;
-    const uiScale = Math.max(0.9, Math.min(2.2, t.destH / 720));
-    const fontSize = Math.round(14 * uiScale);
-    const outlineW = Math.max(2, Math.round(3.2 * uiScale));
-    ctx.font = `800 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, "Microsoft YaHei", monospace`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    for (const item of items) {
-      const pt = toScreen(item.x, item.y, t);
-      const alpha = item.age > item.maxAge - 5 ? Math.max(0.18, (item.maxAge - item.age) / 5) : 1;
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      drawCrispOutlinedText(ctx, item.text, pt.x, pt.y, item.color, outlineW);
-      ctx.restore();
+  var BossArenaScene = class {
+    atlasId = "boss-arena";
+    elapsed = 0;
+    hitstopFrames = 0;
+    shakeTimer = 0;
+    shakeIntensity = 0;
+    hitFlash = 0;
+    playerAttackTimer = 0;
+    bossRoarTimer = 0;
+    bossHurtTimer = 0;
+    playerHurtTimer = 0;
+    lastProcessedEventId = 0;
+    lastSwingSeq = 0;
+    lastBossSwingSeq = 0;
+    sparks = [];
+    floatingNumbers = [];
+    // Anchor positions on 480x270 logical arena
+    arenaCenterX = 240;
+    arenaCenterY = 178;
+    playerBaseX = 154;
+    playerBaseY = 194;
+    bossBaseX = 318;
+    bossBaseY = 186;
+    reset() {
+      this.elapsed = 0;
+      this.hitstopFrames = 0;
+      this.shakeTimer = 0;
+      this.shakeIntensity = 0;
+      this.hitFlash = 0;
+      this.playerAttackTimer = 0;
+      this.bossRoarTimer = 0;
+      this.bossHurtTimer = 0;
+      this.playerHurtTimer = 0;
+      this.sparks.length = 0;
+      this.floatingNumbers.length = 0;
     }
-  }
-  function drawCrispZoneTooltip(ctx, t, hoveredZone, state, bob) {
-    const uiScale = Math.max(0.9, Math.min(2.2, t.destH / 720));
-    const meta = ZONE_MAP[hoveredZone];
-    const b = ZONE_BUILDINGS[hoveredZone];
-    const isCurrent = state.zone === hoveredZone;
-    const pct = Math.round(state.progress * 100);
-    const line1 = `${meta.labelCn} \xB7 ${meta.labelEn}`;
-    const line2 = isCurrent ? `${state.actionName} (${pct}%)` : "\u70B9\u51FB\u9884\u89C8\u6B64\u533A\u57DF / Click to preview";
-    const f1 = Math.round(13 * uiScale);
-    const f2 = Math.round(11 * uiScale);
-    ctx.font = `700 ${f1}px "Microsoft YaHei", "PingFang SC", system-ui, monospace`;
-    const w1 = ctx.measureText(line1).width;
-    ctx.font = `600 ${f2}px "Microsoft YaHei", "PingFang SC", system-ui, monospace`;
-    const w2 = ctx.measureText(line2).width;
-    const padX = Math.round(12 * uiScale);
-    const boxW = Math.ceil(Math.max(w1, w2)) + padX * 2;
-    const boxH = Math.round(42 * uiScale);
-    const anchor = toScreen(b.x, b.y + bob - 48, t);
-    const margin = Math.round(10 * uiScale);
-    const bx = Math.max(
-      t.offsetX + margin,
-      Math.min(t.offsetX + t.destW - boxW - margin, Math.round(anchor.x - boxW / 2))
-    );
-    const by = Math.max(
-      t.offsetY + Math.round(52 * uiScale),
-      Math.min(t.offsetY + t.destH - boxH - Math.round(60 * uiScale), Math.round(anchor.y - boxH))
-    );
-    ctx.fillStyle = "rgba(11, 14, 28, 0.96)";
-    ctx.fillRect(bx, by, boxW, boxH);
-    ctx.strokeStyle = meta.accent;
-    ctx.lineWidth = Math.max(1.5, Math.round(2 * uiScale));
-    ctx.strokeRect(bx + 0.5, by + 0.5, boxW - 1, boxH - 1);
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = `700 ${f1}px "Microsoft YaHei", "PingFang SC", system-ui, monospace`;
-    ctx.fillStyle = meta.accent;
-    ctx.fillText(line1, bx + boxW / 2, by + Math.round(14 * uiScale));
-    ctx.font = `600 ${f2}px "Microsoft YaHei", "PingFang SC", system-ui, monospace`;
-    ctx.fillStyle = isCurrent ? "#ffffff" : "#b8c7eb";
-    ctx.fillText(line2, bx + boxW / 2, by + Math.round(30 * uiScale));
-  }
-  function drawCrispActionHud(ctx, t, state) {
-    const uiScale = Math.max(0.85, Math.min(2, t.destH / 720));
-    const active = ZONE_MAP[state.zone] ?? ZONE_MAP.idle;
-    const pct = Math.round(state.progress * 100);
-    const countSuffix = state.currentCount !== null ? state.maxCount !== null && state.maxCount > 0 ? ` [${state.currentCount}/${state.maxCount}]` : ` [\xD7${state.currentCount}]` : "";
-    const monsterSuffix = state.zone === "combat" && state.monsterName && !state.actionName.includes(state.monsterName) ? ` \xB7 ${state.monsterName}` : "";
-    const title = `${active.labelCn} \xB7 ${state.actionName}${monsterSuffix}${countSuffix}`;
-    const barW = Math.min(Math.round(t.destW * 0.62), Math.round(460 * uiScale));
-    const barH = Math.round(10 * uiScale);
-    const panelW = barW + Math.round(28 * uiScale);
-    const panelH = Math.round(42 * uiScale);
-    const px0 = Math.round(t.offsetX + (t.destW - panelW) / 2);
-    const py0 = Math.round(t.offsetY + t.destH - panelH - Math.round(12 * uiScale));
-    ctx.fillStyle = "rgba(10, 13, 26, 0.90)";
-    ctx.fillRect(px0, py0, panelW, panelH);
-    ctx.strokeStyle = "#3d4b80";
-    ctx.lineWidth = Math.max(1.5, Math.round(2 * uiScale));
-    ctx.strokeRect(px0 + 0.5, py0 + 0.5, panelW - 1, panelH - 1);
-    const fontSize = Math.round(12 * uiScale);
-    ctx.font = `700 ${fontSize}px "Microsoft YaHei", "PingFang SC", ui-monospace, monospace`;
-    ctx.textBaseline = "middle";
-    const barX = px0 + Math.round(14 * uiScale);
-    const textY = py0 + Math.round(14 * uiScale);
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#e6ecff";
-    ctx.fillText(title, barX, textY, barW - Math.round(44 * uiScale));
-    ctx.textAlign = "right";
-    ctx.fillStyle = active.accent;
-    ctx.fillText(`${pct}%`, barX + barW, textY);
-    const barY = py0 + Math.round(25 * uiScale);
-    ctx.fillStyle = "#070914";
-    ctx.fillRect(barX, barY, barW, barH);
-    ctx.strokeStyle = "#263056";
-    ctx.lineWidth = 1;
-    ctx.strokeRect(barX + 0.5, barY + 0.5, barW - 1, barH - 1);
-    const fillW = Math.round((barW - 2) * Math.max(0, Math.min(1, state.progress)));
-    if (fillW > 0) {
-      ctx.fillStyle = active.accent;
-      ctx.fillRect(barX + 1, barY + 1, fillW, barH - 2);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.32)";
-      ctx.fillRect(barX + 1, barY + 1, fillW, Math.max(1, Math.round((barH - 2) * 0.35)));
+    getHitstopFrames() {
+      return this.hitstopFrames;
     }
-  }
+    getFloatingNumbers() {
+      return this.floatingNumbers;
+    }
+    getSparks() {
+      return this.sparks;
+    }
+    /**
+     * Ingests a new immutable state snapshot from MwiStateMirror.
+     * Triggers combat feel (hitstop, screen shake, sparks, floating damage numbers)
+     * ONLY from genuine combat events / swing sequences in state.combat.
+     */
+    onStateUpdate(state) {
+      const combat = state.combat;
+      if (combat.swingSeq > this.lastSwingSeq) {
+        this.lastSwingSeq = combat.swingSeq;
+        this.playerAttackTimer = 0.34;
+      }
+      if (combat.bossSwingSeq > this.lastBossSwingSeq) {
+        this.lastBossSwingSeq = combat.bossSwingSeq;
+        this.bossRoarTimer = 0.55;
+      }
+      for (const ev of combat.events) {
+        if (ev.id <= this.lastProcessedEventId) continue;
+        this.lastProcessedEventId = ev.id;
+        this.applyCombatEvent(ev);
+      }
+    }
+    applyCombatEvent(ev) {
+      const text = formatDamageGlyphString(ev);
+      if (ev.source === "player") {
+        this.playerAttackTimer = 0.36;
+        this.bossHurtTimer = 0.24;
+        const isHeavy = ev.isCrit || ev.amount >= 400;
+        if (isHeavy) {
+          this.hitstopFrames = 3;
+          this.shakeTimer = 0.22;
+          this.shakeIntensity = 3;
+          this.hitFlash = 1;
+        } else {
+          this.shakeTimer = 0.1;
+          this.shakeIntensity = 1;
+        }
+        this.spawnSparks(
+          this.bossBaseX - 36,
+          this.bossBaseY - 46,
+          isHeavy ? 14 : 7,
+          isHeavy ? "spark_gold" : "spark_cyan"
+        );
+        this.floatingNumbers.push({
+          text,
+          x: this.bossBaseX - 30 + ev.id * 29 % 36 - 18,
+          y: this.bossBaseY - (ev.isCrit ? 92 : 66),
+          vy: -28,
+          life: 0,
+          maxLife: 1.05,
+          r: ev.isCrit ? 1 : 0.96,
+          g: ev.isCrit ? 0.86 : 0.96,
+          b: ev.isCrit ? 0.32 : 1,
+          scale: ev.isCrit ? 2 : 1
+        });
+      } else {
+        this.bossRoarTimer = 0.6;
+        this.playerHurtTimer = 0.24;
+        if (ev.isAoE) {
+          this.hitstopFrames = 2;
+          this.shakeTimer = 0.24;
+          this.shakeIntensity = 3;
+        } else {
+          this.shakeTimer = 0.12;
+          this.shakeIntensity = 2;
+        }
+        this.spawnSparks(
+          this.playerBaseX + 6,
+          this.playerBaseY - 26,
+          ev.isAoE ? 12 : 6,
+          "spark_crimson"
+        );
+        this.floatingNumbers.push({
+          text,
+          x: this.playerBaseX - 6 + ev.id * 13 % 14 - 7,
+          y: this.playerBaseY - 52,
+          vy: -24,
+          life: 0,
+          maxLife: 0.95,
+          r: 1,
+          g: 0.38,
+          b: 0.48,
+          scale: 1
+        });
+      }
+      if (this.floatingNumbers.length > 16) {
+        this.floatingNumbers.splice(0, this.floatingNumbers.length - 16);
+      }
+    }
+    spawnSparks(cx, cy, count, frame) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.PI * 2 * i / count + i * 7 % 5 * 0.14;
+        const spd = 28 + i * 23 % 52;
+        this.sparks.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 16,
+          life: 0,
+          maxLife: 0.32 + i % 4 * 0.08,
+          frame
+        });
+      }
+      if (this.sparks.length > 48) {
+        this.sparks.splice(0, this.sparks.length - 48);
+      }
+    }
+    update(dtSec) {
+      const dt = Math.min(0.05, Math.max(0, dtSec));
+      if (this.hitstopFrames > 0) {
+        this.hitstopFrames -= 1;
+        return;
+      }
+      this.elapsed += dt;
+      this.playerAttackTimer = Math.max(0, this.playerAttackTimer - dt);
+      this.bossRoarTimer = Math.max(0, this.bossRoarTimer - dt);
+      this.bossHurtTimer = Math.max(0, this.bossHurtTimer - dt);
+      this.playerHurtTimer = Math.max(0, this.playerHurtTimer - dt);
+      this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+      this.hitFlash = Math.max(0, this.hitFlash - dt * 4.5);
+      for (let i = this.sparks.length - 1; i >= 0; i--) {
+        const p = this.sparks[i];
+        p.life += dt;
+        if (p.life >= p.maxLife) {
+          this.sparks.splice(i, 1);
+          continue;
+        }
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 90 * dt;
+      }
+      for (let i = this.floatingNumbers.length - 1; i >= 0; i--) {
+        const f = this.floatingNumbers[i];
+        f.life += dt;
+        if (f.life >= f.maxLife) {
+          this.floatingNumbers.splice(i, 1);
+          continue;
+        }
+        f.y += f.vy * dt;
+        f.vy *= 0.94;
+      }
+    }
+    render(batcher, state) {
+      const t = this.elapsed;
+      let shakeX = 0;
+      let shakeY = 0;
+      if (this.shakeTimer > 0) {
+        const mag = Math.max(1, Math.round(this.shakeIntensity * (this.shakeTimer / 0.22)));
+        shakeX = Math.round(Math.sin(t * 74) * mag);
+        shakeY = Math.round(Math.cos(t * 92) * mag);
+      }
+      const parallaxX = Math.round(Math.sin(t * 0.25) * 2);
+      batcher.drawSprite({
+        frame: "backdrop_void",
+        x: parallaxX + shakeX,
+        y: shakeY
+      });
+      batcher.drawSprite({
+        frame: "arena_floor",
+        x: this.arenaCenterX + shakeX,
+        y: this.arenaCenterY + shakeY
+      });
+      batcher.flushAlpha();
+      const runePulse = 0.52 + 0.22 * Math.sin(t * 2.2);
+      batcher.drawSprite({
+        frame: "rune_seal",
+        x: this.arenaCenterX + shakeX,
+        y: this.arenaCenterY - 2 + shakeY,
+        r: 0.7,
+        g: 0.95,
+        b: 1,
+        a: runePulse,
+        additive: true
+      });
+      batcher.flushAdditive();
+      const aoe = state.combat.aoeTelegraph;
+      const weaponTier = state.combat.equipment.weaponTier;
+      const [wR, wG, wB] = getWeaponGlowColor(weaponTier);
+      const playerLunge = this.playerAttackTimer > 0 ? Math.round(Math.sin(this.playerAttackTimer / 0.36 * Math.PI) * 18) : 0;
+      const playerX = this.playerBaseX + playerLunge;
+      const playerY = this.playerBaseY;
+      const bossX = this.bossBaseX + (this.bossHurtTimer > 0 ? 3 : 0);
+      const bossY = this.bossBaseY;
+      batcher.drawArenaShaderFx({
+        time: t,
+        arenaCenterX: this.arenaCenterX + shakeX,
+        arenaCenterY: this.arenaCenterY + shakeY,
+        bossX: bossX + shakeX,
+        bossY: bossY - 48 + shakeY,
+        playerX: playerX + 12 + shakeX,
+        playerY: playerY - 28 + shakeY,
+        weaponGlowR: wR,
+        weaponGlowG: wG,
+        weaponGlowB: wB,
+        bossAuraIntensity: this.bossRoarTimer > 0 ? 1.45 : 1,
+        hitFlash: this.hitFlash,
+        aoeActive: Boolean(aoe?.active),
+        aoeProgress: aoe?.progress ?? 0,
+        aoeKind: aoe?.kind ?? "ring",
+        aoeCenterX: (aoe?.x ?? playerX) + shakeX,
+        aoeCenterY: (aoe?.y ?? playerY) + shakeY,
+        aoeRadius: aoe?.radius ?? 74
+      });
+      batcher.drawSprite({
+        frame: "player_shadow",
+        x: playerX + 3 + shakeX,
+        y: playerY + 2 + shakeY
+      });
+      batcher.drawSprite({
+        frame: "boss_shadow",
+        x: bossX + 6 + shakeX,
+        y: bossY + 4 + shakeY
+      });
+      const wingFrame = Math.floor(t * 3.4) % 2;
+      const bodyFrame = Math.floor(t * 2.2) % 2;
+      const capeFrame = Math.floor(t * 5) % 2;
+      const bossBob = Math.round(Math.sin(t * 2.6) * 2);
+      const bossFlash = this.bossHurtTimer > 0 ? 1.38 : 1;
+      const playerFlash = this.playerHurtTimer > 0 ? 1.38 : 1;
+      const entities = [
+        {
+          id: "pillar_left",
+          footY: 162,
+          draw: (b, sx, sy) => {
+            b.drawSprite({ frame: "pillar_left", x: 84 + sx, y: 162 + sy });
+          }
+        },
+        {
+          id: "pillar_right",
+          footY: 162,
+          draw: (b, sx, sy) => {
+            b.drawSprite({ frame: "pillar_right", x: 396 + sx, y: 162 + sy });
+          }
+        },
+        {
+          id: "boss",
+          footY: bossY,
+          draw: (b, sx, sy) => {
+            const bx = bossX + sx;
+            const by = bossY + sy;
+            b.drawSprite({
+              frame: wingFrame === 0 ? "boss_wings_0" : "boss_wings_1",
+              x: bx + 2,
+              y: by - 22 + bossBob,
+              r: bossFlash,
+              g: bossFlash,
+              b: bossFlash
+            });
+            b.drawSprite({
+              frame: bodyFrame === 0 ? "boss_body_0" : "boss_body_1",
+              x: bx,
+              y: by + bossBob,
+              r: bossFlash,
+              g: bossFlash,
+              b: bossFlash
+            });
+            const clawLift = this.bossRoarTimer > 0 ? -8 : 0;
+            b.drawSprite({
+              frame: "boss_claw_l",
+              x: bx - 34,
+              y: by - 4 + clawLift,
+              r: bossFlash,
+              g: bossFlash,
+              b: bossFlash
+            });
+            b.drawSprite({
+              frame: "boss_claw_r",
+              x: bx + 28,
+              y: by - 2 + Math.round(clawLift * 0.5),
+              r: bossFlash,
+              g: bossFlash,
+              b: bossFlash
+            });
+            const roaring = this.bossRoarTimer > 0 || Boolean(aoe?.active);
+            b.drawSprite({
+              frame: roaring ? "boss_head_roar" : "boss_head_idle",
+              x: bx - 16,
+              y: by - 64 + bossBob + (roaring ? -2 : 0),
+              r: bossFlash,
+              g: bossFlash,
+              b: bossFlash
+            });
+          }
+        },
+        {
+          id: "player",
+          footY: playerY,
+          draw: (b, sx, sy) => {
+            const px = playerX + sx;
+            const py = playerY + sy;
+            b.drawSprite({
+              frame: capeFrame === 0 ? "player_cape_0" : "player_cape_1",
+              x: px,
+              y: py,
+              r: playerFlash,
+              g: playerFlash,
+              b: playerFlash
+            });
+            const isAttacking = this.playerAttackTimer > 0;
+            const bodySprite = isAttacking ? this.playerAttackTimer > 0.16 ? "player_body_attack_1" : "player_body_attack_0" : bodyFrame === 0 ? "player_body_idle_0" : "player_body_idle_1";
+            b.drawSprite({
+              frame: bodySprite,
+              x: px,
+              y: py,
+              r: playerFlash,
+              g: playerFlash,
+              b: playerFlash
+            });
+            b.drawSprite({
+              frame: getWeaponFrameForTier(weaponTier),
+              x: px + (isAttacking ? 5 : 0),
+              y: py + (isAttacking ? -3 : 0),
+              r: playerFlash,
+              g: playerFlash,
+              b: playerFlash
+            });
+          }
+        }
+      ];
+      for (const ent of sortEntitiesByY(entities)) {
+        ent.draw(batcher, shakeX, shakeY);
+      }
+      this.drawPixelHealthBars(batcher, state);
+      this.drawFloatingDamageNumbers(batcher, shakeX, shakeY);
+      batcher.flushAlpha();
+      if (this.playerAttackTimer > 0.08) {
+        batcher.drawSprite({
+          frame: this.playerAttackTimer > 0.22 ? "slash_arc_0" : "slash_arc_1",
+          x: playerX + 36 + shakeX,
+          y: playerY - 28 + shakeY,
+          additive: true
+        });
+      }
+      for (const p of this.sparks) {
+        const alpha = Math.max(0, 1 - p.life / p.maxLife);
+        batcher.drawSprite({
+          frame: p.frame,
+          x: Math.round(p.x) + shakeX,
+          y: Math.round(p.y) + shakeY,
+          a: alpha,
+          additive: true
+        });
+      }
+      batcher.flushAdditive();
+    }
+    drawPixelHealthBars(batcher, state) {
+      const combat = state.combat;
+      const bossBarW = 192;
+      const bossBarX = Math.floor((LOGICAL_WIDTH - bossBarW) / 2);
+      const bossBarY = LOGICAL_HEIGHT - 20;
+      const bossRatio = combat.bossHp !== null && combat.bossMaxHp && combat.bossMaxHp > 0 ? Math.min(1, Math.max(0, combat.bossHp / combat.bossMaxHp)) : 0.78;
+      batcher.drawRect(bossBarX - 2, bossBarY - 2, bossBarW + 4, 10, 0.05, 0.06, 0.14, 0.92);
+      batcher.drawRect(bossBarX - 1, bossBarY - 1, bossBarW + 2, 8, 0.42, 0.34, 0.66, 1);
+      batcher.drawRect(bossBarX, bossBarY, bossBarW, 6, 0.12, 0.08, 0.22, 1);
+      const bossFillW = Math.round(bossBarW * bossRatio);
+      if (bossFillW > 0) {
+        batcher.drawRect(bossBarX, bossBarY, bossFillW, 6, 0.86, 0.24, 0.46, 1);
+        batcher.drawRect(bossBarX, bossBarY, bossFillW, 2, 1, 0.56, 0.68, 1);
+      }
+      const pBarW = 68;
+      const pBarX = 24;
+      const pBarY = LOGICAL_HEIGHT - 19;
+      const playerRatio = combat.playerHp !== null && combat.playerMaxHp && combat.playerMaxHp > 0 ? Math.min(1, Math.max(0, combat.playerHp / combat.playerMaxHp)) : 0.92;
+      batcher.drawRect(pBarX - 1, pBarY - 1, pBarW + 2, 7, 0.18, 0.32, 0.52, 0.95);
+      batcher.drawRect(pBarX, pBarY, pBarW, 5, 0.08, 0.12, 0.22, 1);
+      const pFillW = Math.round(pBarW * playerRatio);
+      if (pFillW > 0) {
+        batcher.drawRect(pBarX, pBarY, pFillW, 5, 0.28, 0.84, 0.56, 1);
+        batcher.drawRect(pBarX, pBarY, pFillW, 2, 0.64, 0.98, 0.78, 1);
+      }
+    }
+    drawFloatingDamageNumbers(batcher, shakeX, shakeY) {
+      for (const f of this.floatingNumbers) {
+        const alpha = Math.min(1, Math.max(0, 1 - Math.pow(f.life / f.maxLife, 2)));
+        const step = 6 * f.scale;
+        let cursorX = Math.round(f.x - f.text.length * step / 2) + shakeX;
+        const py = Math.round(f.y) + shakeY;
+        for (let i = 0; i < f.text.length; i++) {
+          const ch = f.text[i];
+          if (ch === " ") {
+            cursorX += 4 * f.scale;
+            continue;
+          }
+          batcher.drawSprite({
+            frame: `glyph_${ch}`,
+            x: cursorX,
+            y: py,
+            scaleX: f.scale,
+            scaleY: f.scale,
+            r: f.r,
+            g: f.g,
+            b: f.b,
+            a: alpha
+          });
+          cursorX += step;
+        }
+      }
+    }
+  };
 
-  // src/world/island-engine.ts
-  var WALK_SPEED_PX_PER_TICK = 7.5;
-  var COMBAT_DAMAGE_SAMPLES = ["-184", "-246", "-312", "CRIT 520!"];
-  var ACTIVE_ZONES_BY_Y = [
-    ...ISLAND_ZONES.map((z) => z.id)
-  ].sort((a, b) => ZONE_BUILDINGS[a].y - ZONE_BUILDINGS[b].y);
-  var IslandDioramaEngine = class {
+  // src/scenes/scene-manager.ts
+  var SceneManager = class {
+    atlasCache;
+    batcher = new WebGL2SpriteBatcher();
+    bossArena = new BossArenaScene();
     canvas = null;
-    ctx = null;
-    pixelCanvas = null;
-    pixelCtx = null;
     resizeObserver = null;
-    transform = {
-      offsetX: 0,
-      offsetY: 0,
-      destW: VIRTUAL_WIDTH,
-      destH: VIRTUAL_HEIGHT,
-      scale: 1,
-      dpr: 1
-    };
-    state = { ...INITIAL_MIRROR_STATE };
-    fps;
+    placeholderBannerEl = null;
+    state = INITIAL_MIRROR_STATE;
+    activeScene = "combat";
+    pinnedScene = null;
+    activeAtlas = null;
+    activeTexture = null;
+    loadingAtlasId = null;
     running = false;
     rafId = null;
-    lastFrameTime = 0;
-    tick = 0;
-    stars = createStarfield(140);
-    floatingText = new FloatingTextManager(16);
-    particles = [];
-    // Adventurer navigation & animation state
-    currentZone = "idle";
-    advPos = { x: PLAZA_HUB.x, y: PLAZA_HUB.y };
-    advPath = [];
-    advFacing = "right";
-    advMoving = false;
-    walkFrame = 0;
-    lastProgressChangeAt = 0;
-    damageIdx = 0;
-    // Interactive hover/click state
-    hoveredZone = null;
-    zoneClickHandler = null;
+    lastRafTime = 0;
+    placeholderTime = 0;
+    // Performance telemetry
+    rafTickCount = 0;
+    frameSamples = [];
+    maxFrameMs = 0;
+    sceneChangeHandler = null;
     handleVisibilityChange = () => {
       if (!this.running) return;
-      if (typeof document !== "undefined" && document.hidden) {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
         this.cancelRaf();
       } else {
-        this.lastFrameTime = 0;
+        this.lastRafTime = 0;
         this.scheduleRaf();
       }
     };
     handleWindowResize = () => {
-      this.syncDisplayCanvasSize();
+      this.syncLayout();
       if (!this.running) {
-        this.renderFrame();
+        this.renderOnce(0);
       }
     };
-    handlePointerMove = (event) => {
-      const pt = this.clientToVirtual(event.clientX, event.clientY);
-      if (!pt) {
-        this.setHoveredZone(null);
-        return;
-      }
-      const bob = this.getBobOffset();
-      const hit = hitTestZone(pt.x, pt.y, bob);
-      this.setHoveredZone(hit);
-    };
-    handlePointerLeave = () => {
-      this.setHoveredZone(null);
-    };
-    handleClick = (event) => {
-      const pt = this.clientToVirtual(event.clientX, event.clientY);
-      if (!pt) return;
-      const bob = this.getBobOffset();
-      const hit = hitTestZone(pt.x, pt.y, bob);
-      if (hit) {
-        this.setHoveredZone(hit);
-        if (this.zoneClickHandler) {
-          try {
-            this.zoneClickHandler(hit);
-          } catch {
-          }
-        }
-      }
-    };
-    constructor(fps = 12) {
-      this.fps = Math.max(4, Math.min(30, Math.round(fps)));
+    constructor(options) {
+      this.atlasCache = new AtlasCache({ baseUrl: options?.atlasBaseUrl });
+    }
+    getAtlasCache() {
+      return this.atlasCache;
+    }
+    getActiveScene() {
+      return this.activeScene;
+    }
+    setSceneChangeHandler(handler) {
+      this.sceneChangeHandler = handler;
+    }
+    getDiagnostics() {
+      const layout = this.batcher.getLayout();
+      const avg = this.frameSamples.length > 0 ? this.frameSamples.reduce((acc, v) => acc + v, 0) / this.frameSamples.length : 0;
+      return Object.freeze({
+        backend: this.batcher.getBackend(),
+        activeScene: this.activeScene,
+        logicalWidth: LOGICAL_WIDTH,
+        logicalHeight: LOGICAL_HEIGHT,
+        integerScale: layout.scale,
+        running: this.running && this.rafId !== null,
+        rafTickCount: this.rafTickCount,
+        avgFrameMs: Number(avg.toFixed(3)),
+        maxFrameMs: Number(this.maxFrameMs.toFixed(3)),
+        atlasReady: this.activeAtlas !== null,
+        atlas: this.atlasCache.getDiagnostics()
+      });
     }
     mount(canvas) {
-      this.detachCanvasListeners();
       this.canvas = canvas;
-      this.ctx = canvas.getContext("2d");
-      if (typeof document !== "undefined") {
-        this.pixelCanvas = document.createElement("canvas");
-        this.pixelCanvas.width = VIRTUAL_WIDTH;
-        this.pixelCanvas.height = VIRTUAL_HEIGHT;
-        this.pixelCtx = this.pixelCanvas.getContext("2d");
-        if (this.pixelCtx) {
-          this.pixelCtx.imageSmoothingEnabled = false;
-        }
+      this.batcher.mount(canvas);
+      this.syncLayout();
+      if (typeof ResizeObserver !== "undefined" && canvas.parentElement) {
+        this.resizeObserver = new ResizeObserver(() => this.syncLayout());
+        this.resizeObserver.observe(canvas.parentElement);
       }
-      this.syncDisplayCanvasSize();
-      this.canvas.addEventListener("pointermove", this.handlePointerMove);
-      this.canvas.addEventListener("pointerleave", this.handlePointerLeave);
-      this.canvas.addEventListener("click", this.handleClick);
       if (typeof window !== "undefined") {
         window.addEventListener("resize", this.handleWindowResize);
       }
-      if (typeof ResizeObserver !== "undefined") {
-        this.resizeObserver = new ResizeObserver(() => {
-          this.syncDisplayCanvasSize();
-          if (!this.running) {
-            this.renderFrame();
-          }
-        });
-        this.resizeObserver.observe(canvas);
+      if (typeof document !== "undefined") {
+        document.addEventListener("visibilitychange", this.handleVisibilityChange);
       }
-      this.renderFrame();
-    }
-    setZoneClickHandler(handler) {
-      this.zoneClickHandler = handler;
+      if (canvas.parentElement && !this.placeholderBannerEl) {
+        const card = document.createElement("div");
+        card.className = "mwi-pw-upcoming-card";
+        card.style.display = "none";
+        canvas.parentElement.appendChild(card);
+        this.placeholderBannerEl = card;
+      }
+      void this.ensureSceneAtlas(this.activeScene);
     }
     setState(state) {
-      const prevState = this.state;
-      const prevZone = this.currentZone;
       this.state = state;
-      const progressChanged = Math.abs(state.progress - prevState.progress) > 4e-3 || state.currentCount !== null && state.currentCount !== prevState.currentCount;
-      if (progressChanged && state.zone !== "idle") {
-        this.lastProgressChangeAt = Date.now();
-      }
-      if (state.zone !== prevZone) {
-        this.currentZone = state.zone;
-        this.advPath = computePathFromPoint(this.advPos, prevZone, state.zone);
-        this.advMoving = this.advPath.length > 0;
-      } else if (state.zone !== "idle" && !this.advMoving && (state.completionCount > prevState.completionCount || detectActionCompletion(prevState, state))) {
-        this.emitActionCompletionBurst(state);
-      }
-      if (!this.running) {
-        this.renderFrame();
+      this.bossArena.onStateUpdate(state);
+      if (this.pinnedScene === null) {
+        const target = state.zone === "combat" ? "combat" : this.activeScene;
+        if (target !== this.activeScene) {
+          this.switchScene(target, false);
+        }
       }
     }
-    setFps(fps) {
-      this.fps = Math.max(4, Math.min(30, Math.round(fps)));
+    /**
+     * Switches active full-screen scene.
+     * Explicitly evicts & deletes previous scene GPU textures (`gl.deleteTexture`).
+     */
+    switchScene(zone, pin = true) {
+      if (pin) {
+        this.pinnedScene = zone;
+      }
+      if (this.activeScene === zone && (zone !== "combat" || this.activeAtlas !== null)) {
+        this.syncPlaceholderBanner();
+        return;
+      }
+      this.activeScene = zone;
+      const neededAtlasId = zone === "combat" ? this.bossArena.atlasId : null;
+      const gl = this.batcher.getWebGLContext();
+      this.atlasCache.evictExcept(gl, neededAtlasId);
+      if (neededAtlasId === null) {
+        this.activeAtlas = null;
+        this.activeTexture = null;
+      }
+      this.syncPlaceholderBanner();
+      this.sceneChangeHandler?.(zone);
+      if (neededAtlasId) {
+        void this.ensureSceneAtlas(zone);
+      } else if (this.running) {
+        this.renderOnce(0);
+      }
+    }
+    async ensureSceneAtlas(zone) {
+      if (zone !== "combat") return;
+      const sceneId = this.bossArena.atlasId;
+      if (this.activeAtlas?.sceneId === sceneId && (this.batcher.getBackend() !== "webgl2" || this.activeTexture)) {
+        return;
+      }
+      if (this.loadingAtlasId === sceneId) return;
+      this.loadingAtlasId = sceneId;
+      try {
+        const loaded = await this.atlasCache.loadAtlas(sceneId);
+        if (this.activeScene !== "combat") {
+          this.atlasCache.evictScene(this.batcher.getWebGLContext(), sceneId);
+          return;
+        }
+        const gl = this.batcher.getWebGLContext();
+        this.activeAtlas = loaded;
+        this.activeTexture = gl ? this.atlasCache.getOrCreateWebGLTexture(gl, loaded) : null;
+        this.batcher.bindAtlas(loaded, this.activeTexture);
+        this.renderOnce(0);
+      } catch {
+      } finally {
+        if (this.loadingAtlasId === sceneId) {
+          this.loadingAtlasId = null;
+        }
+      }
     }
     start() {
       if (this.running) return;
       this.running = true;
-      this.lastFrameTime = 0;
-      this.syncDisplayCanvasSize();
-      if (typeof document !== "undefined") {
-        document.addEventListener("visibilitychange", this.handleVisibilityChange);
-      }
-      this.renderFrame();
-      if (typeof document === "undefined" || !document.hidden) {
+      this.lastRafTime = 0;
+      this.syncLayout();
+      this.syncPlaceholderBanner();
+      void this.ensureSceneAtlas(this.activeScene);
+      if (typeof document === "undefined" || document.visibilityState !== "hidden") {
         this.scheduleRaf();
       }
     }
     stop() {
       this.running = false;
       this.cancelRaf();
-      if (typeof document !== "undefined") {
-        document.removeEventListener(
-          "visibilitychange",
-          this.handleVisibilityChange
-        );
-      }
     }
     destroy() {
       this.stop();
-      this.detachCanvasListeners();
-      this.canvas = null;
-      this.ctx = null;
-      this.pixelCanvas = null;
-      this.pixelCtx = null;
-      this.particles = [];
-      this.floatingText.clear();
-    }
-    detachCanvasListeners() {
       if (this.resizeObserver) {
         this.resizeObserver.disconnect();
         this.resizeObserver = null;
@@ -2463,70 +2821,22 @@
       if (typeof window !== "undefined") {
         window.removeEventListener("resize", this.handleWindowResize);
       }
-      if (!this.canvas) return;
-      this.canvas.removeEventListener("pointermove", this.handlePointerMove);
-      this.canvas.removeEventListener("pointerleave", this.handlePointerLeave);
-      this.canvas.removeEventListener("click", this.handleClick);
-      this.canvas.style.cursor = "";
-    }
-    syncDisplayCanvasSize() {
-      if (!this.canvas) return;
-      const dpr = typeof window !== "undefined" && Number.isFinite(window.devicePixelRatio) ? Math.min(3, Math.max(1, window.devicePixelRatio)) : 1;
-      const rect = this.canvas.getBoundingClientRect();
-      const cssW = rect.width > 0 ? rect.width : VIRTUAL_WIDTH;
-      const cssH = rect.height > 0 ? rect.height : VIRTUAL_HEIGHT;
-      const backingW = Math.max(VIRTUAL_WIDTH, Math.round(cssW * dpr));
-      const backingH = Math.max(VIRTUAL_HEIGHT, Math.round(cssH * dpr));
-      if (this.canvas.width !== backingW || this.canvas.height !== backingH) {
-        this.canvas.width = backingW;
-        this.canvas.height = backingH;
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", this.handleVisibilityChange);
       }
-      const rawScale = Math.min(backingW / VIRTUAL_WIDTH, backingH / VIRTUAL_HEIGHT);
-      const nearestInt = Math.round(rawScale);
-      const scale = rawScale >= 1 && Math.abs(rawScale - nearestInt) < 0.03 ? nearestInt : rawScale;
-      const destW = Math.round(VIRTUAL_WIDTH * scale);
-      const destH = Math.round(VIRTUAL_HEIGHT * scale);
-      const offsetX = Math.floor((backingW - destW) / 2);
-      const offsetY = Math.floor((backingH - destH) / 2);
-      this.transform = { offsetX, offsetY, destW, destH, scale, dpr };
-      if (this.ctx) {
-        this.ctx.imageSmoothingEnabled = false;
-      }
-    }
-    setHoveredZone(zone) {
-      if (this.hoveredZone === zone) return;
-      this.hoveredZone = zone;
-      if (this.canvas) {
-        this.canvas.style.cursor = zone ? "pointer" : "";
-      }
-      if (!this.running) {
-        this.renderFrame();
-      }
-    }
-    /**
-     * Maps viewport client coordinates into virtual 640x360 pixel coordinates.
-     */
-    clientToVirtual(clientX, clientY) {
-      if (!this.canvas) return null;
-      const rect = this.canvas.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return null;
-      const backingX = (clientX - rect.left) / rect.width * this.canvas.width;
-      const backingY = (clientY - rect.top) / rect.height * this.canvas.height;
-      const { offsetX, offsetY, destW, destH } = this.transform;
-      const localX = backingX - offsetX;
-      const localY = backingY - offsetY;
-      if (localX < 0 || localY < 0 || localX > destW || localY > destH) {
-        return null;
-      }
-      return {
-        x: localX / destW * VIRTUAL_WIDTH,
-        y: localY / destH * VIRTUAL_HEIGHT
-      };
+      this.atlasCache.disposeAll(this.batcher.getWebGLContext());
+      this.batcher.destroy();
+      this.placeholderBannerEl?.remove();
+      this.placeholderBannerEl = null;
+      this.canvas = null;
     }
     scheduleRaf() {
+      if (this.rafId !== null || !this.running) return;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        return;
+      }
       if (typeof requestAnimationFrame === "undefined") return;
-      this.cancelRaf();
-      this.rafId = requestAnimationFrame((now) => this.loop(now));
+      this.rafId = requestAnimationFrame(this.onFrame);
     }
     cancelRaf() {
       if (this.rafId !== null && typeof cancelAnimationFrame !== "undefined") {
@@ -2534,201 +2844,218 @@
         this.rafId = null;
       }
     }
-    loop(now) {
+    onFrame = (now) => {
+      this.rafId = null;
       if (!this.running) return;
-      if (typeof document !== "undefined" && document.hidden) {
-        this.cancelRaf();
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
         return;
       }
-      const frameInterval = 1e3 / this.fps;
-      if (this.lastFrameTime === 0 || now - this.lastFrameTime >= frameInterval) {
-        this.lastFrameTime = now;
-        this.tick = (this.tick + 1) % 24e3;
-        this.stepSimulation();
-        this.renderFrame();
+      this.rafTickCount += 1;
+      const dtSec = this.lastRafTime > 0 ? Math.min(0.05, (now - this.lastRafTime) / 1e3) : 1 / 60;
+      this.lastRafTime = now;
+      const t0 = typeof performance !== "undefined" ? performance.now() : now;
+      this.renderOnce(dtSec);
+      const frameMs = (typeof performance !== "undefined" ? performance.now() : now) - t0;
+      this.frameSamples.push(frameMs);
+      if (this.frameSamples.length > 120) {
+        this.frameSamples.shift();
       }
-      this.rafId = requestAnimationFrame((ts) => this.loop(ts));
-    }
-    getBobOffset() {
-      return Math.round(Math.sin(this.tick * 0.11) * 1.5);
-    }
-    stepSimulation() {
-      if (this.advPath.length > 0) {
-        const stepped = stepAlongPath(
-          this.advPos,
-          this.advPath,
-          WALK_SPEED_PX_PER_TICK,
-          this.advFacing
-        );
-        this.advPos = stepped.pos;
-        this.advPath = stepped.remaining;
-        this.advFacing = stepped.facing;
-        this.advMoving = !stepped.arrived;
-        this.walkFrame = (this.walkFrame + 1) % 4;
-        if (stepped.arrived) {
-          this.faceBuilding(this.state.zone);
+      if (frameMs > this.maxFrameMs) {
+        this.maxFrameMs = frameMs;
+      }
+      this.scheduleRaf();
+    };
+    renderOnce(dtSec) {
+      if (!this.canvas) return;
+      this.batcher.beginFrame(0.028, 0.032, 0.078);
+      if (this.activeScene === "combat") {
+        this.bossArena.update(dtSec);
+        if (this.activeAtlas) {
+          this.batcher.bindAtlas(this.activeAtlas, this.activeTexture);
+          this.bossArena.render(this.batcher, this.state);
+        } else {
+          this.batcher.drawPlaceholderBackdrop(this.placeholderTime, "#7ec8ff");
         }
       } else {
-        this.advMoving = false;
-        this.faceBuilding(this.state.zone);
+        this.placeholderTime += dtSec;
+        const meta = ZONE_MAP[this.activeScene] ?? ZONE_MAP.idle;
+        this.batcher.drawPlaceholderBackdrop(this.placeholderTime, meta.accent);
       }
-      const activelyProgressing = this.state.zone !== "idle" && Date.now() - this.lastProgressChangeAt < 4e3;
-      if (!this.advMoving && this.state.zone !== "idle") {
-        this.emitAmbientActionParticles(this.state.zone);
-        if (this.state.zone === "combat" && activelyProgressing && this.tick % 16 === 6) {
-          const dmg = COMBAT_DAMAGE_SAMPLES[this.damageIdx % COMBAT_DAMAGE_SAMPLES.length];
-          this.damageIdx += 1;
-          const b = ZONE_BUILDINGS.combat;
-          this.floatingText.spawn(
-            dmg,
-            b.x - 10 + (this.damageIdx % 3 - 1) * 10,
-            b.y - 32,
-            dmg.startsWith("CRIT") ? "#ffd166" : "#ff6b9d",
-            16,
-            -1.1
-          );
+    }
+    syncLayout() {
+      if (!this.canvas) return;
+      const parent = this.canvas.parentElement;
+      const w = parent ? parent.clientWidth : typeof window !== "undefined" ? window.innerWidth : LOGICAL_WIDTH;
+      const h = parent ? parent.clientHeight : typeof window !== "undefined" ? window.innerHeight : LOGICAL_HEIGHT;
+      if (w > 0 && h > 0) {
+        this.batcher.resizeToContainer(w, h);
+      }
+    }
+    syncPlaceholderBanner() {
+      const el = this.placeholderBannerEl;
+      if (!el) return;
+      if (this.activeScene === "combat") {
+        el.style.display = "none";
+        return;
+      }
+      const meta = ZONE_MAP[this.activeScene] ?? ZONE_MAP.idle;
+      el.style.display = "flex";
+      el.innerHTML = "";
+      const badge = document.createElement("div");
+      badge.className = "mwi-pw-upcoming-badge";
+      badge.textContent = "PHASE 2+ UPCOMING SCENE";
+      const title = document.createElement("div");
+      title.className = "mwi-pw-upcoming-title";
+      title.textContent = `${meta.labelCn} \xB7 ${meta.labelEn}`;
+      const desc = document.createElement("div");
+      desc.className = "mwi-pw-upcoming-desc";
+      desc.textContent = "Previous Boss Arena GPU texture evicted (gl.deleteTexture). Dedicated Hi-Bit art atlas for this skill scene is scheduled for upcoming phases.";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "mwi-pw-hud-btn";
+      btn.textContent = "\u2694 \u8FD4\u56DE Boss \u6218\u9635 / Return to Boss Arena";
+      btn.addEventListener("click", () => this.switchScene("combat", true));
+      el.append(badge, title, desc, btn);
+    }
+  };
+
+  // src/scenes/mini-overworld.ts
+  var OVERWORLD_REGIONS = Object.freeze([
+    {
+      zone: "combat",
+      category: "flagship",
+      status: "active",
+      icon: "\u2694",
+      subtitle: "Phase 1 Flagship \xB7 Hi-Bit WebGL2 Arena"
+    },
+    { zone: "milking", category: "gathering", status: "upcoming", icon: "\u{1F95B}", subtitle: "Upcoming \xB7 Sacred Pasture" },
+    { zone: "foraging", category: "gathering", status: "upcoming", icon: "\u{1F33F}", subtitle: "Upcoming \xB7 Starlit Garden" },
+    { zone: "woodcutting", category: "gathering", status: "upcoming", icon: "\u{1FA93}", subtitle: "Upcoming \xB7 Ancient Grove" },
+    { zone: "cheesesmithing", category: "production", status: "upcoming", icon: "\u{1F528}", subtitle: "Upcoming \xB7 Cheese Forge" },
+    { zone: "crafting", category: "production", status: "upcoming", icon: "\u{1F3F9}", subtitle: "Upcoming \xB7 Artisan Bench" },
+    { zone: "tailoring", category: "production", status: "upcoming", icon: "\u{1F9F5}", subtitle: "Upcoming \xB7 Astral Loom" },
+    { zone: "cooking", category: "production", status: "upcoming", icon: "\u{1F373}", subtitle: "Upcoming \xB7 Hearth Kitchen" },
+    { zone: "brewing", category: "production", status: "upcoming", icon: "\u{1F375}", subtitle: "Upcoming \xB7 Tea Kiln" },
+    { zone: "alchemy", category: "arcane", status: "upcoming", icon: "\u2697", subtitle: "Upcoming \xB7 Alchemy Lab" },
+    { zone: "enhancing", category: "arcane", status: "upcoming", icon: "\u2726", subtitle: "Upcoming \xB7 Enhancement Altar" },
+    { zone: "labyrinth", category: "arcane", status: "upcoming", icon: "\u{1F3DB}", subtitle: "Upcoming \xB7 Shroud Labyrinth" },
+    { zone: "market", category: "arcane", status: "upcoming", icon: "\u2696", subtitle: "Upcoming \xB7 Galactic Market" }
+  ]);
+  var MiniOverworldDrawer = class {
+    callbacks;
+    rootEl = null;
+    open = false;
+    activeZone = "combat";
+    liveZone = "combat";
+    cardButtons = /* @__PURE__ */ new Map();
+    constructor(callbacks) {
+      this.callbacks = callbacks;
+    }
+    mount(container) {
+      if (this.rootEl) return;
+      const backdrop = document.createElement("div");
+      backdrop.id = "mwi-pw-overworld-drawer";
+      backdrop.className = "mwi-pw-overworld-backdrop";
+      backdrop.setAttribute("role", "dialog");
+      backdrop.setAttribute("aria-label", "Mini-Overworld Map");
+      backdrop.setAttribute("aria-hidden", "true");
+      backdrop.addEventListener("click", (ev) => {
+        if (ev.target === backdrop) {
+          this.close();
         }
-      }
-      this.stepParticles();
-      this.floatingText.step();
-    }
-    faceBuilding(zone) {
-      if (zone === "idle") return;
-      const anchor = ZONE_ANCHORS[zone];
-      const b = ZONE_BUILDINGS[zone];
-      if (b.x < anchor.x) {
-        this.advFacing = "left";
-      } else if (b.x > anchor.x) {
-        this.advFacing = "right";
-      }
-    }
-    emitAmbientActionParticles(zone) {
-      if (this.tick % 4 !== 0) return;
-      const spec = getActionAnimation(zone);
-      const dir = this.advFacing === "left" ? -1 : 1;
-      const originX = this.advPos.x + dir * 10;
-      const originY = this.advPos.y - 13;
-      this.spawnParticle({
-        x: originX,
-        y: originY,
-        vx: dir * (0.5 + this.tick % 3 * 0.3),
-        vy: -1.1 - this.tick % 2 * 0.4,
-        color: this.tick % 8 === 0 ? spec.primaryColor : spec.secondaryColor,
-        size: 2,
-        age: 0,
-        maxAge: 11
       });
-    }
-    emitActionCompletionBurst(state) {
-      const spec = getActionAnimation(state.zone);
-      const bx = this.advPos.x;
-      const by = this.advPos.y - 26;
-      const xpEntry = state.recentXp[0];
-      const xpText = xpEntry && xpEntry.amount > 0 ? `+${Math.round(xpEntry.amount)} XP` : spec.defaultXpLabel;
-      const lootEntry = state.recentLoot[0];
-      const lootText = lootEntry ? `+${lootEntry.amount} ${lootEntry.item}` : spec.defaultLootLabel;
-      this.floatingText.spawn(xpText, bx, by, spec.primaryColor, 22, -0.95);
-      if (lootText) {
-        this.floatingText.spawn(lootText, bx, by - 12, "#ffd166", 24, -0.85);
-      }
-      const offsets = [
-        [-1.4, -1.5],
-        [1.4, -1.5],
-        [-0.8, -2],
-        [0.8, -2],
-        [0, -2.3]
-      ];
-      for (const [vx, vy] of offsets) {
-        this.spawnParticle({
-          x: bx,
-          y: by + 8,
-          vx,
-          vy,
-          color: vx === 0 ? "#ffffff" : spec.primaryColor,
-          size: 2,
-          age: 0,
-          maxAge: 13
+      const panel = document.createElement("div");
+      panel.className = "mwi-pw-overworld-panel";
+      const header = document.createElement("div");
+      header.className = "mwi-pw-overworld-header";
+      const titleWrap = document.createElement("div");
+      const title = document.createElement("div");
+      title.className = "mwi-pw-overworld-title";
+      title.textContent = "\u{1F5FA} \u94F6\u6CB3\u50CF\u7D20\u754C \xB7 MINI-OVERWORLD";
+      const sub = document.createElement("div");
+      sub.className = "mwi-pw-overworld-sub";
+      sub.textContent = "Phase 1 Flagship: Boss Arena Active \xB7 12 Skill Scenes Queued";
+      titleWrap.append(title, sub);
+      const closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.className = "mwi-pw-hud-btn mwi-pw-hud-btn-close";
+      closeBtn.textContent = "\u2715";
+      closeBtn.title = "Close Mini-Overworld";
+      closeBtn.addEventListener("click", () => this.close());
+      header.append(titleWrap, closeBtn);
+      const grid = document.createElement("div");
+      grid.className = "mwi-pw-overworld-grid";
+      for (const region of OVERWORLD_REGIONS) {
+        const meta = ZONE_MAP[region.zone];
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `mwi-pw-region-card mwi-pw-region-${region.status}`;
+        btn.setAttribute("data-overworld-zone", region.zone);
+        const topRow = document.createElement("div");
+        topRow.className = "mwi-pw-region-top";
+        const iconName = document.createElement("span");
+        iconName.className = "mwi-pw-region-name";
+        iconName.textContent = `${region.icon} ${meta.labelCn} \xB7 ${meta.labelEn}`;
+        const badge = document.createElement("span");
+        badge.className = `mwi-pw-region-badge mwi-pw-badge-${region.status}`;
+        badge.textContent = region.status === "active" ? "ACTIVE" : "UPCOMING";
+        topRow.append(iconName, badge);
+        const desc = document.createElement("div");
+        desc.className = "mwi-pw-region-desc";
+        desc.textContent = region.subtitle;
+        btn.append(topRow, desc);
+        btn.addEventListener("click", () => {
+          this.callbacks.onSelectZone(region.zone);
+          this.close();
         });
+        this.cardButtons.set(region.zone, btn);
+        grid.appendChild(btn);
+      }
+      panel.append(header, grid);
+      backdrop.appendChild(panel);
+      container.appendChild(backdrop);
+      this.rootEl = backdrop;
+      this.syncCards();
+    }
+    isOpen() {
+      return this.open;
+    }
+    openDrawer() {
+      this.open = true;
+      this.rootEl?.classList.add("mwi-pw-overworld-open");
+      this.rootEl?.setAttribute("aria-hidden", "false");
+      this.syncCards();
+    }
+    close() {
+      if (!this.open) return;
+      this.open = false;
+      this.rootEl?.classList.remove("mwi-pw-overworld-open");
+      this.rootEl?.setAttribute("aria-hidden", "true");
+      this.callbacks.onClose();
+    }
+    toggle() {
+      if (this.open) {
+        this.close();
+      } else {
+        this.openDrawer();
+      }
+      return this.open;
+    }
+    setZones(activeSceneZone, liveMirrorZone) {
+      this.activeZone = activeSceneZone;
+      this.liveZone = liveMirrorZone;
+      this.syncCards();
+    }
+    syncCards() {
+      for (const [zone, btn] of this.cardButtons) {
+        btn.classList.toggle("mwi-pw-region-selected", zone === this.activeZone);
+        btn.classList.toggle("mwi-pw-region-live", zone === this.liveZone);
       }
     }
-    spawnParticle(p) {
-      this.particles.push(p);
-      if (this.particles.length > 64) {
-        this.particles.splice(0, this.particles.length - 64);
-      }
-    }
-    stepParticles() {
-      const next = [];
-      for (const p of this.particles) {
-        p.age += 1;
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.1;
-        if (p.age < p.maxAge) {
-          next.push(p);
-        }
-      }
-      this.particles = next;
-    }
-    renderFrame() {
-      const ctx = this.ctx;
-      const pCtx = this.pixelCtx;
-      const pCanvas = this.pixelCanvas;
-      if (!ctx || !pCtx || !pCanvas || !this.canvas) return;
-      pCtx.imageSmoothingEnabled = false;
-      const bob = this.getBobOffset();
-      drawCosmosBackdrop(pCtx, this.stars, this.tick);
-      drawFloatingIslandTerrain(pCtx, bob, this.tick);
-      drawActiveZoneAura(pCtx, this.state.zone, bob, this.tick);
-      const advRender = {
-        x: this.advPos.x,
-        y: this.advPos.y,
-        zone: this.state.zone,
-        moving: this.advMoving,
-        facing: this.advFacing,
-        walkFrame: this.walkFrame,
-        tick: this.tick
-      };
-      let drewAdventurer = false;
-      for (const zone of ACTIVE_ZONES_BY_Y) {
-        if (!drewAdventurer && this.advPos.y < ZONE_BUILDINGS[zone].y) {
-          drawAdventurer(pCtx, advRender, bob);
-          drewAdventurer = true;
-        }
-        drawZoneBuilding(
-          pCtx,
-          zone,
-          bob,
-          this.tick,
-          this.state.zone === zone,
-          zone === "combat" ? this.state.monsterName : null
-        );
-      }
-      if (!drewAdventurer) {
-        drawAdventurer(pCtx, advRender, bob);
-      }
-      drawParticles(pCtx, this.particles);
-      ctx.fillStyle = "#060813";
-      ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(
-        pCanvas,
-        0,
-        0,
-        VIRTUAL_WIDTH,
-        VIRTUAL_HEIGHT,
-        this.transform.offsetX,
-        this.transform.offsetY,
-        this.transform.destW,
-        this.transform.destH
-      );
-      drawCrispZoneLabels(ctx, this.transform, this.state.zone, this.hoveredZone, bob);
-      drawCrispMonsterPlate(ctx, this.transform, this.state, bob);
-      drawCrispFloatingTexts(ctx, this.transform, this.floatingText.getActive());
-      if (this.hoveredZone) {
-        drawCrispZoneTooltip(ctx, this.transform, this.hoveredZone, this.state, bob);
-      }
-      drawCrispActionHud(ctx, this.transform, this.state);
+    destroy() {
+      this.cardButtons.clear();
+      this.rootEl?.remove();
+      this.rootEl = null;
     }
   };
 
@@ -2908,11 +3235,168 @@
 }
 
 .mwi-pw-canvas {
-  width: 100%;
-  height: 100%;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   display: block;
+}
+
+.mwi-pw-upcoming-card {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 440px;
+  padding: 22px 26px;
+  text-align: center;
+  background: rgba(11, 14, 29, 0.9);
+  border: 2px solid #4e63a8;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7), inset 0 0 0 2px #1c2444;
+}
+
+.mwi-pw-upcoming-badge {
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: #ffd166;
+  background: rgba(56, 42, 16, 0.8);
+  border: 1px solid #b58932;
+}
+
+.mwi-pw-upcoming-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #e6ecff;
+}
+
+.mwi-pw-upcoming-desc {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #a6b4de;
+}
+
+.mwi-pw-overworld-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 20px 20px 20px;
+  background: rgba(5, 7, 17, 0.72);
+  backdrop-filter: blur(2px);
+}
+
+.mwi-pw-overworld-backdrop.mwi-pw-overworld-open {
+  display: flex;
+}
+
+.mwi-pw-overworld-panel {
+  width: min(760px, 94vw);
+  max-height: min(620px, 84vh);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  background: #0d1124;
+  border: 2px solid #6ba6e8;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.82), inset 0 0 0 2px #1f284c;
+  overflow-y: auto;
+}
+
+.mwi-pw-overworld-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #25305a;
+}
+
+.mwi-pw-overworld-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #8ad4ff;
+  letter-spacing: 0.5px;
+}
+
+.mwi-pw-overworld-sub {
+  margin-top: 3px;
+  font-size: 11px;
+  color: #9aa8d4;
+}
+
+.mwi-pw-overworld-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 8px;
+}
+
+.mwi-pw-region-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 11px;
+  text-align: left;
+  font-family: inherit;
+  color: #dbe4ff;
+  background: #141a33;
+  border: 2px solid #2b3763;
+  cursor: pointer;
+}
+
+.mwi-pw-region-card:hover {
+  background: #1c2447;
+  border-color: #7ec8ff;
+}
+
+.mwi-pw-region-card.mwi-pw-region-active {
+  background: linear-gradient(180deg, #271b4a 0%, #171834 100%);
+  border-color: #e8a848;
+  box-shadow: 0 0 12px rgba(232, 168, 72, 0.28);
+}
+
+.mwi-pw-region-card.mwi-pw-region-selected {
+  border-color: #7ec8ff;
+  box-shadow: inset 0 0 0 1px #7ec8ff;
+}
+
+.mwi-pw-region-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mwi-pw-region-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: #eef3ff;
+}
+
+.mwi-pw-region-badge {
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.mwi-pw-badge-active {
+  color: #161124;
+  background: #ffd166;
+}
+
+.mwi-pw-badge-upcoming {
+  color: #9aa8d4;
+  background: #1e274a;
+  border: 1px solid #354375;
+}
+
+.mwi-pw-region-desc {
+  font-size: 11px;
+  color: #98a6d4;
 }
 `
   );
@@ -2941,10 +3425,17 @@
     statusDotEl = null;
     statusTextEl = null;
     modeBtnEl = null;
+    overworldDrawer = null;
     mountObserver = null;
+    observerRafId = null;
+    lastMirrorZone = "idle";
     handleKeyDown = (event) => {
-      if (event.key === "Escape" && this.open) {
-        this.close();
+      if (event.key === "Escape") {
+        if (this.overworldDrawer?.isOpen()) {
+          this.overworldDrawer.close();
+        } else if (this.open) {
+          this.close();
+        }
       }
     };
     constructor(engine, initialMode, callbacks) {
@@ -2961,9 +3452,14 @@
       document.addEventListener("keydown", this.handleKeyDown);
       if (typeof MutationObserver !== "undefined" && !this.mountObserver) {
         this.mountObserver = new MutationObserver(() => {
-          if (!document.getElementById(TOGGLE_BTN_ID)) {
-            this.ensureToggleButton();
-          }
+          if (this.observerRafId !== null) return;
+          const schedule = typeof requestAnimationFrame === "function" ? requestAnimationFrame : (cb) => setTimeout(() => cb(Date.now()), 16);
+          this.observerRafId = schedule(() => {
+            this.observerRafId = null;
+            if (!document.getElementById(TOGGLE_BTN_ID)) {
+              this.ensureToggleButton();
+            }
+          });
         });
         if (document.body) {
           this.mountObserver.observe(document.body, {
@@ -2988,9 +3484,21 @@
     }
     close() {
       this.open = false;
+      this.overworldDrawer?.close();
       this.overlayEl?.classList.remove("mwi-pw-open");
       this.overlayEl?.setAttribute("aria-hidden", "true");
       this.engine.stop();
+    }
+    openOverworld() {
+      if (!this.open) this.openWorld();
+      this.overworldDrawer?.openDrawer();
+    }
+    closeOverworld() {
+      this.overworldDrawer?.close();
+    }
+    toggleOverworld() {
+      if (!this.open) this.openWorld();
+      return this.overworldDrawer?.toggle() ?? false;
     }
     toggleWorld() {
       if (this.open) {
@@ -3016,7 +3524,12 @@
       this.callbacks.onModeChange(mode);
     }
     updateState(state) {
+      this.lastMirrorZone = state.zone;
       this.engine.setState(state);
+      this.overworldDrawer?.setZones(
+        this.engine.getActiveScene?.() ?? "combat",
+        state.zone
+      );
       if (!this.statusTextEl || !this.statusDotEl) return;
       const meta = ZONE_MAP[state.zone] ?? ZONE_MAP.idle;
       const pct = Math.round(state.progress * 100);
@@ -3033,6 +3546,12 @@
     destroy() {
       this.close();
       this.engine.destroy();
+      if (this.observerRafId !== null && typeof cancelAnimationFrame === "function") {
+        cancelAnimationFrame(this.observerRafId);
+        this.observerRafId = null;
+      }
+      this.overworldDrawer?.destroy();
+      this.overworldDrawer = null;
       if (this.mountObserver) {
         this.mountObserver.disconnect();
         this.mountObserver = null;
@@ -3092,6 +3611,13 @@
       leftGroup.append(brand, statusChip);
       const rightGroup = document.createElement("div");
       rightGroup.className = "mwi-pw-hud-group";
+      const overworldBtn = document.createElement("button");
+      overworldBtn.type = "button";
+      overworldBtn.id = "mwi-pw-overworld-btn";
+      overworldBtn.className = "mwi-pw-hud-btn";
+      overworldBtn.textContent = "\u{1F5FA} \u4E16\u754C\u5730\u56FE / Map";
+      overworldBtn.title = "Open Mini-Overworld Region Map";
+      overworldBtn.addEventListener("click", () => this.toggleOverworld());
       const modeBtn = document.createElement("button");
       modeBtn.type = "button";
       modeBtn.className = "mwi-pw-hud-btn";
@@ -3104,7 +3630,7 @@
       closeBtn.textContent = "\u2715 \u5173\u95ED";
       closeBtn.title = "Close Pixel World (ESC)";
       closeBtn.addEventListener("click", () => this.close());
-      rightGroup.append(modeBtn, closeBtn);
+      rightGroup.append(overworldBtn, modeBtn, closeBtn);
       hud.append(leftGroup, rightGroup);
       const stage = document.createElement("div");
       stage.className = "mwi-pw-stage";
@@ -3113,10 +3639,23 @@
       stage.appendChild(canvas);
       overlay.append(hud, stage);
       document.body?.appendChild(overlay);
+      const drawer = new MiniOverworldDrawer({
+        onSelectZone: (zone) => {
+          this.engine.switchScene?.(zone, true);
+          drawer.setZones(zone, this.lastMirrorZone);
+        },
+        onClose: () => {
+        }
+      });
+      drawer.mount(overlay);
       this.overlayEl = overlay;
       this.statusDotEl = statusDot;
       this.statusTextEl = statusText;
       this.modeBtnEl = modeBtn;
+      this.overworldDrawer = drawer;
+      this.engine.setSceneChangeHandler?.((zone) => {
+        this.overworldDrawer?.setZones(zone, this.lastMirrorZone);
+      });
       this.engine.mount(canvas);
     }
   };
@@ -3128,18 +3667,7 @@
     const storage = createStorageAdapter();
     const prefs = loadPreferences(storage);
     const mirror = new MwiStateMirror({ pollIntervalMs: 500 });
-    const engine = new IslandDioramaEngine(prefs.fps);
-    let customZoneClickHandler = null;
-    engine.setZoneClickHandler((zone) => {
-      if (customZoneClickHandler) {
-        customZoneClickHandler(zone);
-      }
-      if (typeof window !== "undefined" && typeof CustomEvent !== "undefined") {
-        window.dispatchEvent(
-          new CustomEvent("mwi-pw:zone-click", { detail: { zone } })
-        );
-      }
-    });
+    const engine = new SceneManager();
     const shell = new PanoramicWorldShell(engine, prefs.worldMode, {
       onModeChange(mode) {
         savePreferences({ worldMode: mode }, storage);
@@ -3151,16 +3679,20 @@
     });
     mirror.start();
     window.__MWI_PIXEL_WORLD__ = {
-      version: true ? "0.3.0" : "0.3.0",
+      version: true ? "0.4.0" : "0.4.0",
       openWorld: () => shell.openWorld(),
       closeWorld: () => shell.close(),
       toggleWorld: () => shell.toggleWorld(),
+      openOverworld: () => shell.openOverworld(),
+      closeOverworld: () => shell.closeOverworld(),
+      toggleOverworld: () => shell.toggleOverworld(),
+      switchScene: (zone) => engine.switchScene(zone, true),
       setMode: (mode) => shell.setMode(mode),
       getState: () => mirror.getState(),
       setMockState: (override) => mirror.setOverrideState(override),
-      setZoneClickHandler: (handler) => {
-        customZoneClickHandler = handler;
-      }
+      setDemoMode: (enabled) => mirror.setDemoMode(enabled),
+      pushCombatEvent: (event) => mirror.pushCombatEvent(event),
+      getDiagnostics: () => engine.getDiagnostics()
     };
   }
   if (typeof document !== "undefined") {
