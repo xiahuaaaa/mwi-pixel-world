@@ -15,6 +15,7 @@
  *   fake COMBAT_DAMAGE_SAMPLES).
  */
 
+import type { LoadedAtlas } from '../assets/atlas-cache.ts';
 import type {
   CombatEvent,
   MirrorState,
@@ -25,6 +26,7 @@ import {
   LOGICAL_WIDTH,
   type WebGL2SpriteBatcher,
 } from '../render/webgl2-batcher.ts';
+import type { SceneInstance } from './scene-registry.ts';
 
 export interface SparkParticle {
   x: number;
@@ -97,7 +99,7 @@ export function formatDamageGlyphString(event: CombatEvent): string {
   return `-${amt}`;
 }
 
-export class BossArenaScene {
+export class BossArenaScene implements SceneInstance {
   public readonly atlasId = 'boss-arena';
 
   private elapsed = 0;
@@ -138,6 +140,18 @@ export class BossArenaScene {
     this.playerHurtTimer = 0;
     this.sparks.length = 0;
     this.floatingNumbers.length = 0;
+  }
+
+  public enter(state: MirrorState): void {
+    this.reset();
+    this.lastSwingSeq = state.combat.swingSeq;
+    this.lastBossSwingSeq = state.combat.bossSwingSeq;
+    const events = state.combat.events;
+    this.lastProcessedEventId = events.length > 0 ? events[events.length - 1].id : 0;
+  }
+
+  public exit(): void {
+    this.reset();
   }
 
   public getHitstopFrames(): number {
@@ -315,7 +329,12 @@ export class BossArenaScene {
     }
   }
 
-  public render(batcher: WebGL2SpriteBatcher, state: MirrorState): void {
+  public render(
+    batcher: WebGL2SpriteBatcher,
+    atlasOrState: LoadedAtlas | null | MirrorState,
+    maybeState?: MirrorState,
+  ): void {
+    const state = (maybeState ?? atlasOrState) as MirrorState;
     const t = this.elapsed;
 
     // Integer-snapped screen shake (zero subpixel blur!)

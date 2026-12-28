@@ -20,6 +20,8 @@ export interface PixelWorldRuntimeApi {
   closeOverworld: () => void;
   toggleOverworld: () => boolean;
   switchScene: (zone: IslandZone) => void;
+  followLive: () => void;
+  getPinnedScene: () => IslandZone | null;
   setMode: (mode: WorldMode) => void;
   getState: () => MirrorState;
   setMockState: (override: Partial<MirrorState> | null) => void;
@@ -59,7 +61,7 @@ function bootstrap(): void {
   mirror.start();
 
   window.__MWI_PIXEL_WORLD__ = {
-    version: typeof __MWI_PW_VERSION__ === 'string' ? __MWI_PW_VERSION__ : '0.4.0',
+    version: typeof __MWI_PW_VERSION__ === 'string' ? __MWI_PW_VERSION__ : '0.5.0',
     openWorld: () => shell.openWorld(),
     closeWorld: () => shell.close(),
     toggleWorld: () => shell.toggleWorld(),
@@ -67,6 +69,8 @@ function bootstrap(): void {
     closeOverworld: () => shell.closeOverworld(),
     toggleOverworld: () => shell.toggleOverworld(),
     switchScene: (zone) => engine.switchScene(zone, true),
+    followLive: () => engine.followLive(),
+    getPinnedScene: () => engine.getPinnedScene(),
     setMode: (mode) => shell.setMode(mode),
     getState: () => mirror.getState(),
     setMockState: (override) => mirror.setOverrideState(override),

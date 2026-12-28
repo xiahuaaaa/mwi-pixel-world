@@ -1,7 +1,7 @@
 {
   "name": "mwi-pixel-world",
-  "version": "0.4.0",
-  "description": "Milky Way Idle — Pixel World: Native WebGL2 Hi-Bit Boss Arena, WebP Atlas/IndexedDB Cache & Mini-Overworld Entry",
+  "version": "0.5.0",
+  "description": "Milky Way Idle — Pixel World: State-Driven Multi-Scene Router & All 13 MWI Skill + Idle Hi-Bit WebGL2 Scenes",
   "type": "module",
   "private": true,
   "scripts": {

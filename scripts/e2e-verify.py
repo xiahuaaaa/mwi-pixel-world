@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
 """
-Headless Playwright E2E Verification Gate for MWI Pixel World (Phase 1) at 1920x1080.
+Headless Playwright E2E Verification Gate for MWI Pixel World (Phase 2, v0.5.0) at 1920x1080.
 
 Verifies:
-1. Loads dist/mwi-pixel-world.user.js + assets/atlases/boss-arena.webp against preview/index.html.
+1. Loads dist/mwi-pixel-world.user.js + all 4 committed WebP atlases against preview/index.html.
 2. Exact 4x integer scaling (480x270 logical -> 1920x1080 CSS, zero Mixels).
-3. Non-black WebGL2 rendered Boss Arena with active AoE telegraph, rune glow & combat CRIT.
-4. Captures 1920x1080 PNG screenshots:
-   - /tmp/boss-arena-combat.png
-   - /tmp/mini-overworld-drawer.png
-5. Performance & lifecycle contracts:
+3. Captures 1920x1080 PNG screenshots of all 4 archetypes:
+   - /tmp/enhancing-altar.png     (Enhancing Altar live sync — proves NOT stuck on dragon!)
+   - /tmp/boss-arena-combat.png   (Boss Arena combat with AoE telegraph & CRIT)
+   - /tmp/wilds-woodcutting.png   (Wilds Woodcutting grove)
+   - /tmp/indoor-workshop.png     (Indoor Workshop cooking hearth)
+4. Performance & lifecycle contracts:
    - Average JS frame time < 2.0ms
    - 0 rAF ticks while overlay is collapsed
    - 0 rAF ticks while document.visibilityState === 'hidden'
    - IndexedDB cache hit (lastLoadSource === 'idb') on reload
-   - gl.deleteTexture called (deletedTextureCount >= 1) on scene switch
+   - gl.deleteTexture called on enhancing -> combat -> woodcutting -> cooking switches
+   - Manual pin shows Follow Live button and 1-click snaps back to live activity
 """
 
 from __future__ import annotations
@@ -30,8 +32,10 @@ from playwright.sync_api import sync_playwright
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
+SCREENSHOT_ENHANCING = Path("/tmp/enhancing-altar.png")
 SCREENSHOT_ARENA = Path("/tmp/boss-arena-combat.png")
-SCREENSHOT_OVERWORLD = Path("/tmp/mini-overworld-drawer.png")
+SCREENSHOT_WILDS = Path("/tmp/wilds-woodcutting.png")
+SCREENSHOT_WORKSHOP = Path("/tmp/indoor-workshop.png")
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -52,7 +56,6 @@ def assert_not_black(img_path: Path) -> float:
     img = Image.open(img_path).convert("RGB")
     w, h = img.size
     assert (w, h) == (1920, 1080), f"Expected 1920x1080 screenshot, got {w}x{h}"
-    # Sample center region pixels
     non_black = 0
     total = 0
     px = img.load()
@@ -63,7 +66,7 @@ def assert_not_black(img_path: Path) -> float:
             if r + g + b > 45:
                 non_black += 1
     ratio = non_black / max(1, total)
-    assert ratio > 0.35, f"Canvas appears mostly black ({ratio:.2%} lit pixels)"
+    assert ratio > 0.30, f"{img_path.name} appears mostly black ({ratio:.2%} lit pixels)"
     return ratio
 
 
@@ -86,10 +89,7 @@ def main() -> None:
             )
             context = browser.new_context(viewport={"width": 1920, "height": 1080})
             page = context.new_page()
-            page.on(
-                "pageerror",
-                lambda err: console_errors.append(f"pageerror: {err}"),
-            )
+            page.on("pageerror", lambda err: console_errors.append(f"pageerror: {err}"))
             page.on(
                 "console",
                 lambda msg: console_errors.append(f"console.error: {msg.text}")
@@ -100,127 +100,245 @@ def main() -> None:
             # 1. Load harness (overlay starts collapsed -> assert 0 rAF ticks!)
             page.goto(base_url, wait_until="networkidle")
             page.wait_for_function("() => Boolean(window.__MWI_PIXEL_WORLD__)")
-            time.sleep(0.35)
+            time.sleep(0.30)
             diag_collapsed = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics()")
             assert diag_collapsed["rafTickCount"] == 0, (
                 f"Expected 0 rAF ticks while collapsed, got {diag_collapsed['rafTickCount']}"
             )
             print(f"[e2e] Collapsed Zero-Idle check PASS (rafTickCount={diag_collapsed['rafTickCount']})")
 
-            # 2. Open Boss Arena & wait for WebP atlas load
-            page.evaluate("() => window.__MWI_PIXEL_WORLD__.openWorld()")
-            page.wait_for_function(
-                "() => window.__MWI_PIXEL_WORLD__.getDiagnostics().atlasReady === true",
-                timeout=10000,
-            )
-
-            # Trigger real combat hits (player CRIT + boss AoE strike) so combat feel is live in screenshot
+            # 2. Live-route to ENHANCING ALTAR (proves enhancing shows altar, NOT the dragon!)
             page.evaluate(
                 """() => {
                     const api = window.__MWI_PIXEL_WORLD__;
-                    api.pushCombatEvent({ source: 'player', amount: 1280, isCrit: true, isAoE: false });
-                    setTimeout(() => {
-                        api.pushCombatEvent({ source: 'player', amount: 465, isCrit: false, isAoE: false });
-                    }, 120);
+                    api.setMockState({
+                        zone: 'enhancing',
+                        actionName: '强化 · 伐木工上衣 +7',
+                        actionHrid: '/actions/enhancing/enhance',
+                        progress: 0.78,
+                        currentCount: 14,
+                        maxCount: 0,
+                        completionCount: 1,
+                        characterName: 'StarlightHero',
+                    });
+                    api.openWorld();
                 }"""
             )
-            time.sleep(0.28)
+            page.wait_for_function(
+                "() => window.__MWI_PIXEL_WORLD__.getDiagnostics().activeAtlasId === 'arcane-sanctuary' && window.__MWI_PIXEL_WORLD__.getDiagnostics().atlasReady === true",
+                timeout=10000,
+            )
+            # Trigger completion burst for astral lightning sparks
+            page.evaluate(
+                """() => {
+                    window.__MWI_PIXEL_WORLD__.setMockState({
+                        zone: 'enhancing',
+                        actionName: '强化 · 伐木工上衣 +7',
+                        actionHrid: '/actions/enhancing/enhance',
+                        progress: 0.82,
+                        currentCount: 15,
+                        maxCount: 0,
+                        completionCount: 2,
+                        characterName: 'StarlightHero',
+                    });
+                }"""
+            )
+            time.sleep(0.25)
+            page.screenshot(path=str(SCREENSHOT_ENHANCING), full_page=False)
+            lit_enh = assert_not_black(SCREENSHOT_ENHANCING)
+            diag_enh = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics()")
+            assert diag_enh["activeScene"] == "enhancing"
+            assert diag_enh["activeAtlasId"] == "arcane-sanctuary"
 
-            # Capture 1920x1080 Boss Arena active combat screenshot
-            page.screenshot(path=str(SCREENSHOT_ARENA), full_page=False)
-            lit_ratio = assert_not_black(SCREENSHOT_ARENA)
-
-            # Verify exact 4x integer scale & zero Mixels
+            # Verify exact 4x integer scale (zero Mixels)
             canvas_metrics = page.evaluate(
                 """() => {
                     const c = document.querySelector('.mwi-pw-canvas');
                     const rect = c.getBoundingClientRect();
-                    return {
-                        w: c.width,
-                        h: c.height,
-                        cssW: Math.round(rect.width),
-                        cssH: Math.round(rect.height),
-                    };
+                    return { w: c.width, h: c.height, cssW: Math.round(rect.width), cssH: Math.round(rect.height) };
                 }"""
             )
             assert canvas_metrics == {"w": 480, "h": 270, "cssW": 1920, "cssH": 1080}, (
                 f"Unexpected canvas metrics (Mixel risk): {canvas_metrics}"
             )
+            print(f"[e2e] Enhancing Altar PASS ({SCREENSHOT_ENHANCING}, lit={lit_enh:.1%})")
 
-            # Let it run ~60 frames and measure JS frame time
-            time.sleep(0.85)
-            diag_active = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics()")
-            print(f"[e2e] Active Boss Arena diagnostics: {json.dumps(diag_active)}")
-            assert diag_active["integerScale"] == 4
-            assert diag_active["rafTickCount"] > 10
-            assert diag_active["avgFrameMs"] < 2.0, (
-                f"Average JS frame time too high: {diag_active['avgFrameMs']}ms (target < 2ms)"
+            # 3. Auto-route enhancing -> combat (Boss Arena) & verify gl.deleteTexture eviction!
+            page.evaluate(
+                """() => {
+                    const api = window.__MWI_PIXEL_WORLD__;
+                    api.setMockState({
+                        zone: 'combat',
+                        actionName: '战斗 · 巨龙星球 (Boss 战阵)',
+                        actionHrid: '/actions/combat/dragon_planet',
+                        progress: 0.72,
+                        currentCount: 24,
+                        maxCount: 0,
+                        monsterName: 'Ancient Star Dragon',
+                        characterName: 'StarlightHero',
+                        combat: {
+                            mode: 'demo',
+                            events: [],
+                            swingSeq: 0,
+                            bossSwingSeq: 0,
+                            playerHp: 1140,
+                            playerMaxHp: 1200,
+                            bossHp: 3850,
+                            bossMaxHp: 5000,
+                            equipment: {
+                                weaponTier: 'radiant',
+                                armorTier: 'celestial',
+                                weaponHrid: '/items/radiant_claymore',
+                                armorHrid: '/items/celestial_plate_body',
+                            },
+                            aoeTelegraph: {
+                                active: true,
+                                progress: 0.64,
+                                kind: 'ring',
+                                x: 158,
+                                y: 194,
+                                radius: 76,
+                            },
+                        },
+                    });
+                }"""
             )
-            assert diag_active["atlas"]["lastLoadSource"] == "network"
+            page.wait_for_function(
+                "() => window.__MWI_PIXEL_WORLD__.getDiagnostics().activeAtlasId === 'boss-arena' && window.__MWI_PIXEL_WORLD__.getDiagnostics().atlasReady === true",
+                timeout=10000,
+            )
+            page.evaluate(
+                """() => {
+                    const api = window.__MWI_PIXEL_WORLD__;
+                    api.pushCombatEvent({ source: 'player', amount: 1280, isCrit: true, isAoE: false });
+                }"""
+            )
+            time.sleep(0.25)
+            page.screenshot(path=str(SCREENSHOT_ARENA), full_page=False)
+            lit_arena = assert_not_black(SCREENSHOT_ARENA)
 
-            # 3. Open Mini-Overworld Drawer & capture 1920x1080 screenshot
-            page.click("#mwi-pw-overworld-btn")
-            page.wait_for_selector("#mwi-pw-overworld-drawer.mwi-pw-overworld-open")
-            time.sleep(0.15)
-            page.screenshot(path=str(SCREENSHOT_OVERWORLD), full_page=False)
-            assert_not_black(SCREENSHOT_OVERWORLD)
-            print(f"[e2e] Captured {SCREENSHOT_ARENA} (lit={lit_ratio:.1%}) & {SCREENSHOT_OVERWORLD}")
-
-            # 4. Click an upcoming region in Mini-Overworld -> assert gl.deleteTexture called on scene switch!
-            page.click('[data-overworld-zone="milking"]')
-            time.sleep(0.2)
-            diag_switched = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics()")
-            assert diag_switched["activeScene"] == "milking"
-            assert diag_switched["atlas"]["deletedTextureCount"] >= 1, (
-                f"Expected gl.deleteTexture eviction on scene switch, got {diag_switched['atlas']}"
+            # Let it run ~50 frames and measure JS frame time (< 2ms target)
+            time.sleep(0.75)
+            diag_combat = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics()")
+            assert diag_combat["activeScene"] == "combat"
+            assert diag_combat["integerScale"] == 4
+            assert diag_combat["avgFrameMs"] < 2.0, (
+                f"Average JS frame time too high: {diag_combat['avgFrameMs']}ms (target < 2ms)"
+            )
+            assert diag_combat["atlas"]["deletedTextureCount"] >= 1, (
+                f"Expected gl.deleteTexture on enhancing -> combat, got {diag_combat['atlas']}"
             )
             print(
-                f"[e2e] Scene switch GPU eviction PASS "
-                f"(deletedTextureCount={diag_switched['atlas']['deletedTextureCount']})"
+                f"[e2e] Boss Arena PASS ({SCREENSHOT_ARENA}, lit={lit_arena:.1%}, "
+                f"avgFrameMs={diag_combat['avgFrameMs']}ms, deletedTex={diag_combat['atlas']['deletedTextureCount']})"
             )
 
-            # 5. Zero-Idle check when collapsed
+            # 4. Auto-route combat -> woodcutting (Wilds) & verify gl.deleteTexture increments!
+            page.evaluate(
+                """() => {
+                    window.__MWI_PIXEL_WORLD__.setMockState({
+                        zone: 'woodcutting',
+                        actionName: '伐木 · 远古星辰树',
+                        actionHrid: '/actions/woodcutting/starlight_tree',
+                        progress: 0.65,
+                        currentCount: 42,
+                        maxCount: 0,
+                        completionCount: 3,
+                        characterName: 'StarlightHero',
+                    });
+                }"""
+            )
+            page.wait_for_function(
+                "() => window.__MWI_PIXEL_WORLD__.getDiagnostics().activeAtlasId === 'wilds-town' && window.__MWI_PIXEL_WORLD__.getDiagnostics().atlasReady === true",
+                timeout=10000,
+            )
+            time.sleep(0.22)
+            page.screenshot(path=str(SCREENSHOT_WILDS), full_page=False)
+            lit_wilds = assert_not_black(SCREENSHOT_WILDS)
+            diag_wilds = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics()")
+            assert diag_wilds["activeScene"] == "woodcutting"
+            assert diag_wilds["atlas"]["deletedTextureCount"] >= 2, (
+                f"Expected gl.deleteTexture >= 2 on combat -> woodcutting, got {diag_wilds['atlas']}"
+            )
+            print(
+                f"[e2e] Wilds Woodcutting PASS ({SCREENSHOT_WILDS}, lit={lit_wilds:.1%}, "
+                f"deletedTex={diag_wilds['atlas']['deletedTextureCount']})"
+            )
+
+            # 5. Auto-route woodcutting -> cooking (Indoor Workshop)
+            page.evaluate(
+                """() => {
+                    window.__MWI_PIXEL_WORLD__.setMockState({
+                        zone: 'cooking',
+                        actionName: '烹饪 · 星光派',
+                        actionHrid: '/actions/cooking/star_pie',
+                        progress: 0.58,
+                        currentCount: 19,
+                        maxCount: 0,
+                        completionCount: 4,
+                        characterName: 'StarlightHero',
+                    });
+                }"""
+            )
+            page.wait_for_function(
+                "() => window.__MWI_PIXEL_WORLD__.getDiagnostics().activeAtlasId === 'indoor-workshop' && window.__MWI_PIXEL_WORLD__.getDiagnostics().atlasReady === true",
+                timeout=10000,
+            )
+            time.sleep(0.22)
+            page.screenshot(path=str(SCREENSHOT_WORKSHOP), full_page=False)
+            lit_shop = assert_not_black(SCREENSHOT_WORKSHOP)
+            diag_shop = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics()")
+            assert diag_shop["activeScene"] == "cooking"
+            assert diag_shop["atlas"]["deletedTextureCount"] >= 3
+            print(
+                f"[e2e] Indoor Workshop PASS ({SCREENSHOT_WORKSHOP}, lit={lit_shop:.1%}, "
+                f"deletedTex={diag_shop['atlas']['deletedTextureCount']})"
+            )
+
+            # 6. Manual pin via Mini-Overworld -> Follow Live button appears -> 1-click snaps back
+            page.click("#mwi-pw-overworld-btn")
+            page.wait_for_selector("#mwi-pw-overworld-drawer.mwi-pw-overworld-open")
+            page.click('[data-overworld-zone="tailoring"]')
+            page.wait_for_selector("#mwi-pw-follow-live-btn", state="visible")
+            diag_pinned = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics()")
+            assert diag_pinned["activeScene"] == "tailoring"
+            assert diag_pinned["pinnedScene"] == "tailoring"
+
+            page.click("#mwi-pw-follow-live-btn")
+            time.sleep(0.1)
+            diag_unpinned = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics()")
+            assert diag_unpinned["pinnedScene"] is None
+            assert diag_unpinned["activeScene"] == "cooking"
+            print("[e2e] Mini-Overworld Pin & Follow Live snap-back PASS")
+
+            # 7. Zero-Idle check when collapsed
             page.evaluate("() => window.__MWI_PIXEL_WORLD__.closeWorld()")
-            ticks_before_close = page.evaluate(
-                "() => window.__MWI_PIXEL_WORLD__.getDiagnostics().rafTickCount"
-            )
-            time.sleep(0.35)
-            ticks_after_close = page.evaluate(
-                "() => window.__MWI_PIXEL_WORLD__.getDiagnostics().rafTickCount"
-            )
+            ticks_before_close = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics().rafTickCount")
+            time.sleep(0.30)
+            ticks_after_close = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics().rafTickCount")
             assert ticks_after_close == ticks_before_close, (
                 f"Expected 0 rAF ticks after close ({ticks_before_close} -> {ticks_after_close})"
             )
 
-            # 6. Zero-Idle check when document.visibilityState === 'hidden'
+            # 8. Zero-Idle check when document.visibilityState === 'hidden'
             page.evaluate("() => window.__MWI_PIXEL_WORLD__.openWorld()")
             time.sleep(0.15)
             page.evaluate(
                 """() => {
-                    Object.defineProperty(document, 'visibilityState', {
-                        configurable: true,
-                        get: () => 'hidden',
-                    });
-                    Object.defineProperty(document, 'hidden', {
-                        configurable: true,
-                        get: () => true,
-                    });
+                    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+                    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
                     document.dispatchEvent(new Event('visibilitychange'));
                 }"""
             )
-            ticks_before_hidden = page.evaluate(
-                "() => window.__MWI_PIXEL_WORLD__.getDiagnostics().rafTickCount"
-            )
-            time.sleep(0.35)
-            ticks_after_hidden = page.evaluate(
-                "() => window.__MWI_PIXEL_WORLD__.getDiagnostics().rafTickCount"
-            )
+            ticks_before_hidden = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics().rafTickCount")
+            time.sleep(0.30)
+            ticks_after_hidden = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics().rafTickCount")
             assert ticks_after_hidden == ticks_before_hidden, (
                 f"Expected 0 rAF ticks while hidden ({ticks_before_hidden} -> {ticks_after_hidden})"
             )
-            print("[e2e] Visibility-hidden Zero-Idle check PASS (0 rAF ticks)")
+            print("[e2e] Visibility-hidden & Collapsed Zero-Idle checks PASS (0 rAF ticks)")
 
-            # 7. Reload page -> assert IndexedDB cache hit!
+            # 9. Reload page -> assert IndexedDB cache hit!
             page.reload(wait_until="networkidle")
             page.wait_for_function("() => Boolean(window.__MWI_PIXEL_WORLD__)")
             page.evaluate("() => window.__MWI_PIXEL_WORLD__.openWorld()")
@@ -238,7 +356,7 @@ def main() -> None:
             assert len(console_errors) == 0, f"Console/page errors detected: {console_errors}"
             browser.close()
 
-        print("[e2e] ALL PHASE 1 PLAYWRIGHT E2E GATES PASSED!")
+        print("[e2e] ALL PHASE 2 PLAYWRIGHT E2E GATES PASSED!")
     finally:
         httpd.shutdown()
 

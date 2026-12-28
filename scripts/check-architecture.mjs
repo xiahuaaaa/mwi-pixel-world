@@ -67,6 +67,8 @@ export function checkArchitecture() {
       '@grant        GM_getValue',
       '@grant        GM_setValue',
       '@grant        GM_xmlhttpRequest',
+      '@connect      raw.githubusercontent.com',
+      '@connect      cdn.jsdelivr.net',
       '@run-at       document-idle',
     ];
     for (const meta of requiredMeta) {
@@ -75,6 +77,11 @@ export function checkArchitecture() {
       if (!regex.test(header)) {
         errors.push(`Missing required metadata directive: ${key} ${val}`);
       }
+    }
+
+    // 3b. Reject wildcard @connect *
+    if (/^\s*\/\/\s*@connect\s+\*\s*$/m.test(header)) {
+      errors.push('Forbidden wildcard @connect * detected in userscript metadata header');
     }
   }
 
@@ -152,14 +159,29 @@ export function checkArchitecture() {
     }
   }
 
-  // 10. Boss Arena committed WebP + JSON atlas artifacts must exist
-  for (const asset of ['assets/atlases/boss-arena.webp', 'assets/atlases/boss-arena.json']) {
-    if (!existsSync(resolve(rootDir, asset))) {
-      errors.push(`Missing committed Phase 1 atlas artifact: ${asset}`);
+  // 10. All 4 committed Phase 1 + Phase 2 WebP + JSON atlas artifacts must exist
+  const requiredAtlases = [
+    'boss-arena',
+    'arcane-sanctuary',
+    'indoor-workshop',
+    'wilds-town',
+  ];
+  for (const id of requiredAtlases) {
+    for (const ext of ['webp', 'json']) {
+      const asset = `assets/atlases/${id}.${ext}`;
+      if (!existsSync(resolve(rootDir, asset))) {
+        errors.push(`Missing committed atlas artifact: ${asset}`);
+      }
     }
   }
 
   const distBytes = statSync(distPath).size;
+  const maxBundleBytes = 180 * 1024;
+  if (distBytes > maxBundleBytes) {
+    errors.push(
+      `Bundle size ${(distBytes / 1024).toFixed(1)}KB exceeds 180KB Phase 2 budget`,
+    );
+  }
 
   return {
     ok: errors.length === 0,

@@ -1,0 +1,102 @@
+/**
+ * Layer 4: Single Source of Truth SceneRegistry (`Map<IslandZone, SceneDescriptor>`).
+ *
+ * Maps all 14 MWI zones (13 skills + idle) to their dedicated Hi-Bit WebP Atlas
+ * and data-driven Scene Archetype instance with strict lifecycle:
+ *   `enter(state)` / `onStateUpdate(state)` / `update(dt)` / `render(batcher, atlas, state)` / `exit()`
+ */
+
+import type { LoadedAtlas } from '../assets/atlas-cache.ts';
+import type { IslandZone, MirrorState } from '../core/state-mirror.ts';
+import type { WebGL2SpriteBatcher } from '../render/webgl2-batcher.ts';
+import { ArcaneSanctuaryScene } from './arcane-sanctuary.ts';
+import { BossArenaScene } from './boss-arena.ts';
+import { IndoorWorkshopScene } from './indoor-workshop.ts';
+import { WildsTownScene } from './wilds-town.ts';
+
+export interface SceneInstance {
+  readonly atlasId: string;
+  enter(state: MirrorState): void;
+  onStateUpdate(state: MirrorState): void;
+  update(dtSec: number): void;
+  render(batcher: WebGL2SpriteBatcher, atlas: LoadedAtlas | null, state: MirrorState): void;
+  exit(): void;
+}
+
+export type SceneArchetype =
+  | 'boss-arena'
+  | 'arcane-sanctuary'
+  | 'indoor-workshop'
+  | 'wilds-town';
+
+export interface SceneDescriptor {
+  readonly zone: IslandZone;
+  readonly atlasId: SceneArchetype;
+  readonly archetype: SceneArchetype;
+  readonly create: () => SceneInstance;
+}
+
+export const ALL_ISLAND_ZONES: readonly IslandZone[] = Object.freeze([
+  'combat',
+  'enhancing',
+  'alchemy',
+  'labyrinth',
+  'cheesesmithing',
+  'crafting',
+  'tailoring',
+  'cooking',
+  'brewing',
+  'milking',
+  'foraging',
+  'woodcutting',
+  'market',
+  'idle',
+]);
+
+export function createDefaultSceneRegistry(): Map<IslandZone, SceneDescriptor> {
+  const registry = new Map<IslandZone, SceneDescriptor>();
+
+  const register = (desc: SceneDescriptor): void => {
+    registry.set(desc.zone, desc);
+  };
+
+  // 1. Combat Flagship: Boss Arena
+  register({
+    zone: 'combat',
+    atlasId: 'boss-arena',
+    archetype: 'boss-arena',
+    create: () => new BossArenaScene(),
+  });
+
+  // 2. Arcane Sanctuary Archetype (enhancing, alchemy, labyrinth)
+  for (const zone of ['enhancing', 'alchemy', 'labyrinth'] as const) {
+    register({
+      zone,
+      atlasId: 'arcane-sanctuary',
+      archetype: 'arcane-sanctuary',
+      create: () => new ArcaneSanctuaryScene(zone),
+    });
+  }
+
+  // 3. Indoor Workshop Archetype (cheesesmithing, crafting, tailoring, cooking, brewing)
+  for (const zone of ['cheesesmithing', 'crafting', 'tailoring', 'cooking', 'brewing'] as const) {
+    register({
+      zone,
+      atlasId: 'indoor-workshop',
+      archetype: 'indoor-workshop',
+      create: () => new IndoorWorkshopScene(zone),
+    });
+  }
+
+  // 4. Wilds & Town Archetype (milking, foraging, woodcutting, market, idle)
+  for (const zone of ['milking', 'foraging', 'woodcutting', 'market', 'idle'] as const) {
+    register({
+      zone,
+      atlasId: 'wilds-town',
+      archetype: 'wilds-town',
+      create: () => new WildsTownScene(zone),
+    });
+  }
+
+  return registry;
+}

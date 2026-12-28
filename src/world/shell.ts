@@ -161,6 +161,17 @@ const SHELL_CSS = /* css */ `
   border-color: #7ec8ff;
 }
 
+.mwi-pw-hud-btn-live {
+  border-color: #46d991;
+  color: #d6ffea;
+  background: #143628;
+}
+
+.mwi-pw-hud-btn-live:hover {
+  border-color: #7effbe;
+  background: #1e4d3a;
+}
+
 .mwi-pw-hud-btn-close {
   border-color: #8f3d58;
   color: #ffd6e0;
@@ -303,9 +314,20 @@ const SHELL_CSS = /* css */ `
 }
 
 .mwi-pw-region-card.mwi-pw-region-active {
-  background: linear-gradient(180deg, #271b4a 0%, #171834 100%);
-  border-color: #e8a848;
-  box-shadow: 0 0 12px rgba(232, 168, 72, 0.28);
+  background: linear-gradient(180deg, #1b2242 0%, #12172e 100%);
+  border-color: #36477a;
+}
+
+.mwi-pw-region-card.mwi-pw-region-live {
+  background: linear-gradient(180deg, #15382c 0%, #102026 100%);
+  border-color: #46d991;
+  box-shadow: 0 0 12px rgba(70, 217, 145, 0.28);
+}
+
+.mwi-pw-region-card.mwi-pw-region-preview {
+  background: linear-gradient(180deg, #2b1d4e 0%, #171734 100%);
+  border-color: #c792ff;
+  box-shadow: 0 0 12px rgba(199, 146, 255, 0.28);
 }
 
 .mwi-pw-region-card.mwi-pw-region-selected {
@@ -334,14 +356,19 @@ const SHELL_CSS = /* css */ `
 }
 
 .mwi-pw-badge-active {
-  color: #161124;
-  background: #ffd166;
+  color: #dbe6ff;
+  background: #253363;
+  border: 1px solid #4860a8;
 }
 
-.mwi-pw-badge-upcoming {
-  color: #9aa8d4;
-  background: #1e274a;
-  border: 1px solid #354375;
+.mwi-pw-badge-live {
+  color: #0b2418;
+  background: #52e89d;
+}
+
+.mwi-pw-badge-preview {
+  color: #1a102e;
+  background: #cfa2ff;
 }
 
 .mwi-pw-region-desc {
@@ -384,6 +411,7 @@ export class PanoramicWorldShell {
   private overlayEl: HTMLDivElement | null = null;
   private statusDotEl: HTMLSpanElement | null = null;
   private statusTextEl: HTMLSpanElement | null = null;
+  private followLiveBtnEl: HTMLButtonElement | null = null;
   private modeBtnEl: HTMLButtonElement | null = null;
   private overworldDrawer: MiniOverworldDrawer | null = null;
   private mountObserver: MutationObserver | null = null;
@@ -509,10 +537,10 @@ export class PanoramicWorldShell {
   public updateState(state: MirrorState): void {
     this.lastMirrorZone = state.zone;
     this.engine.setState(state);
-    this.overworldDrawer?.setZones(
-      this.engine.getActiveScene?.() ?? 'combat',
-      state.zone,
-    );
+    const activeScene = this.engine.getActiveScene?.() ?? state.zone;
+    const pinnedScene = this.engine.getPinnedScene?.() ?? null;
+    this.overworldDrawer?.setZones(activeScene, state.zone, pinnedScene);
+    this.syncFollowLiveButton(pinnedScene);
     if (!this.statusTextEl || !this.statusDotEl) return;
 
     const meta = ZONE_MAP[state.zone] ?? ZONE_MAP.idle;
@@ -527,9 +555,18 @@ export class PanoramicWorldShell {
       state.zone === 'combat' && state.monsterName && !state.actionName.includes(state.monsterName)
         ? ` · ⚔ ${state.monsterName}`
         : '';
+    const previewPrefix =
+      pinnedScene !== null && pinnedScene !== state.zone
+        ? `[PREVIEW: ${getZoneLabel(pinnedScene)}] · LIVE: `
+        : '';
 
     this.statusDotEl.style.backgroundColor = meta.accent;
-    this.statusTextEl.textContent = `${state.characterName} · ${getZoneLabel(state.zone)} · ${state.actionName}${monsterInfo}${countInfo} (${pct}%)`;
+    this.statusTextEl.textContent = `${previewPrefix}${state.characterName} · ${getZoneLabel(state.zone)} · ${state.actionName}${monsterInfo}${countInfo} (${pct}%)`;
+  }
+
+  private syncFollowLiveButton(pinnedScene: IslandZone | null): void {
+    if (!this.followLiveBtnEl) return;
+    this.followLiveBtnEl.style.display = pinnedScene !== null ? 'inline-flex' : 'none';
   }
 
   public syncHudControls(): void {
@@ -620,6 +657,18 @@ export class PanoramicWorldShell {
     const rightGroup = document.createElement('div');
     rightGroup.className = 'mwi-pw-hud-group';
 
+    const followLiveBtn = document.createElement('button');
+    followLiveBtn.type = 'button';
+    followLiveBtn.id = 'mwi-pw-follow-live-btn';
+    followLiveBtn.className = 'mwi-pw-hud-btn mwi-pw-hud-btn-live';
+    followLiveBtn.textContent = '↩ 回到当前活动 / Follow Live';
+    followLiveBtn.title = 'Snap back to your live MWI activity scene';
+    followLiveBtn.style.display = 'none';
+    followLiveBtn.addEventListener('click', () => {
+      this.engine.followLive?.();
+      this.syncFollowLiveButton(this.engine.getPinnedScene?.() ?? null);
+    });
+
     const overworldBtn = document.createElement('button');
     overworldBtn.type = 'button';
     overworldBtn.id = 'mwi-pw-overworld-btn';
@@ -642,7 +691,7 @@ export class PanoramicWorldShell {
     closeBtn.title = 'Close Pixel World (ESC)';
     closeBtn.addEventListener('click', () => this.close());
 
-    rightGroup.append(overworldBtn, modeBtn, closeBtn);
+    rightGroup.append(followLiveBtn, overworldBtn, modeBtn, closeBtn);
     hud.append(leftGroup, rightGroup);
 
     // Panoramic canvas stage (integer-scaled 480x270 -> 1920x1080 exact 4x)
@@ -659,7 +708,9 @@ export class PanoramicWorldShell {
     const drawer = new MiniOverworldDrawer({
       onSelectZone: (zone) => {
         this.engine.switchScene?.(zone, true);
-        drawer.setZones(zone, this.lastMirrorZone);
+        const pinned = this.engine.getPinnedScene?.() ?? zone;
+        drawer.setZones(zone, this.lastMirrorZone, pinned);
+        this.syncFollowLiveButton(pinned);
       },
       onClose: () => {
         // Keep active scene running
@@ -670,11 +721,13 @@ export class PanoramicWorldShell {
     this.overlayEl = overlay;
     this.statusDotEl = statusDot;
     this.statusTextEl = statusText;
+    this.followLiveBtnEl = followLiveBtn;
     this.modeBtnEl = modeBtn;
     this.overworldDrawer = drawer;
 
-    this.engine.setSceneChangeHandler?.((zone) => {
-      this.overworldDrawer?.setZones(zone, this.lastMirrorZone);
+    this.engine.setSceneChangeHandler?.((zone, pinned) => {
+      this.overworldDrawer?.setZones(zone, this.lastMirrorZone, pinned);
+      this.syncFollowLiveButton(pinned);
     });
     this.engine.mount(canvas);
   }
