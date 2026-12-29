@@ -26,7 +26,7 @@ import {
   LOGICAL_WIDTH,
   type WebGL2SpriteBatcher,
 } from '../render/webgl2-batcher.ts';
-import { AbilityVfxEngine } from './ability-vfx.ts';
+import { AbilityVfxEngine, HEAVY_CRIT_DAMAGE_THRESHOLD } from './ability-vfx.ts';
 import {
   getCombatBiome,
   type BackdropArchetype,
@@ -216,6 +216,8 @@ export interface YSortableEntity {
 interface ActorAnimState {
   attackTimer: number;
   hurtTimer: number;
+  hitFlashTimer: number;
+  recoilTimer: number;
   style: CombatStyle;
   lastCastSeq: number;
   vfxCooldown: number;
@@ -372,7 +374,11 @@ export class BossArenaScene implements SceneInstance {
   private playerAttackTimer = 0;
   private bossRoarTimer = 0;
   private bossHurtTimer = 0;
+  private bossHitFlashTimer = 0;
+  private bossRecoilTimer = 0;
   private playerHurtTimer = 0;
+  private playerHitFlashTimer = 0;
+  private playerRecoilTimer = 0;
 
   private lastProcessedEventId = 0;
   private lastProcessedActionEventId = 0;
@@ -402,7 +408,11 @@ export class BossArenaScene implements SceneInstance {
     this.playerAttackTimer = 0;
     this.bossRoarTimer = 0;
     this.bossHurtTimer = 0;
+    this.bossHitFlashTimer = 0;
+    this.bossRecoilTimer = 0;
     this.playerHurtTimer = 0;
+    this.playerHitFlashTimer = 0;
+    this.playerRecoilTimer = 0;
     this.sparks.length = 0;
     this.floatingNumbers.length = 0;
     this.projectiles.length = 0;
@@ -440,12 +450,18 @@ export class BossArenaScene implements SceneInstance {
     return this.abilityVfx.getActiveCount();
   }
 
+  public getAbilityVfxEngine(): AbilityVfxEngine {
+    return this.abilityVfx;
+  }
+
   private getOrCreateAnim(actor: CombatActor): ActorAnimState {
     let anim = this.actorAnims.get(actor.id);
     if (!anim) {
       anim = {
         attackTimer: 0,
         hurtTimer: 0,
+        hitFlashTimer: 0,
+        recoilTimer: 0,
         style: actor.combatStyle,
         lastCastSeq: actor.castSeq,
         vfxCooldown: 0,
@@ -514,7 +530,7 @@ export class BossArenaScene implements SceneInstance {
         anim.lastCastSeq = actor.castSeq;
         anim.attackTimer = 0.36;
         if (fromSlot && toSlot) {
-          this.triggerActorAttackVisual(actor, fromSlot, toSlot);
+          this.triggerActorAttackVisual(actor, fromSlot, toSlot, target?.id);
         }
       } else if (
         actor.castingAbilityName &&
@@ -534,6 +550,8 @@ export class BossArenaScene implements SceneInstance {
           toX: toSlot.x,
           toY: toSlot.y,
           isAlly: actor.isAlly,
+          targetId: target?.id,
+          combatStyle: actor.combatStyle,
         });
       }
     }
@@ -594,6 +612,10 @@ export class BossArenaScene implements SceneInstance {
           toX: toSlot.x,
           toY: toSlot.y,
           isAlly: ev.isAlly,
+          targetId,
+          isCrit: ev.isCrit,
+          amount: ev.amount,
+          combatStyle: ev.combatStyle,
         });
       } else {
         this.spawnStyleAutoVisual(ev.combatStyle, fromSlot, toSlot);
@@ -604,8 +626,25 @@ export class BossArenaScene implements SceneInstance {
       const targetAnim = targetId ? this.actorAnims.get(targetId) : undefined;
       if (targetAnim) {
         targetAnim.hurtTimer = 0.24;
+        targetAnim.hitFlashTimer = 0.08;
+        targetAnim.recoilTimer = 0.04;
       }
-      if (ev.isCrit) {
+      const isHeavyHit = Boolean(ev.isCrit || ev.amount >= HEAVY_CRIT_DAMAGE_THRESHOLD);
+      this.abilityVfx.spawnHitSpark(toSlot.x, toSlot.y - 22, ev.isAlly, isHeavyHit);
+      if (isHeavyHit) {
+        if (kind === 'damage' || kind === 'crit') {
+          this.abilityVfx.spawnCritFollowUp({
+            fromX: fromSlot.x,
+            fromY: fromSlot.y,
+            toX: toSlot.x,
+            toY: toSlot.y,
+            isAlly: ev.isAlly,
+            targetId,
+            combatStyle: ev.combatStyle,
+          });
+        } else {
+          this.abilityVfx.tryTriggerDomainDim(3, true);
+        }
         this.hitstopFrames = Math.max(this.hitstopFrames, 2);
         this.shakeTimer = Math.max(this.shakeTimer, 0.18);
         this.shakeIntensity = Math.max(this.shakeIntensity, 2);
@@ -671,6 +710,7 @@ export class BossArenaScene implements SceneInstance {
     actor: CombatActor,
     from: FormationSlot,
     to: FormationSlot,
+    targetId?: string,
   ): void {
     if (actor.castingAbilityName && !isAutoAttackName(actor.castingAbilityName)) {
       this.abilityVfx.spawn({
@@ -680,6 +720,8 @@ export class BossArenaScene implements SceneInstance {
         toX: to.x,
         toY: to.y,
         isAlly: actor.isAlly,
+        targetId,
+        combatStyle: actor.combatStyle,
       });
     } else {
       this.spawnStyleAutoVisual(actor.combatStyle, from, to);
@@ -717,10 +759,13 @@ export class BossArenaScene implements SceneInstance {
       this.shakeTimer = Math.max(this.shakeTimer, 0.14);
       this.shakeIntensity = Math.max(this.shakeIntensity, 2);
       this.spawnSparks(to.x - 8, to.y - 12, 8, 'spark_gold');
+      this.abilityVfx.spawnHitSpark(to.x - 6, to.y - 18, true);
     } else if (style === 'stab') {
       this.spawnSparks(to.x - 10, to.y - 22, 6, 'spark_cyan');
+      this.abilityVfx.spawnHitSpark(to.x - 8, to.y - 22, true);
     } else {
       this.spawnSparks(to.x - 10, to.y - 22, 7, 'spark_gold');
+      this.abilityVfx.spawnHitSpark(to.x - 8, to.y - 22, true);
     }
   }
 
@@ -729,15 +774,29 @@ export class BossArenaScene implements SceneInstance {
     if (ev.source === 'player') {
       this.playerAttackTimer = 0.36;
       this.bossHurtTimer = 0.24;
+      this.bossHitFlashTimer = 0.08;
+      this.bossRecoilTimer = 0.04;
       const isHeavy = ev.isCrit || ev.amount >= 400;
       if (isHeavy) {
         this.hitstopFrames = 3;
         this.shakeTimer = 0.22;
         this.shakeIntensity = 3;
         this.hitFlash = 1.0;
+        this.abilityVfx.spawn({
+          abilityName: ev.isCrit ? 'cleave' : 'smite',
+          fromX: this.playerBaseX,
+          fromY: this.playerBaseY,
+          toX: this.bossBaseX - 10,
+          toY: this.bossBaseY - 12,
+          isAlly: true,
+          isCrit: ev.isCrit,
+          amount: ev.amount,
+          combatStyle: 'slash',
+        });
       } else {
         this.shakeTimer = 0.1;
         this.shakeIntensity = 1;
+        this.abilityVfx.spawnHitSpark(this.bossBaseX - 14, this.bossBaseY - 28, true);
       }
 
       this.spawnSparks(
@@ -759,13 +818,24 @@ export class BossArenaScene implements SceneInstance {
     } else {
       this.bossRoarTimer = 0.6;
       this.playerHurtTimer = 0.24;
+      this.playerHitFlashTimer = 0.08;
+      this.playerRecoilTimer = 0.04;
       if (ev.isAoE) {
         this.hitstopFrames = 2;
         this.shakeTimer = 0.24;
         this.shakeIntensity = 3;
+        this.abilityVfx.spawn({
+          abilityName: 'void',
+          fromX: this.bossBaseX,
+          fromY: this.bossBaseY,
+          toX: this.playerBaseX,
+          toY: this.playerBaseY,
+          isAlly: false,
+        });
       } else {
         this.shakeTimer = 0.12;
         this.shakeIntensity = 2;
+        this.abilityVfx.spawnHitSpark(this.playerBaseX + 4, this.playerBaseY - 24, false);
       }
       this.spawnSparks(
         this.playerBaseX + 6,
@@ -822,23 +892,47 @@ export class BossArenaScene implements SceneInstance {
     this.playerAttackTimer = Math.max(0, this.playerAttackTimer - dt);
     this.bossRoarTimer = Math.max(0, this.bossRoarTimer - dt);
     this.bossHurtTimer = Math.max(0, this.bossHurtTimer - dt);
+    this.bossHitFlashTimer = Math.max(0, this.bossHitFlashTimer - dt);
+    this.bossRecoilTimer = Math.max(0, this.bossRecoilTimer - dt);
     this.playerHurtTimer = Math.max(0, this.playerHurtTimer - dt);
+    this.playerHitFlashTimer = Math.max(0, this.playerHitFlashTimer - dt);
+    this.playerRecoilTimer = Math.max(0, this.playerRecoilTimer - dt);
     this.shakeTimer = Math.max(0, this.shakeTimer - dt);
     this.hitFlash = Math.max(0, this.hitFlash - dt * 4.5);
 
     for (const anim of this.actorAnims.values()) {
       anim.attackTimer = Math.max(0, anim.attackTimer - dt);
       anim.hurtTimer = Math.max(0, anim.hurtTimer - dt);
+      anim.hitFlashTimer = Math.max(0, anim.hitFlashTimer - dt);
+      anim.recoilTimer = Math.max(0, anim.recoilTimer - dt);
       anim.vfxCooldown = Math.max(0, anim.vfxCooldown - dt);
     }
 
-    this.abilityVfx.update(dt);
+    this.abilityVfx.update(dt, (impact) => {
+      if (impact.targetId) {
+        const targetAnim = this.actorAnims.get(impact.targetId);
+        if (targetAnim) {
+          targetAnim.hitFlashTimer = 0.08;
+          targetAnim.recoilTimer = 0.04;
+          targetAnim.hurtTimer = Math.max(targetAnim.hurtTimer, 0.16);
+        }
+      }
+      if (impact.tier >= 3 || impact.isCrit) {
+        this.shakeTimer = Math.max(this.shakeTimer, 0.2);
+        this.shakeIntensity = Math.max(this.shakeIntensity, 3);
+        this.hitFlash = Math.max(this.hitFlash, 0.85);
+      } else if (impact.tier === 2 && !impact.vfx.spec.selfTarget) {
+        this.shakeTimer = Math.max(this.shakeTimer, 0.09);
+        this.shakeIntensity = Math.max(this.shakeIntensity, 1);
+      }
+    });
 
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
       p.life += dt;
       if (p.life >= p.maxLife) {
         this.spawnSparks(p.toX, p.toY, 5, 'spark_cyan');
+        this.abilityVfx.spawnHitSpark(p.toX, p.toY, true);
         this.projectiles.splice(i, 1);
       }
     }
@@ -872,6 +966,7 @@ export class BossArenaScene implements SceneInstance {
     atlasOrState: LoadedAtlas | null | MirrorState,
     maybeState?: MirrorState,
     secondary?: SecondaryAtlasBinding | null,
+    extras?: ReadonlyMap<string, SecondaryAtlasBinding> | null,
   ): void {
     const primaryAtlas = maybeState ? (atlasOrState as LoadedAtlas | null) : null;
     const state = (maybeState ?? atlasOrState) as MirrorState;
@@ -1062,9 +1157,12 @@ export class BossArenaScene implements SceneInstance {
         const anim = this.actorAnims.get(ally.id);
         const atkT = Math.max(anim?.attackTimer ?? 0, idx === 0 ? this.playerAttackTimer : 0);
         const hurtT = Math.max(anim?.hurtTimer ?? 0, idx === 0 ? this.playerHurtTimer : 0);
+        const hitFlashT = Math.max(anim?.hitFlashTimer ?? 0, idx === 0 ? this.playerHitFlashTimer : 0);
+        const recoilT = Math.max(anim?.recoilTimer ?? 0, idx === 0 ? this.playerRecoilTimer : 0);
         const [lungeX, lungeY] = this.computeStyleLunge(ally.combatStyle, atkT, true);
+        const recoilX = ally.alive && recoilT > 0 ? -3 : 0;
         const capeTint = ALLY_CAPE_TINTS[idx % ALLY_CAPE_TINTS.length];
-        const flash = !ally.alive ? 0.45 : hurtT > 0 ? 1.38 : 1.0;
+        const flash = !ally.alive ? 0.45 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.38 : 1.0;
         const alpha = ally.alive ? 1.0 : 0.6;
         const bob = ally.alive ? Math.round(Math.sin(t * 2.8 + idx * 1.3) * 1) : 4;
 
@@ -1073,7 +1171,7 @@ export class BossArenaScene implements SceneInstance {
           footY: slot.y,
           atlasKind: 'arena',
           draw: (b, sx, sy) => {
-            const px = slot.x + (ally.alive ? lungeX : 0) + sx;
+            const px = slot.x + (ally.alive ? lungeX : 0) + recoilX + sx;
             const py = slot.y + (ally.alive ? lungeY : 0) + bob + sy;
             const scaleY = ally.alive ? 1 : 0.72;
             const isAtk = ally.alive && atkT > 0;
@@ -1171,6 +1269,8 @@ export class BossArenaScene implements SceneInstance {
         const anim = this.actorAnims.get(enemy.id);
         const atkT = anim?.attackTimer ?? 0;
         const hurtT = Math.max(anim?.hurtTimer ?? 0, idx === 0 ? this.bossHurtTimer : 0);
+        const hitFlashT = Math.max(anim?.hitFlashTimer ?? 0, idx === 0 ? this.bossHitFlashTimer : 0);
+        const recoilT = Math.max(anim?.recoilTimer ?? 0, idx === 0 ? this.bossRecoilTimer : 0);
         const [lungeX, lungeY] = this.computeStyleLunge(enemy.combatStyle, atkT, false);
         const spriteSlug = hasMonsterSprite(enemy.monsterId);
         const bob = enemy.alive ? Math.round(Math.sin(t * 2.5 + idx * 1.7) * 2) : 6;
@@ -1182,11 +1282,12 @@ export class BossArenaScene implements SceneInstance {
             footY: slot.y,
             atlasKind: 'monsters',
             draw: (b, sx, sy) => {
-              const ex = slot.x + (enemy.alive ? lungeX : 0) + (hurtT > 0 ? 3 : 0) + sx;
+              const recoilX = enemy.alive && recoilT > 0 ? 4 : hurtT > 0 ? 2 : 0;
+              const ex = slot.x + (enemy.alive ? lungeX : 0) + recoilX + sx;
               const ey = slot.y + (enemy.alive ? lungeY : 0) + bob + sy;
-              const r = isDowned ? 0.62 : hurtT > 0 ? 1.4 : 1.0;
-              const g = isDowned ? 0.64 : hurtT > 0 ? 1.4 : 1.0;
-              const bl = isDowned ? 0.74 : hurtT > 0 ? 1.4 : 1.0;
+              const r = isDowned ? 0.62 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : 1.0;
+              const g = isDowned ? 0.64 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : 1.0;
+              const bl = isDowned ? 0.74 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : 1.0;
               b.drawSprite({
                 frame: spriteSlug,
                 x: ex,
@@ -1307,15 +1408,33 @@ export class BossArenaScene implements SceneInstance {
       this.drawPixelHealthBars(batcher, state);
     }
 
-    // 6. Ability VFX + Auto-Attack Projectiles + Floating Damage Glyphs
-    this.abilityVfx.render(batcher, shakeX, shakeY);
+    // 6. Tier 3 Domain Dimming + Stage 1 Charge & Stage 4 Aftermath + Projectiles + Ambient
+    this.abilityVfx.renderDomainDim(batcher);
+    this.abilityVfx.renderStageChargeAndAftermath(batcher, shakeX, shakeY);
     this.drawProjectiles(batcher, shakeX, shakeY);
     this.drawAmbientParticles(batcher, biome, t, shakeX, shakeY);
-    this.drawFloatingDamageNumbers(batcher, shakeX, shakeY);
 
     batcher.flushAlpha();
+    batcher.flushAdditive();
 
-    // 7. Additive Slash Arcs (melee styles only) & Sparks
+    // 6b. Stage 2 Dual-Pass Hi-Bit Pixel Flipbook VFX (`vfx-flipbooks` tertiary atlas)
+    const vfxBinding = extras?.get('vfx-flipbooks') ?? null;
+    if (vfxBinding && this.abilityVfx.getActiveCount() > 0) {
+      batcher.bindAtlas(vfxBinding.atlas, vfxBinding.texture);
+      this.abilityVfx.renderFlipbooks(batcher, vfxBinding.atlas, shakeX, shakeY);
+      // Pass 1: Alpha-blended dark-outlined flipbooks
+      batcher.flushAlpha();
+      // Pass 2: Additive luminous core echo
+      batcher.flushAdditive();
+      if (primaryAtlas) {
+        batcher.bindAtlas(primaryAtlas, primaryTex);
+      }
+    }
+
+    // 7. Floating Damage Glyphs + Additive Melee Slash Arcs & Sparks (on primary atlas)
+    this.drawFloatingDamageNumbers(batcher, shakeX, shakeY);
+    batcher.flushAlpha();
+
     const primaryStyle = allies[0]?.combatStyle ?? 'slash';
     const isPrimaryMelee =
       primaryStyle === 'slash' || primaryStyle === 'smash' || primaryStyle === 'stab';
@@ -1458,14 +1577,63 @@ export class BossArenaScene implements SceneInstance {
   ): void {
     for (const p of this.projectiles) {
       const u = Math.min(1, p.life / p.maxLife);
+      const tailU = Math.max(0, u - 0.58);
+      const arcPeak = p.kind === 'arrow' ? 7 : 10;
+
+      // Staff/bow-tip cast burst during first 35% of auto-attack flight
+      if (u <= 0.35) {
+        const bu = Math.sin((u / 0.35) * Math.PI);
+        const cx = Math.round(p.fromX) + sx;
+        const cy = Math.round(p.fromY) + sy;
+        const arm = Math.max(3, Math.round(8 * bu));
+        batcher.drawRect(cx - arm, cy - 1, arm * 2 + 1, 2, p.r, p.g, p.b, 0.92 * bu, true);
+        batcher.drawRect(cx - 1, cy - arm, 2, arm * 2 + 1, p.r, p.g, p.b, 0.92 * bu, true);
+        batcher.drawRect(cx - 2, cy - 2, 4, 4, 1.0, 1.0, 1.0, bu, true);
+      }
+
+      // Vivid high-contrast pixel trail + white core streaking across the arena
+      const steps = 10;
+      for (let i = 0; i <= steps; i++) {
+        const frac = i / steps;
+        const s = tailU + (u - tailU) * frac;
+        const bx = Math.round(p.fromX + (p.toX - p.fromX) * s) + sx;
+        const by = Math.round(p.fromY + (p.toY - p.fromY) * s - Math.sin(s * Math.PI) * arcPeak) + sy;
+        const thick = p.kind === 'arrow' ? (frac > 0.6 ? 3 : 2) : frac > 0.6 ? 5 : 4;
+        const half = Math.floor(thick / 2);
+        batcher.drawRect(
+          bx - half - 1,
+          by - half - 1,
+          thick + 2,
+          thick + 2,
+          p.r * 0.14,
+          p.g * 0.14,
+          p.b * 0.14,
+          0.65 * (0.35 + 0.65 * frac),
+          false,
+        );
+        batcher.drawRect(
+          bx - half,
+          by - half,
+          thick,
+          thick,
+          p.r,
+          p.g,
+          p.b,
+          0.92 * (0.4 + 0.6 * frac),
+          true,
+        );
+        batcher.drawRect(bx - 1, by - 1, 2, 2, 1.0, 1.0, 1.0, 0.95 * (0.5 + 0.5 * frac), true);
+      }
+
+      // Leading bolt / arrow head
       const x = Math.round(p.fromX + (p.toX - p.fromX) * u) + sx;
-      const y = Math.round(p.fromY + (p.toY - p.fromY) * u - Math.sin(u * Math.PI) * 6) + sy;
+      const y = Math.round(p.fromY + (p.toY - p.fromY) * u - Math.sin(u * Math.PI) * arcPeak) + sy;
       if (p.kind === 'arrow') {
-        batcher.drawRect(x - 5, y - 1, 10, 2, p.r, p.g, p.b, 0.96, true);
-        batcher.drawRect(x + 3, y - 2, 3, 4, 1.0, 1.0, 1.0, 0.96, true);
+        batcher.drawRect(x - 6, y - 2, 12, 4, p.r, p.g, p.b, 0.96, true);
+        batcher.drawRect(x + 2, y - 2, 4, 4, 1.0, 1.0, 1.0, 1.0, true);
       } else {
-        batcher.drawRect(x - 4, y - 3, 8, 6, p.r, p.g, p.b, 0.9, true);
-        batcher.drawRect(x - 2, y - 1, 4, 2, 1.0, 1.0, 1.0, 1.0, true);
+        batcher.drawRect(x - 5, y - 4, 10, 8, p.r, p.g, p.b, 0.95, true);
+        batcher.drawRect(x - 3, y - 2, 6, 4, 1.0, 1.0, 1.0, 1.0, true);
       }
     }
   }
@@ -1545,7 +1713,13 @@ export class BossArenaScene implements SceneInstance {
     const wingFrame = Math.floor(t * 3.4) % 2;
     const bodyFrame = Math.floor(t * 2.2) % 2;
     const bossBob = isDowned ? 6 : Math.round(Math.sin(t * 2.6) * 2);
-    const bossFlash = isDowned ? 0.45 : this.bossHurtTimer > 0 ? 1.38 : 1.0;
+    const bossFlash = isDowned
+      ? 0.45
+      : this.bossHitFlashTimer > 0
+        ? 2.0
+        : this.bossHurtTimer > 0
+          ? 1.38
+          : 1.0;
     const alpha = isDowned ? 0.58 : 1.0;
 
     b.drawSprite({

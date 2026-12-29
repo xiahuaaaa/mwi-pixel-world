@@ -1,11 +1,12 @@
 {
   "name": "mwi-pixel-world",
-  "version": "0.6.1",
-  "description": "Milky Way Idle — Pixel World: Event-Driven Multi-Actor Party Combat, 17 Combat Biomes, 105-Monster Pixel Atlas & All 13 MWI Skill Scenes",
+  "version": "0.7.0",
+  "description": "Milky Way Idle — Pixel World: Hi-Bit Pixel Flipbook VFX Atlas, Multi-Stage Combat Juice, 17 Combat Biomes, 105-Monster Pixel Atlas & All 13 MWI Skill Scenes",
   "type": "module",
   "private": true,
   "scripts": {
     "build:atlases": "python3 scripts/build-atlases.py",
+    "build:vfx": "python3 scripts/build_vfx_flipbooks.py",
     "typecheck": "tsc --noEmit",
     "build": "node build.mjs",
     "check:arch": "node scripts/check-architecture.mjs",

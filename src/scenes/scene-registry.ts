@@ -29,6 +29,7 @@ export interface SceneInstance {
     atlas: LoadedAtlas | null,
     state: MirrorState,
     secondary?: SecondaryAtlasBinding | null,
+    extras?: ReadonlyMap<string, SecondaryAtlasBinding> | null,
   ): void;
   exit(): void;
 }
@@ -46,6 +47,7 @@ export interface SceneDescriptor {
   readonly requiredFrames?: readonly string[];
   readonly secondaryAtlasId?: string;
   readonly secondaryAtlasVersion?: number;
+  readonly extraAtlasIds?: readonly string[];
   readonly archetype: SceneArchetype;
   readonly create: () => SceneInstance;
 }
@@ -74,7 +76,7 @@ export function createDefaultSceneRegistry(): Map<IslandZone, SceneDescriptor> {
     registry.set(desc.zone, desc);
   };
 
-  // 1. Combat Flagship: Boss Arena (v2) + 105-Monster Pixel Atlas (v1)
+  // 1. Combat Flagship: Boss Arena (v2) + 105-Monster Pixel Atlas (v1) + Hi-Bit VFX Flipbooks (v1)
   register({
     zone: 'combat',
     atlasId: 'boss-arena',
@@ -82,6 +84,7 @@ export function createDefaultSceneRegistry(): Map<IslandZone, SceneDescriptor> {
     requiredFrames: ['backdrop_cavern', 'hero_magic_idle_0'],
     secondaryAtlasId: 'monsters',
     secondaryAtlasVersion: 1,
+    extraAtlasIds: ['vfx-flipbooks'],
     archetype: 'boss-arena',
     create: () => new BossArenaScene(),
   });

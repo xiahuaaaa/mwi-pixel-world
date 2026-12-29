@@ -159,13 +159,14 @@ export function checkArchitecture() {
     }
   }
 
-  // 10. All 5 committed Phase 1-3 WebP + JSON atlas artifacts must exist
+  // 10. All 6 committed Phase 1-4 WebP + JSON atlas artifacts must exist
   const requiredAtlases = [
     'boss-arena',
     'arcane-sanctuary',
     'indoor-workshop',
     'wilds-town',
     'monsters',
+    'vfx-flipbooks',
   ];
   for (const id of requiredAtlases) {
     for (const ext of ['webp', 'json']) {
@@ -176,11 +177,22 @@ export function checkArchitecture() {
     }
   }
 
+  // 10b. Phase 4 vfx-flipbooks.webp must stay compact (<= 150 KB)
+  const vfxWebpPath = resolve(rootDir, 'assets/atlases/vfx-flipbooks.webp');
+  if (existsSync(vfxWebpPath)) {
+    const vfxBytes = statSync(vfxWebpPath).size;
+    if (vfxBytes > 150 * 1024) {
+      errors.push(
+        `vfx-flipbooks.webp size ${(vfxBytes / 1024).toFixed(1)}KB exceeds 150KB Phase 4 budget`,
+      );
+    }
+  }
+
   const distBytes = statSync(distPath).size;
-  const maxBundleBytes = 240 * 1024;
+  const maxBundleBytes = 260 * 1024;
   if (distBytes > maxBundleBytes) {
     errors.push(
-      `Bundle size ${(distBytes / 1024).toFixed(1)}KB exceeds 240KB Phase 3 budget`,
+      `Bundle size ${(distBytes / 1024).toFixed(1)}KB exceeds 260KB Phase 4 budget`,
     );
   }
 

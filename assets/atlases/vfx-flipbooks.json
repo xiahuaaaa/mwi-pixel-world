@@ -1,0 +1,874 @@
+{
+  "id": "vfx-flipbooks",
+  "version": 1,
+  "image": "vfx-flipbooks.webp",
+  "width": 1024,
+  "height": 768,
+  "logicalWidth": 480,
+  "logicalHeight": 270,
+  "archetypeCount": 12,
+  "archetypes": {
+    "vfx_vine_eruption": {
+      "frames": 8,
+      "w": 72,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.88
+    },
+    "vfx_toxic_bloom": {
+      "frames": 8,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.72
+    },
+    "vfx_crescent_slash": {
+      "frames": 8,
+      "w": 96,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_lightning_rift": {
+      "frames": 8,
+      "w": 96,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.65
+    },
+    "vfx_void_vortex": {
+      "frames": 10,
+      "w": 96,
+      "h": 96,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_fire_blast": {
+      "frames": 8,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.68
+    },
+    "vfx_frost_nova": {
+      "frames": 8,
+      "w": 80,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.72
+    },
+    "vfx_heal_pillar": {
+      "frames": 8,
+      "w": 64,
+      "h": 88,
+      "anchorX": 0.5,
+      "anchorY": 0.9
+    },
+    "vfx_meteor_impact": {
+      "frames": 8,
+      "w": 88,
+      "h": 88,
+      "anchorX": 0.5,
+      "anchorY": 0.82
+    },
+    "vfx_dragon_beam": {
+      "frames": 8,
+      "w": 96,
+      "h": 48,
+      "anchorX": 0.12,
+      "anchorY": 0.5
+    },
+    "vfx_arrow_barrage": {
+      "frames": 8,
+      "w": 80,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.8
+    },
+    "vfx_hit_spark": {
+      "frames": 6,
+      "w": 40,
+      "h": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    }
+  },
+  "frames": {
+    "vfx_vine_eruption_0": {
+      "x": 2,
+      "y": 2,
+      "w": 72,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.88
+    },
+    "vfx_vine_eruption_1": {
+      "x": 76,
+      "y": 2,
+      "w": 72,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.88
+    },
+    "vfx_vine_eruption_2": {
+      "x": 150,
+      "y": 2,
+      "w": 72,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.88
+    },
+    "vfx_vine_eruption_3": {
+      "x": 224,
+      "y": 2,
+      "w": 72,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.88
+    },
+    "vfx_vine_eruption_4": {
+      "x": 298,
+      "y": 2,
+      "w": 72,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.88
+    },
+    "vfx_vine_eruption_5": {
+      "x": 372,
+      "y": 2,
+      "w": 72,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.88
+    },
+    "vfx_vine_eruption_6": {
+      "x": 446,
+      "y": 2,
+      "w": 72,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.88
+    },
+    "vfx_vine_eruption_7": {
+      "x": 520,
+      "y": 2,
+      "w": 72,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.88
+    },
+    "vfx_toxic_bloom_0": {
+      "x": 594,
+      "y": 2,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.72
+    },
+    "vfx_toxic_bloom_1": {
+      "x": 668,
+      "y": 2,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.72
+    },
+    "vfx_toxic_bloom_2": {
+      "x": 742,
+      "y": 2,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.72
+    },
+    "vfx_toxic_bloom_3": {
+      "x": 816,
+      "y": 2,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.72
+    },
+    "vfx_toxic_bloom_4": {
+      "x": 890,
+      "y": 2,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.72
+    },
+    "vfx_toxic_bloom_5": {
+      "x": 2,
+      "y": 84,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.72
+    },
+    "vfx_toxic_bloom_6": {
+      "x": 76,
+      "y": 84,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.72
+    },
+    "vfx_toxic_bloom_7": {
+      "x": 150,
+      "y": 84,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.72
+    },
+    "vfx_crescent_slash_0": {
+      "x": 224,
+      "y": 84,
+      "w": 96,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_crescent_slash_1": {
+      "x": 322,
+      "y": 84,
+      "w": 96,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_crescent_slash_2": {
+      "x": 420,
+      "y": 84,
+      "w": 96,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_crescent_slash_3": {
+      "x": 518,
+      "y": 84,
+      "w": 96,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_crescent_slash_4": {
+      "x": 616,
+      "y": 84,
+      "w": 96,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_crescent_slash_5": {
+      "x": 714,
+      "y": 84,
+      "w": 96,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_crescent_slash_6": {
+      "x": 812,
+      "y": 84,
+      "w": 96,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_crescent_slash_7": {
+      "x": 910,
+      "y": 84,
+      "w": 96,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_lightning_rift_0": {
+      "x": 2,
+      "y": 166,
+      "w": 96,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.65
+    },
+    "vfx_lightning_rift_1": {
+      "x": 100,
+      "y": 166,
+      "w": 96,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.65
+    },
+    "vfx_lightning_rift_2": {
+      "x": 198,
+      "y": 166,
+      "w": 96,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.65
+    },
+    "vfx_lightning_rift_3": {
+      "x": 296,
+      "y": 166,
+      "w": 96,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.65
+    },
+    "vfx_lightning_rift_4": {
+      "x": 394,
+      "y": 166,
+      "w": 96,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.65
+    },
+    "vfx_lightning_rift_5": {
+      "x": 492,
+      "y": 166,
+      "w": 96,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.65
+    },
+    "vfx_lightning_rift_6": {
+      "x": 590,
+      "y": 166,
+      "w": 96,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.65
+    },
+    "vfx_lightning_rift_7": {
+      "x": 688,
+      "y": 166,
+      "w": 96,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.65
+    },
+    "vfx_void_vortex_0": {
+      "x": 786,
+      "y": 166,
+      "w": 96,
+      "h": 96,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_void_vortex_1": {
+      "x": 884,
+      "y": 166,
+      "w": 96,
+      "h": 96,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_void_vortex_2": {
+      "x": 2,
+      "y": 264,
+      "w": 96,
+      "h": 96,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_void_vortex_3": {
+      "x": 100,
+      "y": 264,
+      "w": 96,
+      "h": 96,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_void_vortex_4": {
+      "x": 198,
+      "y": 264,
+      "w": 96,
+      "h": 96,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_void_vortex_5": {
+      "x": 296,
+      "y": 264,
+      "w": 96,
+      "h": 96,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_void_vortex_6": {
+      "x": 394,
+      "y": 264,
+      "w": 96,
+      "h": 96,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_void_vortex_7": {
+      "x": 492,
+      "y": 264,
+      "w": 96,
+      "h": 96,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_void_vortex_8": {
+      "x": 590,
+      "y": 264,
+      "w": 96,
+      "h": 96,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_void_vortex_9": {
+      "x": 688,
+      "y": 264,
+      "w": 96,
+      "h": 96,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_fire_blast_0": {
+      "x": 786,
+      "y": 264,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.68
+    },
+    "vfx_fire_blast_1": {
+      "x": 860,
+      "y": 264,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.68
+    },
+    "vfx_fire_blast_2": {
+      "x": 934,
+      "y": 264,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.68
+    },
+    "vfx_fire_blast_3": {
+      "x": 2,
+      "y": 362,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.68
+    },
+    "vfx_fire_blast_4": {
+      "x": 76,
+      "y": 362,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.68
+    },
+    "vfx_fire_blast_5": {
+      "x": 150,
+      "y": 362,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.68
+    },
+    "vfx_fire_blast_6": {
+      "x": 224,
+      "y": 362,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.68
+    },
+    "vfx_fire_blast_7": {
+      "x": 298,
+      "y": 362,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.68
+    },
+    "vfx_frost_nova_0": {
+      "x": 372,
+      "y": 362,
+      "w": 80,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.72
+    },
+    "vfx_frost_nova_1": {
+      "x": 454,
+      "y": 362,
+      "w": 80,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.72
+    },
+    "vfx_frost_nova_2": {
+      "x": 536,
+      "y": 362,
+      "w": 80,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.72
+    },
+    "vfx_frost_nova_3": {
+      "x": 618,
+      "y": 362,
+      "w": 80,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.72
+    },
+    "vfx_frost_nova_4": {
+      "x": 700,
+      "y": 362,
+      "w": 80,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.72
+    },
+    "vfx_frost_nova_5": {
+      "x": 782,
+      "y": 362,
+      "w": 80,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.72
+    },
+    "vfx_frost_nova_6": {
+      "x": 864,
+      "y": 362,
+      "w": 80,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.72
+    },
+    "vfx_frost_nova_7": {
+      "x": 2,
+      "y": 436,
+      "w": 80,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.72
+    },
+    "vfx_heal_pillar_0": {
+      "x": 84,
+      "y": 436,
+      "w": 64,
+      "h": 88,
+      "anchorX": 0.5,
+      "anchorY": 0.9
+    },
+    "vfx_heal_pillar_1": {
+      "x": 150,
+      "y": 436,
+      "w": 64,
+      "h": 88,
+      "anchorX": 0.5,
+      "anchorY": 0.9
+    },
+    "vfx_heal_pillar_2": {
+      "x": 216,
+      "y": 436,
+      "w": 64,
+      "h": 88,
+      "anchorX": 0.5,
+      "anchorY": 0.9
+    },
+    "vfx_heal_pillar_3": {
+      "x": 282,
+      "y": 436,
+      "w": 64,
+      "h": 88,
+      "anchorX": 0.5,
+      "anchorY": 0.9
+    },
+    "vfx_heal_pillar_4": {
+      "x": 348,
+      "y": 436,
+      "w": 64,
+      "h": 88,
+      "anchorX": 0.5,
+      "anchorY": 0.9
+    },
+    "vfx_heal_pillar_5": {
+      "x": 414,
+      "y": 436,
+      "w": 64,
+      "h": 88,
+      "anchorX": 0.5,
+      "anchorY": 0.9
+    },
+    "vfx_heal_pillar_6": {
+      "x": 480,
+      "y": 436,
+      "w": 64,
+      "h": 88,
+      "anchorX": 0.5,
+      "anchorY": 0.9
+    },
+    "vfx_heal_pillar_7": {
+      "x": 546,
+      "y": 436,
+      "w": 64,
+      "h": 88,
+      "anchorX": 0.5,
+      "anchorY": 0.9
+    },
+    "vfx_meteor_impact_0": {
+      "x": 612,
+      "y": 436,
+      "w": 88,
+      "h": 88,
+      "anchorX": 0.5,
+      "anchorY": 0.82
+    },
+    "vfx_meteor_impact_1": {
+      "x": 702,
+      "y": 436,
+      "w": 88,
+      "h": 88,
+      "anchorX": 0.5,
+      "anchorY": 0.82
+    },
+    "vfx_meteor_impact_2": {
+      "x": 792,
+      "y": 436,
+      "w": 88,
+      "h": 88,
+      "anchorX": 0.5,
+      "anchorY": 0.82
+    },
+    "vfx_meteor_impact_3": {
+      "x": 882,
+      "y": 436,
+      "w": 88,
+      "h": 88,
+      "anchorX": 0.5,
+      "anchorY": 0.82
+    },
+    "vfx_meteor_impact_4": {
+      "x": 2,
+      "y": 526,
+      "w": 88,
+      "h": 88,
+      "anchorX": 0.5,
+      "anchorY": 0.82
+    },
+    "vfx_meteor_impact_5": {
+      "x": 92,
+      "y": 526,
+      "w": 88,
+      "h": 88,
+      "anchorX": 0.5,
+      "anchorY": 0.82
+    },
+    "vfx_meteor_impact_6": {
+      "x": 182,
+      "y": 526,
+      "w": 88,
+      "h": 88,
+      "anchorX": 0.5,
+      "anchorY": 0.82
+    },
+    "vfx_meteor_impact_7": {
+      "x": 272,
+      "y": 526,
+      "w": 88,
+      "h": 88,
+      "anchorX": 0.5,
+      "anchorY": 0.82
+    },
+    "vfx_dragon_beam_0": {
+      "x": 362,
+      "y": 526,
+      "w": 96,
+      "h": 48,
+      "anchorX": 0.12,
+      "anchorY": 0.5
+    },
+    "vfx_dragon_beam_1": {
+      "x": 460,
+      "y": 526,
+      "w": 96,
+      "h": 48,
+      "anchorX": 0.12,
+      "anchorY": 0.5
+    },
+    "vfx_dragon_beam_2": {
+      "x": 558,
+      "y": 526,
+      "w": 96,
+      "h": 48,
+      "anchorX": 0.12,
+      "anchorY": 0.5
+    },
+    "vfx_dragon_beam_3": {
+      "x": 656,
+      "y": 526,
+      "w": 96,
+      "h": 48,
+      "anchorX": 0.12,
+      "anchorY": 0.5
+    },
+    "vfx_dragon_beam_4": {
+      "x": 754,
+      "y": 526,
+      "w": 96,
+      "h": 48,
+      "anchorX": 0.12,
+      "anchorY": 0.5
+    },
+    "vfx_dragon_beam_5": {
+      "x": 852,
+      "y": 526,
+      "w": 96,
+      "h": 48,
+      "anchorX": 0.12,
+      "anchorY": 0.5
+    },
+    "vfx_dragon_beam_6": {
+      "x": 2,
+      "y": 616,
+      "w": 96,
+      "h": 48,
+      "anchorX": 0.12,
+      "anchorY": 0.5
+    },
+    "vfx_dragon_beam_7": {
+      "x": 100,
+      "y": 616,
+      "w": 96,
+      "h": 48,
+      "anchorX": 0.12,
+      "anchorY": 0.5
+    },
+    "vfx_arrow_barrage_0": {
+      "x": 198,
+      "y": 616,
+      "w": 80,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.8
+    },
+    "vfx_arrow_barrage_1": {
+      "x": 280,
+      "y": 616,
+      "w": 80,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.8
+    },
+    "vfx_arrow_barrage_2": {
+      "x": 362,
+      "y": 616,
+      "w": 80,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.8
+    },
+    "vfx_arrow_barrage_3": {
+      "x": 444,
+      "y": 616,
+      "w": 80,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.8
+    },
+    "vfx_arrow_barrage_4": {
+      "x": 526,
+      "y": 616,
+      "w": 80,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.8
+    },
+    "vfx_arrow_barrage_5": {
+      "x": 608,
+      "y": 616,
+      "w": 80,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.8
+    },
+    "vfx_arrow_barrage_6": {
+      "x": 690,
+      "y": 616,
+      "w": 80,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.8
+    },
+    "vfx_arrow_barrage_7": {
+      "x": 772,
+      "y": 616,
+      "w": 80,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.8
+    },
+    "vfx_hit_spark_0": {
+      "x": 854,
+      "y": 616,
+      "w": 40,
+      "h": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_hit_spark_1": {
+      "x": 896,
+      "y": 616,
+      "w": 40,
+      "h": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_hit_spark_2": {
+      "x": 938,
+      "y": 616,
+      "w": 40,
+      "h": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_hit_spark_3": {
+      "x": 980,
+      "y": 616,
+      "w": 40,
+      "h": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_hit_spark_4": {
+      "x": 2,
+      "y": 698,
+      "w": 40,
+      "h": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_hit_spark_5": {
+      "x": 44,
+      "y": 698,
+      "w": 40,
+      "h": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "white_px": {
+      "x": 1016,
+      "y": 760,
+      "w": 4,
+      "h": 4,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    }
+  }
+}
