@@ -42,6 +42,7 @@ SCREENSHOT_LAB_SHADOW_ARCHER = Path("/tmp/labyrinth-combat-shadow-archer.png")
 SCREENSHOT_LAB_MIMIC = Path("/tmp/labyrinth-combat-mimic.png")
 SCREENSHOT_LAB_SKILLING = Path("/tmp/labyrinth-skilling-crafting.png")
 SCREENSHOT_LAB_TREASURE = Path("/tmp/labyrinth-treasure.png")
+SCREENSHOT_BURBLE_CHEESE = Path("/tmp/cheesesmithing-burble-cheese.png")
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -624,6 +625,48 @@ def main() -> None:
                 f"avgFrameMs={diag_craft['avgFrameMs']}ms)"
             )
 
+            # 5c. Phase 5.5: Cheesesmithing 深紫奶酪 (burble_cheese) with wooden cheese press + 1:1 cheese_burble wedge
+            page.evaluate(
+                """() => {
+                    window.__MWI_PIXEL_WORLD__.setMockState({
+                        zone: 'cheesesmithing',
+                        actionName: '深紫奶酪 (480)',
+                        actionHrid: '/actions/cheesesmithing/burble_cheese',
+                        progress: 0.68,
+                        currentCount: 120,
+                        maxCount: 600,
+                        completionCount: 7,
+                        characterName: 'StarlightHero',
+                        skilling: {
+                            actionHrid: '/actions/cheesesmithing/burble_cheese',
+                            targetSlug: 'burble_cheese',
+                            tierPalette: 'burble',
+                            currentCount: 120,
+                            maxCount: 600,
+                            queueLength: 2,
+                            durationSec: 4.2,
+                            enhancingLevel: null,
+                            enhancingOutcome: 'none',
+                            alchemyMode: null,
+                            recentYieldLabel: '+1',
+                        },
+                    });
+                }"""
+            )
+            time.sleep(0.22)
+            page.screenshot(path=str(SCREENSHOT_BURBLE_CHEESE), full_page=False)
+            lit_cheese = assert_not_black(SCREENSHOT_BURBLE_CHEESE)
+            diag_cheese = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics()")
+            state_cheese = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getState()")
+            assert diag_cheese["activeScene"] == "cheesesmithing"
+            assert diag_cheese["activeAtlasId"] == "indoor-workshop"
+            assert state_cheese["skilling"]["tierPalette"] == "burble"
+            assert diag_cheese["avgFrameMs"] < 2.0, f"Burble cheese avgFrameMs too high: {diag_cheese['avgFrameMs']}ms"
+            print(
+                f"[e2e] Phase 5.5 Burble Cheese Press PASS ({SCREENSHOT_BURBLE_CHEESE}, lit={lit_cheese:.1%}, "
+                f"avgFrameMs={diag_cheese['avgFrameMs']}ms)"
+            )
+
             # 6. Manual pin via Mini-Overworld -> Follow Live button appears -> 1-click snaps back
             page.click("#mwi-pw-overworld-btn")
             page.wait_for_selector("#mwi-pw-overworld-drawer.mwi-pw-overworld-open")
@@ -637,7 +680,7 @@ def main() -> None:
             time.sleep(0.1)
             diag_unpinned = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics()")
             assert diag_unpinned["pinnedScene"] is None
-            assert diag_unpinned["activeScene"] == "crafting"
+            assert diag_unpinned["activeScene"] == "cheesesmithing"
 
             # Verify immediate HUD label refresh on programmatic switchScene() and followLive()
             hud_after_switch = page.evaluate(

@@ -21,6 +21,11 @@ import {
   parseEnhancingLevel,
 } from '../src/core/state-mirror.ts';
 import { ArcaneSanctuaryScene } from '../src/scenes/arcane-sanctuary.ts';
+import {
+  IndoorWorkshopScene,
+  isCheeseCraftAction,
+  resolveCheeseSpriteFrame,
+} from '../src/scenes/indoor-workshop.ts';
 import { SceneManager } from '../src/scenes/scene-manager.ts';
 import {
   SkillingJuiceController,
@@ -129,15 +134,17 @@ test('Phase 5 Gate 1: React 18 Fiber extraction (_reactRootContainer.current & a
   }
 });
 
-test('Phase 5 Gate 2: All 10 skilling HRIDs classify 100% accurately & map to all 7 material tier palettes', () => {
+test('Phase 5 Gate 2: All 10 skilling HRIDs classify 100% accurately & map to all 9 material tier palettes', () => {
   const skillCases = [
     ['/actions/milking/cow', 'milking', 'cow', 'standard'],
     ['/actions/milking/verdant_cow', 'milking', 'verdant_cow', 'verdant'],
     ['/actions/foraging/azure_berry', 'foraging', 'azure_berry', 'azure'],
+    ['/actions/cheesesmithing/burble_cheese', 'cheesesmithing', 'burble_cheese', 'burble'],
     ['/actions/woodcutting/crimson_tree', 'woodcutting', 'crimson_tree', 'crimson'],
     ['/actions/cheesesmithing/rainbow_cheese', 'cheesesmithing', 'rainbow_cheese', 'rainbow'],
     ['/actions/crafting/arcane_lumber', 'crafting', 'arcane_lumber', 'arcane'],
     ['/actions/tailoring/holy_cloth', 'tailoring', 'holy_cloth', 'holy'],
+    ['/actions/cheesesmithing/eternal_cheese', 'cheesesmithing', 'eternal_cheese', 'eternal'],
     ['/actions/cooking/star_fruit_donut', 'cooking', 'star_fruit_donut', 'holy'],
     ['/actions/brewing/super_foraging_tea', 'brewing', 'super_foraging_tea', 'standard'],
     ['/actions/alchemy/coinify', 'alchemy', 'coinify', 'standard'],
@@ -157,7 +164,7 @@ test('Phase 5 Gate 2: All 10 skilling HRIDs classify 100% accurately & map to al
   }
 
   assert.equal(seenZones.size, 10, 'All 10 skilling zones must be covered');
-  assert.equal(seenTiers.size, 7, 'All 7 material tier palettes must be reachable');
+  assert.equal(seenTiers.size, 9, 'All 9 material tier palettes must be reachable');
 
   // Verify 4-stage Action Cycle state machine transitions
   assert.equal(computeActionCycle(0.1, 0, 0, true).stage, 'windup');
@@ -298,22 +305,35 @@ test('Phase 5 Gate 3: Enhancing +7->+8 emits success (celestial burst) & +8->+0 
   }
 });
 
-test('Phase 5 Gate 4: Upgraded v2 skilling atlases (<= 80 KB each, 4-frame hero sprites) & AtlasCache stale v1 rejection with ?v=2', async () => {
+test('Phase 5 Gate 4: Upgraded v3 skilling atlases (<= 120 KB each, 8 official cheeses, 4-frame hero sprites) & AtlasCache stale v2 rejection with ?v=3', async () => {
   const atlasSpecs = [
     {
       id: 'wilds-town',
       tools: ['hero_woodcutting', 'hero_foraging', 'hero_milking'],
       bursts: ['burst_spark'],
+      extraFrames: [],
     },
     {
       id: 'indoor-workshop',
-      tools: ['hero_smithing', 'hero_crafting', 'hero_tailoring', 'hero_cooking', 'hero_brewing'],
+      tools: ['hero_smithing', 'hero_cheesemaking', 'hero_crafting', 'hero_tailoring', 'hero_cooking', 'hero_brewing'],
       bursts: ['burst_spark'],
+      extraFrames: [
+        'station_cheese_press',
+        'cheese_standard',
+        'cheese_verdant',
+        'cheese_azure',
+        'cheese_burble',
+        'cheese_crimson',
+        'cheese_rainbow',
+        'cheese_holy',
+        'cheese_eternal',
+      ],
     },
     {
       id: 'arcane-sanctuary',
       tools: ['hero_enhancing', 'hero_alchemy'],
       bursts: ['burst_spark', 'burst_celestial', 'burst_crack'],
+      extraFrames: [],
     },
   ];
 
@@ -322,17 +342,18 @@ test('Phase 5 Gate 4: Upgraded v2 skilling atlases (<= 80 KB each, 4-frame hero 
     const jsonPath = resolve(process.cwd(), `assets/atlases/${spec.id}.json`);
     const webpBytes = statSync(webpPath).size;
     assert.ok(
-      webpBytes > 1024 && webpBytes <= 80 * 1024,
-      `Expected ${spec.id}.webp <= 80 KB, got ${(webpBytes / 1024).toFixed(1)} KB`,
+      webpBytes > 1024 && webpBytes <= 120 * 1024,
+      `Expected ${spec.id}.webp <= 120 KB, got ${(webpBytes / 1024).toFixed(1)} KB`,
     );
 
     const manifest = JSON.parse(readFileSync(jsonPath, 'utf8'));
-    assert.equal(manifest.version, 2, `${spec.id} manifest version must be 2`);
-    assert.equal(ATLAS_SCHEMA_VERSIONS[spec.id], 2);
+    assert.equal(manifest.version, 3, `${spec.id} manifest version must be 3`);
+    assert.equal(ATLAS_SCHEMA_VERSIONS[spec.id], 3);
     assert.equal(isManifestCompatible(spec.id, manifest), true);
     assert.ok((ATLAS_REQUIRED_FRAMES[spec.id]?.length ?? 0) >= 4);
 
-    // Reject stale v1 record
+    // Reject stale v2 and v1 records
+    assert.equal(isManifestCompatible(spec.id, { ...manifest, version: 2 }), false);
     assert.equal(isManifestCompatible(spec.id, { ...manifest, version: 1 }), false);
 
     for (const prefix of [...spec.tools, ...spec.bursts]) {
@@ -340,9 +361,12 @@ test('Phase 5 Gate 4: Upgraded v2 skilling atlases (<= 80 KB each, 4-frame hero 
         assert.ok(manifest.frames[`${prefix}_${i}`], `Missing frame "${prefix}_${i}" in ${spec.id}.json`);
       }
     }
+    for (const frameName of spec.extraFrames) {
+      assert.ok(manifest.frames[frameName], `Missing v3 frame "${frameName}" in ${spec.id}.json`);
+    }
   }
 
-  // Verify AtlasCache fetches with ?v=2 cache-busting
+  // Verify AtlasCache fetches with ?v=3 cache-busting
   const prevFetch = globalThis.fetch;
   const prevCreateImageBitmap = globalThis.createImageBitmap;
   const fetchedUrls = [];
@@ -361,17 +385,17 @@ test('Phase 5 Gate 4: Upgraded v2 skilling atlases (<= 80 KB each, 4-frame hero 
 
     const cache = new AtlasCache({ baseUrl: 'https://cdn.example.test/atlases' });
     const loaded = await cache.loadAtlas('indoor-workshop', {
-      expectedVersion: 2,
-      requiredFrames: ['hero_crafting_0', 'hero_crafting_3', 'burst_spark_0'],
+      expectedVersion: 3,
+      requiredFrames: ['hero_cheesemaking_0', 'station_cheese_press', 'cheese_burble', 'cheese_eternal'],
     });
-    assert.equal(loaded.manifest.version, 2);
+    assert.equal(loaded.manifest.version, 3);
     assert.ok(
-      fetchedUrls.some((u) => u.includes('indoor-workshop.json?v=2')),
-      `Expected cache-busted ?v=2 manifest fetch, got: ${fetchedUrls.join(', ')}`,
+      fetchedUrls.some((u) => u.includes('indoor-workshop.json?v=3')),
+      `Expected cache-busted ?v=3 manifest fetch, got: ${fetchedUrls.join(', ')}`,
     );
     assert.ok(
-      fetchedUrls.some((u) => u.includes('indoor-workshop.webp?v=2')),
-      `Expected cache-busted ?v=2 webp fetch, got: ${fetchedUrls.join(', ')}`,
+      fetchedUrls.some((u) => u.includes('indoor-workshop.webp?v=3')),
+      `Expected cache-busted ?v=3 webp fetch, got: ${fetchedUrls.join(', ')}`,
     );
   } finally {
     globalThis.fetch = prevFetch;
@@ -524,4 +548,88 @@ test('Phase 5 Gate 6: Stale updatedAt > durationSec wraps smoothly in [0, 1) ins
     globalThis.document = prevDoc;
     globalThis.getComputedStyle = prevGetComputedStyle;
   }
+});
+
+test('Phase 5.5 Gate 7: 8-tier cheese classification (burble/crimson/eternal) & Dual-Mode Cheesesmithing (cheese press vs forge anvil)', () => {
+  // 1. Exact tier classification for burble, crimson, eternal (both EN & CN)
+  assert.equal(classifyMaterialTier('/actions/cheesesmithing/burble_cheese', 'burble_cheese', '深紫奶酪'), 'burble');
+  assert.equal(classifyMaterialTier(null, null, '深紫奶酪'), 'burble');
+  assert.equal(classifyMaterialTier('/actions/cheesesmithing/crimson_cheese', 'crimson_cheese', '绛红奶酪'), 'crimson');
+  assert.equal(classifyMaterialTier(null, null, '绛红奶酪'), 'crimson');
+  assert.equal(classifyMaterialTier('/actions/cheesesmithing/eternal_cheese', 'eternal_cheese', '永恒奶酪'), 'eternal');
+  assert.equal(classifyMaterialTier(null, null, '永恒奶酪'), 'eternal');
+
+  // 2. Dual-mode helper checks
+  assert.equal(isCheeseCraftAction('burble_cheese', '深紫奶酪'), true);
+  assert.equal(isCheeseCraftAction('cheese', '奶酪'), true);
+  assert.equal(isCheeseCraftAction(null, '奶酪锻造 · 深紫奶酪'), true);
+  assert.equal(isCheeseCraftAction('burble_sword', '深紫奶酪剑'), false);
+  assert.equal(isCheeseCraftAction('holy_plate_body', '神圣奶酪胸甲'), false);
+  assert.equal(isCheeseCraftAction(null, '奶酪锻造 · 奶酪护腿'), false);
+  assert.equal(resolveCheeseSpriteFrame('burble'), 'cheese_burble');
+  assert.equal(resolveCheeseSpriteFrame('eternal'), 'cheese_eternal');
+
+  // 3. IndoorWorkshopScene renders station_cheese_press + cheese_burble + hero_cheesemaking_* for burble_cheese
+  const scene = new IndoorWorkshopScene('cheesesmithing');
+  const drawnFrames = [];
+  const mockBatcher = {
+    drawSprite(cmd) {
+      drawnFrames.push(cmd.frame);
+    },
+    drawRect() {},
+    drawArenaShaderFx() {},
+    flushAlpha() {},
+    flushAdditive() {},
+  };
+
+  const burbleCheeseState = {
+    ...INITIAL_MIRROR_STATE,
+    zone: 'cheesesmithing',
+    actionName: '深紫奶酪 (480)',
+    actionHrid: '/actions/cheesesmithing/burble_cheese',
+    progress: 0.55,
+    skilling: {
+      ...INITIAL_MIRROR_STATE.skilling,
+      actionHrid: '/actions/cheesesmithing/burble_cheese',
+      targetSlug: 'burble_cheese',
+      tierPalette: 'burble',
+      durationSec: 4.2,
+    },
+  };
+  scene.enter(burbleCheeseState);
+  scene.update(0.15);
+  scene.render(mockBatcher, null, burbleCheeseState);
+  assert.ok(drawnFrames.includes('station_cheese_press'), `Expected station_cheese_press, got: ${drawnFrames.join(', ')}`);
+  assert.ok(drawnFrames.includes('cheese_burble'), `Expected 1:1 cheese_burble sprite, got: ${drawnFrames.join(', ')}`);
+  assert.ok(
+    drawnFrames.some((f) => f.startsWith('hero_cheesemaking_')),
+    `Expected hero_cheesemaking_* pose, got: ${drawnFrames.join(', ')}`,
+  );
+  assert.ok(!drawnFrames.includes('station_cheesesmithing'), 'Cheese craft must NOT render forge anvil');
+
+  // 4. Forging cheese weapon switches to station_cheesesmithing anvil + hero_smithing_*
+  drawnFrames.length = 0;
+  const gearState = {
+    ...INITIAL_MIRROR_STATE,
+    zone: 'cheesesmithing',
+    actionName: '深紫奶酪剑',
+    actionHrid: '/actions/cheesesmithing/burble_sword',
+    progress: 0.55,
+    skilling: {
+      ...INITIAL_MIRROR_STATE.skilling,
+      actionHrid: '/actions/cheesesmithing/burble_sword',
+      targetSlug: 'burble_sword',
+      tierPalette: 'burble',
+      durationSec: 6.0,
+    },
+  };
+  scene.onStateUpdate(gearState);
+  scene.update(0.15);
+  scene.render(mockBatcher, null, gearState);
+  assert.ok(drawnFrames.includes('station_cheesesmithing'), `Expected forge anvil for cheese gear, got: ${drawnFrames.join(', ')}`);
+  assert.ok(
+    drawnFrames.some((f) => f.startsWith('hero_smithing_')),
+    `Expected hero_smithing_* hammer swing for cheese gear, got: ${drawnFrames.join(', ')}`,
+  );
+  assert.ok(!drawnFrames.includes('station_cheese_press'), 'Gear forging must NOT render cheese press');
 });

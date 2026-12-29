@@ -37,10 +37,12 @@ export type MaterialTier =
   | 'standard'
   | 'verdant'
   | 'azure'
+  | 'burble'
   | 'crimson'
   | 'arcane'
   | 'rainbow'
-  | 'holy';
+  | 'holy'
+  | 'eternal';
 export type EnhancingOutcome = 'none' | 'success' | 'fail';
 export type AlchemyMode = 'coinify' | 'decompose' | 'transmute' | null;
 export type CombatMode = 'live' | 'demo';
@@ -765,17 +767,23 @@ export function classifyMaterialTier(
   actionName?: string | null,
 ): MaterialTier {
   const s = `${actionHrid ?? ''} ${targetSlug ?? ''} ${actionName ?? ''}`.toLowerCase();
-  if (/(holy|radiant|celestial|starlight|star_|cosmic|astral|eternal|mythic|solar|sun|神圣|光辉|天界|星辰|星光|永恒)/.test(s)) {
+  if (/(eternal|starlight|celestial|永恒|星光|天界)/.test(s)) {
+    return 'eternal';
+  }
+  if (/(holy|radiant|star_|cosmic|astral|mythic|solar|sun|神圣|光辉|星辰)/.test(s)) {
     return 'holy';
   }
   if (/(rainbow|prismatic|彩虹|棱镜)/.test(s)) return 'rainbow';
   if (/(arcane|void|abyssal|purpleheart|ginkgo|mystic|sorcerer|obsidian|奥术|神秘|虚空|深渊|紫心)/.test(s)) {
     return 'arcane';
   }
-  if (/(crimson|redwood|infernal|lava|ruby|volcanic|flame|fire|猩红|红木|熔岩|烈焰)/.test(s)) {
+  if (/(crimson|redwood|infernal|lava|ruby|volcanic|flame|fire|绛红|猩红|红木|熔岩|烈焰)/.test(s)) {
     return 'crimson';
   }
-  if (/(azure|burble|frost|ice|aqua|sapphire|crystal|cobalt|birch|cedar|蔚蓝|冰霜|水晶|天蓝|白桦)/.test(s)) {
+  if (/(burble|purple|深紫)/.test(s)) {
+    return 'burble';
+  }
+  if (/(azure|frost|ice|aqua|sapphire|crystal|cobalt|birch|cedar|蔚蓝|冰霜|水晶|天蓝|白桦)/.test(s)) {
     return 'azure';
   }
   if (/(verdant|emerald|jade|nature|bamboo|moss|forest|翡翠|翠绿|自然|竹)/.test(s)) {

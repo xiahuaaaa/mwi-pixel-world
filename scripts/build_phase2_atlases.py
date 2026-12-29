@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Phase 2 Offline Hi-Bit Pixel Art Atlas Builder for MWI Pixel World.
+Phase 5.5 (v0.8.5) Offline Hi-Bit Pixel Art Atlas Builder (v3) for MWI Pixel World.
 
-Builds 3 additional lossless RGBA WebP Texture Atlases + JSON manifests
+Builds 3 lossless RGBA WebP Texture Atlases + JSON manifests (version: 3, each <= 120 KB)
 covering all 13 MWI skills + Idle at 480x270 logical resolution (4x integer scale -> 1920x1080):
   1. assets/atlases/arcane-sanctuary.webp + .json  (enhancing, alchemy, labyrinth)
-  2. assets/atlases/indoor-workshop.webp  + .json  (cheesesmithing, crafting, tailoring, cooking, brewing)
+  2. assets/atlases/indoor-workshop.webp  + .json  (cheesesmithing + 8 official cheeses, crafting, tailoring, cooking, brewing)
   3. assets/atlases/wilds-town.webp       + .json  (milking, foraging, woodcutting, market, idle)
 """
 
@@ -15,28 +15,44 @@ import json
 import math
 import os
 from pathlib import Path
-from typing import Callable, Dict, List, Tuple
+from typing import Dict, List, Tuple
 from PIL import Image
 
 RGBA = Tuple[int, int, int, int]
 
-# Additional hue-shifted Hi-Bit color ramps
+# Hue-shifted 5-to-6-color Hi-Bit color ramps
 WOOD_RAMP: List[RGBA] = [
-    (30, 18, 22, 255),
-    (56, 32, 28, 255),
-    (92, 54, 38, 255),
-    (132, 82, 52, 255),
-    (174, 118, 72, 255),
-    (214, 162, 108, 255),
+    (28, 16, 20, 255),
+    (54, 30, 26, 255),
+    (88, 50, 34, 255),
+    (128, 78, 48, 255),
+    (170, 114, 68, 255),
+    (214, 160, 104, 255),
 ]
 
 WARM_STONE_RAMP: List[RGBA] = [
-    (32, 26, 38, 255),
-    (54, 44, 58, 255),
-    (82, 68, 82, 255),
-    (118, 102, 114, 255),
-    (158, 142, 148, 255),
-    (196, 182, 182, 255),
+    (30, 24, 36, 255),
+    (52, 42, 54, 255),
+    (80, 66, 78, 255),
+    (116, 98, 108, 255),
+    (154, 136, 140, 255),
+    (194, 178, 176, 255),
+]
+
+PLASTER_RAMP: List[RGBA] = [
+    (56, 42, 48, 255),
+    (88, 68, 66, 255),
+    (124, 98, 88, 255),
+    (158, 130, 112, 255),
+    (190, 162, 138, 255),
+]
+
+COPPER_RAMP: List[RGBA] = [
+    (64, 26, 24, 255),
+    (116, 52, 34, 255),
+    (172, 86, 46, 255),
+    (220, 132, 74, 255),
+    (252, 194, 134, 255),
 ]
 
 FIRE_RAMP: List[RGBA] = [
@@ -44,7 +60,7 @@ FIRE_RAMP: List[RGBA] = [
     (196, 62, 24, 255),
     (242, 126, 34, 255),
     (255, 194, 68, 255),
-    (255, 244, 178, 255),
+    (255, 246, 186, 255),
 ]
 
 EMERALD_RAMP: List[RGBA] = [
@@ -57,11 +73,11 @@ EMERALD_RAMP: List[RGBA] = [
 
 GRASS_RAMP: List[RGBA] = [
     (18, 42, 46, 255),
-    (28, 74, 58, 255),
-    (46, 114, 72, 255),
-    (78, 154, 84, 255),
-    (126, 194, 102, 255),
-    (178, 224, 134, 255),
+    (28, 72, 56, 255),
+    (44, 108, 68, 255),
+    (74, 146, 80, 255),
+    (118, 186, 96, 255),
+    (168, 216, 126, 255),
 ]
 
 LEAF_RAMP: List[RGBA] = [
@@ -86,6 +102,65 @@ INDIGO_CLOTH_RAMP: List[RGBA] = [
     (88, 64, 156, 255),
     (138, 108, 214, 255),
     (198, 176, 248, 255),
+]
+
+RUG_RED_RAMP: List[RGBA] = [
+    (58, 16, 28, 255),
+    (92, 26, 42, 255),
+    (128, 38, 54, 255),
+    (164, 56, 68, 255),
+]
+
+# 8 Official MWI Cheese Palettes: (top_dark, top_mid, top_hi, side_shadow, side_light, hole_dark, hole_rim)
+CHEESE_SPECS: Dict[str, Tuple[RGBA, RGBA, RGBA, RGBA, RGBA, RGBA, RGBA]] = {
+    "standard": (
+        (214, 128, 42, 255), (255, 190, 107, 255), (255, 224, 156, 255),
+        (236, 218, 176, 255), (255, 246, 224, 255),
+        (194, 118, 36, 255), (238, 168, 78, 255),
+    ),
+    "verdant": (
+        (18, 134, 92, 255), (34, 197, 139, 255), (108, 236, 184, 255),
+        (178, 236, 212, 255), (212, 255, 238, 255),
+        (16, 126, 86, 255), (56, 206, 148, 255),
+    ),
+    "azure": (
+        (22, 98, 204, 255), (43, 149, 255, 255), (124, 202, 255, 255),
+        (184, 220, 248, 255), (216, 240, 255, 255),
+        (22, 96, 202, 255), (68, 164, 255, 255),
+    ),
+    "burble": (
+        (78, 32, 148, 255), (126, 63, 214, 255), (176, 122, 248, 255),
+        (198, 176, 238, 255), (227, 212, 255, 255),
+        (72, 28, 142, 255), (132, 74, 214, 255),
+    ),
+    "crimson": (
+        (146, 24, 42, 255), (217, 56, 72, 255), (248, 114, 126, 255),
+        (242, 184, 194, 255), (255, 212, 218, 255),
+        (148, 26, 44, 255), (220, 66, 82, 255),
+    ),
+    "rainbow": (
+        (196, 68, 172, 255), (255, 107, 214, 255), (100, 244, 255, 255),
+        (224, 232, 244, 255), (252, 252, 255, 255),
+        (126, 76, 218, 255), (84, 214, 244, 255),
+    ),
+    "holy": (
+        (198, 96, 14, 255), (255, 157, 28, 255), (255, 216, 98, 255),
+        (242, 228, 196, 255), (255, 248, 226, 255),
+        (206, 104, 18, 255), (255, 168, 46, 255),
+    ),
+    "eternal": (
+        (26, 38, 116, 255), (56, 84, 196, 255), (96, 134, 248, 255),
+        (164, 184, 236, 255), (206, 220, 255, 255),
+        (216, 156, 32, 255), (255, 216, 102, 255),
+    ),
+}
+
+RAINBOW_STRIPE_COLORS: List[RGBA] = [
+    (232, 58, 76, 255),
+    (255, 158, 44, 255),
+    (52, 206, 132, 255),
+    (56, 174, 255, 255),
+    (168, 84, 244, 255),
 ]
 
 
@@ -131,7 +206,7 @@ def pack_named_atlas(
 
     manifest = {
         "id": atlas_id,
-        "version": 2,
+        "version": 3,
         "image": f"{atlas_id}.webp",
         "width": atlas_w,
         "height": atlas_h,
@@ -181,7 +256,6 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
     build_spark = helpers["build_spark"]
 
     def build_burst_spark(frame: int) -> Image.Image:
-        """44x44 tintable 4-frame radiant starburst for skilling completions."""
         c = PixelCanvas(44, 44)
         cx, cy = 22.0, 22.0
         radii = (7.0, 14.0, 19.0, 12.0)
@@ -204,7 +278,6 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
         return c.img
 
     def build_burst_celestial(frame: int) -> Image.Image:
-        """48x64 golden celestial pillar burst for Enhancing Success."""
         c = PixelCanvas(48, 64)
         widths = (6, 13, 18, 9)
         hw = widths[frame]
@@ -218,7 +291,6 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
                 col = pick_ramp(GOLD_RAMP, shade, x, y, 0.12)
                 a = int(clamp((1.0 - dx * 0.6) * alpha_s) * 245)
                 c.set(x, y, (col[0], col[1], col[2], a))
-        # Radiant horizontal cross flare
         cy = 34 - frame * 3
         for x in range(max(2, 24 - hw - 4), min(46, 24 + hw + 5)):
             c.set(x, cy, (255, 252, 224, int(235 * alpha_s)))
@@ -226,7 +298,6 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
         return c.img
 
     def build_burst_crack(frame: int) -> Image.Image:
-        """48x48 dark violet-black lightning fracture crack for Enhancing Fail."""
         c = PixelCanvas(48, 48)
         scale = (0.65, 1.0, 1.15, 0.85)[frame]
         alpha_s = (0.9, 1.0, 0.85, 0.45)[frame]
@@ -250,10 +321,6 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
         return c.img
 
     def build_skilling_hero(skill: str, frame: int) -> Image.Image:
-        """
-        48x56 unified Hi-Bit 4-frame tool-bound hero sprite (zero Mixels, Sel-out).
-        frame 0: ready/windup, frame 1: peak raise, frame 2: strike/action impact, frame 3: follow-through.
-        """
         c = PixelCanvas(48, 56)
         skin = (232, 192, 164, 255)
         skin_hi = (250, 218, 190, 255)
@@ -262,6 +329,7 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
             "foraging": GRASS_RAMP,
             "milking": CYAN_RUNE_RAMP,
             "smithing": FIRE_RAMP,
+            "cheesemaking": GOLD_RAMP,
             "crafting": WOOD_RAMP,
             "tailoring": INDIGO_CLOTH_RAMP,
             "cooking": FIRE_RAMP,
@@ -274,7 +342,6 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
         lean = (-1, -2, 3, 1)[frame]
         stride = (0, 0, 2, 1)[frame]
 
-        # Legs & boots
         for y in range(38 + bob, 51):
             for x in range(15 - stride + lean // 2, 20 - stride + lean // 2):
                 c.set(x, y, STONE_RAMP[1 if y < 45 else 2])
@@ -285,52 +352,45 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
                 c.set(x, 50, WOOD_RAMP[1])
                 c.set(x, 51, WOOD_RAMP[0])
 
-        # Artisan tunic / apron torso
         for y in range(22 + bob, 39 + bob):
             for x in range(15 + lean, 28 + lean):
                 shade = clamp(0.62 - (x - (21 + lean)) * 0.045 - (y - 22) * 0.014)
                 col = pick_ramp(tunic, shade, x, y, 0.14)
+                if skill == "cheesemaking" and 18 + lean <= x <= 26 + lean and y >= 26 + bob:
+                    col = (248, 240, 220, 255) if y < 34 + bob else (228, 214, 188, 255)
                 if y in (34 + bob, 35 + bob):
                     col = GOLD_RAMP[3] if abs(x - (22 + lean)) <= 1 else WOOD_RAMP[1]
                 c.set(x, y, col)
 
-        # Head + hair / artisan headband (facing right)
         hx, hy = 21 + lean, 15 + bob
         c.fill_ellipse(hx, hy, 5.5, 5.5, [WOOD_RAMP[1], WOOD_RAMP[2], WOOD_RAMP[3]])
         for y in range(hy - 2, hy + 4):
             for x in range(hx + 1, hx + 6):
                 c.set(x, y, skin_hi if y < hy else skin)
         c.set(hx + 4, hy, (26, 22, 36, 255))
-        # Colored artisan headband / hood trim
         for x in range(hx - 4, hx + 5):
             c.set(x, hy - 3, tunic[min(len(tunic) - 1, 3)])
 
-        # Tool hand anchor shifts across 4 frames (windup -> raise -> strike -> recover)
         hand_offsets = [(28, 28), (24, 18), (33, 30), (30, 32)]
         ax, ay = hand_offsets[frame]
         ax += lean
         ay += bob
-        # Arm sleeve + hand
         c.fill_line(24 + lean, 25 + bob, ax, ay, tunic[min(len(tunic) - 1, 2)], 2)
         c.fill_ellipse(ax, ay, 2.2, 2.2, [skin, skin_hi])
 
-        # Skill-specific Tool Silhouette & Action Trail
         if skill == "woodcutting":
-            # Lumber axe: raised overhead on f1, chopping forward on f2
             tip = [(ax + 8, ay - 12), (ax - 6, ay - 14), (ax + 12, ay + 4), (ax + 10, ay + 7)][frame]
             c.fill_line(ax - 2, ay + 2, tip[0], tip[1], WOOD_RAMP[3], 2)
             c.fill_ellipse(tip[0], tip[1], 4.5, 3.5, STEEL_RAMP)
             if frame == 2:
                 c.fill_line(tip[0] - 2, tip[1] - 9, tip[0] + 2, tip[1] + 2, (235, 252, 255, 220), 1)
         elif skill == "foraging":
-            # Curved silver sickle + woven basket on hip
             c.fill_ellipse(16 + lean, 34 + bob, 4.5, 4.0, WOOD_RAMP)
             c.fill_ellipse(16 + lean, 31 + bob, 3.5, 2.0, LEAF_RAMP)
             tip = [(ax + 9, ay - 6), (ax + 4, ay - 11), (ax + 12, ay + 3), (ax + 8, ay + 6)][frame]
             c.fill_line(ax, ay, tip[0], tip[1], STEEL_RAMP[4], 2)
             c.fill_line(tip[0], tip[1], tip[0] - 4, tip[1] + 5, STEEL_RAMP[5], 1)
         elif skill == "milking":
-            # Gleaming steel milk pail held forward, filling with luminous milk
             px_p = ax + (2 if frame < 2 else 5)
             py_p = ay + (4 if frame != 1 else 1)
             for y in range(py_p - 4, py_p + 6):
@@ -341,15 +401,22 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
             if frame == 2:
                 c.fill_line(px_p + 1, py_p - 11, px_p, py_p - 4, (240, 248, 255, 240), 2)
         elif skill == "smithing":
-            # Heavy forge hammer raised high -> striking down with ember flash
             tip = [(ax + 6, ay - 12), (ax - 5, ay - 15), (ax + 12, ay + 2), (ax + 9, ay + 5)][frame]
             c.fill_line(ax - 1, ay + 2, tip[0], tip[1], WOOD_RAMP[3], 2)
             c.fill_ellipse(tip[0], tip[1], 5.0, 3.5, STEEL_RAMP)
             c.set(tip[0] + 2, tip[1], GOLD_RAMP[4])
             if frame == 2:
                 c.fill_ellipse(tip[0] + 2, tip[1] + 4, 3.0, 2.0, FIRE_RAMP)
+        elif skill == "cheesemaking":
+            # Wooden cheese curd ladle / slicing knife working smoothly over cheese press
+            tip = [(ax + 8, ay - 6), (ax + 4, ay - 11), (ax + 11, ay + 3), (ax + 8, ay + 5)][frame]
+            c.fill_line(ax - 1, ay + 1, tip[0], tip[1], WOOD_RAMP[4], 2)
+            c.fill_ellipse(tip[0], tip[1], 3.5, 2.4, [WOOD_RAMP[4], WOOD_RAMP[5]])
+            c.set(tip[0], tip[1] - 1, (255, 248, 224, 255))
+            if frame == 2:
+                c.set(tip[0] + 2, tip[1] - 3, (255, 250, 232, 240))
+                c.set(tip[0] - 1, tip[1] - 4, (255, 236, 178, 220))
         elif skill == "crafting":
-            # Artisan hand saw / carving chisel sliding back & forth
             sx_e = ax + (11 if frame in (0, 2) else 6)
             sy_e = ay + (1 if frame == 2 else -2)
             c.fill_line(ax, ay, sx_e, sy_e, STEEL_RAMP[4], 2)
@@ -359,14 +426,12 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
                 c.set(sx_e, sy_e - 3, GOLD_RAMP[4])
                 c.set(sx_e - 2, sy_e - 4, WOOD_RAMP[5])
         elif skill == "tailoring":
-            # Luminous golden weaving shuttle & trailing astral thread
             tx = ax + (8 if frame == 2 else (4 if frame == 1 else 6))
             ty = ay + (-4 if frame == 1 else (2 if frame == 2 else 0))
             c.fill_line(ax - 2, ay, tx + 3, ty, GOLD_RAMP[4], 2)
             c.fill_line(tx, ty, tx + 6, ty - 6 + frame * 2, INDIGO_CLOTH_RAMP[4], 1)
             c.set(tx + 3, ty, (255, 252, 224, 255))
         elif skill == "cooking":
-            # Glowing iron skillet tossing flames/ingredients
             px_s = ax + 7
             py_s = ay + (-3 if frame == 1 else (1 if frame == 2 else 0))
             c.fill_line(ax, ay, px_s + 5, py_s, STEEL_RAMP[2], 2)
@@ -374,7 +439,6 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
             if frame in (1, 2):
                 c.fill_ellipse(px_s + 3, py_s - 5, 3.0, 3.0, FIRE_RAMP)
         elif skill == "brewing":
-            # Stirring jade tea ladle with rising emerald/cyan wisps
             lx = ax + (8 if frame == 2 else 5)
             ly = ay + (-2 if frame == 1 else 4)
             c.fill_line(ax, ay - 2, lx, ly, GOLD_RAMP[3], 2)
@@ -383,7 +447,6 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
                 c.set(lx, ly - 5, JADE_RAMP[4])
                 c.set(lx + 2, ly - 8, (226, 255, 248, 220))
         elif skill == "enhancing":
-            # Celestial rune-hammer / staff channeling lightning
             tip = [(ax + 6, ay - 13), (ax + 2, ay - 16), (ax + 11, ay - 4), (ax + 8, ay - 1)][frame]
             c.fill_line(ax - 1, ay + 4, tip[0], tip[1], GOLD_RAMP[3], 2)
             c.fill_ellipse(tip[0], tip[1], 4.5, 4.5, VIOLET_DRAGON_RAMP)
@@ -391,7 +454,6 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
             if frame in (1, 2):
                 c.fill_line(tip[0], tip[1], min(46, tip[0] + 7), max(2, tip[1] - 5), GOLD_RAMP[4], 1)
         elif skill == "alchemy":
-            # Tilting glowing alchemy flask pouring emerald/gold elixir
             fx = ax + 5
             fy = ay + (-3 if frame == 1 else (1 if frame == 2 else -1))
             c.fill_ellipse(fx, fy, 4.2, 4.5, EMERALD_RAMP)
@@ -401,6 +463,97 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
                 c.set(fx + 7, fy + 6, GOLD_RAMP[4])
 
         c.apply_selout((16, 14, 28, 255))
+        return c.img
+
+    def build_cheese_wedge(tier: str) -> Image.Image:
+        """
+        1:1 Official MWI triangular Swiss-hole cheese wedge (36x30, crisp 1px dark outline,
+        grounded contact shadow, vibrant top rind + light side face with distinct holes / stars).
+        """
+        top_dark, top_mid, top_hi, side_sh, side_lt, hole_dk, hole_rim = CHEESE_SPECS[tier]
+        c = PixelCanvas(36, 30)
+
+        # Top triangular/rhomboid rind face (y: 6..17)
+        # Left tip (4, 16) -> back peak (24, 6) -> right corner (32, 13) -> front-right (31, 16)
+        for y in range(6, 18):
+            t_back = (y - 6) / 10.0
+            x_left = int(round(24 - 20 * t_back)) if y <= 16 else 4
+            if y <= 13:
+                x_right = int(round(24 + 8 * ((y - 6) / 7.0)))
+            else:
+                x_right = 32 - (y - 13) // 2
+            for x in range(max(3, x_left), min(33, x_right + 1)):
+                if tier == "rainbow":
+                    stripe_idx = ((x + y) // 4) % len(RAINBOW_STRIPE_COLORS)
+                    col = RAINBOW_STRIPE_COLORS[stripe_idx]
+                    if y <= 8 or x <= x_left + 1:
+                        col = lerp_rgba(col, (255, 255, 255, 255), 0.25)
+                    c.set(x, y, col)
+                else:
+                    if y <= 8 or x <= x_left + 1:
+                        col = top_hi
+                    elif y >= 15 or x >= x_right - 2:
+                        col = top_dark
+                    else:
+                        col = top_mid
+                    c.set(x, y, col)
+
+        # Front/side cut face (y: 16..26, x: 4..31)
+        for y in range(16, 27):
+            x_l = 4 + (1 if y > 24 else 0)
+            x_r = 31 - (1 if y > 24 else 0)
+            for x in range(x_l, x_r + 1):
+                if y == 16:
+                    col = top_dark
+                elif y >= 25 or x >= x_r - 1:
+                    col = side_sh
+                else:
+                    col = side_lt
+                c.set(x, y, col)
+
+        if tier == "eternal":
+            # Bright golden crescent moon on top twilight-blue face
+            gold_hi = (255, 232, 132, 255)
+            gold_mid = (255, 206, 76, 255)
+            for y in range(8, 16):
+                for x in range(15, 25):
+                    d_out = math.hypot(x - 19.5, y - 11.5)
+                    d_in = math.hypot(x - 21.4, y - 10.8)
+                    if d_out <= 3.6 and d_in >= 2.5:
+                        c.set(x, y, gold_hi if x < 19 else gold_mid)
+            # Golden 4-point stars on periwinkle side face
+            for sx, sy, big in ((11, 21, True), (20, 22, False), (26, 20, True)):
+                c.set(sx, sy, gold_hi)
+                c.set(sx - 1, sy, gold_mid)
+                c.set(sx + 1, sy, gold_mid)
+                c.set(sx, sy - 1, gold_mid)
+                c.set(sx, sy + 1, gold_mid)
+                if big:
+                    c.set(sx, sy - 2, (255, 244, 186, 255))
+                    c.set(sx, sy + 2, gold_mid)
+        else:
+            # Distinct circular Swiss cheese holes on side cut face + top edge
+            holes = [(11, 21, 2.6), (19, 23, 2.0), (26, 20, 2.3)]
+            for idx, (hx, hy, hr) in enumerate(holes):
+                h_dk = RAINBOW_STRIPE_COLORS[idx % 5] if tier == "rainbow" else hole_dk
+                h_rm = RAINBOW_STRIPE_COLORS[(idx + 2) % 5] if tier == "rainbow" else hole_rim
+                for y in range(int(hy - hr - 1), int(hy + hr + 2)):
+                    for x in range(int(hx - hr - 1), int(hx + hr + 2)):
+                        d = math.hypot(x - hx, y - hy)
+                        if d <= hr:
+                            c.set(x, y, h_dk if y < hy else h_rm)
+            # Small dimple hole on top rind
+            for y in range(10, 14):
+                for x in range(19, 23):
+                    if math.hypot(x - 20.5, y - 11.5) <= 1.6:
+                        c.set(x, y, hole_dk)
+
+        c.apply_selout((18, 12, 28, 255))
+        # Subtle grounded contact shadow underneath wedge
+        for x in range(6, 30):
+            c.set(x, 28, (18, 12, 24, 95))
+            if 8 <= x <= 28:
+                c.set(x, 29, (18, 12, 24, 55))
         return c.img
 
     def shared_hero_and_ui_sprites() -> List[Tuple[str, Image.Image, Tuple[float, float]]]:
@@ -421,202 +574,246 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
         return items
 
     # ==========================================================================
-    # ATLAS 2: ARCANE SANCTUARY (enhancing, alchemy, labyrinth)
+    # ATLAS 2: ARCANE SANCTUARY v3 (Grand Gothic Starlit Sanctum)
     # ==========================================================================
     def build_sanctum_backdrop() -> Image.Image:
         c = PixelCanvas(480, 270)
-        sky_top = (10, 10, 28, 255)
-        sky_mid = (24, 18, 56, 255)
-        sky_low = (44, 26, 78, 255)
+        sky_top = (8, 10, 28, 255)
+        sky_mid = (20, 18, 56, 255)
+        sky_low = (42, 28, 86, 255)
         for y in range(270):
             ty = y / 269.0
             base = lerp_rgba(sky_top, sky_mid, ty * 1.4) if ty < 0.55 else lerp_rgba(sky_mid, sky_low, (ty - 0.55) / 0.45)
             for x in range(480):
-                # Subtle cosmic nebula bands
-                neb = 0.5 + 0.5 * math.sin(x * 0.018 + y * 0.025) * math.cos(y * 0.03 - x * 0.01)
-                col = lerp_rgba(base, (72, 40, 124, 255), neb * 0.28 * (1.0 - ty * 0.4))
+                neb = 0.5 + 0.5 * math.sin(x * 0.016 + y * 0.022) * math.cos(y * 0.026 - x * 0.01)
+                col = lerp_rgba(base, (76, 48, 146, 255), neb * 0.32 * (1.0 - ty * 0.4))
                 c.set(x, y, col)
-                # Twinkling starfield in upper arches
-                if y < 145 and hash2(x, y, 701) > 0.992:
-                    star_c = (240, 242, 255, 255) if hash2(x, y, 709) > 0.5 else (188, 218, 255, 255)
-                    c.set(x, y, star_c)
+                if y < 148 and hash2(x, y, 701) > 0.992:
+                    c.set(x, y, (238, 244, 255, 255) if hash2(x, y, 709) > 0.4 else (164, 224, 255, 255))
 
-        # Gothic stone sanctum back wall with 3 tall arched starlight windows
-        wall_top = 28
+        wall_top = 24
         floor_y = 166
-        win_centers = [110, 240, 370]
+        win_centers = [108, 240, 372]
+        # Gothic vaulted ceiling cornice
+        for y in range(wall_top):
+            for x in range(480):
+                arch = abs((x - 240) % 132 - 66)
+                shade = clamp(0.24 + (y / 24.0) * 0.14 - (0.08 if arch < 10 else 0.0))
+                c.set(x, y, pick_ramp(STONE_RAMP, shade, x, y, 0.16))
+
+        # Back stone wall with 3 tall Gothic stained-glass starlight arches
         for y in range(wall_top, floor_y):
             for x in range(480):
-                in_window = False
+                in_win = False
                 for wx in win_centers:
                     dx = abs(x - wx)
-                    if dx < 34 and y > 46 and y < 146:
-                        if y > 78 or (dx * dx + (y - 78) * (y - 78) <= 34 * 34):
-                            in_window = True
-                            # Stained-glass lattice mullions
-                            if dx < 2 or abs(y - 96) < 2 or abs(y - 122) < 2:
-                                in_window = False
+                    if dx < 36 and 36 < y < 148:
+                        # Pointed Gothic arch top
+                        arch_h = 36 + int((dx * dx) / 36.0)
+                        if y >= arch_h:
+                            in_win = True
+                            # Stained-glass tracery & gold border
+                            if abs(dx - 34) <= 1 or abs(y - arch_h) <= 1:
+                                c.set(x, y, GOLD_RAMP[2])
+                                in_win = True
+                                break
+                            if dx < 2 or abs(dx - 17) < 1 or abs(y - 84) < 2 or abs(y - 118) < 2:
+                                in_win = False
+                                break
+                            # Subtle stained-glass blue/violet tint
+                            tint_c = (48, 86, 168, 70) if (dx + y) % 16 < 8 else (92, 54, 166, 60)
+                            c.set(x, y, tint_c)
                             break
-                if in_window:
+                if in_win:
                     continue
-                # Carved ashlar stone blocks
-                row = (y - wall_top) // 12
-                bx = (x + (row % 2) * 14) % 28
-                by = (y - wall_top) % 12
+                row = (y - wall_top) // 14
+                bx = (x + (row % 2) * 16) % 32
+                by = (y - wall_top) % 14
                 mortar = bx == 0 or by == 0
-                dist_center = abs(x - 240) / 240.0
-                shade = clamp(0.46 - dist_center * 0.20 + (0.08 if by == 1 else 0.0) - (0.18 if mortar else 0.0))
-                shade += (hash2(x // 2, y // 2, 811) - 0.5) * 0.08
-                c.set(x, y, pick_ramp(STONE_RAMP, shade, x, y, 0.22))
+                dist_c = abs(x - 240) / 240.0
+                shade = clamp(0.42 - dist_c * 0.18 + (0.07 if by == 1 else 0.0) - (0.16 if mortar else 0.0))
+                c.set(x, y, pick_ramp(STONE_RAMP, shade, x, y, 0.16))
 
-        # Sanctum stone floor with perspective flagstone tiles
+        # Carved fluted Gothic stone pillars flanking the arches
+        for px_c in (34, 174, 306, 446):
+            for y in range(20, floor_y + 4):
+                hw = 14 if y < 32 or y > floor_y - 10 else 10
+                for x in range(px_c - hw, px_c + hw + 1):
+                    flute = ((x - px_c) % 4) == 0 and 32 <= y <= floor_y - 10
+                    shade = clamp(0.58 - abs(x - px_c) / (hw + 6.0) - (0.12 if flute else 0.0))
+                    c.set(x, y, pick_ramp(STONE_RAMP, shade, x, y, 0.14))
+                if y in (32, floor_y - 10):
+                    for x in range(px_c - 13, px_c + 14):
+                        c.set(x, y, GOLD_RAMP[3])
+
+        # Floating rune tablets beside inner pillars
+        for rx, ry in ((148, 86), (332, 82)):
+            for y in range(ry - 10, ry + 10):
+                for x in range(rx - 6, rx + 7):
+                    border = x in (rx - 6, rx + 6) or y in (ry - 10, ry + 9)
+                    c.set(x, y, GOLD_RAMP[3] if border else STONE_RAMP[1])
+            c.fill_line(rx - 2, ry - 5, rx + 2, ry, CYAN_RUNE_RAMP[3], 1)
+            c.fill_line(rx + 2, ry, rx - 2, ry + 5, CYAN_RUNE_RAMP[3], 1)
+
+        # Perspective flagstone floor
         for y in range(floor_y, 270):
             ty = (y - floor_y) / max(1, 270 - floor_y)
             for x in range(480):
                 px_persp = (x - 240) / (0.65 + ty * 0.85)
-                tile_x = int(math.floor(px_persp / 24.0))
-                tile_y = int(math.floor(ty * 8.0))
-                fx = abs(px_persp / 24.0 - tile_x)
-                fy = abs(ty * 8.0 - tile_y)
+                tile_x = int(math.floor(px_persp / 26.0))
+                tile_y = int(math.floor(ty * 7.5))
+                fx = abs(px_persp / 26.0 - tile_x)
+                fy = abs(ty * 7.5 - tile_y)
                 grout = fx < 0.05 or fy < 0.07
-                shade = clamp(0.42 - ty * 0.14 + ((tile_x + tile_y) & 1) * 0.06 - (0.18 if grout else 0.0))
-                c.set(x, y, pick_ramp(STONE_RAMP, shade, x, y, 0.2))
+                shade = clamp(0.38 - ty * 0.12 + ((tile_x + tile_y) & 1) * 0.05 - (0.16 if grout else 0.0))
+                c.set(x, y, pick_ramp(STONE_RAMP, shade, x, y, 0.14))
+
+        # Cool-blue diagonal moonlight/starlight shafts streaming from the 3 tall stained-glass arches
+        for wx in win_centers:
+            for y in range(74, 240):
+                ty = (y - 74) / 166.0
+                cx = wx + int(ty * 24)
+                hw = int(22 + ty * 16)
+                a = int(clamp((1.0 - ty * 0.72) * 34, 0, 40))
+                for x in range(cx - hw, cx + hw):
+                    edge = 1.0 - abs(x - cx) / max(1.0, float(hw))
+                    if edge > 0.15:
+                        c.set(x, y, (116, 186, 255, int(a * edge)))
+
         return c.img
 
     def build_sanctum_floor_dais() -> Image.Image:
-        c = PixelCanvas(340, 108)
-        cx, cy = 170.0, 54.0
-        for y in range(108):
-            for x in range(340):
-                nx = (x - cx) / 162.0
-                ny = (y - cy) / 48.0
+        c = PixelCanvas(348, 112)
+        cx, cy = 174.0, 56.0
+        for y in range(112):
+            for x in range(348):
+                nx = (x - cx) / 166.0
+                ny = (y - cy) / 50.0
                 d = math.hypot(nx, ny)
                 if d <= 1.0:
-                    if d > 0.90:
-                        shade = clamp(0.75 - ny * 0.25)
-                        c.set(x, y, pick_ramp(GOLD_RAMP, shade, x, y, 0.18))
-                    elif d > 0.84:
-                        c.set(x, y, pick_ramp(VIOLET_DRAGON_RAMP, 0.55, x, y, 0.18))
+                    if d > 0.91:
+                        shade = clamp(0.76 - ny * 0.25)
+                        c.set(x, y, pick_ramp(GOLD_RAMP, shade, x, y, 0.16))
+                    elif d > 0.85:
+                        c.set(x, y, pick_ramp(VIOLET_DRAGON_RAMP, 0.58, x, y, 0.16))
                     else:
                         ang = math.atan2(ny, nx)
-                        ring = abs(d - 0.56) < 0.035 or abs(d - 0.30) < 0.03
-                        spoke = abs(math.sin(ang * 4.0)) < 0.04 and d > 0.3
+                        ring = abs(d - 0.62) < 0.032 or abs(d - 0.36) < 0.028
+                        spoke = abs(math.sin(ang * 6.0)) < 0.035 and d > 0.36
                         if ring or spoke:
-                            c.set(x, y, pick_ramp(VIOLET_DRAGON_RAMP, 0.72, x, y, 0.15))
+                            c.set(x, y, pick_ramp(GOLD_RAMP if abs(d - 0.62) < 0.032 else CYAN_RUNE_RAMP, 0.72, x, y, 0.14))
                         else:
-                            shade = clamp(0.35 + (1.0 - d) * 0.28 + (hash2(x // 2, y // 2, 919) - 0.5) * 0.1)
-                            c.set(x, y, pick_ramp(STONE_RAMP, shade, x, y, 0.22))
+                            shade = clamp(0.34 + (1.0 - d) * 0.26)
+                            c.set(x, y, pick_ramp(STONE_RAMP, shade, x, y, 0.16))
         c.apply_selout()
         return c.img
 
     def build_sanctum_rune_ring() -> Image.Image:
-        c = PixelCanvas(192, 80)
-        cx, cy = 96.0, 40.0
-        for y in range(80):
-            for x in range(192):
-                nx = (x - cx) / 86.0
-                ny = (y - cy) / 34.0
+        c = PixelCanvas(196, 82)
+        cx, cy = 98.0, 41.0
+        for y in range(82):
+            for x in range(196):
+                nx = (x - cx) / 88.0
+                ny = (y - cy) / 35.0
                 d = math.hypot(nx, ny)
                 ang = math.atan2(ny, nx)
-                r1 = abs(d - 0.90) < 0.045 and (math.sin(ang * 12.0) > -0.25)
-                r2 = abs(d - 0.62) < 0.038
-                r3 = abs(d - 0.36) < 0.035 and (math.cos(ang * 6.0) > 0.0)
+                r1 = abs(d - 0.90) < 0.042 and (math.sin(ang * 12.0) > -0.25)
+                r2 = abs(d - 0.62) < 0.036
+                r3 = abs(d - 0.36) < 0.032 and (math.cos(ang * 6.0) > 0.0)
                 if r1 or r2 or r3:
-                    c.set(x, y, (226, 200, 255, 220))
+                    c.set(x, y, (232, 212, 255, 224))
         return c.img
 
     def build_enhancing_altar() -> Image.Image:
-        c = PixelCanvas(96, 88)
-        # Stepped obsidian-stone pedestal
-        for y in range(60, 82):
-            w_half = 38 if y > 72 else 30
-            for x in range(48 - w_half, 48 + w_half):
-                shade = clamp(0.52 - abs(x - 48) / 52.0 - (y - 60) * 0.012)
-                c.set(x, y, pick_ramp(STONE_RAMP, shade, x, y, 0.18))
-        # Golden trim band
-        for x in range(20, 76):
-            c.set(x, 60, GOLD_RAMP[4])
-            c.set(x, 61, GOLD_RAMP[3])
-            c.set(x, 72, GOLD_RAMP[3])
-        # Celestial anvil / altar body
-        for y in range(34, 60):
-            t = (y - 34) / 26.0
-            hw = int(28 - 10 * math.sin(t * math.pi))
-            for x in range(48 - hw, 48 + hw):
-                shade = clamp(0.68 - abs(x - 48) / 34.0 - t * 0.22)
-                ramp = GOLD_RAMP if (y < 39 or abs(x - 48) > hw - 3) else VIOLET_DRAGON_RAMP
-                c.set(x, y, pick_ramp(ramp, shade, x, y, 0.18))
-        # Glowing amethyst crystal core in altar front
-        c.fill_ellipse(48, 49, 7, 9, CYAN_RUNE_RAMP, (-0.4, -0.7), 0.15)
-        # Side floating runes / corner spires
-        for sx in (18, 78):
-            for y in range(44, 62):
+        c = PixelCanvas(100, 90)
+        for y in range(62, 84):
+            w_half = 40 if y > 74 else 32
+            for x in range(50 - w_half, 50 + w_half):
+                shade = clamp(0.52 - abs(x - 50) / 54.0 - (y - 62) * 0.012)
+                c.set(x, y, pick_ramp(STONE_RAMP, shade, x, y, 0.16))
+        for x in range(20, 80):
+            c.set(x, 62, GOLD_RAMP[4])
+            c.set(x, 63, GOLD_RAMP[3])
+            c.set(x, 74, GOLD_RAMP[3])
+        for y in range(34, 62):
+            t = (y - 34) / 28.0
+            hw = int(30 - 11 * math.sin(t * math.pi))
+            for x in range(50 - hw, 50 + hw):
+                shade = clamp(0.68 - abs(x - 50) / 36.0 - t * 0.22)
+                ramp = GOLD_RAMP if (y < 39 or abs(x - 50) > hw - 3) else VIOLET_DRAGON_RAMP
+                c.set(x, y, pick_ramp(ramp, shade, x, y, 0.16))
+        c.fill_ellipse(50, 49, 7, 9, CYAN_RUNE_RAMP, (-0.4, -0.7), 0.14)
+        for sx in (18, 82):
+            for y in range(44, 64):
                 for x in range(sx - 3, sx + 4):
                     c.set(x, y, pick_ramp(GOLD_RAMP, 0.65 - abs(x - sx) * 0.12, x, y, 0.12))
-            c.fill_ellipse(sx, 42, 4, 5, CYAN_RUNE_RAMP)
+            c.fill_ellipse(sx, 41, 4, 6, CYAN_RUNE_RAMP)
         c.apply_selout()
         return c.img
 
     def build_levitating_item(frame: int) -> Image.Image:
-        """Levitating celestial armor/weapon silhouette pulsing over the Enhancement Altar."""
-        c = PixelCanvas(48, 48)
-        # Radiant aura halo
-        halo_r = 18 if frame == 0 else 20
-        for y in range(48):
-            for x in range(48):
-                d = math.hypot(x - 24, y - 24)
-                if abs(d - halo_r) < 1.6:
-                    c.set(x, y, (255, 224, 128, 190))
+        """Levitating faceted crystal prism relic pulsing over the Enhancement Altar."""
+        c = PixelCanvas(52, 52)
+        halo_r = 19 if frame == 0 else 21
+        for y in range(52):
+            for x in range(52):
+                d = math.hypot(x - 26, y - 26)
+                if abs(d - halo_r) < 1.5:
+                    c.set(x, y, (255, 230, 140, 195))
                 elif d < halo_r - 2:
-                    a = int(68 * (1.0 - d / halo_r))
-                    c.set(x, y, (176, 118, 255, a))
-        # Ornate celestial tunic / breastplate + sword emblem
-        for y in range(12, 36):
-            hw = 10 if y < 22 else 8
-            if y < 16:
-                hw = 12
-            for x in range(24 - hw, 24 + hw):
-                shade = clamp(0.76 - abs(x - 24) / 14.0 - (y - 12) * 0.015)
-                c.set(x, y, pick_ramp(GOLD_RAMP if abs(x - 24) < 3 or y in (13, 25, 34) else STEEL_RAMP, shade, x, y, 0.14))
-        c.fill_ellipse(24, 20, 4, 4, CYAN_RUNE_RAMP)
+                    a = int(66 * (1.0 - d / halo_r))
+                    c.set(x, y, (186, 146, 255, a))
+        # Faceted diamond crystal relic with golden filigree frame
+        for y in range(9, 43):
+            dy = abs(y - 26)
+            hw = max(1, int((17 - dy) * 0.72))
+            for x in range(26 - hw, 26 + hw + 1):
+                dx = x - 26
+                if abs(dx) >= hw - 1 or dy == 16:
+                    c.set(x, y, GOLD_RAMP[4 if y < 26 else 3])
+                else:
+                    facet = 0.85 if (dx < 0 and y < 26) else (0.62 if dx >= 0 and y < 26 else 0.44)
+                    c.set(x, y, pick_ramp(STEEL_RAMP, facet, x, y, 0.12))
+        c.fill_ellipse(26, 25, 4, 6, CYAN_RUNE_RAMP)
+        c.set(25, 22, (255, 255, 255, 255))
         c.apply_selout()
         return c.img
 
     def build_alchemy_cauldron() -> Image.Image:
-        c = PixelCanvas(88, 80)
-        # Glowing ember bed underneath
-        c.fill_ellipse(44, 70, 24, 7, FIRE_RAMP)
-        # Heavy iron cauldron bowl
-        c.fill_ellipse(44, 50, 28, 22, STONE_RAMP, (-0.5, -0.6), 0.2)
-        # Brass rim & handles
+        c = PixelCanvas(92, 82)
+        c.fill_ellipse(46, 72, 26, 7, FIRE_RAMP)
+        c.fill_ellipse(46, 51, 30, 22, STONE_RAMP, (-0.5, -0.6), 0.18)
+        # Ornate copper-gold band around cauldron belly
+        for y in range(47, 53):
+            for x in range(18, 74):
+                if ((x - 46) / 30.0) ** 2 + ((y - 51) / 22.0) ** 2 <= 0.96:
+                    c.set(x, y, pick_ramp(COPPER_RAMP, 0.7 - abs(x - 46) / 42.0, x, y, 0.12))
         for y in range(28, 35):
-            for x in range(16, 72):
-                if abs(x - 44) <= 27:
-                    shade = clamp(0.75 - abs(x - 44) / 36.0)
-                    c.set(x, y, pick_ramp(GOLD_RAMP, shade, x, y, 0.16))
-        # Bubbling emerald potion surface
-        c.fill_ellipse(44, 30, 22, 6, EMERALD_RAMP, (-0.3, -0.8), 0.14)
-        c.fill_ellipse(36, 28, 4, 3, EMERALD_RAMP)
-        c.fill_ellipse(52, 27, 5, 4, EMERALD_RAMP)
+            for x in range(16, 76):
+                if abs(x - 46) <= 29:
+                    shade = clamp(0.76 - abs(x - 46) / 38.0)
+                    c.set(x, y, pick_ramp(GOLD_RAMP, shade, x, y, 0.14))
+        c.fill_ellipse(46, 30, 24, 6, EMERALD_RAMP, (-0.3, -0.8), 0.14)
+        c.fill_ellipse(37, 28, 4, 3, EMERALD_RAMP)
+        c.fill_ellipse(54, 27, 5, 4, EMERALD_RAMP)
         c.apply_selout()
         return c.img
 
     def build_potion_shelf() -> Image.Image:
-        c = PixelCanvas(58, 92)
-        # Dark oak cabinet frame
-        for y in range(8, 88):
-            for x in range(6, 52):
-                border = x < 10 or x >= 48 or y < 12 or y >= 84 or (y in (34, 35, 58, 59))
+        c = PixelCanvas(62, 94)
+        for y in range(8, 90):
+            for x in range(6, 56):
+                border = x < 10 or x >= 52 or y < 12 or y >= 86 or (y in (35, 36, 60, 61))
                 if border:
-                    c.set(x, y, pick_ramp(WOOD_RAMP, 0.45 + (0.15 if y in (12, 34, 58) else 0.0), x, y, 0.18))
+                    c.set(x, y, pick_ramp(WOOD_RAMP, 0.48 + (0.14 if y in (12, 35, 60) else 0.0), x, y, 0.16))
                 else:
                     c.set(x, y, (20, 14, 30, 255))
-        # Glowing potion flasks on 3 shelves
         ramps = [EMERALD_RAMP, CYAN_RUNE_RAMP, FIRE_RAMP, VIOLET_DRAGON_RAMP, GOLD_RAMP]
-        for row_i, sy in enumerate((33, 57, 83)):
-            for col_i, fx in enumerate((16, 26, 36, 44)):
+        for row_i, sy in enumerate((34, 59, 85)):
+            for col_i, fx in enumerate((16, 26, 36, 46)):
                 ramp = ramps[(row_i * 3 + col_i) % len(ramps)]
                 c.fill_ellipse(fx, sy - 7, 4, 6, ramp)
+                c.set(fx - 1, sy - 9, (255, 255, 255, 230))
                 for ny in range(sy - 15, sy - 11):
                     c.set(fx, ny, STEEL_RAMP[4])
                     c.set(fx - 1, ny, STEEL_RAMP[3])
@@ -626,22 +823,19 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
     def build_labyrinth_portal() -> Image.Image:
         c = PixelCanvas(118, 124)
         cx, cy = 59.0, 68.0
-        # Outer carved megalith arch
         for y in range(10, 118):
             for x in range(10, 108):
                 nx = (x - cx) / 46.0
                 ny = (y - cy) / 54.0
                 d = math.hypot(nx, ny) if y < 68 else abs(nx)
                 if d <= 1.0 and d >= 0.66:
-                    shade = clamp(0.55 - nx * 0.22 - ny * 0.18 + (hash2(x // 2, y // 2, 411) - 0.5) * 0.12)
-                    c.set(x, y, pick_ramp(STONE_RAMP, shade, x, y, 0.2))
+                    shade = clamp(0.55 - nx * 0.22 - ny * 0.18 + (hash2(x // 2, y // 2, 411) - 0.5) * 0.10)
+                    c.set(x, y, pick_ramp(STONE_RAMP, shade, x, y, 0.18))
                 elif d < 0.66:
-                    # Swirling abyssal portal core
                     ang = math.atan2(ny, nx)
                     swirl = 0.5 + 0.5 * math.sin(ang * 3.0 + d * 10.0)
                     ramp = CYAN_RUNE_RAMP if d < 0.34 else VIOLET_DRAGON_RAMP
-                    c.set(x, y, pick_ramp(ramp, clamp(0.35 + swirl * 0.55), x, y, 0.16))
-        # Glowing runes along arch pillars
+                    c.set(x, y, pick_ramp(ramp, clamp(0.35 + swirl * 0.55), x, y, 0.14))
         for ry in (36, 54, 72, 90):
             c.fill_ellipse(21, ry, 2, 3, CYAN_RUNE_RAMP)
             c.fill_ellipse(97, ry, 2, 3, CYAN_RUNE_RAMP)
@@ -649,16 +843,15 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
         return c.img
 
     def build_blue_torch(frame: int) -> Image.Image:
-        c = PixelCanvas(24, 54)
-        # Iron brazier stand
-        for y in range(22, 50):
-            hw = 5 if y > 44 else (6 if y < 28 else 2)
-            for x in range(12 - hw, 12 + hw):
-                c.set(x, y, pick_ramp(STEEL_RAMP, 0.45 - abs(x - 12) * 0.08, x, y, 0.15))
-        # Spectral blue flame
+        c = PixelCanvas(28, 56)
+        for y in range(22, 52):
+            hw = 6 if y > 46 else (7 if y < 28 else 2)
+            for x in range(14 - hw, 14 + hw):
+                ramp = GOLD_RAMP if y in (23, 24, 47) else STEEL_RAMP
+                c.set(x, y, pick_ramp(ramp, 0.52 - abs(x - 14) * 0.08, x, y, 0.14))
         ox = -1 if frame == 0 else 1
-        c.fill_ellipse(12 + ox, 15, 5, 8, CYAN_RUNE_RAMP)
-        c.fill_ellipse(12, 17, 3, 5, [CYAN_RUNE_RAMP[3], CYAN_RUNE_RAMP[4]])
+        c.fill_ellipse(14 + ox, 15, 6, 8, FIRE_RAMP)
+        c.fill_ellipse(14, 17, 3, 5, [FIRE_RAMP[3], FIRE_RAMP[4]])
         c.apply_selout()
         return c.img
 
@@ -672,8 +865,9 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
 
     def build_bubble() -> Image.Image:
         c = PixelCanvas(12, 12)
-        c.fill_ellipse(6, 6, 4, 4, EMERALD_RAMP)
-        c.set(4, 4, (230, 255, 242, 255))
+        # Neutral luminous bubble so alchemyMode tint (gold/violet/emerald) shines cleanly
+        c.fill_ellipse(6, 6, 4, 4, [(148, 172, 176, 220), (206, 226, 232, 240), (244, 252, 255, 255)])
+        c.set(4, 4, (255, 255, 255, 255))
         return c.img
 
     arcane_sprites = shared_hero_and_ui_sprites() + [
@@ -705,224 +899,417 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
     ]
 
     # ==========================================================================
-    # ATLAS 3: INDOOR WORKSHOP (cheesesmithing, crafting, tailoring, cooking, brewing)
+    # ATLAS 3: INDOOR WORKSHOP v3 (Cozy Hi-Bit Artisan Workshop + 8 Cheeses)
     # ==========================================================================
     def build_workshop_backdrop() -> Image.Image:
         c = PixelCanvas(480, 270)
         wall_bottom = 158
-        # Warm timber & stone wall
+
+        # Warm plaster & half-timbered artisan wall (NO uniform gray dots!)
         for y in range(wall_bottom):
             for x in range(480):
-                # Ceiling rafters at top
-                if y < 26:
-                    beam = (x % 64) < 10 or y < 8
-                    shade = 0.25 if beam else 0.14
-                    c.set(x, y, pick_ramp(WOOD_RAMP, shade, x, y, 0.18))
+                if y < 24:
+                    # Timber ceiling rafters with warm depth
+                    rafter = (x % 72) < 12 or y < 7 or y in (22, 23)
+                    shade = 0.34 if rafter else 0.14
+                    c.set(x, y, pick_ramp(WOOD_RAMP, shade, x, y, 0.12))
                     continue
-                # Stone chimney hearth on left (x: 40..130)
-                if 40 <= x <= 130 and y >= 26:
+                # Stone chimney hearth on left (x: 36..134)
+                if 36 <= x <= 134:
                     row = y // 10
-                    bx = (x + (row % 2) * 10) % 20
+                    bx = (x + (row % 2) * 11) % 22
                     by = y % 10
                     mortar = bx == 0 or by == 0
-                    # Fireplace opening
-                    if 58 <= x <= 112 and y >= 108:
-                        c.set(x, y, (18, 12, 16, 255))
+                    # Arched fireplace opening (x: 56..114, y: 108..158)
+                    in_firebox = False
+                    if 56 <= x <= 114 and y >= 106:
+                        dx = abs(x - 85)
+                        if y >= 120 or (dx * dx + (y - 120) * (y - 120) <= 29 * 29):
+                            in_firebox = True
+                    if in_firebox:
+                        soot = clamp((y - 106) / 52.0)
+                        c.set(x, y, lerp_rgba((16, 10, 14, 255), (36, 18, 16, 255), soot))
                     else:
-                        shade = clamp(0.45 - abs(x - 85) * 0.004 - (0.16 if mortar else 0.0))
-                        c.set(x, y, pick_ramp(WARM_STONE_RAMP, shade, x, y, 0.2))
+                        warm_glow = clamp(1.0 - math.hypot(x - 85, y - 134) / 72.0) * 0.16
+                        shade = clamp(0.46 - abs(x - 85) * 0.003 + warm_glow - (0.16 if mortar else 0.0))
+                        c.set(x, y, pick_ramp(WARM_STONE_RAMP, shade, x, y, 0.14))
                     continue
-                # Arched starry window on right (x: 332..412, y: 48..120)
-                if 332 <= x <= 412 and 48 <= y <= 120:
-                    dx = abs(x - 372)
+                # Arched starry night window (x: 326..406, y: 44..116)
+                if 326 <= x <= 406 and 44 <= y <= 116:
+                    dx = abs(x - 366)
                     in_pane = y > 72 or (dx * dx + (y - 72) * (y - 72) <= 38 * 38)
                     if in_pane:
-                        mullion = dx < 2 or abs(y - 84) < 2 or abs(dx - 38) < 3 or y > 117
+                        mullion = dx < 2 or abs(y - 84) < 2 or abs(dx - 38) < 3 or y > 113
                         if mullion:
                             c.set(x, y, WOOD_RAMP[2])
                         else:
-                            # Starlit night sky visible outside
-                            col = lerp_rgba((14, 18, 46, 255), (34, 46, 92, 255), (y - 48) / 72.0)
-                            if hash2(x, y, 613) > 0.985:
-                                col = (232, 240, 255, 255)
+                            col = lerp_rgba((12, 18, 48, 255), (32, 52, 102, 255), (y - 44) / 72.0)
+                            if hash2(x, y, 613) > 0.986:
+                                col = (234, 242, 255, 255)
                             c.set(x, y, col)
                         continue
-                # Timber wainscoting + warm plaster/wood planks
-                if y > 118:
-                    plank = (x % 16) == 0
-                    shade = clamp(0.42 - (0.14 if plank else 0.0) + (hash2(x // 4, y // 4, 307) - 0.5) * 0.08)
-                    c.set(x, y, pick_ramp(WOOD_RAMP, shade, x, y, 0.2))
+                # Wooden wainscoting lower wall (y > 116)
+                if y > 116:
+                    plank = (x % 18) == 0
+                    shade = clamp(0.44 - (0.14 if plank else 0.0) - (y - 116) * 0.003)
+                    c.set(x, y, pick_ramp(WOOD_RAMP, shade, x, y, 0.12))
                 else:
-                    # Timber posts every 110px
-                    if (x % 110) < 12:
-                        c.set(x, y, pick_ramp(WOOD_RAMP, 0.36, x, y, 0.18))
+                    # Timber structural posts & diagonal braces
+                    post = (x % 116) < 10
+                    if post:
+                        c.set(x, y, pick_ramp(WOOD_RAMP, 0.36 - (x % 116) * 0.015, x, y, 0.12))
                     else:
-                        shade = clamp(0.48 - abs(x - 240) / 420.0 + (hash2(x // 3, y // 3, 311) - 0.5) * 0.08)
-                        c.set(x, y, pick_ramp(WARM_STONE_RAMP, shade, x, y, 0.22))
+                        warm_l = clamp(1.0 - abs(x - 210) / 260.0) * 0.22
+                        shade = clamp(0.38 + warm_l - (y - 24) * 0.0012)
+                        c.set(x, y, pick_ramp(PLASTER_RAMP, shade, x, y, 0.14))
 
-        # Horizontal wainscoting rail
+        # Crescent moon visible inside arched window
+        for y in range(52, 66):
+            for x in range(374, 388):
+                if math.hypot(x - 381, y - 59) <= 5.5 and math.hypot(x - 384, y - 58) >= 4.5:
+                    c.set(x, y, (248, 244, 212, 255))
+
+        # Thick oak fireplace mantel + candles & amber bottles + hanging black iron cauldron
+        for y in range(96, 104):
+            for x in range(32, 138):
+                c.set(x, y, WOOD_RAMP[4 if y < 99 else (3 if y < 102 else 1)])
+        # Mantel bottles & candles
+        for bx, bh, ramp in ((44, 12, EMERALD_RAMP), (56, 10, COPPER_RAMP), (114, 11, JADE_RAMP)):
+            for y in range(96 - bh, 96):
+                for x in range(bx - 3, bx + 4):
+                    c.set(x, y, ramp[2 if x < bx else 1])
+            c.set(bx, 96 - bh - 1, STEEL_RAMP[4])
+        for cx in (72, 98):
+            for y in range(88, 96):
+                c.set(cx, y, (246, 236, 212, 255))
+                c.set(cx + 1, y, (224, 208, 178, 255))
+            c.set(cx, 86, FIRE_RAMP[4])
+            c.set(cx, 87, FIRE_RAMP[3])
+        # Hanging iron cauldron inside hearth opening
+        c.fill_line(85, 106, 85, 124, STEEL_RAMP[1], 1)
+        c.fill_ellipse(85, 130, 10, 8, [STONE_RAMP[0], STONE_RAMP[1], STONE_RAMP[2]])
+
+        # Hanging warm ceiling lantern (center-left)
+        c.fill_line(214, 22, 214, 38, STEEL_RAMP[2], 1)
+        c.fill_ellipse(214, 44, 7, 8, FIRE_RAMP)
+        for x in range(208, 221):
+            c.set(x, 38, STEEL_RAMP[1])
+            c.set(x, 51, STEEL_RAMP[1])
+
+        # Wainscoting rail
         for x in range(480):
-            if not (40 <= x <= 130):
-                c.set(x, 118, WOOD_RAMP[4])
-                c.set(x, 119, WOOD_RAMP[2])
+            if not (36 <= x <= 134):
+                c.set(x, 116, WOOD_RAMP[4])
+                c.set(x, 117, WOOD_RAMP[2])
 
-        # Warm wooden plank floor
+        # Hand-crafted staggered wooden floor planks with grain & occasional knots
         for y in range(wall_bottom, 270):
             ty = (y - wall_bottom) / max(1, 270 - wall_bottom)
+            plank_row = (y - wall_bottom) // 13
+            local_y = (y - wall_bottom) % 13
             for x in range(480):
-                plank_row = int((y - wall_bottom) / 14)
-                seam_y = (y - wall_bottom) % 14 == 0
-                seam_x = ((x + plank_row * 37) % 72) == 0
-                warmth = 0.52 - abs(x - 210) / 520.0 - ty * 0.12
-                shade = clamp(warmth - (0.18 if seam_y or seam_x else 0.0) + (hash2(x // 4, plank_row, 503) - 0.5) * 0.08)
-                c.set(x, y, pick_ramp(WOOD_RAMP, shade, x, y, 0.22))
+                seam_y = local_y == 0
+                seam_x = ((x + plank_row * 43) % 84) == 0
+                grain = 0.04 * math.sin((x + plank_row * 17) * 0.08 + local_y * 0.5)
+                warmth = 0.54 - abs(x - 210) / 560.0 - ty * 0.14 + grain
+                shade = clamp(warmth - (0.20 if seam_y or seam_x else 0.0) + (0.04 if local_y == 1 else 0.0))
+                c.set(x, y, pick_ramp(WOOD_RAMP, shade, x, y, 0.12))
 
-        # Cozy woven rug in center of workshop
-        for y in range(180, 242):
-            for x in range(118, 362):
-                border = x < 126 or x >= 354 or y < 186 or y >= 236
-                if border:
-                    c.set(x, y, GOLD_RAMP[3] if ((x + y) & 2) else GOLD_RAMP[2])
+        # Subtle cool-blue moonlight shaft from arched window onto floor
+        for y in range(116, 232):
+            ty = (y - 116) / 116.0
+            cx = 366 - int(ty * 46)
+            hw = int(28 + ty * 18)
+            a = int(clamp((1.0 - ty * 0.65) * 32, 0, 36))
+            for x in range(cx - hw, cx + hw):
+                edge = 1.0 - abs(x - cx) / max(1.0, float(hw))
+                if edge > 0.15:
+                    c.set(x, y, (118, 178, 255, int(a * edge)))
+
+        # Rich woven Persian-style rug with decorative geometric border, center medallion & tassels
+        rx0, rx1, ry0, ry1 = 114, 366, 178, 244
+        # Baked rug contact shadow
+        for x in range(rx0 - 2, rx1 + 3):
+            c.set(x, ry1, (18, 10, 14, 110))
+            c.set(x, ry1 + 1, (18, 10, 14, 60))
+        for y in range(ry0, ry1):
+            for x in range(rx0, rx1):
+                dx = abs(x - 240)
+                dy = abs(y - 211)
+                outer_b = x < rx0 + 6 or x >= rx1 - 6 or y < ry0 + 5 or y >= ry1 - 5
+                inner_b = (rx0 + 9 <= x < rx0 + 11 or rx1 - 11 <= x < rx1 - 9 or ry0 + 8 <= y < ry0 + 10 or ry1 - 10 <= y < ry1 - 8)
+                if outer_b:
+                    pat = ((x // 4) + (y // 4)) & 1
+                    c.set(x, y, GOLD_RAMP[3] if pat else RUG_RED_RAMP[0])
+                elif inner_b:
+                    c.set(x, y, GOLD_RAMP[2])
                 else:
-                    pat = ((x // 8) + (y // 6)) % 2 == 0
-                    c.set(x, y, (98, 34, 48, 255) if pat else (76, 26, 40, 255))
+                    # Center diamond medallion
+                    md = dx / 44.0 + dy / 18.0
+                    if md < 1.0:
+                        if md > 0.84:
+                            c.set(x, y, GOLD_RAMP[3])
+                        elif md < 0.36:
+                            c.set(x, y, GOLD_RAMP[2])
+                        else:
+                            c.set(x, y, INDIGO_CLOTH_RAMP[1])
+                    else:
+                        weave = 1 if ((x + y * 2) % 6 == 0) else 2
+                        c.set(x, y, RUG_RED_RAMP[weave])
+        # Corner/edge cream fringe tassels
+        for y in range(ry0 + 2, ry1 - 2, 3):
+            for tx in range(rx0 - 5, rx0):
+                c.set(tx, y, (226, 210, 174, 255))
+            for tx in range(rx1, rx1 + 5):
+                c.set(tx, y, (226, 210, 174, 255))
+
         return c.img
 
     def build_hearth_fire(frame: int) -> Image.Image:
         c = PixelCanvas(48, 46)
-        # Logs
-        for x in range(8, 40):
-            for y in range(36, 42):
-                c.set(x, y, pick_ramp(WOOD_RAMP, 0.32, x, y, 0.15))
-        ox = -2 if frame == 0 else 2
-        c.fill_ellipse(24 + ox, 26, 13, 13, FIRE_RAMP)
-        c.fill_ellipse(16, 30, 8, 9, FIRE_RAMP)
-        c.fill_ellipse(32, 29, 8, 9, FIRE_RAMP)
-        c.fill_ellipse(24, 30, 7, 7, [FIRE_RAMP[3], FIRE_RAMP[4]])
+        # Charred firewood logs & ember bed
+        c.fill_ellipse(24, 39, 16, 4, [FIRE_RAMP[0], FIRE_RAMP[1]])
+        c.fill_line(10, 39, 36, 35, WOOD_RAMP[1], 4)
+        c.fill_line(12, 35, 38, 40, WOOD_RAMP[2], 4)
+        # Layered crackling pixel flame tongues (NO round blob!)
+        sway = -2 if frame == 0 else 2
+        tongues = [
+            (24 + sway, 36, 10, 24),
+            (16 - sway // 2, 36, 6, 16),
+            (32 + sway // 2, 36, 6, 18),
+        ]
+        for tx, base_y, hw, fh in tongues:
+            for dy in range(fh):
+                t = dy / max(1.0, float(fh))
+                w = max(1, int(hw * (1.0 - t) * (0.85 + 0.25 * math.sin(t * 7.0 + frame))))
+                cx = tx + int(math.sin(t * 4.5 + frame * 1.8) * 2.5)
+                y = base_y - dy
+                for x in range(cx - w, cx + w + 1):
+                    edge = abs(x - cx) / max(1.0, float(w))
+                    shade = clamp(1.0 - t * 0.55 - edge * 0.45)
+                    c.set(x, y, pick_ramp(FIRE_RAMP, shade, x, y, 0.08))
+        return c.img
+
+    def build_station_cheese_press() -> Image.Image:
+        """Warm wooden dairy press & cutting table with copper curding pot and flat table for 1:1 cheese wedge."""
+        c = PixelCanvas(108, 80)
+        # Sturdy oak dairy table legs & lower shelf
+        for lx in (10, 88):
+            for y in range(44, 74):
+                for x in range(lx, lx + 9):
+                    c.set(x, y, pick_ramp(WOOD_RAMP, 0.44 - (x - lx) * 0.02, x, y, 0.12))
+        for y in range(60, 65):
+            for x in range(18, 88):
+                c.set(x, y, pick_ramp(WOOD_RAMP, 0.40, x, y, 0.12))
+        # Thick warm oak tabletop (y: 34..44)
+        for y in range(34, 44):
+            for x in range(6, 102):
+                shade = clamp(0.74 - (y - 34) * 0.035)
+                c.set(x, y, pick_ramp(WOOD_RAMP, shade, x, y, 0.12))
+        # Left side: copper curding pot brimming with warm creamy milk
+        c.fill_ellipse(27, 26, 14, 10, COPPER_RAMP, (-0.45, -0.65), 0.14)
+        c.fill_ellipse(27, 19, 12, 4, [(232, 224, 206, 255), (255, 252, 242, 255)])
+        # Wooden handles on copper pot
+        c.fill_line(11, 24, 14, 24, WOOD_RAMP[2], 2)
+        c.fill_line(40, 24, 43, 24, WOOD_RAMP[2], 2)
+        # Right side: wooden threaded cheese-press frame & pale oak cutting board
+        for px_f in (48, 92):
+            for y in range(10, 35):
+                for x in range(px_f, px_f + 4):
+                    c.set(x, y, pick_ramp(WOOD_RAMP, 0.56, x, y, 0.12))
+        for y in range(8, 13):
+            for x in range(46, 98):
+                c.set(x, y, pick_ramp(WOOD_RAMP, 0.66 - (y - 8) * 0.05, x, y, 0.12))
+        # Threaded press screw & top handle bar
+        for y in range(3, 18):
+            c.set(71, y, STEEL_RAMP[3 if y % 2 == 0 else 2])
+            c.set(72, y, STEEL_RAMP[4 if y % 2 == 0 else 2])
+        c.fill_line(60, 4, 83, 4, WOOD_RAMP[4], 2)
+        # Clean pale wood cutting board on tabletop (cheese_<tier> rests right on top!)
+        for y in range(32, 36):
+            for x in range(52, 90):
+                c.set(x, y, WOOD_RAMP[5 if y < 34 else 4])
+        # Small aging wheel on lower shelf
+        c.fill_ellipse(36, 56, 9, 4, GOLD_RAMP)
+        c.fill_ellipse(68, 56, 8, 4, WOOD_RAMP)
+        c.apply_selout()
         return c.img
 
     def build_station_cheesesmithing() -> Image.Image:
-        c = PixelCanvas(96, 76)
-        # Stone forge base + molten golden cheese crucible
-        for y in range(44, 70):
-            for x in range(12, 84):
-                shade = clamp(0.5 - abs(x - 48) / 60.0)
-                c.set(x, y, pick_ramp(WARM_STONE_RAMP, shade, x, y, 0.18))
-        # Heavy steel anvil on right
+        """Upgraded stone forge & heavy steel anvil with glowing forged blade for cheese gear."""
+        c = PixelCanvas(104, 78)
+        for y in range(44, 72):
+            for x in range(12, 92):
+                brick = ((x + (y // 7) * 7) % 14 == 0) or (y % 7 == 0)
+                shade = clamp(0.50 - abs(x - 52) / 68.0 - (0.12 if brick else 0.0))
+                c.set(x, y, pick_ramp(WARM_STONE_RAMP, shade, x, y, 0.14))
+        # Glowing forge coal crucible on left
+        c.fill_ellipse(26, 39, 13, 8, FIRE_RAMP)
+        # Heavy steel horn anvil on right
         for y in range(28, 46):
-            hw = 22 if y < 35 else 12
-            for x in range(58 - hw, 58 + hw):
-                c.set(x, y, pick_ramp(STEEL_RAMP, 0.62 - (y - 28) * 0.02, x, y, 0.15))
-        # Glowing cheese ingot on anvil
-        c.fill_ellipse(56, 26, 10, 5, GOLD_RAMP)
-        # Crucible glowing on left
-        c.fill_ellipse(26, 38, 12, 8, FIRE_RAMP)
+            hw = 23 if y < 35 else 12
+            for x in range(64 - hw, 64 + hw):
+                c.set(x, y, pick_ramp(STEEL_RAMP, 0.64 - (y - 28) * 0.02, x, y, 0.12))
+        # Glowing forged blade workpiece resting on anvil
+        c.fill_line(46, 26, 84, 24, GOLD_RAMP[4], 4)
+        c.fill_line(48, 25, 84, 24, (255, 252, 224, 255), 1)
+        c.fill_line(42, 26, 48, 26, WOOD_RAMP[3], 3)
         c.apply_selout()
         return c.img
 
     def build_station_crafting() -> Image.Image:
-        c = PixelCanvas(96, 74)
-        # Oak workbench top & sturdy legs
+        """Carpenter's joinery workbench with carved lumber/gem workpiece, blueprint & wood shavings."""
+        c = PixelCanvas(104, 76)
         for y in range(32, 42):
-            for x in range(8, 88):
-                c.set(x, y, pick_ramp(WOOD_RAMP, 0.72 - (y - 32) * 0.03, x, y, 0.16))
-        for lx in (14, 74):
+            for x in range(8, 96):
+                c.set(x, y, pick_ramp(WOOD_RAMP, 0.72 - (y - 32) * 0.03, x, y, 0.14))
+        for lx in (14, 82):
             for y in range(42, 70):
                 for x in range(lx, lx + 8):
-                    c.set(x, y, pick_ramp(WOOD_RAMP, 0.45, x, y, 0.16))
-        # Blueprint scroll + carved bow + toolbox on bench
+                    c.set(x, y, pick_ramp(WOOD_RAMP, 0.45, x, y, 0.14))
+        # Cross brace & wood shavings on floor
+        for x in range(22, 82):
+            for y in range(58, 62):
+                c.set(x, y, WOOD_RAMP[2])
+        for sx, sy in ((28, 68), (36, 70), (54, 69), (66, 71), (74, 68)):
+            c.set(sx, sy, WOOD_RAMP[5])
+            c.set(sx + 1, sy, WOOD_RAMP[4])
+        # Blueprint scroll on left
         for y in range(22, 32):
-            for x in range(20, 44):
+            for x in range(16, 40):
                 c.set(x, y, (226, 214, 182, 255))
-        c.fill_line(50, 28, 76, 18, GOLD_RAMP[3], 3)
-        c.fill_line(52, 29, 76, 20, STEEL_RAMP[4], 1)
+        c.fill_line(20, 26, 36, 26, CYAN_RUNE_RAMP[2], 1)
+        # Carved lumber plank + glowing gem inlay on right
+        for y in range(24, 32):
+            for x in range(46, 88):
+                c.set(x, y, pick_ramp(WOOD_RAMP, 0.78 - (y - 24) * 0.04, x, y, 0.10))
+        c.fill_ellipse(67, 27, 4, 3, CYAN_RUNE_RAMP)
         c.apply_selout()
         return c.img
 
     def build_station_tailoring() -> Image.Image:
-        c = PixelCanvas(96, 84)
-        # Tall wooden astral spinning loom frame
-        for lx in (14, 74):
-            for y in range(12, 78):
+        """Wooden loom & sewing table with draped glowing silk bolt & spinning spools."""
+        c = PixelCanvas(100, 86)
+        for lx in (14, 78):
+            for y in range(12, 80):
                 for x in range(lx, lx + 7):
-                    c.set(x, y, pick_ramp(WOOD_RAMP, 0.56, x, y, 0.16))
+                    c.set(x, y, pick_ramp(WOOD_RAMP, 0.56, x, y, 0.14))
         for y in (14, 48, 70):
-            for x in range(14, 81):
+            for x in range(14, 85):
                 for dy in range(5):
-                    c.set(x, y + dy, pick_ramp(WOOD_RAMP, 0.62 - dy * 0.06, x, y + dy, 0.15))
-        # Shimmering indigo-violet woven cloth & golden threads
-        for y in range(20, 50):
-            for x in range(24, 72):
-                stripe = (x % 4) == 0
-                c.set(x, y, pick_ramp(GOLD_RAMP if stripe else INDIGO_CLOTH_RAMP, 0.65 - abs(x - 48) * 0.008, x, y, 0.15))
+                    c.set(x, y + dy, pick_ramp(WOOD_RAMP, 0.62 - dy * 0.06, x, y + dy, 0.12))
+        # Draped luminous woven silk cloth
+        for y in range(20, 56):
+            for x in range(24, 76):
+                stripe = (x % 5) == 0
+                c.set(x, y, pick_ramp(GOLD_RAMP if stripe else INDIGO_CLOTH_RAMP, 0.68 - abs(x - 50) * 0.008, x, y, 0.12))
+        # Thread spools on side bar
+        for sx, ramp in ((26, FIRE_RAMP), (36, CYAN_RUNE_RAMP), (64, GOLD_RAMP), (74, EMERALD_RAMP)):
+            c.fill_ellipse(sx, 67, 4, 5, ramp)
         c.apply_selout()
         return c.img
 
     def build_station_cooking() -> Image.Image:
-        c = PixelCanvas(96, 78)
-        # Brick hearth stove body
-        for y in range(36, 72):
-            for x in range(12, 84):
+        """Brick kitchen hearth with simmering copper stew pot, cutting board & spice jars."""
+        c = PixelCanvas(104, 80)
+        for y in range(36, 74):
+            for x in range(10, 94):
                 brick = ((x + (y // 6) * 6) % 12 == 0) or (y % 6 == 0)
-                c.set(x, y, pick_ramp(WARM_STONE_RAMP, 0.52 - (0.14 if brick else 0.0), x, y, 0.18))
-        # Glowing oven firebox
-        c.fill_ellipse(48, 58, 14, 8, FIRE_RAMP)
-        # Iron stove top + simmering copper stew pot
-        for x in range(10, 86):
+                c.set(x, y, pick_ramp(WARM_STONE_RAMP, 0.52 - (0.14 if brick else 0.0), x, y, 0.14))
+        c.fill_ellipse(48, 59, 15, 9, FIRE_RAMP)
+        for x in range(8, 96):
             for y in range(33, 38):
                 c.set(x, y, STEEL_RAMP[2])
-        c.fill_ellipse(44, 24, 18, 12, GOLD_RAMP, (-0.5, -0.6), 0.18)
-        c.fill_ellipse(44, 16, 15, 4, FIRE_RAMP)
-        # Spice jar on right
-        c.fill_ellipse(72, 26, 6, 7, EMERALD_RAMP)
+        # Simmering copper stew pot
+        c.fill_ellipse(42, 24, 18, 12, COPPER_RAMP, (-0.5, -0.6), 0.14)
+        c.fill_ellipse(42, 16, 15, 4, GOLD_RAMP)
+        # Wooden cutting board & colorful spice jars on right
+        for y in range(30, 33):
+            for x in range(64, 88):
+                c.set(x, y, WOOD_RAMP[4])
+        c.fill_ellipse(70, 26, 4, 5, EMERALD_RAMP)
+        c.fill_ellipse(80, 25, 4, 6, FIRE_RAMP)
         c.apply_selout()
         return c.img
 
     def build_station_brewing() -> Image.Image:
-        c = PixelCanvas(92, 78)
-        # Jade-inlaid ceramic tea kiln
-        for y in range(34, 72):
-            hw = 28 if y > 44 else 22
-            for x in range(46 - hw, 46 + hw):
-                shade = clamp(0.62 - abs(x - 46) / 38.0)
-                c.set(x, y, pick_ramp(JADE_RAMP, shade, x, y, 0.18))
-        # Glowing firebox slot
-        c.fill_ellipse(46, 58, 11, 6, FIRE_RAMP)
-        # Copper/jade kettle on top
-        c.fill_ellipse(46, 26, 14, 10, GOLD_RAMP)
-        c.fill_line(58, 24, 68, 18, GOLD_RAMP[4], 3)
+        """Porcelain tea kiln & glass distiller with glowing teapot & tea caddies."""
+        c = PixelCanvas(100, 80)
+        for y in range(34, 74):
+            hw = 30 if y > 44 else 24
+            for x in range(48 - hw, 48 + hw):
+                shade = clamp(0.64 - abs(x - 48) / 40.0)
+                c.set(x, y, pick_ramp(JADE_RAMP, shade, x, y, 0.14))
+        c.fill_ellipse(48, 59, 11, 6, FIRE_RAMP)
+        # Glowing porcelain/copper teapot
+        c.fill_ellipse(44, 25, 14, 10, COPPER_RAMP)
+        c.fill_line(56, 23, 68, 16, COPPER_RAMP[4], 3)
+        c.fill_ellipse(44, 16, 7, 3, GOLD_RAMP)
+        # Glass distiller flask & tea caddy on right
+        c.fill_ellipse(76, 27, 6, 7, CYAN_RUNE_RAMP)
+        c.fill_ellipse(24, 28, 5, 6, EMERALD_RAMP)
         c.apply_selout()
         return c.img
 
     def build_workshop_rack() -> Image.Image:
-        c = PixelCanvas(56, 86)
-        for y in range(10, 82):
-            for x in range(6, 50):
-                frame = x < 10 or x >= 46 or y < 14 or y in (36, 37, 58, 59) or y >= 78
+        """Right-side Aging Cheese & Artisan Shelf stocked with miniature multi-colored Swiss cheeses & oak barrel."""
+        c = PixelCanvas(68, 96)
+        for y in range(8, 90):
+            for x in range(6, 62):
+                frame = x < 10 or x >= 58 or y < 12 or y in (36, 37, 60, 61) or y >= 86
                 if frame:
-                    c.set(x, y, pick_ramp(WOOD_RAMP, 0.52, x, y, 0.18))
+                    c.set(x, y, pick_ramp(WOOD_RAMP, 0.52, x, y, 0.14))
                 else:
-                    c.set(x, y, (28, 18, 20, 255))
-        # Stacked crates, bolts, and bottles
-        for sx, sy, ramp in ((18, 28, GOLD_RAMP), (36, 28, JADE_RAMP), (20, 50, INDIGO_CLOTH_RAMP), (36, 50, FIRE_RAMP), (28, 70, WOOD_RAMP)):
-            c.fill_ellipse(sx, sy, 7, 6, ramp)
+                    c.set(x, y, (28, 18, 22, 255))
+
+        # Helper to draw recognizable miniature Swiss cheese wedges on the aging shelves
+        def draw_mini_cheese(ox: int, oy: int, tier_name: str) -> None:
+            td, tm, th, ss, sl, hd, _ = CHEESE_SPECS[tier_name]
+            for dy in range(5):
+                for dx in range(12 - dy):
+                    c.set(ox + dx + dy // 2, oy - 5 + dy, th if dy == 0 else tm)
+            for dy in range(5):
+                for dx in range(12):
+                    c.set(ox + dx, oy + dy, sl if dy < 4 else ss)
+            c.set(ox + 3, oy + 2, hd)
+            c.set(ox + 8, oy + 3, hd)
+
+        # Top shelf: Standard, Verdant, Azure mini cheeses
+        draw_mini_cheese(13, 30, "standard")
+        draw_mini_cheese(29, 30, "verdant")
+        draw_mini_cheese(44, 30, "azure")
+        # Middle shelf: Burble & Crimson mini cheeses + glowing jar
+        draw_mini_cheese(14, 54, "burble")
+        draw_mini_cheese(31, 54, "crimson")
+        c.fill_ellipse(50, 52, 4, 6, GOLD_RAMP)
+        # Bottom shelf: Wooden aging barrel + hanging herb bundle
+        c.fill_ellipse(24, 76, 10, 9, WOOD_RAMP)
+        for x in range(15, 34):
+            c.set(x, 73, STEEL_RAMP[2])
+            c.set(x, 79, STEEL_RAMP[2])
+        c.fill_ellipse(47, 77, 7, 8, COPPER_RAMP)
         c.apply_selout()
         return c.img
 
     def build_steam_puff() -> Image.Image:
         c = PixelCanvas(16, 16)
-        c.fill_ellipse(8, 8, 6, 5, [(180, 198, 224, 110), (226, 238, 255, 165), (255, 255, 255, 190)])
+        c.fill_ellipse(8, 8, 6, 5, [(188, 204, 224, 110), (232, 240, 255, 165), (255, 255, 255, 195)])
         return c.img
 
     workshop_sprites = shared_hero_and_ui_sprites() + [
         *(
             (f"hero_{sk}_{i}", build_skilling_hero(sk, i), (0.5, 0.92))
-            for sk in ("smithing", "crafting", "tailoring", "cooking", "brewing")
+            for sk in ("smithing", "cheesemaking", "crafting", "tailoring", "cooking", "brewing")
             for i in range(4)
+        ),
+        *(
+            (f"cheese_{tier}", build_cheese_wedge(tier), (0.5, 0.85))
+            for tier in ("standard", "verdant", "azure", "burble", "crimson", "rainbow", "holy", "eternal")
         ),
         ("backdrop_workshop", build_workshop_backdrop(), (0.0, 0.0)),
         ("hearth_fire_0", build_hearth_fire(0), (0.5, 0.90)),
         ("hearth_fire_1", build_hearth_fire(1), (0.5, 0.90)),
+        ("station_cheese_press", build_station_cheese_press(), (0.5, 0.88)),
         ("station_cheesesmithing", build_station_cheesesmithing(), (0.5, 0.88)),
         ("station_crafting", build_station_crafting(), (0.5, 0.88)),
         ("station_tailoring", build_station_tailoring(), (0.5, 0.88)),
@@ -937,41 +1324,93 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
     ]
 
     # ==========================================================================
-    # ATLAS 4: WILDS & TOWN (milking, foraging, woodcutting, market, idle)
+    # ATLAS 4: WILDS & TOWN v3 (Lush 3/4 Hi-Bit Outdoor Biome, Market & Camp)
     # ==========================================================================
     def build_wilds_backdrop() -> Image.Image:
         c = PixelCanvas(480, 270)
-        # Starlit twilight-emerald sky
+        # Starlit dawn-twilight sky gradient
         for y in range(146):
             ty = y / 145.0
-            col = lerp_rgba((18, 26, 62, 255), (54, 88, 128, 255), ty)
+            col = lerp_rgba((16, 24, 58, 255), (72, 114, 156, 255), ty) if ty < 0.72 else lerp_rgba((72, 114, 156, 255), (144, 166, 186, 255), (ty - 0.72) / 0.28)
             for x in range(480):
                 c.set(x, y, col)
-                if y < 86 and hash2(x, y, 211) > 0.992:
-                    c.set(x, y, (236, 244, 255, 255))
-        # Twin glowing moons
-        c.fill_ellipse(396, 44, 16, 16, [(196, 224, 255, 255), (242, 250, 255, 255)])
-        # Distant mountain range silhouette
+                if y < 82 and hash2(x, y, 211) > 0.992:
+                    c.set(x, y, (238, 246, 255, 255))
+        # Soft twilight clouds
+        for cx, cy, rx, ry in ((110, 48, 36, 9), (260, 38, 44, 10), (340, 56, 28, 7)):
+            c.fill_ellipse(cx, cy, rx, ry, [(86, 114, 156, 130), (142, 172, 204, 150)])
+        # Glowing moon
+        c.fill_ellipse(402, 42, 14, 14, [(204, 228, 255, 255), (248, 252, 255, 255)])
+        # Layer 1: Far distant mountain peaks
         for x in range(480):
-            mh = int(112 - 28 * math.sin(x * 0.015) - 14 * math.cos(x * 0.042))
-            for y in range(mh, 142):
-                c.set(x, y, pick_ramp(STONE_RAMP, 0.28 + (142 - y) * 0.004, x, y, 0.16))
-        # Rolling emerald hills + lush 3/4 meadow ground
-        for y in range(132, 270):
-            ty = (y - 132) / 138.0
+            mh1 = int(96 - 24 * math.sin(x * 0.014 + 0.5) - 12 * math.cos(x * 0.038))
+            for y in range(mh1, 140):
+                c.set(x, y, (34, 46, 78, 255))
+        # Layer 2: Closer slate-blue mountain foothills
+        for x in range(480):
+            mh2 = int(116 - 16 * math.sin(x * 0.021 + 2.1) - 8 * math.cos(x * 0.052))
+            for y in range(mh2, 144):
+                c.set(x, y, (26, 48, 66, 255))
+        # Layer 3: Midground pine/oak treeline silhouette
+        for x in range(480):
+            th = 128 + int(10 * math.sin(x * 0.09) + 6 * math.cos(x * 0.21))
+            for y in range(th, 152):
+                c.set(x, y, (20, 52, 54, 255))
+
+        # Rolling lush 3/4 meadow ground (clean layered tone bands, NO flat noisy carpet!)
+        for y in range(144, 270):
+            ty = (y - 144) / 126.0
             for x in range(480):
-                hill_y = 132 + int(6 * math.sin(x * 0.022))
-                if y < hill_y:
+                hill = 144 + int(5 * math.sin(x * 0.022))
+                if y < hill:
                     continue
-                # Winding dirt path in foreground
-                path_cx = 230 + int(32 * math.sin(ty * 3.0))
-                if abs(x - path_cx) < 28 + int(ty * 24) and y > 176:
-                    shade = clamp(0.56 - abs(x - path_cx) / 70.0 + (hash2(x // 2, y // 2, 223) - 0.5) * 0.12)
-                    c.set(x, y, pick_ramp(WOOD_RAMP, shade, x, y, 0.2))
-                else:
-                    tuft = hash2(x // 3, y // 3, 227)
-                    shade = clamp(0.45 + ty * 0.22 + (tuft - 0.5) * 0.2)
-                    c.set(x, y, pick_ramp(GRASS_RAMP, shade, x, y, 0.24))
+                wave = 0.06 * math.sin(x * 0.03 + y * 0.04)
+                shade = clamp(0.38 + ty * 0.30 + wave)
+                c.set(x, y, pick_ramp(GRASS_RAMP, shade, x, y, 0.14))
+
+        # Winding cobblestone/pebble trail (softly edged warm stone pebbles, NO abrupt black dirt strip!)
+        for y in range(178, 270):
+            ty = (y - 178) / 92.0
+            path_cx = 228 + int(28 * math.sin(ty * 2.8))
+            half_w = int(20 + ty * 20)
+            for x in range(path_cx - half_w - 3, path_cx + half_w + 4):
+                dist = abs(x - path_cx)
+                if dist <= half_w:
+                    row = (y - 178) // 8
+                    peb_x = (x + (row % 2) * 6) % 12
+                    peb_y = (y - 178) % 8
+                    edge = dist / max(1.0, float(half_w))
+                    grout = peb_x == 0 or peb_y == 0
+                    shade = clamp(0.64 - edge * 0.18 - (0.14 if grout else 0.0))
+                    c.set(x, y, pick_ramp(WARM_STONE_RAMP, shade, x, y, 0.12))
+                elif dist <= half_w + 2 and ((x + y) & 1):
+                    c.set(x, y, GRASS_RAMP[2])
+
+        # Wooden pasture fence in midground (y: 152..166)
+        for x in range(18, 178):
+            c.set(x, 155, WOOD_RAMP[3])
+            c.set(x, 156, WOOD_RAMP[2])
+            c.set(x, 161, WOOD_RAMP[3])
+            c.set(x, 162, WOOD_RAMP[2])
+        for px_f in range(22, 180, 26):
+            for y in range(150, 167):
+                c.set(px_f, y, WOOD_RAMP[4])
+                c.set(px_f + 1, y, WOOD_RAMP[3])
+                c.set(px_f + 2, y, WOOD_RAMP[1])
+
+        # Wildflowers & glowing mushrooms dotting the meadow
+        flower_colors = [(255, 224, 112, 255), (255, 162, 198, 255), (146, 232, 255, 255)]
+        for idx, (fx, fy) in enumerate(((56, 186), (92, 214), (138, 196), (344, 182), (398, 206), (432, 228), (116, 242), (368, 244))):
+            col = flower_colors[idx % len(flower_colors)]
+            c.set(fx, fy, col)
+            c.set(fx + 1, fy, col)
+            c.set(fx, fy - 1, (255, 255, 255, 255))
+            c.set(fx, fy + 1, GRASS_RAMP[1])
+        # Glowing mushrooms near right treeline
+        for mx, my in ((414, 184), (424, 188), (68, 236)):
+            c.set(mx, my + 2, (230, 224, 210, 255))
+            c.fill_ellipse(mx, my, 4, 2, CYAN_RUNE_RAMP)
+
         return c.img
 
     def build_night_camp_backdrop() -> Image.Image:
@@ -983,26 +1422,25 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
                 c.set(x, y, col)
                 if hash2(x, y, 331) > 0.990:
                     c.set(x, y, (238, 244, 255, 255))
-        # Crescent moon
         c.fill_ellipse(92, 42, 13, 13, [(212, 232, 255, 255), (255, 252, 232, 255)])
-        # Pine tree treeline silhouettes
         for x in range(480):
             tree_h = 120 + int(16 * math.sin(x * 0.07) + 10 * math.cos(x * 0.17))
             for y in range(tree_h, 152):
                 c.set(x, y, (14, 24, 34, 255))
-        # Dark mossy clearing
         for y in range(148, 270):
-            ty = (y - 148) / 122.0
             for x in range(480):
-                d_camp = math.hypot((x - 240) / 140.0, (y - 200) / 54.0)
-                warm = clamp(1.0 - d_camp) * 0.24
-                shade = clamp(0.22 + warm + (hash2(x // 3, y // 3, 337) - 0.5) * 0.12)
-                c.set(x, y, pick_ramp(GRASS_RAMP, shade, x, y, 0.22))
+                d_camp = math.hypot((x - 240) / 140.0, (y - 204) / 54.0)
+                warm = clamp(1.0 - d_camp) * 0.26
+                shade = clamp(0.22 + warm)
+                c.set(x, y, pick_ramp(GRASS_RAMP, shade, x, y, 0.14))
+        # Cozy log seat beside campfire
+        for y in range(214, 224):
+            for x in range(136, 174):
+                c.set(x, y, pick_ramp(WOOD_RAMP, 0.48 - (y - 214) * 0.03, x, y, 0.12))
         return c.img
 
     def build_market_backdrop() -> Image.Image:
         c = PixelCanvas(480, 270)
-        # Dusk town sky
         for y in range(140):
             ty = y / 139.0
             col = lerp_rgba((18, 16, 46, 255), (68, 42, 84, 255), ty)
@@ -1010,142 +1448,166 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
                 c.set(x, y, col)
                 if y < 74 and hash2(x, y, 443) > 0.992:
                     c.set(x, y, (255, 244, 212, 255))
-        # Timber-framed town buildings in background
         for bx, bw, bh in ((10, 110, 90), (130, 96, 78), (254, 102, 86), (366, 104, 96)):
             top_y = 148 - bh
             for y in range(top_y, 152):
                 for x in range(bx, bx + bw):
                     timber = x in (bx, bx + 1, bx + bw - 1, bx + bw - 2) or y in (top_y, top_y + 1)
                     c.set(x, y, WOOD_RAMP[2] if timber else WARM_STONE_RAMP[2])
-            # Warm lit windows
             for wx in (bx + 22, bx + bw - 38):
                 for y in range(top_y + 24, top_y + 44):
                     for x in range(wx, wx + 16):
                         c.set(x, y, GOLD_RAMP[4])
-        # Cobblestone plaza floor
         for y in range(152, 270):
             for x in range(480):
                 row = (y - 152) // 10
                 cx = (x + (row % 2) * 8) % 16
                 cy = (y - 152) % 10
                 grout = cx == 0 or cy == 0
-                shade = clamp(0.42 - (0.16 if grout else 0.0) + (hash2(x // 4, row, 449) - 0.5) * 0.1)
-                c.set(x, y, pick_ramp(WARM_STONE_RAMP, shade, x, y, 0.2))
+                shade = clamp(0.42 - (0.16 if grout else 0.0))
+                c.set(x, y, pick_ramp(WARM_STONE_RAMP, shade, x, y, 0.14))
         return c.img
 
     def build_ancient_tree() -> Image.Image:
-        c = PixelCanvas(132, 152)
-        # Gnarled trunk & roots
-        for y in range(74, 144):
-            t = (y - 74) / 70.0
-            hw = int(14 + t * 14 + 3 * math.sin(y * 0.18))
-            for x in range(66 - hw, 66 + hw):
-                shade = clamp(0.56 - abs(x - 66) / (hw + 4.0))
-                c.set(x, y, pick_ramp(WOOD_RAMP, shade, x, y, 0.2))
-        # Glowing rune mark on bark
-        c.fill_ellipse(66, 108, 3, 7, CYAN_RUNE_RAMP)
-        # Lush layered pixel canopy clusters
+        """Richly bark-textured towering tree with layered pixel leaf canopy & mossy roots."""
+        c = PixelCanvas(136, 156)
+        for y in range(74, 146):
+            t = (y - 74) / 72.0
+            hw = int(15 + t * 15 + 3 * math.sin(y * 0.18))
+            for x in range(68 - hw, 68 + hw):
+                bark = ((x + int(2 * math.sin(y * 0.25))) % 5) == 0
+                shade = clamp(0.58 - abs(x - 68) / (hw + 4.0) - (0.14 if bark else 0.0))
+                c.set(x, y, pick_ramp(WOOD_RAMP, shade, x, y, 0.14))
+        # Mossy roots at base
+        c.fill_ellipse(54, 142, 10, 5, GRASS_RAMP)
+        c.fill_ellipse(82, 143, 10, 4, GRASS_RAMP)
+        c.fill_ellipse(68, 108, 3, 7, CYAN_RUNE_RAMP)
         clusters = [
-            (66, 42, 42, 30),
-            (38, 58, 30, 22),
-            (94, 58, 30, 22),
+            (68, 44, 44, 30),
+            (38, 60, 30, 22),
+            (98, 60, 30, 22),
             (54, 28, 28, 20),
-            (80, 30, 26, 18),
+            (84, 30, 26, 18),
         ]
         for cx, cy, rx, ry in clusters:
-            c.fill_ellipse(cx, cy, rx, ry, LEAF_RAMP, (-0.5, -0.75), 0.26)
-        # Starlight blossoms in canopy
-        for sx, sy in ((46, 38), (78, 34), (62, 52), (92, 54), (34, 62)):
+            c.fill_ellipse(cx, cy, rx, ry, LEAF_RAMP, (-0.5, -0.75), 0.20)
+        for sx, sy in ((46, 38), (80, 34), (64, 52), (96, 54), (34, 62)):
             c.fill_ellipse(sx, sy, 3, 3, CYAN_RUNE_RAMP)
         c.apply_selout()
         return c.img
 
     def build_stump() -> Image.Image:
-        c = PixelCanvas(44, 28)
-        for y in range(10, 24):
-            hw = 12 + (y - 10) // 3
-            for x in range(22 - hw, 22 + hw):
-                c.set(x, y, pick_ramp(WOOD_RAMP, 0.48 - abs(x - 22) * 0.02, x, y, 0.18))
-        c.fill_ellipse(22, 10, 12, 5, GOLD_RAMP)
+        """Cut tree stump with stacked freshly-cut logs beside it."""
+        c = PixelCanvas(56, 34)
+        for y in range(14, 28):
+            hw = 11 + (y - 14) // 3
+            for x in range(18 - hw, 18 + hw):
+                c.set(x, y, pick_ramp(WOOD_RAMP, 0.48 - abs(x - 18) * 0.02, x, y, 0.14))
+        c.fill_ellipse(18, 14, 11, 4, GOLD_RAMP)
+        # Stacked logs next to stump
+        for lx, ly in ((38, 25), (46, 25), (42, 19)):
+            c.fill_ellipse(lx, ly, 5, 4, WOOD_RAMP)
+            c.fill_ellipse(lx + 2, ly, 3, 3, GOLD_RAMP)
         c.apply_selout()
         return c.img
 
     def build_sacred_cow(frame: int) -> Image.Image:
-        c = PixelCanvas(88, 64)
-        # Cream-white starlight cow body
-        body_ramp = [(126, 134, 162, 255), (186, 194, 218, 255), (236, 240, 250, 255), (255, 255, 255, 255)]
-        # Legs
+        """Expressive pixel MWI Cow next to golden hay bale & brimming milk pail with splashing milk droplets."""
+        c = PixelCanvas(104, 70)
+        # Golden hay bale behind cow on right
+        for y in range(44, 62):
+            for x in range(74, 98):
+                straw = ((x + y * 3) % 5) == 0
+                c.set(x, y, GOLD_RAMP[4 if straw else 3])
+        c.fill_line(82, 44, 82, 62, WOOD_RAMP[3], 1)
+        c.fill_line(90, 44, 90, 62, WOOD_RAMP[3], 1)
+
+        body_ramp = [(132, 140, 166, 255), (192, 198, 220, 255), (238, 242, 252, 255), (255, 255, 255, 255)]
         for lx in (24, 34, 54, 64):
-            for y in range(42, 58):
+            for y in range(44, 62):
                 for x in range(lx, lx + 5):
-                    c.set(x, y, body_ramp[1])
-        c.fill_ellipse(44, 34, 26, 15, body_ramp, (-0.4, -0.7), 0.16)
-        # Celestial indigo spots
-        c.fill_ellipse(36, 30, 8, 6, INDIGO_CLOTH_RAMP)
-        c.fill_ellipse(54, 35, 7, 5, INDIGO_CLOTH_RAMP)
-        # Head + golden horns
-        hy = 28 if frame == 0 else 30
+                    c.set(x, y, body_ramp[1] if y < 58 else STONE_RAMP[1])
+        c.fill_ellipse(45, 36, 26, 15, body_ramp, (-0.4, -0.7), 0.14)
+        # Cow spots
+        c.fill_ellipse(37, 32, 8, 6, INDIGO_CLOTH_RAMP)
+        c.fill_ellipse(56, 37, 7, 5, INDIGO_CLOTH_RAMP)
+        # Swishing tail
+        tx = 72 if frame == 0 else 74
+        c.fill_line(70, 34, tx, 46, body_ramp[2], 2)
+        c.fill_ellipse(tx, 47, 3, 3, INDIGO_CLOTH_RAMP)
+        # Expressive head, ears, soft pink muzzle & golden horns
+        hy = 30 if frame == 0 else 32
         c.fill_ellipse(20, hy, 11, 9, body_ramp)
+        c.fill_ellipse(16, hy + 4, 6, 4, [(216, 148, 164, 255), (244, 188, 198, 255)])
         c.fill_line(14, hy - 7, 10, hy - 14, GOLD_RAMP[4], 2)
         c.fill_line(24, hy - 7, 28, hy - 14, GOLD_RAMP[4], 2)
-        c.set(16, hy - 1, (24, 26, 48, 255))
-        # Milk pail next to cow
-        for y in range(46, 58):
-            for x in range(72, 82):
-                c.set(x, y, STEEL_RAMP[3])
+        c.set(15, hy - 1, (22, 22, 40, 255))
+        c.set(15, hy - 2, (255, 255, 255, 255))
+        # Brimming steel milk pail with splashing milk droplets in front
+        for y in range(50, 63):
+            for x in range(6, 17):
+                c.set(x, y, STEEL_RAMP[3 if x < 11 else 2])
+        for x in range(7, 16):
+            c.set(x, 50, (250, 252, 255, 255))
+        if frame == 1:
+            c.set(9, 46, (250, 252, 255, 255))
+            c.set(13, 45, (250, 252, 255, 255))
         c.apply_selout()
         return c.img
 
     def build_starlit_herbs(frame: int) -> Image.Image:
-        c = PixelCanvas(84, 68)
-        c.fill_ellipse(42, 46, 30, 18, LEAF_RAMP, (-0.4, -0.7), 0.24)
-        c.fill_ellipse(26, 42, 18, 14, LEAF_RAMP)
-        c.fill_ellipse(58, 42, 18, 14, LEAF_RAMP)
-        # Luminous crystal flowers
+        """Lush layered herb bush, glowing mushroom cluster & berry patch + woven wicker basket."""
+        c = PixelCanvas(92, 72)
+        c.fill_ellipse(44, 48, 30, 18, LEAF_RAMP, (-0.4, -0.7), 0.18)
+        c.fill_ellipse(28, 44, 18, 14, LEAF_RAMP)
+        c.fill_ellipse(60, 44, 18, 14, LEAF_RAMP)
         dy = 0 if frame == 0 else -2
-        for fx, fy, ramp in ((28, 32 + dy, CYAN_RUNE_RAMP), (44, 26 + dy, GOLD_RAMP), (58, 34 + dy, VIOLET_DRAGON_RAMP)):
+        for fx, fy, ramp in ((30, 34 + dy, CYAN_RUNE_RAMP), (46, 28 + dy, GOLD_RAMP), (60, 36 + dy, VIOLET_DRAGON_RAMP)):
             c.fill_ellipse(fx, fy, 6, 6, ramp)
             c.set(fx, fy, (255, 255, 255, 255))
+        # Glowing mushrooms & wicker basket in foreground
+        for mx, my in ((20, 56), (28, 59)):
+            c.set(mx, my + 2, (236, 228, 214, 255))
+            c.fill_ellipse(mx, my, 4, 3, FIRE_RAMP)
+        for y in range(52, 65):
+            for x in range(66, 84):
+                weave = ((x + y) & 2) == 0
+                c.set(x, y, WOOD_RAMP[4 if weave else 3])
+        c.fill_ellipse(75, 51, 8, 3, LEAF_RAMP)
         c.apply_selout()
         return c.img
 
     def build_market_stall() -> Image.Image:
         c = PixelCanvas(144, 114)
-        # Wooden posts & counter
         for px_l in (16, 120):
             for y in range(36, 104):
                 for x in range(px_l, px_l + 8):
-                    c.set(x, y, pick_ramp(WOOD_RAMP, 0.5, x, y, 0.16))
+                    c.set(x, y, pick_ramp(WOOD_RAMP, 0.5, x, y, 0.14))
         for y in range(66, 104):
             for x in range(16, 128):
-                c.set(x, y, pick_ramp(WOOD_RAMP, 0.54 - (y - 66) * 0.008, x, y, 0.18))
-        # Striped crimson & gold awning
+                c.set(x, y, pick_ramp(WOOD_RAMP, 0.54 - (y - 66) * 0.008, x, y, 0.14))
         for y in range(16, 42):
             for x in range(8, 136):
                 stripe = ((x - 8) // 16) % 2 == 0
                 ramp = FIRE_RAMP if stripe else GOLD_RAMP
-                c.set(x, y, pick_ramp(ramp, 0.72 - (y - 16) * 0.015, x, y, 0.16))
-        # Goods on counter (gold coins, potions, gems)
+                c.set(x, y, pick_ramp(ramp, 0.72 - (y - 16) * 0.015, x, y, 0.14))
         c.fill_ellipse(42, 62, 10, 6, GOLD_RAMP)
         c.fill_ellipse(72, 60, 8, 8, CYAN_RUNE_RAMP)
         c.fill_ellipse(100, 62, 9, 6, EMERALD_RAMP)
-        # Hanging lantern
         c.fill_ellipse(24, 48, 5, 7, GOLD_RAMP)
+        c.fill_ellipse(120, 48, 5, 7, GOLD_RAMP)
         c.apply_selout()
         return c.img
 
     def build_campfire(frame: int) -> Image.Image:
         c = PixelCanvas(64, 54)
-        # Stone fire ring
         for ang_i in range(12):
             ang = (math.pi * 2 * ang_i) / 12.0
             sx = int(32 + math.cos(ang) * 20)
             sy = int(40 + math.sin(ang) * 7)
             c.fill_ellipse(sx, sy, 5, 4, STONE_RAMP)
-        # Crossed logs
         c.fill_line(18, 42, 46, 36, WOOD_RAMP[2], 4)
         c.fill_line(18, 36, 46, 42, WOOD_RAMP[3], 4)
-        # Crackling flame
         ox = -2 if frame == 0 else 2
         c.fill_ellipse(32 + ox, 26, 11, 14, FIRE_RAMP)
         c.fill_ellipse(32, 30, 6, 8, [FIRE_RAMP[3], FIRE_RAMP[4]])
@@ -1159,11 +1621,10 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
             hw = int(6 + t * 40)
             for x in range(48 - hw, 48 + hw):
                 if abs(x - 48) < int(10 * t) and y > 36:
-                    # Warm interior tent glow
                     c.set(x, y, pick_ramp(GOLD_RAMP, 0.65 - abs(x - 48) * 0.04, x, y, 0.14))
                 else:
                     shade = clamp(0.58 - abs(x - 48) / 54.0)
-                    c.set(x, y, pick_ramp(INDIGO_CLOTH_RAMP, shade, x, y, 0.18))
+                    c.set(x, y, pick_ramp(INDIGO_CLOTH_RAMP, shade, x, y, 0.14))
         c.apply_selout()
         return c.img
 
