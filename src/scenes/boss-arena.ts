@@ -554,26 +554,68 @@ export class BossArenaScene implements SceneInstance {
       (ev.isAlly ? { x: this.bossBaseX, y: this.bossBaseY } : { x: this.playerBaseX, y: this.playerBaseY });
 
     const anim = this.actorAnims.get(ev.actorId);
-    if (anim) {
-      anim.attackTimer = 0.38;
-      anim.style = ev.combatStyle;
-    }
-    const targetAnim = targetId ? this.actorAnims.get(targetId) : undefined;
-    if (targetAnim) {
-      targetAnim.hurtTimer = 0.24;
+    const kind = ev.kind;
+    if (kind === 'heal') {
+      if (ev.abilityName && !isAutoAttackName(ev.abilityName)) {
+        this.abilityVfx.spawn({
+          abilityName: ev.abilityName,
+          fromX: fromSlot.x,
+          fromY: fromSlot.y,
+          toX: fromSlot.x,
+          toY: fromSlot.y,
+          isAlly: ev.isAlly,
+        });
+      }
+      if (ev.amount > 0) {
+        this.pushFloatingDamage({
+          text: `+${Math.round(ev.amount)}`,
+          preferX: fromSlot.x,
+          preferY: fromSlot.y - 62,
+          r: 0.34,
+          g: 0.98,
+          b: 0.56,
+          scale: 1,
+          maxLife: 0.95,
+        });
+      }
+      return;
     }
 
-    if (!isAutoAttackName(ev.abilityName)) {
-      this.abilityVfx.spawn({
-        abilityName: ev.abilityName,
-        fromX: fromSlot.x,
-        fromY: fromSlot.y,
-        toX: toSlot.x,
-        toY: toSlot.y,
-        isAlly: ev.isAlly,
-      });
-    } else {
-      this.spawnStyleAutoVisual(ev.combatStyle, fromSlot, toSlot);
+    if (kind !== 'damage' && kind !== 'crit') {
+      if (anim) {
+        anim.attackTimer = 0.38;
+        anim.style = ev.combatStyle;
+      }
+      if (!isAutoAttackName(ev.abilityName)) {
+        this.abilityVfx.spawn({
+          abilityName: ev.abilityName,
+          fromX: fromSlot.x,
+          fromY: fromSlot.y,
+          toX: toSlot.x,
+          toY: toSlot.y,
+          isAlly: ev.isAlly,
+        });
+      } else {
+        this.spawnStyleAutoVisual(ev.combatStyle, fromSlot, toSlot);
+      }
+    }
+
+    if (kind === 'damage' || kind === 'crit' || kind === undefined) {
+      const targetAnim = targetId ? this.actorAnims.get(targetId) : undefined;
+      if (targetAnim) {
+        targetAnim.hurtTimer = 0.24;
+      }
+      if (ev.isCrit) {
+        this.hitstopFrames = Math.max(this.hitstopFrames, 2);
+        this.shakeTimer = Math.max(this.shakeTimer, 0.18);
+        this.shakeIntensity = Math.max(this.shakeIntensity, 2);
+        this.hitFlash = Math.max(this.hitFlash, 0.85);
+        this.spawnSparks(toSlot.x, toSlot.y - 24, 10, 'spark_gold');
+      } else if (kind === 'damage') {
+        this.shakeTimer = Math.max(this.shakeTimer, 0.08);
+        this.shakeIntensity = Math.max(this.shakeIntensity, 1);
+        this.spawnSparks(toSlot.x, toSlot.y - 24, 6, ev.isAlly ? 'spark_cyan' : 'spark_crimson');
+      }
     }
 
     if (ev.amount > 0) {
@@ -844,18 +886,23 @@ export class BossArenaScene implements SceneInstance {
       shakeY = Math.round(Math.cos(t * 92) * mag);
     }
 
-    // 1. Biome-Authentic Backdrop + Optional Floating Arena Floor (Astral Archetype Only)
+    // 1. Biome-Authentic Backdrop + Procedural Biome-Tinted Fallback (never pure black!)
     const isAstral = biome.backdropArchetype === 'astral_arena';
     const backdropFrame = getBackdropFrameForArchetype(biome.backdropArchetype);
+    const hasBackdropFrame = Boolean(primaryAtlas?.manifest.frames[backdropFrame]);
     const parallaxX = isAstral ? Math.round(Math.sin(t * 0.25) * 2) : 0;
-    batcher.drawSprite({
-      frame: backdropFrame,
-      x: parallaxX + shakeX,
-      y: shakeY,
-      r: biome.skyTint[0],
-      g: biome.skyTint[1],
-      b: biome.skyTint[2],
-    });
+    if (hasBackdropFrame) {
+      batcher.drawSprite({
+        frame: backdropFrame,
+        x: parallaxX + shakeX,
+        y: shakeY,
+        r: biome.skyTint[0],
+        g: biome.skyTint[1],
+        b: biome.skyTint[2],
+      });
+    } else {
+      this.drawProceduralBackdropFallback(batcher, biome, shakeX, shakeY);
+    }
     if (isAstral) {
       batcher.drawSprite({
         frame: 'arena_floor',
@@ -1318,6 +1365,40 @@ export class BossArenaScene implements SceneInstance {
       default:
         return [Math.round(wave * 16 * dir), 0];
     }
+  }
+
+  private drawProceduralBackdropFallback(
+    batcher: WebGL2SpriteBatcher,
+    biome: CombatBiomeConfig,
+    sx: number,
+    sy: number,
+  ): void {
+    const [sr, sg, sb] = biome.skyTint;
+    const [fr, fg, fb] = biome.floorTint;
+    const [lr, lg, lb] = biome.primaryLightColor;
+    // Layered cavern/sky gradient bands (0..136)
+    const bands = 6;
+    const skyH = 138;
+    const bandH = Math.ceil(skyH / bands);
+    for (let i = 0; i < bands; i++) {
+      const k = 0.14 + (i / bands) * 0.22;
+      batcher.drawRect(
+        sx,
+        i * bandH + sy,
+        LOGICAL_WIDTH,
+        bandH + 1,
+        Math.min(1, sr * k),
+        Math.min(1, sg * k),
+        Math.min(1, sb * k + 0.04),
+        1.0,
+      );
+    }
+    // Horizon ambient glow ridge
+    batcher.drawRect(sx, 126 + sy, LOGICAL_WIDTH, 14, lr * 0.28, lg * 0.28, lb * 0.34, 0.85);
+    // Biome-tinted cavern/arena floor (138..270)
+    batcher.drawRect(sx, 138 + sy, LOGICAL_WIDTH, LOGICAL_HEIGHT - 138, fr * 0.28, fg * 0.28, fb * 0.32, 1.0);
+    batcher.drawRect(sx, 146 + sy, LOGICAL_WIDTH, 88, fr * 0.38, fg * 0.38, fb * 0.42, 0.92);
+    batcher.drawRect(44 + sx, 152 + sy, LOGICAL_WIDTH - 88, 72, fr * 0.46, fg * 0.46, fb * 0.5, 0.82);
   }
 
   private drawBiomeProps(

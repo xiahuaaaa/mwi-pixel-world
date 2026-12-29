@@ -74,6 +74,46 @@ declare global {
 export const DEFAULT_ATLAS_BASE_URL =
   'https://raw.githubusercontent.com/xiahuaaaa/mwi-pixel-world/main/assets/atlases';
 
+export const ATLAS_SCHEMA_VERSIONS: Readonly<Record<string, number>> = Object.freeze({
+  'boss-arena': 2,
+  monsters: 1,
+  'arcane-sanctuary': 1,
+  'indoor-workshop': 1,
+  'wilds-town': 1,
+});
+
+export const ATLAS_REQUIRED_FRAMES: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  'boss-arena': Object.freeze(['backdrop_cavern', 'hero_magic_idle_0']),
+});
+
+export interface AtlasLoadOptions {
+  readonly expectedVersion?: number;
+  readonly requiredFrames?: readonly string[];
+}
+
+export function getExpectedAtlasVersion(sceneId: string, options?: AtlasLoadOptions): number {
+  return options?.expectedVersion ?? ATLAS_SCHEMA_VERSIONS[sceneId] ?? 1;
+}
+
+export function isManifestCompatible(
+  sceneId: string,
+  manifest: AtlasManifest | null | undefined,
+  options?: AtlasLoadOptions,
+): boolean {
+  if (!manifest || typeof manifest !== 'object' || !manifest.frames) return false;
+  const expectedVersion = getExpectedAtlasVersion(sceneId, options);
+  if (typeof manifest.version !== 'number' || manifest.version < expectedVersion) {
+    return false;
+  }
+  const required = options?.requiredFrames ?? ATLAS_REQUIRED_FRAMES[sceneId] ?? [];
+  for (const frameName of required) {
+    if (!manifest.frames[frameName]) {
+      return false;
+    }
+  }
+  return true;
+}
+
 const IDB_NAME = 'mwi_pixel_world_atlas_cache_v1';
 const IDB_STORE = 'atlases';
 const IDB_VERSION = 1;
@@ -276,9 +316,9 @@ export class AtlasCache {
     });
   }
 
-  public async loadAtlas(sceneId: string): Promise<LoadedAtlas> {
+  public async loadAtlas(sceneId: string, options?: AtlasLoadOptions): Promise<LoadedAtlas> {
     const cached = this.memoryCache.get(sceneId);
-    if (cached) {
+    if (cached && isManifestCompatible(sceneId, cached.manifest, options)) {
       this.lastLoadSource = 'memory';
       return cached;
     }
@@ -286,19 +326,27 @@ export class AtlasCache {
     const existing = this.inflight.get(sceneId);
     if (existing) return existing;
 
-    const promise = this.loadAtlasInternal(sceneId).finally(() => {
+    const promise = this.loadAtlasInternal(sceneId, options).finally(() => {
       this.inflight.delete(sceneId);
     });
     this.inflight.set(sceneId, promise);
     return promise;
   }
 
-  private async loadAtlasInternal(sceneId: string): Promise<LoadedAtlas> {
-    const cacheKey = `${sceneId}:v1`;
+  private async loadAtlasInternal(
+    sceneId: string,
+    options?: AtlasLoadOptions,
+  ): Promise<LoadedAtlas> {
+    const expectedVersion = getExpectedAtlasVersion(sceneId, options);
+    const cacheKey = `${sceneId}:v${expectedVersion}`;
 
-    // 1. Check IndexedDB binary cache first
+    // 1. Check IndexedDB binary cache first (validate schema version + required frames)
     const idbRecord = await readFromIdb(cacheKey);
-    if (idbRecord && idbRecord.blob && idbRecord.manifest) {
+    if (
+      idbRecord &&
+      idbRecord.blob &&
+      isManifestCompatible(sceneId, idbRecord.manifest, options)
+    ) {
       try {
         const image = await decodeImageBlob(idbRecord.blob);
         const loaded: LoadedAtlas = {
@@ -316,15 +364,16 @@ export class AtlasCache {
       }
     }
 
-    // 2. Network fetch via GM_xmlhttpRequest / fetch
+    // 2. Network fetch via GM_xmlhttpRequest / fetch (bust CDN/HTTP cache with ?v=)
     const base = this.getBaseUrl();
-    const jsonUrl = `${base}/${sceneId}.json`;
+    const jsonUrl = `${base}/${sceneId}.json?v=${expectedVersion}`;
     const jsonText = await fetchTextSafe(jsonUrl);
     const manifest = JSON.parse(jsonText) as AtlasManifest;
-    const imgUrl = `${base}/${manifest.image || `${sceneId}.webp`}`;
+    const imgFile = manifest.image || `${sceneId}.webp`;
+    const imgUrl = `${base}/${imgFile}?v=${expectedVersion}`;
     const blob = await fetchBlobSafe(imgUrl);
 
-    // Store binary blob + manifest in IndexedDB asynchronously
+    // Store binary blob + manifest in IndexedDB under versioned key
     await writeToIdb({
       key: cacheKey,
       sceneId,

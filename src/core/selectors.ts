@@ -66,10 +66,17 @@ export const MWI_SELECTORS = {
     '[data-mwi-unit-mp]',
   ],
   combatUnitCastName: [
+    '[class*="ProgressBar_text"]',
     '[class*="CombatUnit_cast"]',
     '[class*="CombatUnit_ability"]',
     '[class*="CombatUnit_action"]',
     '[data-mwi-unit-cast]',
+  ],
+  combatUnitSplatsContainer: [
+    '[class*="CombatUnit_splatsContainer"]',
+  ],
+  combatUnitSplat: [
+    '[class*="CombatUnit_splat"]',
   ],
   characterName: [
     '[class*="Header_characterName"]',

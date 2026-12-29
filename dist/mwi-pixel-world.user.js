@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MWI · Pixel World
 // @namespace    mwi-pixel-world
-// @version      0.6.0
+// @version      0.6.1
 // @description  Milky Way Idle — State-Driven Multi-Scene Router & All 13 MWI Skill + Idle Hi-Bit WebGL2 Scenes
 // @match        https://www.milkywayidle.com/*
 // @match        https://test.milkywayidle.com/*
@@ -79,10 +79,17 @@
       "[data-mwi-unit-mp]"
     ],
     combatUnitCastName: [
+      '[class*="ProgressBar_text"]',
       '[class*="CombatUnit_cast"]',
       '[class*="CombatUnit_ability"]',
       '[class*="CombatUnit_action"]',
       "[data-mwi-unit-cast]"
+    ],
+    combatUnitSplatsContainer: [
+      '[class*="CombatUnit_splatsContainer"]'
+    ],
+    combatUnitSplat: [
+      '[class*="CombatUnit_splat"]'
     ],
     characterName: [
       '[class*="Header_characterName"]',
@@ -759,6 +766,36 @@
     }
     return "slash";
   }
+  function classifyCombatStyleFromStats(combatStats) {
+    if (!combatStats || typeof combatStats !== "object") return null;
+    const stats = combatStats;
+    const hrids = Array.isArray(stats.combatStyleHrids) ? stats.combatStyleHrids.filter((v) => typeof v === "string").map((v) => v.toLowerCase()) : [];
+    if (hrids.length === 0) return null;
+    const dmgType = typeof stats.damageType === "string" ? stats.damageType.toLowerCase() : "";
+    const joined = hrids.join(" ");
+    if (joined.includes("magic")) {
+      if (dmgType.includes("fire")) return "magic_fire";
+      if (dmgType.includes("water")) return "magic_water";
+      if (dmgType.includes("nature")) return "magic_nature";
+      return "magic_nature";
+    }
+    if (joined.includes("ranged")) return "ranged";
+    if (joined.includes("smash")) return "smash";
+    if (joined.includes("stab")) return "stab";
+    if (joined.includes("slash")) return "slash";
+    return null;
+  }
+  function extractAbilitySlug(hrid) {
+    if (typeof hrid !== "string") return null;
+    const trimmed = hrid.trim();
+    if (!trimmed) return null;
+    const tail = trimmed.split("/").filter(Boolean).pop() ?? trimmed;
+    return tail.trim() || null;
+  }
+  function isAutoAttackLabel(name) {
+    if (!name) return true;
+    return /^(?:auto[_ ]?attack|自动攻击|普通攻击)$/i.test(name.trim());
+  }
   var IDLE_PATTERN = /^(?:\s*|idle|none|resting|doing nothing|no active action|空闲|待机|休息|无动作)$/i;
   function classifyActionCategory(actionTextOrHrid) {
     if (!actionTextOrHrid) return "idle";
@@ -856,6 +893,19 @@
     if (/(leather|hide|scale|皮甲|龙鳞)/.test(s)) return "leather";
     return "cloth";
   }
+  function readActorFiberExtras(rec) {
+    const out = {};
+    if (typeof rec.preparingAbilityHrid === "string" && rec.preparingAbilityHrid.trim()) {
+      out.preparingAbilityHrid = rec.preparingAbilityHrid.trim();
+    }
+    if (typeof rec.isPreparingAutoAttack === "boolean") out.isPreparingAutoAttack = rec.isPreparingAutoAttack;
+    if (typeof rec.attackAttemptCounter === "number") out.attackAttemptCounter = rec.attackAttemptCounter;
+    if (typeof rec.damageSplatCounter === "number") out.damageSplatCounter = rec.damageSplatCounter;
+    if (typeof rec.criticalDamageSplatCounter === "number") {
+      out.criticalDamageSplatCounter = rec.criticalDamageSplatCounter;
+    }
+    return out;
+  }
   function extractGameCoreState(candidate) {
     if (!candidate || typeof candidate !== "object") return null;
     const root = candidate;
@@ -900,7 +950,8 @@
         const hp = typeof hpRaw === "number" && Number.isFinite(hpRaw) ? Math.max(0, hpRaw) : maxHp;
         const maxMp = typeof maxMpRaw === "number" && maxMpRaw > 0 ? maxMpRaw : 200;
         const mp = typeof mpRaw === "number" && Number.isFinite(mpRaw) ? Math.max(0, mpRaw) : maxMp;
-        const castName = typeof mRec.castingAbilityName === "string" && mRec.castingAbilityName.trim() || (typeof mRec.abilityHrid === "string" ? humanizeHridSegment(mRec.abilityHrid) : null);
+        const extras = readActorFiberExtras(mRec);
+        const castName = typeof mRec.castingAbilityName === "string" && mRec.castingAbilityName.trim() || extractAbilitySlug(extras.preparingAbilityHrid) || (typeof mRec.abilityHrid === "string" ? humanizeHridSegment(mRec.abilityHrid) : null) || (extras.isPreparingAutoAttack ? "Auto Attack" : null);
         const mSlug = normalizeMonsterId(
           typeof mRec.hrid === "string" ? mRec.hrid : rawName,
           zoneHint
@@ -915,11 +966,12 @@
           mp,
           maxMp,
           alive: hp > 0,
-          combatStyle: classifyCombatStyle(castName ?? mSlug),
+          combatStyle: classifyCombatStyleFromStats(details?.combatStats ?? mRec.combatStats) ?? classifyCombatStyle(castName ?? mSlug),
           weaponTier: "novice",
           castingAbilityName: castName,
           castProgress: typeof mRec.castProgress === "number" ? clampProgress(mRec.castProgress) : 0,
-          castSeq: typeof mRec.castSeq === "number" ? mRec.castSeq : 0
+          castSeq: typeof mRec.castSeq === "number" ? mRec.castSeq : 0,
+          ...extras
         });
       }
       if (parsedEnemies.length > 0) {
@@ -963,8 +1015,10 @@
         const hp = typeof hpRaw === "number" && Number.isFinite(hpRaw) ? Math.max(0, hpRaw) : maxHp;
         const maxMp = typeof maxMpRaw === "number" && maxMpRaw > 0 ? maxMpRaw : 300;
         const mp = typeof mpRaw === "number" && Number.isFinite(mpRaw) ? Math.max(0, mpRaw) : maxMp;
-        const castName = typeof pRec.castingAbilityName === "string" && pRec.castingAbilityName.trim() || (typeof pRec.abilityHrid === "string" ? humanizeHridSegment(pRec.abilityHrid) : null);
+        const extras = readActorFiberExtras(pRec);
+        const castName = typeof pRec.castingAbilityName === "string" && pRec.castingAbilityName.trim() || extractAbilitySlug(extras.preparingAbilityHrid) || (typeof pRec.abilityHrid === "string" ? humanizeHridSegment(pRec.abilityHrid) : null) || (extras.isPreparingAutoAttack ? "Auto Attack" : null);
         const weaponHint = typeof pRec.weaponHrid === "string" && pRec.weaponHrid || castName || "";
+        const styleFromStats = classifyCombatStyleFromStats(pDetails?.combatStats ?? pRec.combatStats);
         parsedAllies.push({
           id: `ally_${i}_${pName}`,
           name: pName,
@@ -975,11 +1029,12 @@
           mp,
           maxMp,
           alive: hp > 0,
-          combatStyle: classifyCombatStyle(weaponHint),
+          combatStyle: styleFromStats ?? classifyCombatStyle(weaponHint),
           weaponTier: classifyWeaponTier(weaponHint),
           castingAbilityName: castName,
           castProgress: typeof pRec.castProgress === "number" ? clampProgress(pRec.castProgress) : 0,
-          castSeq: typeof pRec.castSeq === "number" ? pRec.castSeq : 0
+          castSeq: typeof pRec.castSeq === "number" ? pRec.castSeq : 0,
+          ...extras
         });
       }
       if (parsedAllies.length > 0) {
@@ -1021,6 +1076,65 @@
       }
     }
     return Object.keys(snapshot).length > 0 ? snapshot : null;
+  }
+  function scoreBattleProps(p) {
+    if (!p || typeof p !== "object") return -1;
+    const r = p;
+    if (!Array.isArray(r.players) || !Array.isArray(r.monsters)) return -1;
+    const players = r.players;
+    const monsters = r.monsters;
+    if (players.length === 0 && monsters.length === 0) return -1;
+    let score = players.length + monsters.length;
+    for (const list of [players, monsters]) {
+      for (const item of list) {
+        if (!item || typeof item !== "object") continue;
+        const o = item;
+        score += (typeof o.attackAttemptCounter === "number" ? o.attackAttemptCounter : 0) + (typeof o.damageSplatCounter === "number" ? o.damageSplatCounter : 0) + (typeof o.criticalDamageSplatCounter === "number" ? o.criticalDamageSplatCounter : 0);
+      }
+    }
+    return score;
+  }
+  function pickFreshestBattleFiber(fiber) {
+    const alt = fiber.alternate;
+    const curScore = scoreBattleProps(fiber.memoizedProps);
+    const altScore = alt ? scoreBattleProps(alt.memoizedProps) : -1;
+    if (curScore < 0 && altScore < 0) return null;
+    if (alt && altScore > curScore) {
+      return { props: alt.memoizedProps, fiber: alt };
+    }
+    return curScore >= 0 ? { props: fiber.memoizedProps, fiber } : alt ? { props: alt.memoizedProps, fiber: alt } : null;
+  }
+  function findLiveBattleFiberProps(rootEl, cachedFiber, maxNodes = 6e3) {
+    try {
+      if (cachedFiber && typeof cachedFiber === "object") {
+        const hit = pickFreshestBattleFiber(cachedFiber);
+        if (hit) return hit;
+      }
+      if (!rootEl) return null;
+      const rec = rootEl;
+      const c = rec._reactRootContainer;
+      const ir = c?._internalRoot;
+      const ck = !c && !ir ? Object.keys(rec).find((k) => k.startsWith("__reactContainer$")) : void 0;
+      const startNode = c?.current ?? ir?.current ?? (ck ? rec[ck] : void 0);
+      if (!startNode || typeof startNode !== "object") return null;
+      const queue = [startNode];
+      const visited = /* @__PURE__ */ new Set();
+      for (let head = 0; head < queue.length && visited.size < maxNodes; head++) {
+        const node = queue[head];
+        if (!node || visited.has(node)) continue;
+        visited.add(node);
+        const hit = pickFreshestBattleFiber(node);
+        if (hit) return hit;
+        for (const next of [node.child, node.sibling]) {
+          if (next && typeof next === "object" && !visited.has(next)) {
+            queue.push(next);
+          }
+        }
+      }
+      return null;
+    } catch {
+      return null;
+    }
   }
   function readFiberSnapshot(el, maxSteps = 45) {
     if (!el) return null;
@@ -1181,7 +1295,26 @@
     }
     return { current: null, max: null };
   }
-  function readDomCombatActors(areaSelectors, isAlly, combatZoneId, defaultWeaponTier, root) {
+  function readUnitDomSplats(unitEl) {
+    const container = queryFirst(MWI_SELECTORS.combatUnitSplatsContainer, unitEl) ?? unitEl;
+    const results = [];
+    for (const sel of MWI_SELECTORS.combatUnitSplat) {
+      try {
+        for (const node of container.querySelectorAll(sel)) {
+          const cls = typeof node.className === "string" ? node.className : node.getAttribute("class") ?? "";
+          const kind = cls.includes("CombatUnit_damage") ? "damage" : cls.includes("CombatUnit_heal") ? "heal" : cls.includes("CombatUnit_miss") ? "miss" : null;
+          if (!kind) continue;
+          const digits = (node.textContent ?? "").replace(/[^0-9]/g, "");
+          const amount = digits ? Number.parseInt(digits, 10) : 0;
+          if (Number.isFinite(amount)) results.push({ kind, amount });
+        }
+        if (results.length > 0) break;
+      } catch {
+      }
+    }
+    return results;
+  }
+  function readDomCombatActors(areaSelectors, isAlly, combatZoneId, defaultWeaponTier, root, stickyStyles, splatsOut) {
     const area = queryFirst(areaSelectors, root);
     if (!area) return [];
     const units = [];
@@ -1213,10 +1346,28 @@
       const maxMp = mpPair.max ?? 300;
       const mp = mpPair.current ?? maxMp;
       const castName = el.getAttribute("data-mwi-unit-cast") ?? ((castEl?.textContent ?? "").trim() || null);
-      const styleHint = el.getAttribute("data-mwi-style") ?? castName ?? name;
       const monsterId = isAlly ? null : normalizeMonsterId(el.getAttribute("data-mwi-monster-id") ?? name, combatZoneId);
+      const actorId = `${isAlly ? "ally" : "enemy"}_${i}_${monsterId ?? name}`;
+      const explicitStyle = el.getAttribute("data-mwi-style");
+      let combatStyle;
+      if (explicitStyle) {
+        combatStyle = classifyCombatStyle(explicitStyle);
+        stickyStyles?.set(actorId, combatStyle);
+      } else if (castName && !isAutoAttackLabel(castName)) {
+        const inferred = classifyCombatStyle(castName);
+        if (inferred !== "slash") {
+          stickyStyles?.set(actorId, inferred);
+        }
+        combatStyle = inferred !== "slash" ? inferred : stickyStyles?.get(actorId) ?? "slash";
+      } else {
+        combatStyle = stickyStyles?.get(actorId) ?? classifyCombatStyle(name);
+      }
+      const splats = readUnitDomSplats(el);
+      if (splatsOut && splats.length > 0) {
+        splatsOut.set(actorId, splats);
+      }
       actors.push({
-        id: `${isAlly ? "ally" : "enemy"}_${i}_${monsterId ?? name}`,
+        id: actorId,
         name: name || (isAlly ? `Hero ${i + 1}` : `Monster ${i + 1}`),
         isAlly,
         monsterId,
@@ -1225,7 +1376,7 @@
         mp,
         maxMp,
         alive: hp > 0,
-        combatStyle: classifyCombatStyle(styleHint),
+        combatStyle,
         weaponTier: isAlly ? defaultWeaponTier : "novice",
         castingAbilityName: castName,
         castProgress: parseProgressFromElement(progEl),
@@ -1294,6 +1445,10 @@
     swingSeq = 0;
     bossSwingSeq = 0;
     combatMode = "live";
+    cachedBattleFiber = null;
+    stickyActorStyles = /* @__PURE__ */ new Map();
+    prevDomSplatSigs = /* @__PURE__ */ new Map();
+    pendingDomSplats = /* @__PURE__ */ new Map();
     handleVisibilityChange = () => {
       if (!this.running) return;
       if (typeof document !== "undefined" && document.hidden) {
@@ -1373,8 +1528,99 @@
       const completionCount = completed ? this.state.completionCount + 1 : rawNext.zone !== this.state.zone ? 0 : this.state.completionCount;
       const prevCombat = this.state.combat;
       const rawCombat = rawNext.combat;
+      const derivedActionEvents = [];
+      let coveredPrimaryEnemyHit = false;
+      let coveredPrimaryAllyHit = false;
+      const pushActEv = (ev) => {
+        derivedActionEvents.push(
+          Object.freeze({ id: this.nextCombatEventId++, ...ev, timestamp: rawNext.updatedAt })
+        );
+      };
+      if (rawNext.zone === "combat") {
+        const prevById = new Map(
+          [...prevCombat.allies, ...prevCombat.enemies].map((a) => [a.id, a])
+        );
+        const firstAliveEnemy = rawCombat.enemies.find((e) => e.alive) ?? rawCombat.enemies[0] ?? null;
+        const firstAliveAlly = rawCombat.allies.find((a) => a.alive) ?? rawCombat.allies[0] ?? null;
+        for (const actor of [...rawCombat.allies, ...rawCombat.enemies]) {
+          const prev = prevById.get(actor.id);
+          const target = actor.isAlly ? firstAliveEnemy : firstAliveAlly;
+          const atkDelta = typeof actor.attackAttemptCounter === "number" && typeof prev?.attackAttemptCounter === "number" ? actor.attackAttemptCounter - prev.attackAttemptCounter : 0;
+          const castWrapped = prev !== void 0 && (actor.castSeq > prev.castSeq || prev.castProgress > 0.72 && actor.castProgress < 0.25);
+          if (actor.alive && (atkDelta > 0 || castWrapped)) {
+            const abilityName = extractAbilitySlug(actor.preparingAbilityHrid) ?? extractAbilitySlug(prev?.preparingAbilityHrid) ?? (!isAutoAttackLabel(actor.castingAbilityName) ? actor.castingAbilityName : null) ?? (!isAutoAttackLabel(prev?.castingAbilityName) ? prev?.castingAbilityName : null) ?? "Auto Attack";
+            if (actor.isAlly) this.swingSeq += 1;
+            else this.bossSwingSeq += 1;
+            pushActEv({
+              actorId: actor.id,
+              targetId: target?.id ?? null,
+              isAlly: actor.isAlly,
+              abilityName,
+              combatStyle: actor.combatStyle,
+              amount: 0,
+              isCrit: false,
+              kind: isAutoAttackLabel(abilityName) ? "auto_attack" : "ability_cast"
+            });
+          }
+          const critDelta = typeof actor.criticalDamageSplatCounter === "number" && typeof prev?.criticalDamageSplatCounter === "number" ? Math.max(0, actor.criticalDamageSplatCounter - prev.criticalDamageSplatCounter) : 0;
+          const dmgDelta = typeof actor.damageSplatCounter === "number" && typeof prev?.damageSplatCounter === "number" ? Math.max(0, actor.damageSplatCounter - prev.damageSplatCounter) : 0;
+          const hpDrop = prev ? Math.max(0, Math.round(prev.hp - actor.hp)) : 0;
+          const unitSplats = this.pendingDomSplats.get(actor.id) ?? [];
+          const domDmgAmt = unitSplats.find((s) => s.kind === "damage" && s.amount > 0)?.amount ?? 0;
+          if (critDelta > 0 || dmgDelta > 0) {
+            const isCrit = critDelta > 0;
+            const attacker = actor.isAlly ? firstAliveEnemy : firstAliveAlly;
+            pushActEv({
+              actorId: attacker?.id ?? actor.id,
+              targetId: actor.id,
+              isAlly: !actor.isAlly,
+              abilityName: attacker?.castingAbilityName ?? "Auto Attack",
+              combatStyle: attacker?.combatStyle ?? "slash",
+              amount: hpDrop > 0 ? hpDrop : domDmgAmt,
+              isCrit,
+              kind: isCrit ? "crit" : "damage"
+            });
+            if (!actor.isAlly && actor.id === rawCombat.enemies[0]?.id) coveredPrimaryEnemyHit = true;
+            if (actor.isAlly && actor.id === rawCombat.allies[0]?.id) coveredPrimaryAllyHit = true;
+          }
+          if (unitSplats.length > 0) {
+            const sig = unitSplats.map((s) => `${s.kind}:${s.amount}`).join("|");
+            if (this.prevDomSplatSigs.get(actor.id) !== sig) {
+              this.prevDomSplatSigs.set(actor.id, sig);
+              for (const s of unitSplats) {
+                if (s.kind === "heal" && s.amount > 0) {
+                  pushActEv({
+                    actorId: actor.id,
+                    targetId: actor.id,
+                    isAlly: actor.isAlly,
+                    abilityName: actor.castingAbilityName ?? "Heal",
+                    combatStyle: actor.combatStyle,
+                    amount: s.amount,
+                    isCrit: false,
+                    kind: "heal"
+                  });
+                } else if (s.kind === "damage" && s.amount > 0 && dmgDelta === 0 && critDelta === 0) {
+                  const attacker = actor.isAlly ? firstAliveEnemy : firstAliveAlly;
+                  pushActEv({
+                    actorId: attacker?.id ?? actor.id,
+                    targetId: actor.id,
+                    isAlly: !actor.isAlly,
+                    abilityName: attacker?.castingAbilityName ?? "Auto Attack",
+                    combatStyle: attacker?.combatStyle ?? "slash",
+                    amount: s.amount,
+                    isCrit: false,
+                    kind: "damage"
+                  });
+                }
+              }
+            }
+          } else {
+            this.prevDomSplatSigs.delete(actor.id);
+          }
+        }
+      }
       const derivedEvents = [];
-      if (rawNext.zone === "combat" && prevCombat.bossHp !== null && rawCombat.bossHp !== null && rawCombat.bossHp < prevCombat.bossHp) {
+      if (rawNext.zone === "combat" && !coveredPrimaryEnemyHit && prevCombat.bossHp !== null && rawCombat.bossHp !== null && rawCombat.bossHp < prevCombat.bossHp) {
         const dmg = Math.round(prevCombat.bossHp - rawCombat.bossHp);
         if (dmg > 0) {
           this.swingSeq += 1;
@@ -1390,7 +1636,7 @@
           );
         }
       }
-      if (rawNext.zone === "combat" && prevCombat.playerHp !== null && rawCombat.playerHp !== null && rawCombat.playerHp < prevCombat.playerHp) {
+      if (rawNext.zone === "combat" && !coveredPrimaryAllyHit && prevCombat.playerHp !== null && rawCombat.playerHp !== null && rawCombat.playerHp < prevCombat.playerHp) {
         const dmg = Math.round(prevCombat.playerHp - rawCombat.playerHp);
         if (dmg > 0) {
           this.bossSwingSeq += 1;
@@ -1412,35 +1658,6 @@
         ...derivedEvents
       ].slice(-12));
       this.pendingCombatEvents = [];
-      const derivedActionEvents = [];
-      if (rawNext.zone === "combat") {
-        const prevById = /* @__PURE__ */ new Map();
-        for (const a of prevCombat.allies) prevById.set(a.id, a);
-        for (const e of prevCombat.enemies) prevById.set(e.id, e);
-        const firstAliveEnemy = rawCombat.enemies.find((e) => e.alive) ?? rawCombat.enemies[0] ?? null;
-        const firstAliveAlly = rawCombat.allies.find((a) => a.alive) ?? rawCombat.allies[0] ?? null;
-        for (const actor of [...rawCombat.allies, ...rawCombat.enemies]) {
-          if (!actor.alive) continue;
-          const prevActor = prevById.get(actor.id);
-          const castWrapped = prevActor !== void 0 && (actor.castSeq > prevActor.castSeq || prevActor.castProgress > 0.72 && actor.castProgress < 0.25);
-          if (castWrapped) {
-            const target = actor.isAlly ? firstAliveEnemy : firstAliveAlly;
-            derivedActionEvents.push(
-              Object.freeze({
-                id: this.nextCombatEventId++,
-                actorId: actor.id,
-                targetId: target?.id ?? null,
-                isAlly: actor.isAlly,
-                abilityName: actor.castingAbilityName ?? "Auto Attack",
-                combatStyle: actor.combatStyle,
-                amount: 0,
-                isCrit: false,
-                timestamp: rawNext.updatedAt
-              })
-            );
-          }
-        }
-      }
       const mergedActionEvents = Object.freeze(
         [...rawCombat.actionEvents, ...derivedActionEvents].slice(-16)
       );
@@ -1467,7 +1684,9 @@
         completionCount,
         combat
       });
-      const changed = completed || next.zone !== this.state.zone || next.actionName !== this.state.actionName || next.actionHrid !== this.state.actionHrid || Math.abs(next.progress - this.state.progress) > 5e-3 || next.currentCount !== this.state.currentCount || next.maxCount !== this.state.maxCount || next.primaryItemHash !== this.state.primaryItemHash || next.monsterName !== this.state.monsterName || next.characterName !== this.state.characterName || next.recentLoot.length !== this.state.recentLoot.length || next.recentXp.length !== this.state.recentXp.length || next.combat.mode !== this.state.combat.mode || next.combat.combatZoneId !== this.state.combat.combatZoneId || next.combat.allies.length !== this.state.combat.allies.length || next.combat.enemies.length !== this.state.combat.enemies.length || next.combat.actionEvents.length > 0 || next.combat.swingSeq !== this.state.combat.swingSeq || next.combat.bossSwingSeq !== this.state.combat.bossSwingSeq || next.combat.bossHp !== this.state.combat.bossHp || next.combat.playerHp !== this.state.combat.playerHp || next.combat.equipment.weaponTier !== this.state.combat.equipment.weaponTier || next.combat.equipment.armorTier !== this.state.combat.equipment.armorTier || next.combat.aoeTelegraph?.active !== this.state.combat.aoeTelegraph?.active || (next.combat.aoeTelegraph?.progress ?? -1) !== (this.state.combat.aoeTelegraph?.progress ?? -1) || next.combat.events.length > 0;
+      const actorDiff = (a, p) => !p || a.id !== p.id || a.hp !== p.hp || a.combatStyle !== p.combatStyle || a.castingAbilityName !== p.castingAbilityName || a.attackAttemptCounter !== p.attackAttemptCounter || a.damageSplatCounter !== p.damageSplatCounter || a.criticalDamageSplatCounter !== p.criticalDamageSplatCounter;
+      const actorsChanged = next.combat.allies.some((a, i) => actorDiff(a, this.state.combat.allies[i])) || next.combat.enemies.some((e, i) => actorDiff(e, this.state.combat.enemies[i]));
+      const changed = completed || actorsChanged || next.zone !== this.state.zone || next.actionName !== this.state.actionName || next.actionHrid !== this.state.actionHrid || Math.abs(next.progress - this.state.progress) > 5e-3 || next.currentCount !== this.state.currentCount || next.maxCount !== this.state.maxCount || next.primaryItemHash !== this.state.primaryItemHash || next.monsterName !== this.state.monsterName || next.characterName !== this.state.characterName || next.recentLoot.length !== this.state.recentLoot.length || next.recentXp.length !== this.state.recentXp.length || next.combat.mode !== this.state.combat.mode || next.combat.combatZoneId !== this.state.combat.combatZoneId || next.combat.allies.length !== this.state.combat.allies.length || next.combat.enemies.length !== this.state.combat.enemies.length || next.combat.actionEvents.length > 0 || next.combat.swingSeq !== this.state.combat.swingSeq || next.combat.bossSwingSeq !== this.state.combat.bossSwingSeq || next.combat.bossHp !== this.state.combat.bossHp || next.combat.playerHp !== this.state.combat.playerHp || next.combat.equipment.weaponTier !== this.state.combat.equipment.weaponTier || next.combat.equipment.armorTier !== this.state.combat.equipment.armorTier || next.combat.aoeTelegraph?.active !== this.state.combat.aoeTelegraph?.active || (next.combat.aoeTelegraph?.progress ?? -1) !== (this.state.combat.aoeTelegraph?.progress ?? -1) || next.combat.events.length > 0;
       this.state = next;
       if (changed) {
         for (const listener of this.listeners) {
@@ -1594,7 +1813,15 @@
         MWI_SELECTORS.equippedArmor,
         this.root
       );
-      const fiber = readFiberSnapshot(headerActionEl ?? actionNameEl) ?? readFiberSnapshot(reactRootEl);
+      const legacyFiber = readFiberSnapshot(headerActionEl ?? actionNameEl) ?? readFiberSnapshot(reactRootEl);
+      const liveBattleHit = findLiveBattleFiberProps(reactRootEl, this.cachedBattleFiber);
+      if (liveBattleHit) {
+        this.cachedBattleFiber = liveBattleHit.fiber;
+      } else {
+        this.cachedBattleFiber = null;
+      }
+      const liveBattleSnap = liveBattleHit ? extractGameCoreState(liveBattleHit.props) : null;
+      const fiber = legacyFiber || liveBattleSnap ? { ...legacyFiber ?? {}, ...liveBattleSnap ?? {} } : null;
       const domActionHrid = actionNameEl?.getAttribute("data-action-hrid") ?? headerActionEl?.getAttribute("data-action-hrid") ?? null;
       const actionHrid = fiber?.actionHrid ?? domActionHrid;
       const domActionText = (actionNameEl?.textContent ?? "").trim();
@@ -1617,7 +1844,7 @@
       if (zone === "idle" && actionHrid && actionName) {
         zone = classifyActionCategory(actionName);
       }
-      if (zone === "idle" && hasVisibleBattlePanel) {
+      if (zone === "idle" && (hasVisibleBattlePanel || Boolean(fiber?.allies?.length || fiber?.enemies?.length))) {
         zone = "combat";
       }
       const combatZoneId = classifyCombatZone(actionHrid) ?? classifyCombatZone(actionName) ?? "dragon_planet";
@@ -1633,22 +1860,39 @@
         weaponHrid,
         armorHrid
       };
+      const domSplats = /* @__PURE__ */ new Map();
       const domAllies = zone === "combat" ? readDomCombatActors(
         MWI_SELECTORS.battlePlayersArea,
         true,
         combatZoneId,
         equipment.weaponTier,
-        this.root
+        this.root,
+        this.stickyActorStyles,
+        domSplats
       ) : [];
       const domEnemies = zone === "combat" ? readDomCombatActors(
         MWI_SELECTORS.battleMonstersArea,
         false,
         combatZoneId,
         "novice",
-        this.root
+        this.root,
+        this.stickyActorStyles,
+        domSplats
       ) : [];
-      const resolvedAllies = fiber?.allies?.length ? fiber.allies : domAllies.length ? domAllies : [];
-      const resolvedEnemies = fiber?.enemies?.length ? fiber.enemies : domEnemies.length ? domEnemies : [];
+      const mergeDomCastAndSplats = (fiberActors, domActors) => fiberActors?.length ? fiberActors.map((a, idx) => {
+        const d = domActors[idx];
+        if (d) {
+          const ms = domSplats.get(d.id);
+          if (ms) domSplats.set(a.id, ms);
+          if (!a.castingAbilityName && d.castingAbilityName) {
+            return { ...a, castingAbilityName: d.castingAbilityName, castProgress: d.castProgress };
+          }
+        }
+        return a;
+      }) : domActors;
+      const resolvedAllies = mergeDomCastAndSplats(fiber?.allies, domAllies);
+      const resolvedEnemies = mergeDomCastAndSplats(fiber?.enemies, domEnemies);
+      this.pendingDomSplats = domSplats;
       const fallback = zone === "combat" && (!resolvedAllies.length || !resolvedEnemies.length) ? buildFallbackActors(
         combatZoneId,
         characterName,
@@ -1803,6 +2047,33 @@
 
   // src/assets/atlas-cache.ts
   var DEFAULT_ATLAS_BASE_URL = "https://raw.githubusercontent.com/xiahuaaaa/mwi-pixel-world/main/assets/atlases";
+  var ATLAS_SCHEMA_VERSIONS = Object.freeze({
+    "boss-arena": 2,
+    monsters: 1,
+    "arcane-sanctuary": 1,
+    "indoor-workshop": 1,
+    "wilds-town": 1
+  });
+  var ATLAS_REQUIRED_FRAMES = Object.freeze({
+    "boss-arena": Object.freeze(["backdrop_cavern", "hero_magic_idle_0"])
+  });
+  function getExpectedAtlasVersion(sceneId, options) {
+    return options?.expectedVersion ?? ATLAS_SCHEMA_VERSIONS[sceneId] ?? 1;
+  }
+  function isManifestCompatible(sceneId, manifest, options) {
+    if (!manifest || typeof manifest !== "object" || !manifest.frames) return false;
+    const expectedVersion = getExpectedAtlasVersion(sceneId, options);
+    if (typeof manifest.version !== "number" || manifest.version < expectedVersion) {
+      return false;
+    }
+    const required = options?.requiredFrames ?? ATLAS_REQUIRED_FRAMES[sceneId] ?? [];
+    for (const frameName of required) {
+      if (!manifest.frames[frameName]) {
+        return false;
+      }
+    }
+    return true;
+  }
   var IDB_NAME = "mwi_pixel_world_atlas_cache_v1";
   var IDB_STORE = "atlases";
   var IDB_VERSION = 1;
@@ -1977,24 +2248,25 @@
         networkLoads: this.networkLoads
       });
     }
-    async loadAtlas(sceneId) {
+    async loadAtlas(sceneId, options) {
       const cached = this.memoryCache.get(sceneId);
-      if (cached) {
+      if (cached && isManifestCompatible(sceneId, cached.manifest, options)) {
         this.lastLoadSource = "memory";
         return cached;
       }
       const existing = this.inflight.get(sceneId);
       if (existing) return existing;
-      const promise = this.loadAtlasInternal(sceneId).finally(() => {
+      const promise = this.loadAtlasInternal(sceneId, options).finally(() => {
         this.inflight.delete(sceneId);
       });
       this.inflight.set(sceneId, promise);
       return promise;
     }
-    async loadAtlasInternal(sceneId) {
-      const cacheKey = `${sceneId}:v1`;
+    async loadAtlasInternal(sceneId, options) {
+      const expectedVersion = getExpectedAtlasVersion(sceneId, options);
+      const cacheKey = `${sceneId}:v${expectedVersion}`;
       const idbRecord = await readFromIdb(cacheKey);
-      if (idbRecord && idbRecord.blob && idbRecord.manifest) {
+      if (idbRecord && idbRecord.blob && isManifestCompatible(sceneId, idbRecord.manifest, options)) {
         try {
           const image2 = await decodeImageBlob(idbRecord.blob);
           const loaded2 = {
@@ -2011,10 +2283,11 @@
         }
       }
       const base = this.getBaseUrl();
-      const jsonUrl = `${base}/${sceneId}.json`;
+      const jsonUrl = `${base}/${sceneId}.json?v=${expectedVersion}`;
       const jsonText = await fetchTextSafe(jsonUrl);
       const manifest = JSON.parse(jsonText);
-      const imgUrl = `${base}/${manifest.image || `${sceneId}.webp`}`;
+      const imgFile = manifest.image || `${sceneId}.webp`;
+      const imgUrl = `${base}/${imgFile}?v=${expectedVersion}`;
       const blob = await fetchBlobSafe(imgUrl);
       await writeToIdb({
         key: cacheKey,
@@ -3843,25 +4116,66 @@ void main() {
       const targetId = ev.targetId ?? (ev.isAlly ? primaryEnemy?.id : primaryAlly?.id) ?? "";
       const toSlot = slotById.get(targetId) ?? (ev.isAlly ? { x: this.bossBaseX, y: this.bossBaseY } : { x: this.playerBaseX, y: this.playerBaseY });
       const anim = this.actorAnims.get(ev.actorId);
-      if (anim) {
-        anim.attackTimer = 0.38;
-        anim.style = ev.combatStyle;
+      const kind = ev.kind;
+      if (kind === "heal") {
+        if (ev.abilityName && !isAutoAttackName(ev.abilityName)) {
+          this.abilityVfx.spawn({
+            abilityName: ev.abilityName,
+            fromX: fromSlot.x,
+            fromY: fromSlot.y,
+            toX: fromSlot.x,
+            toY: fromSlot.y,
+            isAlly: ev.isAlly
+          });
+        }
+        if (ev.amount > 0) {
+          this.pushFloatingDamage({
+            text: `+${Math.round(ev.amount)}`,
+            preferX: fromSlot.x,
+            preferY: fromSlot.y - 62,
+            r: 0.34,
+            g: 0.98,
+            b: 0.56,
+            scale: 1,
+            maxLife: 0.95
+          });
+        }
+        return;
       }
-      const targetAnim = targetId ? this.actorAnims.get(targetId) : void 0;
-      if (targetAnim) {
-        targetAnim.hurtTimer = 0.24;
+      if (kind !== "damage" && kind !== "crit") {
+        if (anim) {
+          anim.attackTimer = 0.38;
+          anim.style = ev.combatStyle;
+        }
+        if (!isAutoAttackName(ev.abilityName)) {
+          this.abilityVfx.spawn({
+            abilityName: ev.abilityName,
+            fromX: fromSlot.x,
+            fromY: fromSlot.y,
+            toX: toSlot.x,
+            toY: toSlot.y,
+            isAlly: ev.isAlly
+          });
+        } else {
+          this.spawnStyleAutoVisual(ev.combatStyle, fromSlot, toSlot);
+        }
       }
-      if (!isAutoAttackName(ev.abilityName)) {
-        this.abilityVfx.spawn({
-          abilityName: ev.abilityName,
-          fromX: fromSlot.x,
-          fromY: fromSlot.y,
-          toX: toSlot.x,
-          toY: toSlot.y,
-          isAlly: ev.isAlly
-        });
-      } else {
-        this.spawnStyleAutoVisual(ev.combatStyle, fromSlot, toSlot);
+      if (kind === "damage" || kind === "crit" || kind === void 0) {
+        const targetAnim = targetId ? this.actorAnims.get(targetId) : void 0;
+        if (targetAnim) {
+          targetAnim.hurtTimer = 0.24;
+        }
+        if (ev.isCrit) {
+          this.hitstopFrames = Math.max(this.hitstopFrames, 2);
+          this.shakeTimer = Math.max(this.shakeTimer, 0.18);
+          this.shakeIntensity = Math.max(this.shakeIntensity, 2);
+          this.hitFlash = Math.max(this.hitFlash, 0.85);
+          this.spawnSparks(toSlot.x, toSlot.y - 24, 10, "spark_gold");
+        } else if (kind === "damage") {
+          this.shakeTimer = Math.max(this.shakeTimer, 0.08);
+          this.shakeIntensity = Math.max(this.shakeIntensity, 1);
+          this.spawnSparks(toSlot.x, toSlot.y - 24, 6, ev.isAlly ? "spark_cyan" : "spark_crimson");
+        }
       }
       if (ev.amount > 0) {
         this.pushFloatingDamage({
@@ -4084,15 +4398,20 @@ void main() {
       }
       const isAstral = biome.backdropArchetype === "astral_arena";
       const backdropFrame = getBackdropFrameForArchetype(biome.backdropArchetype);
+      const hasBackdropFrame = Boolean(primaryAtlas?.manifest.frames[backdropFrame]);
       const parallaxX = isAstral ? Math.round(Math.sin(t * 0.25) * 2) : 0;
-      batcher.drawSprite({
-        frame: backdropFrame,
-        x: parallaxX + shakeX,
-        y: shakeY,
-        r: biome.skyTint[0],
-        g: biome.skyTint[1],
-        b: biome.skyTint[2]
-      });
+      if (hasBackdropFrame) {
+        batcher.drawSprite({
+          frame: backdropFrame,
+          x: parallaxX + shakeX,
+          y: shakeY,
+          r: biome.skyTint[0],
+          g: biome.skyTint[1],
+          b: biome.skyTint[2]
+        });
+      } else {
+        this.drawProceduralBackdropFallback(batcher, biome, shakeX, shakeY);
+      }
       if (isAstral) {
         batcher.drawSprite({
           frame: "arena_floor",
@@ -4486,6 +4805,31 @@ void main() {
         default:
           return [Math.round(wave * 16 * dir), 0];
       }
+    }
+    drawProceduralBackdropFallback(batcher, biome, sx, sy) {
+      const [sr, sg, sb] = biome.skyTint;
+      const [fr, fg, fb] = biome.floorTint;
+      const [lr, lg, lb] = biome.primaryLightColor;
+      const bands = 6;
+      const skyH = 138;
+      const bandH = Math.ceil(skyH / bands);
+      for (let i = 0; i < bands; i++) {
+        const k = 0.14 + i / bands * 0.22;
+        batcher.drawRect(
+          sx,
+          i * bandH + sy,
+          LOGICAL_WIDTH,
+          bandH + 1,
+          Math.min(1, sr * k),
+          Math.min(1, sg * k),
+          Math.min(1, sb * k + 0.04),
+          1
+        );
+      }
+      batcher.drawRect(sx, 126 + sy, LOGICAL_WIDTH, 14, lr * 0.28, lg * 0.28, lb * 0.34, 0.85);
+      batcher.drawRect(sx, 138 + sy, LOGICAL_WIDTH, LOGICAL_HEIGHT - 138, fr * 0.28, fg * 0.28, fb * 0.32, 1);
+      batcher.drawRect(sx, 146 + sy, LOGICAL_WIDTH, 88, fr * 0.38, fg * 0.38, fb * 0.42, 0.92);
+      batcher.drawRect(44 + sx, 152 + sy, LOGICAL_WIDTH - 88, 72, fr * 0.46, fg * 0.46, fb * 0.5, 0.82);
     }
     drawBiomeProps(batcher, biome, t, sx, sy) {
       const pulse = 0.65 + 0.35 * Math.sin(t * 2.6);
@@ -5171,7 +5515,10 @@ void main() {
     register({
       zone: "combat",
       atlasId: "boss-arena",
+      atlasVersion: 2,
+      requiredFrames: ["backdrop_cavern", "hero_magic_idle_0"],
       secondaryAtlasId: "monsters",
+      secondaryAtlasVersion: 1,
       archetype: "boss-arena",
       create: () => new BossArenaScene()
     });
@@ -5179,6 +5526,7 @@ void main() {
       register({
         zone,
         atlasId: "arcane-sanctuary",
+        atlasVersion: 1,
         archetype: "arcane-sanctuary",
         create: () => new ArcaneSanctuaryScene(zone)
       });
@@ -5187,6 +5535,7 @@ void main() {
       register({
         zone,
         atlasId: "indoor-workshop",
+        atlasVersion: 1,
         archetype: "indoor-workshop",
         create: () => new IndoorWorkshopScene(zone)
       });
@@ -5195,6 +5544,7 @@ void main() {
       register({
         zone,
         atlasId: "wilds-town",
+        atlasVersion: 1,
         archetype: "wilds-town",
         create: () => new WildsTownScene(zone)
       });
@@ -5403,7 +5753,10 @@ void main() {
         if (this.loadingAtlasId === sceneId) return;
         this.loadingAtlasId = sceneId;
         try {
-          const loaded = await this.atlasCache.loadAtlas(sceneId);
+          const loaded = await this.atlasCache.loadAtlas(sceneId, {
+            expectedVersion: desc.atlasVersion,
+            requiredFrames: desc.requiredFrames
+          });
           const currentNeededAtlas = this.getDescriptor(this.activeScene).atlasId;
           if (currentNeededAtlas !== sceneId) {
             this.atlasCache.evictScene(this.batcher.getWebGLContext(), sceneId);
@@ -5429,7 +5782,9 @@ void main() {
         if (this.loadingSecondaryId === secondaryId) return;
         this.loadingSecondaryId = secondaryId;
         try {
-          const loaded = await this.atlasCache.loadAtlas(secondaryId);
+          const loaded = await this.atlasCache.loadAtlas(secondaryId, {
+            expectedVersion: desc.secondaryAtlasVersion
+          });
           const currentNeededSecondary = this.getDescriptor(this.activeScene).secondaryAtlasId;
           if (currentNeededSecondary !== secondaryId) {
             this.atlasCache.evictScene(this.batcher.getWebGLContext(), secondaryId);
@@ -6483,7 +6838,7 @@ void main() {
     });
     mirror.start();
     window.__MWI_PIXEL_WORLD__ = {
-      version: true ? "0.6.0" : "0.6.0",
+      version: true ? "0.6.1" : "0.6.1",
       openWorld: () => shell.openWorld(),
       closeWorld: () => shell.close(),
       toggleWorld: () => shell.toggleWorld(),
