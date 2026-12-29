@@ -16,6 +16,7 @@ import type { SceneInstance, SecondaryAtlasBinding } from './scene-registry.ts';
 import {
   SkillingJuiceController,
   computeActionCycle,
+  drawLabyrinthRoomOverlay,
   drawSkillingProgressBar,
   drawSkillingShaderFx,
   resolveSkillingPalette,
@@ -136,6 +137,7 @@ export class WildsTownScene implements SceneInstance {
 
   private elapsed = 0;
   private lastCompletionCount = 0;
+  private lastDoubleProgressSeq = 0;
   private ambientTimer = 0;
   private readonly juice = new SkillingJuiceController();
 
@@ -151,6 +153,7 @@ export class WildsTownScene implements SceneInstance {
     this.elapsed = 0;
     this.ambientTimer = 0;
     this.lastCompletionCount = state.completionCount;
+    this.lastDoubleProgressSeq = state.labyrinth?.doubleProgressSeq ?? 0;
     this.juice.reset();
     const active = this.variant.showProgressBar && (state.progress > 0.001 || (state.zone !== 'idle' && Boolean(state.actionHrid)));
     this.juice.syncProgress(state.progress, state.skilling?.durationSec ?? 0, active);
@@ -185,6 +188,12 @@ export class WildsTownScene implements SceneInstance {
       }
     } else if (state.completionCount < this.lastCompletionCount) {
       this.lastCompletionCount = state.completionCount;
+    }
+    const dblSeq = state.labyrinth?.doubleProgressSeq ?? 0;
+    if (dblSeq > this.lastDoubleProgressSeq) {
+      this.lastDoubleProgressSeq = dblSeq;
+      this.juice.triggerDoubleProgress(240, 82);
+      this.juice.spawnRadialParticles(this.variant.propX - 16, this.variant.propY - 30, 24, 'spark_gold', this.variant.sparkFrame, 48);
     }
   }
 
@@ -262,6 +271,7 @@ export class WildsTownScene implements SceneInstance {
     batcher.drawSprite({ frame: bodyFrame, x: v.heroX + cycle.lungeX, y: v.heroY });
 
     if (v.showProgressBar) drawSkillingProgressBar(batcher, progress, pal);
+    drawLabyrinthRoomOverlay(batcher, t, state.labyrinth, this.juice.doubleBurstTimer);
     this.juice.renderPopups(batcher);
     batcher.flushAlpha();
 

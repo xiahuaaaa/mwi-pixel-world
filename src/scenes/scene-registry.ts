@@ -69,6 +69,41 @@ export const ALL_ISLAND_ZONES: readonly IslandZone[] = Object.freeze([
   'idle',
 ]);
 
+const LABYRINTH_SKILLING_ROUTE_ZONES: ReadonlySet<IslandZone> = new Set<IslandZone>([
+  'milking',
+  'foraging',
+  'woodcutting',
+  'cheesesmithing',
+  'crafting',
+  'tailoring',
+  'cooking',
+  'brewing',
+  'alchemy',
+  'enhancing',
+]);
+
+/**
+ * Compound State Router (Flyweight Scene Reuse):
+ * Dynamically dispatches active Labyrinth sub-rooms to their matching scene archetype:
+ * - `labyrinth.combat` -> `'combat'` (`BossArenaScene` with `labyrinth_chamber` biome)
+ * - `labyrinth.skilling` -> matching 10-skill `IslandZone` (`IndoorWorkshopScene` / `WildsTownScene` / `ArcaneSanctuaryScene`)
+ * - `labyrinth.treasure` / `descend` / `portal` -> `'labyrinth'` (`ArcaneSanctuaryScene` variant)
+ */
+export function resolveEffectiveSceneZone(state: MirrorState): IslandZone {
+  const lab = state.labyrinth;
+  if (lab?.active || state.zone === 'labyrinth') {
+    const roomType = lab?.roomType ?? 'portal';
+    if (roomType === 'combat') {
+      return 'combat';
+    }
+    if (roomType === 'skilling' && lab?.skillZone && LABYRINTH_SKILLING_ROUTE_ZONES.has(lab.skillZone)) {
+      return lab.skillZone;
+    }
+    return 'labyrinth';
+  }
+  return state.zone;
+}
+
 export function createDefaultSceneRegistry(): Map<IslandZone, SceneDescriptor> {
   const registry = new Map<IslandZone, SceneDescriptor>();
 
@@ -76,14 +111,14 @@ export function createDefaultSceneRegistry(): Map<IslandZone, SceneDescriptor> {
     registry.set(desc.zone, desc);
   };
 
-  // 1. Combat Flagship: Boss Arena (v2) + 105-Monster Pixel Atlas (v1) + Hi-Bit VFX Flipbooks (v1)
+  // 1. Combat Flagship: Boss Arena (v2) + 115-Monster Pixel Atlas (v2) + Hi-Bit VFX Flipbooks (v1)
   register({
     zone: 'combat',
     atlasId: 'boss-arena',
     atlasVersion: 2,
     requiredFrames: ['backdrop_cavern', 'hero_magic_idle_0'],
     secondaryAtlasId: 'monsters',
-    secondaryAtlasVersion: 1,
+    secondaryAtlasVersion: 2,
     extraAtlasIds: ['vfx-flipbooks'],
     archetype: 'boss-arena',
     create: () => new BossArenaScene(),

@@ -38,6 +38,10 @@ SCREENSHOT_ARENA = Path("/tmp/boss-arena-combat.png")
 SCREENSHOT_WILDS = Path("/tmp/wilds-woodcutting.png")
 SCREENSHOT_WORKSHOP = Path("/tmp/indoor-workshop.png")
 SCREENSHOT_CRAFTING_ARCANE = Path("/tmp/crafting-arcane-lumber.png")
+SCREENSHOT_LAB_SHADOW_ARCHER = Path("/tmp/labyrinth-combat-shadow-archer.png")
+SCREENSHOT_LAB_MIMIC = Path("/tmp/labyrinth-combat-mimic.png")
+SCREENSHOT_LAB_SKILLING = Path("/tmp/labyrinth-skilling-crafting.png")
+SCREENSHOT_LAB_TREASURE = Path("/tmp/labyrinth-treasure.png")
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -656,6 +660,113 @@ def main() -> None:
             )
             print("[e2e] Mini-Overworld Pin, switchScene() immediate HUD refresh & Follow Live snap-back PASS")
 
+            # 6b. Phase 6: Hierarchical Labyrinth Rooms (Combat vs shadow_archer & mimic -> Skilling -> Treasure)
+            page.evaluate(
+                """() => {
+                    window.__MWI_PIXEL_WORLD__.setMockLabyrinthState({
+                        active: true,
+                        floor: 12,
+                        roomType: 'combat',
+                        monsterId: 'shadow_archer',
+                        monsterName: '暗影弓手',
+                        monsterLevel: 349,
+                        roomProgress: 0.38,
+                        remainingSec: 94,
+                    });
+                }"""
+            )
+            page.wait_for_function(
+                "() => window.__MWI_PIXEL_WORLD__.getDiagnostics().activeAtlasId === 'boss-arena' && window.__MWI_PIXEL_WORLD__.getDiagnostics().atlasReady === true",
+                timeout=10000,
+            )
+            time.sleep(0.28)
+            page.screenshot(path=str(SCREENSHOT_LAB_SHADOW_ARCHER), full_page=False)
+            lit_lab_archer = assert_not_black(SCREENSHOT_LAB_SHADOW_ARCHER)
+            hud_lab_archer = page.evaluate("() => document.querySelector('.mwi-pw-status-chip')?.textContent ?? ''")
+            assert "迷宫 F12" in hud_lab_archer and "暗影弓手" in hud_lab_archer, f"Unexpected Labyrinth HUD: {hud_lab_archer!r}"
+            diag_lab_archer = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics()")
+            assert diag_lab_archer["activeScene"] == "combat"
+            assert diag_lab_archer["avgFrameMs"] < 2.0, f"Expected avgFrameMs < 2.0ms, got {diag_lab_archer['avgFrameMs']}"
+            print(f"[e2e] Phase 6 Labyrinth Combat (shadow_archer) PASS ({SCREENSHOT_LAB_SHADOW_ARCHER}, lit={lit_lab_archer:.1%})")
+
+            # Labyrinth Combat vs mimic
+            page.evaluate(
+                """() => {
+                    window.__MWI_PIXEL_WORLD__.setMockLabyrinthState({
+                        active: true,
+                        floor: 14,
+                        roomType: 'combat',
+                        monsterId: 'mimic',
+                        monsterName: '宝箱怪',
+                        monsterLevel: 382,
+                        roomProgress: 0.52,
+                        remainingSec: 76,
+                    });
+                }"""
+            )
+            time.sleep(0.28)
+            page.screenshot(path=str(SCREENSHOT_LAB_MIMIC), full_page=False)
+            lit_lab_mimic = assert_not_black(SCREENSHOT_LAB_MIMIC)
+            print(f"[e2e] Phase 6 Labyrinth Combat (mimic) PASS ({SCREENSHOT_LAB_MIMIC}, lit={lit_lab_mimic:.1%})")
+
+            deleted_before_lab_skill = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics().atlas.deletedTextureCount")
+            # Labyrinth Skilling Room (crafting) + double progress ×2! burst
+            page.evaluate(
+                """() => {
+                    window.__MWI_PIXEL_WORLD__.setMockLabyrinthState({
+                        active: true,
+                        floor: 12,
+                        roomType: 'skilling',
+                        skillZone: 'crafting',
+                        roomProgress: 0.64,
+                        remainingSec: 82,
+                        doubleProgressSeq: 1,
+                    });
+                }"""
+            )
+            page.wait_for_function(
+                "() => window.__MWI_PIXEL_WORLD__.getDiagnostics().activeAtlasId === 'indoor-workshop' && window.__MWI_PIXEL_WORLD__.getDiagnostics().atlasReady === true",
+                timeout=10000,
+            )
+            time.sleep(0.28)
+            page.screenshot(path=str(SCREENSHOT_LAB_SKILLING), full_page=False)
+            lit_lab_skill = assert_not_black(SCREENSHOT_LAB_SKILLING)
+            hud_lab_skill = page.evaluate("() => document.querySelector('.mwi-pw-status-chip')?.textContent ?? ''")
+            assert "迷宫 F12" in hud_lab_skill and "制作房" in hud_lab_skill, f"Unexpected Labyrinth Skilling HUD: {hud_lab_skill!r}"
+            diag_lab_skill = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics()")
+            assert diag_lab_skill["activeScene"] == "crafting"
+            assert diag_lab_skill["atlas"]["deletedTextureCount"] > deleted_before_lab_skill, (
+                "Expected gl.deleteTexture eviction on labyrinth.combat -> labyrinth.skilling"
+            )
+            print(f"[e2e] Phase 6 Labyrinth Skilling (crafting + ×2! overlay) PASS ({SCREENSHOT_LAB_SKILLING}, lit={lit_lab_skill:.1%})")
+
+            deleted_before_lab_treasure = diag_lab_skill["atlas"]["deletedTextureCount"]
+            # Labyrinth Treasure Room -> ArcaneSanctuaryScene treasure variant
+            page.evaluate(
+                """() => {
+                    window.__MWI_PIXEL_WORLD__.setMockLabyrinthState({
+                        active: true,
+                        floor: 12,
+                        roomType: 'treasure',
+                        roomProgress: 1.0,
+                    });
+                }"""
+            )
+            page.wait_for_function(
+                "() => window.__MWI_PIXEL_WORLD__.getDiagnostics().activeAtlasId === 'arcane-sanctuary' && window.__MWI_PIXEL_WORLD__.getDiagnostics().atlasReady === true",
+                timeout=10000,
+            )
+            time.sleep(0.28)
+            page.screenshot(path=str(SCREENSHOT_LAB_TREASURE), full_page=False)
+            lit_lab_treasure = assert_not_black(SCREENSHOT_LAB_TREASURE)
+            hud_lab_treasure = page.evaluate("() => document.querySelector('.mwi-pw-status-chip')?.textContent ?? ''")
+            assert "迷宫 F12" in hud_lab_treasure and "宝藏房" in hud_lab_treasure, f"Unexpected Labyrinth Treasure HUD: {hud_lab_treasure!r}"
+            diag_lab_treasure = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics()")
+            assert diag_lab_treasure["atlas"]["deletedTextureCount"] > deleted_before_lab_treasure, (
+                "Expected gl.deleteTexture eviction on labyrinth.skilling -> labyrinth.treasure"
+            )
+            print(f"[e2e] Phase 6 Labyrinth Treasure Room PASS ({SCREENSHOT_LAB_TREASURE}, lit={lit_lab_treasure:.1%})")
+
             # 7. Zero-Idle check when collapsed
             page.evaluate("() => window.__MWI_PIXEL_WORLD__.closeWorld()")
             ticks_before_close = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics().rafTickCount")
@@ -701,7 +812,7 @@ def main() -> None:
             assert len(console_errors) == 0, f"Console/page errors detected: {console_errors}"
             browser.close()
 
-        print("[e2e] ALL PHASE 3 PLAYWRIGHT E2E GATES PASSED!")
+        print("[e2e] ALL PHASE 6 PLAYWRIGHT E2E GATES PASSED!")
     finally:
         httpd.shutdown()
 

@@ -1,12 +1,46 @@
 import { MWI_SELECTORS, queryFirst } from '../core/selectors.ts';
-import type { IslandZone, MirrorState } from '../core/state-mirror.ts';
+import type { IslandZone, LabyrinthTelemetry, MirrorState } from '../core/state-mirror.ts';
 import type { WorldMode } from '../core/storage.ts';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../render/webgl2-batcher.ts';
 import { computeFormationSlots } from '../scenes/boss-arena.ts';
 import { getCombatBiome } from '../scenes/combat-biomes.ts';
 import { MiniOverworldDrawer } from '../scenes/mini-overworld.ts';
+import { resolveEffectiveSceneZone } from '../scenes/scene-registry.ts';
 import { ZONE_MAP, getZoneLabel } from './types.ts';
 import type { PixelWorldEngine, WorldShellCallbacks } from './types.ts';
+
+const LABYRINTH_SKILL_ROOM_LABELS: Readonly<Partial<Record<IslandZone, string>>> = Object.freeze({
+  milking: '挤奶房',
+  foraging: '采摘房',
+  woodcutting: '伐木房',
+  cheesesmithing: '奶酪锻造房',
+  crafting: '制作房',
+  tailoring: '缝纫房',
+  cooking: '烹饪房',
+  brewing: '冲泡房',
+  alchemy: '炼金房',
+  enhancing: '强化房',
+});
+
+export function formatLabyrinthHudSummary(lab: LabyrinthTelemetry): string {
+  const floorTag = `迷宫 F${lab.floor}`;
+  if (lab.roomType === 'combat') {
+    const foe = lab.monsterName ?? lab.monsterId ?? '迷宫怪物';
+    const lvl = lab.monsterLevel != null ? ` Lv.${lab.monsterLevel}` : '';
+    const rem = lab.remainingSec != null ? ` · ${Math.max(0, Math.round(lab.remainingSec))}s` : '';
+    return `${floorTag} · ${foe}${lvl}${rem}`;
+  }
+  if (lab.roomType === 'skilling') {
+    const roomLabel = (lab.skillZone && LABYRINTH_SKILL_ROOM_LABELS[lab.skillZone]) ?? '技能房';
+    const pct = Math.round(lab.roomProgress * 100);
+    const rem = lab.remainingSec != null ? ` · ${Math.max(0, Math.round(lab.remainingSec))}s` : '';
+    return `${floorTag} · ${roomLabel} (${pct}%${rem})`;
+  }
+  if (lab.roomType === 'treasure') {
+    return `${floorTag} · 宝藏房`;
+  }
+  return `${floorTag} · 传送层 (→ F${lab.floor + 1})`;
+}
 
 declare const GM_addStyle: ((css: string) => void) | undefined;
 
@@ -637,13 +671,19 @@ export class PanoramicWorldShell {
       state.zone === 'combat' && state.monsterName && !state.actionName.includes(state.monsterName)
         ? ` · ⚔ ${state.monsterName}`
         : '';
+    const liveEffectiveZone = resolveEffectiveSceneZone(state);
     const previewPrefix =
-      pinnedScene !== null && pinnedScene !== state.zone
+      pinnedScene !== null && pinnedScene !== liveEffectiveZone
         ? `[PREVIEW: ${getZoneLabel(pinnedScene)}] · LIVE: `
         : '';
 
     this.statusDotEl.style.backgroundColor = meta.accent;
-    this.statusTextEl.textContent = `${previewPrefix}${state.characterName} · ${getZoneLabel(state.zone)} · ${state.actionName}${monsterInfo}${countInfo} (${pct}%)`;
+    if (state.labyrinth?.active) {
+      const labSummary = formatLabyrinthHudSummary(state.labyrinth);
+      this.statusTextEl.textContent = `${previewPrefix}${state.characterName} · ${labSummary}`;
+    } else {
+      this.statusTextEl.textContent = `${previewPrefix}${state.characterName} · ${getZoneLabel(state.zone)} · ${state.actionName}${monsterInfo}${countInfo} (${pct}%)`;
+    }
     this.syncCombatLabels(state, activeScene);
   }
 
@@ -704,7 +744,15 @@ export class PanoramicWorldShell {
     const biome = getCombatBiome(state.combat.combatZoneId);
     const banner = document.createElement('div');
     banner.className = 'mwi-pw-biome-banner';
-    banner.textContent = `⚔ ${biome.nameCn} · ${biome.nameEn} (${state.combat.allies.length}v${state.combat.enemies.length})`;
+    if (state.labyrinth?.active && state.labyrinth.roomType === 'combat') {
+      const rem =
+        state.labyrinth.remainingSec != null
+          ? ` · ${Math.max(0, Math.round(state.labyrinth.remainingSec))}s`
+          : '';
+      banner.textContent = `⚔ 迷宫 F${state.labyrinth.floor} · ${biome.nameCn} · ${biome.nameEn} (${state.combat.allies.length}v${state.combat.enemies.length}${rem})`;
+    } else {
+      banner.textContent = `⚔ ${biome.nameCn} · ${biome.nameEn} (${state.combat.allies.length}v${state.combat.enemies.length})`;
+    }
     frag.appendChild(banner);
 
     layer.textContent = '';

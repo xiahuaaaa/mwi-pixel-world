@@ -17,6 +17,7 @@ import type { SceneInstance, SecondaryAtlasBinding } from './scene-registry.ts';
 import {
   SkillingJuiceController,
   computeActionCycle,
+  drawLabyrinthRoomOverlay,
   drawSkillingProgressBar,
   drawSkillingShaderFx,
   resolveSkillingPalette,
@@ -106,6 +107,7 @@ export class IndoorWorkshopScene implements SceneInstance {
 
   private elapsed = 0;
   private lastCompletionCount = 0;
+  private lastDoubleProgressSeq = 0;
   private ambientTimer = 0;
   private readonly juice = new SkillingJuiceController();
 
@@ -121,6 +123,7 @@ export class IndoorWorkshopScene implements SceneInstance {
     this.elapsed = 0;
     this.ambientTimer = 0;
     this.lastCompletionCount = state.completionCount;
+    this.lastDoubleProgressSeq = state.labyrinth?.doubleProgressSeq ?? 0;
     this.juice.reset();
     const active = state.zone !== 'idle' && (state.progress > 0.001 || Boolean(state.actionHrid));
     this.juice.syncProgress(state.progress, state.skilling?.durationSec ?? 0, active);
@@ -152,6 +155,12 @@ export class IndoorWorkshopScene implements SceneInstance {
       this.juice.spawnRadialParticles(238, 174, 20, this.variant.sparkFrame, 'spark_gold', 48);
     } else if (state.completionCount < this.lastCompletionCount) {
       this.lastCompletionCount = state.completionCount;
+    }
+    const dblSeq = state.labyrinth?.doubleProgressSeq ?? 0;
+    if (dblSeq > this.lastDoubleProgressSeq) {
+      this.lastDoubleProgressSeq = dblSeq;
+      this.juice.triggerDoubleProgress(240, 82);
+      this.juice.spawnRadialParticles(240, 152, 24, 'spark_gold', this.variant.sparkFrame, 48);
     }
   }
 
@@ -228,6 +237,7 @@ export class IndoorWorkshopScene implements SceneInstance {
     batcher.drawSprite({ frame: bodyFrame, x: heroX + cycle.lungeX, y: heroY });
 
     drawSkillingProgressBar(batcher, progress, pal);
+    drawLabyrinthRoomOverlay(batcher, t, state.labyrinth, this.juice.doubleBurstTimer);
     this.juice.renderPopups(batcher);
     batcher.flushAlpha();
 

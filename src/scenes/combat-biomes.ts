@@ -23,7 +23,8 @@ export type CombatZoneId =
   | 'sinister_circus'
   | 'enchanted_fortress'
   | 'pirate_cove'
-  | 'constellation_temple';
+  | 'constellation_temple'
+  | 'labyrinth_chamber';
 
 export type BiomePropStyle =
   | 'crystals'
@@ -34,7 +35,8 @@ export type BiomePropStyle =
   | 'ruins'
   | 'eyes'
   | 'tents'
-  | 'stars';
+  | 'stars'
+  | 'labyrinth_sconces';
 
 export type BackdropArchetype = 'cavern' | 'outdoor' | 'volcanic_abyss' | 'astral_arena';
 
@@ -74,6 +76,7 @@ export const ALL_COMBAT_ZONES: readonly CombatZoneId[] = Object.freeze([
   'enchanted_fortress',
   'pirate_cove',
   'constellation_temple',
+  'labyrinth_chamber',
 ]);
 
 export const COMBAT_BIOMES: Readonly<Record<CombatZoneId, CombatBiomeConfig>> = Object.freeze({
@@ -365,6 +368,23 @@ export const COMBAT_BIOMES: Readonly<Record<CombatZoneId, CombatBiomeConfig>> = 
     ambientColor: [1.0, 0.92, 0.58],
     propStyle: 'stars',
     defaultMonsters: ['star_guardian', 'solar_archon', 'celestial_sovereign'],
+  },
+  labyrinth_chamber: {
+    id: 'labyrinth_chamber',
+    nameEn: 'Labyrinth Chamber',
+    nameCn: '迷宫石室',
+    isDungeon: true,
+    backdropArchetype: 'cavern',
+    clearColor: [0.03, 0.03, 0.06],
+    skyTint: [0.56, 0.52, 0.68],
+    floorTint: [0.58, 0.56, 0.68],
+    pillarTint: [0.48, 0.46, 0.60],
+    runeColor: [0.28, 0.86, 1.0],
+    primaryLightColor: [1.0, 0.54, 0.18],
+    secondaryLightColor: [0.24, 0.86, 1.0],
+    ambientColor: [1.0, 0.72, 0.36],
+    propStyle: 'labyrinth_sconces',
+    defaultMonsters: ['shadow_archer', 'mimic', 'cyclops'],
   },
 });
 

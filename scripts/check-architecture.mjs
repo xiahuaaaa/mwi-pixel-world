@@ -188,11 +188,22 @@ export function checkArchitecture() {
     }
   }
 
+  // 10c. Phase 6 monsters.webp (v2, 115 monsters) must stay compact (<= 45 KB)
+  const monstersWebpPath = resolve(rootDir, 'assets/atlases/monsters.webp');
+  if (existsSync(monstersWebpPath)) {
+    const monstersBytes = statSync(monstersWebpPath).size;
+    if (monstersBytes > 45 * 1024) {
+      errors.push(
+        `monsters.webp size ${(monstersBytes / 1024).toFixed(1)}KB exceeds 45KB Phase 6 budget`,
+      );
+    }
+  }
+
   const distBytes = statSync(distPath).size;
-  const maxBundleBytes = 280 * 1024;
+  const maxBundleBytes = 300 * 1024;
   if (distBytes > maxBundleBytes) {
     errors.push(
-      `Bundle size ${(distBytes / 1024).toFixed(1)}KB exceeds 280KB Phase 5 budget`,
+      `Bundle size ${(distBytes / 1024).toFixed(1)}KB exceeds 300KB Phase 6 budget`,
     );
   }
 

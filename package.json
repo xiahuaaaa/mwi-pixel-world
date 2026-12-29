@@ -1,7 +1,7 @@
 {
   "name": "mwi-pixel-world",
-  "version": "0.8.0",
-  "description": "Milky Way Idle — Pixel World: Hi-Bit Pixel Flipbook VFX Atlas, Multi-Stage Combat Juice, 17 Combat Biomes, 105-Monster Pixel Atlas & All 13 MWI Skill Scenes",
+  "version": "0.9.0",
+  "description": "Milky Way Idle — Pixel World: Hierarchical Labyrinth Rooms, 115-Monster Pixel Atlas (v2), 18 Combat Biomes, Hi-Bit Flipbook VFX & All 13 MWI Skill Scenes",
   "type": "module",
   "private": true,
   "scripts": {
