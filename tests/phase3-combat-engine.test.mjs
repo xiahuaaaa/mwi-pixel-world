@@ -14,7 +14,11 @@ import {
 import {
   ALL_COMBAT_STYLES,
   BossArenaScene,
+  buildActorUiExclusionBoxes,
   computeFormationSlots,
+  getBackdropFrameForArchetype,
+  getHeroSpritePrefixForStyle,
+  resolveFloatingTextPosition,
 } from '../src/scenes/boss-arena.ts';
 import {
   ALL_COMBAT_ZONES,
@@ -258,4 +262,85 @@ test('SceneManager: evicts BOTH boss-arena and monsters GPU textures when leavin
   mgr.setState({ ...INITIAL_MIRROR_STATE, zone: 'enhancing', actionHrid: '/actions/enhancing/enhance' });
   assert.deepEqual(cache.getDiagnostics().activeGpuScenes, ['arcane-sanctuary']);
   assert.equal(cache.getDiagnostics().deletedTextureCount, 2);
+});
+
+test('Visual Polish 1: Distinct class hero sprites exist in boss-arena.json and map per combat style', () => {
+  const manifestPath = resolve(process.cwd(), 'assets/atlases/boss-arena.json');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+
+  assert.equal(getHeroSpritePrefixForStyle('magic_nature'), 'hero_magic');
+  assert.equal(getHeroSpritePrefixForStyle('magic_fire'), 'hero_magic');
+  assert.equal(getHeroSpritePrefixForStyle('magic_water'), 'hero_magic');
+  assert.equal(getHeroSpritePrefixForStyle('ranged'), 'hero_ranged');
+  assert.equal(getHeroSpritePrefixForStyle('smash'), 'hero_smash');
+  assert.equal(getHeroSpritePrefixForStyle('stab'), 'hero_stab');
+  assert.equal(getHeroSpritePrefixForStyle('slash'), 'player_body');
+
+  for (const prefix of ['hero_magic', 'hero_ranged', 'hero_smash', 'hero_stab', 'player_body']) {
+    for (const suffix of ['idle_0', 'idle_1', 'attack_0', 'attack_1']) {
+      const frame = manifest.frames[`${prefix}_${suffix}`];
+      assert.ok(frame, `Missing class hero frame ${prefix}_${suffix}`);
+      assert.equal(frame.w, 48);
+      assert.equal(frame.h, 56);
+      assert.equal(frame.anchorX, 0.5);
+      assert.equal(frame.anchorY, 0.92);
+    }
+  }
+});
+
+test('Visual Polish 2: Biome-authentic backdrop archetypes cover all 17 biomes & 480x270 atlas frames', () => {
+  const manifestPath = resolve(process.cwd(), 'assets/atlases/boss-arena.json');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+
+  assert.equal(getCombatBiome('golem_cave').backdropArchetype, 'cavern');
+  assert.equal(getCombatBiome('infernal_abyss').backdropArchetype, 'volcanic_abyss');
+  assert.equal(getCombatBiome('dragon_planet').backdropArchetype, 'astral_arena');
+  assert.equal(getCombatBiome('jungle_planet').backdropArchetype, 'outdoor');
+
+  const seenArchetypes = new Set();
+  for (const zoneId of ALL_COMBAT_ZONES) {
+    const biome = getCombatBiome(zoneId);
+    seenArchetypes.add(biome.backdropArchetype);
+    const frameName = getBackdropFrameForArchetype(biome.backdropArchetype);
+    const frame = manifest.frames[frameName];
+    assert.ok(frame, `Missing backdrop frame "${frameName}" for zone "${zoneId}"`);
+    assert.equal(frame.w, 480);
+    assert.equal(frame.h, 270);
+  }
+  assert.equal(seenArchetypes.size, 4, 'All 4 backdrop archetypes must be used across the 17 biomes');
+});
+
+test('Visual Polish 3: Floating combat text avoids all 3v3 actor nameplates, cast badges & sibling popups', () => {
+  const allySlots = computeFormationSlots(3, 'ally');
+  const enemySlots = computeFormationSlots(3, 'enemy');
+  const exclusionBoxes = buildActorUiExclusionBoxes(allySlots, enemySlots);
+
+  const placed = [];
+  for (const text of ['CRIT 730!', 'CRIT 985!', '-410']) {
+    const pos = resolveFloatingTextPosition({
+      text,
+      scale: 1,
+      preferX: 238,
+      preferY: 88,
+      exclusionBoxes,
+      existing: placed,
+    });
+    const halfW = Math.ceil((text.length * 6) / 2);
+    const x0 = pos.x - halfW;
+    const x1 = pos.x + halfW;
+    const y0 = pos.y;
+    const y1 = pos.y + 9;
+
+    for (const box of exclusionBoxes) {
+      const overlaps = x0 < box.x1 && x1 > box.x0 && y0 < box.y1 && y1 > box.y0;
+      assert.equal(overlaps, false, `Popup "${text}" at (${pos.x},${pos.y}) overlapped actor UI box`);
+    }
+    for (const other of placed) {
+      const oHalfW = Math.ceil((other.text.length * 6) / 2);
+      const overlaps =
+        x0 < other.x + oHalfW && x1 > other.x - oHalfW && y0 < other.y + 9 && y1 > other.y;
+      assert.equal(overlaps, false, `Popup "${text}" overlapped sibling "${other.text}"`);
+    }
+    placed.push({ text, x: pos.x, y: pos.y, scale: 1 });
+  }
 });

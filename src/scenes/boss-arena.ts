@@ -27,7 +27,11 @@ import {
   type WebGL2SpriteBatcher,
 } from '../render/webgl2-batcher.ts';
 import { AbilityVfxEngine } from './ability-vfx.ts';
-import { getCombatBiome, type CombatBiomeConfig } from './combat-biomes.ts';
+import {
+  getCombatBiome,
+  type BackdropArchetype,
+  type CombatBiomeConfig,
+} from './combat-biomes.ts';
 import type { SceneInstance, SecondaryAtlasBinding } from './scene-registry.ts';
 
 export interface SparkParticle {
@@ -69,6 +73,137 @@ export interface AutoProjectile {
 export interface FormationSlot {
   readonly x: number;
   readonly y: number;
+}
+
+export interface UiExclusionBox {
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+}
+
+export function getHeroSpritePrefixForStyle(
+  style: CombatStyle,
+): 'hero_magic' | 'hero_ranged' | 'hero_smash' | 'hero_stab' | 'player_body' {
+  switch (style) {
+    case 'magic_fire':
+    case 'magic_water':
+    case 'magic_nature':
+      return 'hero_magic';
+    case 'ranged':
+      return 'hero_ranged';
+    case 'smash':
+      return 'hero_smash';
+    case 'stab':
+      return 'hero_stab';
+    case 'slash':
+    default:
+      return 'player_body';
+  }
+}
+
+export function getBackdropFrameForArchetype(archetype: BackdropArchetype): string {
+  switch (archetype) {
+    case 'cavern':
+      return 'backdrop_cavern';
+    case 'outdoor':
+      return 'backdrop_outdoor';
+    case 'volcanic_abyss':
+      return 'backdrop_volcanic';
+    case 'astral_arena':
+    default:
+      return 'backdrop_void';
+  }
+}
+
+export function buildActorUiExclusionBoxes(
+  allySlots: readonly FormationSlot[],
+  enemySlots: readonly FormationSlot[],
+): UiExclusionBox[] {
+  const boxes: UiExclusionBox[] = [];
+  for (const slot of [...allySlots, ...enemySlots]) {
+    // Covers actor nameplate, cast badge, and HP/MP/cast pixel bars above the sprite
+    boxes.push({
+      x0: slot.x - 46,
+      y0: slot.y - 76,
+      x1: slot.x + 46,
+      y1: slot.y - 34,
+    });
+  }
+  return boxes;
+}
+
+export function resolveFloatingTextPosition(opts: {
+  readonly text: string;
+  readonly scale: number;
+  readonly preferX: number;
+  readonly preferY: number;
+  readonly exclusionBoxes: readonly UiExclusionBox[];
+  readonly existing: readonly Pick<FloatingDamageNumber, 'text' | 'x' | 'y' | 'scale'>[];
+}): { readonly x: number; readonly y: number } {
+  const halfW = Math.ceil((opts.text.length * 6 * opts.scale) / 2) + 3;
+  const height = 9 * opts.scale + 4;
+
+  const overlapsAny = (cx: number, cy: number): boolean => {
+    const x0 = cx - halfW;
+    const x1 = cx + halfW;
+    const y0 = cy - 2;
+    const y1 = cy + height;
+
+    for (const box of opts.exclusionBoxes) {
+      if (x0 < box.x1 && x1 > box.x0 && y0 < box.y1 && y1 > box.y0) {
+        return true;
+      }
+    }
+    for (const other of opts.existing) {
+      const oHalfW = Math.ceil((other.text.length * 6 * other.scale) / 2) + 3;
+      const oH = 9 * other.scale + 4;
+      if (
+        x0 < other.x + oHalfW &&
+        x1 > other.x - oHalfW &&
+        y0 < other.y + oH &&
+        y1 > other.y - 2
+      ) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  // Candidate positions: dedicated center impact corridor & upper-mid clear lane first
+  const corridorX = 238;
+  const candidateXs = [
+    corridorX,
+    corridorX - 10,
+    corridorX + 10,
+    Math.max(54, Math.min(426, Math.round(opts.preferX))),
+  ];
+  const candidateYs = [
+    Math.max(42, Math.min(138, Math.round(opts.preferY))),
+    92,
+    76,
+    108,
+    60,
+    124,
+    46,
+    140,
+    34,
+    154,
+  ];
+
+  for (const cy of candidateYs) {
+    for (const cx of candidateXs) {
+      if (!overlapsAny(cx, cy)) {
+        return { x: cx, y: cy };
+      }
+    }
+  }
+
+  // Fallback: stack cleanly in the center corridor
+  return {
+    x: corridorX,
+    y: Math.max(36, 62 + (opts.existing.length % 5) * 15),
+  };
 }
 
 export interface YSortableEntity {
@@ -249,6 +384,7 @@ export class BossArenaScene implements SceneInstance {
   private readonly projectiles: AutoProjectile[] = [];
   private readonly actorAnims = new Map<string, ActorAnimState>();
   private readonly abilityVfx = new AbilityVfxEngine();
+  private lastExclusionBoxes: UiExclusionBox[] = [];
 
   private readonly arenaCenterX = 240;
   private readonly arenaCenterY = 178;
@@ -332,17 +468,23 @@ export class BossArenaScene implements SceneInstance {
       this.bossRoarTimer = 0.55;
     }
 
+    const allies = combat.allies;
+    const enemies = combat.enemies;
+    const allySlots = computeFormationSlots(Math.max(1, allies.length), 'ally');
+    const enemySlots = computeFormationSlots(Math.max(1, enemies.length), 'enemy');
+    this.lastExclusionBoxes =
+      allies.length > 0 || enemies.length > 0
+        ? buildActorUiExclusionBoxes(
+            allies.length > 0 ? allySlots : [],
+            enemies.length > 0 ? enemySlots : [],
+          )
+        : [];
+
     for (const ev of combat.events) {
       if (ev.id <= this.lastProcessedEventId) continue;
       this.lastProcessedEventId = ev.id;
       this.applyCombatEvent(ev);
     }
-
-    // Build slot lookup for multi-actor action VFX
-    const allies = combat.allies;
-    const enemies = combat.enemies;
-    const allySlots = computeFormationSlots(Math.max(1, allies.length), 'ally');
-    const enemySlots = computeFormationSlots(Math.max(1, enemies.length), 'enemy');
 
     const slotById = new Map<string, FormationSlot>();
     allies.forEach((a, i) => slotById.set(a.id, allySlots[Math.min(i, allySlots.length - 1)]));
@@ -435,18 +577,51 @@ export class BossArenaScene implements SceneInstance {
     }
 
     if (ev.amount > 0) {
-      this.floatingNumbers.push({
+      this.pushFloatingDamage({
         text: ev.isCrit ? `CRIT ${Math.round(ev.amount)}!` : `-${Math.round(ev.amount)}`,
-        x: toSlot.x + ((ev.id * 17) % 14) - 7,
-        y: toSlot.y - 54,
-        vy: -24,
-        life: 0,
-        maxLife: 1.0,
+        preferX: 238,
+        preferY: 88,
         r: ev.isCrit ? 1.0 : ev.isAlly ? 0.96 : 1.0,
         g: ev.isCrit ? 0.86 : ev.isAlly ? 0.98 : 0.42,
         b: ev.isCrit ? 0.32 : ev.isAlly ? 0.92 : 0.48,
         scale: 1,
+        maxLife: 1.0,
       });
+    }
+  }
+
+  private pushFloatingDamage(opts: {
+    readonly text: string;
+    readonly preferX: number;
+    readonly preferY: number;
+    readonly r: number;
+    readonly g: number;
+    readonly b: number;
+    readonly scale: number;
+    readonly maxLife: number;
+  }): void {
+    const pos = resolveFloatingTextPosition({
+      text: opts.text,
+      scale: opts.scale,
+      preferX: opts.preferX,
+      preferY: opts.preferY,
+      exclusionBoxes: this.lastExclusionBoxes,
+      existing: this.floatingNumbers,
+    });
+    this.floatingNumbers.push({
+      text: opts.text,
+      x: pos.x,
+      y: pos.y,
+      vy: -14,
+      life: 0,
+      maxLife: opts.maxLife,
+      r: opts.r,
+      g: opts.g,
+      b: opts.b,
+      scale: opts.scale,
+    });
+    if (this.floatingNumbers.length > 16) {
+      this.floatingNumbers.splice(0, this.floatingNumbers.length - 16);
     }
   }
 
@@ -529,17 +704,15 @@ export class BossArenaScene implements SceneInstance {
         isHeavy ? 14 : 7,
         isHeavy ? 'spark_gold' : 'spark_cyan',
       );
-      this.floatingNumbers.push({
+      this.pushFloatingDamage({
         text,
-        x: this.bossBaseX - 16 + ((ev.id * 29) % 36) - 18,
-        y: this.bossBaseY - (ev.isCrit ? 82 : 58),
-        vy: -28,
-        life: 0,
-        maxLife: 1.05,
+        preferX: this.lastExclusionBoxes.length > 0 ? 238 : this.bossBaseX - 18,
+        preferY: this.lastExclusionBoxes.length > 0 ? 74 : this.bossBaseY - 78,
         r: ev.isCrit ? 1.0 : 0.96,
         g: ev.isCrit ? 0.86 : 0.96,
         b: ev.isCrit ? 0.32 : 1.0,
-        scale: ev.isCrit ? 2 : 1,
+        scale: 1,
+        maxLife: 1.05,
       });
     } else {
       this.bossRoarTimer = 0.6;
@@ -558,22 +731,16 @@ export class BossArenaScene implements SceneInstance {
         ev.isAoE ? 12 : 6,
         'spark_crimson',
       );
-      this.floatingNumbers.push({
+      this.pushFloatingDamage({
         text,
-        x: this.playerBaseX - 6 + ((ev.id * 13) % 14) - 7,
-        y: this.playerBaseY - 52,
-        vy: -24,
-        life: 0,
-        maxLife: 0.95,
+        preferX: this.lastExclusionBoxes.length > 0 ? 228 : this.playerBaseX - 6,
+        preferY: this.lastExclusionBoxes.length > 0 ? 106 : this.playerBaseY - 52,
         r: 1.0,
         g: 0.38,
         b: 0.48,
         scale: 1,
+        maxLife: 0.95,
       });
-    }
-
-    if (this.floatingNumbers.length > 16) {
-      this.floatingNumbers.splice(0, this.floatingNumbers.length - 16);
     }
   }
 
@@ -677,42 +844,48 @@ export class BossArenaScene implements SceneInstance {
       shakeY = Math.round(Math.cos(t * 92) * mag);
     }
 
-    // 1. Biome-Tinted Backdrop + Arena Floor
-    const parallaxX = Math.round(Math.sin(t * 0.25) * 2);
+    // 1. Biome-Authentic Backdrop + Optional Floating Arena Floor (Astral Archetype Only)
+    const isAstral = biome.backdropArchetype === 'astral_arena';
+    const backdropFrame = getBackdropFrameForArchetype(biome.backdropArchetype);
+    const parallaxX = isAstral ? Math.round(Math.sin(t * 0.25) * 2) : 0;
     batcher.drawSprite({
-      frame: 'backdrop_void',
+      frame: backdropFrame,
       x: parallaxX + shakeX,
       y: shakeY,
       r: biome.skyTint[0],
       g: biome.skyTint[1],
       b: biome.skyTint[2],
     });
-    batcher.drawSprite({
-      frame: 'arena_floor',
-      x: this.arenaCenterX + shakeX,
-      y: this.arenaCenterY + shakeY,
-      r: biome.floorTint[0],
-      g: biome.floorTint[1],
-      b: biome.floorTint[2],
-    });
+    if (isAstral) {
+      batcher.drawSprite({
+        frame: 'arena_floor',
+        x: this.arenaCenterX + shakeX,
+        y: this.arenaCenterY + shakeY,
+        r: biome.floorTint[0],
+        g: biome.floorTint[1],
+        b: biome.floorTint[2],
+      });
+    }
 
     // 1b. Biome-specific pixel props (crystal stalagmites, lava cracks, bog pools, etc.)
     this.drawBiomeProps(batcher, biome, t, shakeX, shakeY);
     batcher.flushAlpha();
 
-    // 2. Additive Biome Rune Seal + Fragment Shader Lighting Pass
-    const runePulse = 0.45 + 0.2 * Math.sin(t * 2.2);
-    batcher.drawSprite({
-      frame: 'rune_seal',
-      x: this.arenaCenterX + shakeX,
-      y: this.arenaCenterY - 2 + shakeY,
-      r: biome.runeColor[0],
-      g: biome.runeColor[1],
-      b: biome.runeColor[2],
-      a: runePulse,
-      additive: true,
-    });
-    batcher.flushAdditive();
+    // 2. Additive Biome Rune Seal (Astral Archetype Only) + Fragment Shader Lighting Pass
+    if (isAstral) {
+      const runePulse = 0.45 + 0.2 * Math.sin(t * 2.2);
+      batcher.drawSprite({
+        frame: 'rune_seal',
+        x: this.arenaCenterX + shakeX,
+        y: this.arenaCenterY - 2 + shakeY,
+        r: biome.runeColor[0],
+        g: biome.runeColor[1],
+        b: biome.runeColor[2],
+        a: runePulse,
+        additive: true,
+      });
+      batcher.flushAdditive();
+    }
 
     const allies = state.combat.allies;
     const enemies = state.combat.enemies;
@@ -746,6 +919,8 @@ export class BossArenaScene implements SceneInstance {
       aoeCenterX: (aoe?.x ?? primaryAllyPos.x) + shakeX,
       aoeCenterY: (aoe?.y ?? primaryAllyPos.y) + shakeY,
       aoeRadius: aoe?.radius ?? 74,
+      runeIntensity: isAstral ? 1.0 : 0.0,
+      sconceIntensity: isAstral ? 1.0 : 0.0,
       runeColor: biome.runeColor,
       primaryLightColor: biome.primaryLightColor,
       secondaryLightColor: biome.secondaryLightColor,
@@ -786,41 +961,43 @@ export class BossArenaScene implements SceneInstance {
       });
     }
 
-    // 4. Y-Sorted Entities (Pillars + Allies + Enemies)
+    // 4. Y-Sorted Entities (Astral Pillars when astral_arena + Allies + Enemies)
     const bodyFrame = Math.floor(t * 2.2) % 2;
     const capeFrame = Math.floor(t * 5.0) % 2;
-    const entities: YSortableEntity[] = [
-      {
-        id: 'pillar_left',
-        footY: 142,
-        atlasKind: 'arena',
-        draw: (b, sx, sy) => {
-          b.drawSprite({
-            frame: 'pillar_left',
-            x: 64 + sx,
-            y: 158 + sy,
-            r: biome.pillarTint[0],
-            g: biome.pillarTint[1],
-            b: biome.pillarTint[2],
-          });
-        },
-      },
-      {
-        id: 'pillar_right',
-        footY: 142,
-        atlasKind: 'arena',
-        draw: (b, sx, sy) => {
-          b.drawSprite({
-            frame: 'pillar_right',
-            x: 416 + sx,
-            y: 158 + sy,
-            r: biome.pillarTint[0],
-            g: biome.pillarTint[1],
-            b: biome.pillarTint[2],
-          });
-        },
-      },
-    ];
+    const entities: YSortableEntity[] = isAstral
+      ? [
+          {
+            id: 'pillar_left',
+            footY: 142,
+            atlasKind: 'arena',
+            draw: (b, sx, sy) => {
+              b.drawSprite({
+                frame: 'pillar_left',
+                x: 64 + sx,
+                y: 158 + sy,
+                r: biome.pillarTint[0],
+                g: biome.pillarTint[1],
+                b: biome.pillarTint[2],
+              });
+            },
+          },
+          {
+            id: 'pillar_right',
+            footY: 142,
+            atlasKind: 'arena',
+            draw: (b, sx, sy) => {
+              b.drawSprite({
+                frame: 'pillar_right',
+                x: 416 + sx,
+                y: 158 + sy,
+                r: biome.pillarTint[0],
+                g: biome.pillarTint[1],
+                b: biome.pillarTint[2],
+              });
+            },
+          },
+        ]
+      : [];
 
     const monstersAtlas = secondary?.atlas ?? null;
     const hasMonsterSprite = (slug: string | null): string | null => {
@@ -852,53 +1029,90 @@ export class BossArenaScene implements SceneInstance {
             const px = slot.x + (ally.alive ? lungeX : 0) + sx;
             const py = slot.y + (ally.alive ? lungeY : 0) + bob + sy;
             const scaleY = ally.alive ? 1 : 0.72;
-            b.drawSprite({
-              frame: capeFrame === 0 ? 'player_cape_0' : 'player_cape_1',
-              x: px,
-              y: py,
-              scaleY,
-              r: capeTint[0] * flash,
-              g: capeTint[1] * flash,
-              b: capeTint[2] * flash,
-              a: alpha,
-            });
             const isAtk = ally.alive && atkT > 0;
-            const bodySprite = isAtk
-              ? atkT > 0.16
-                ? 'player_body_attack_1'
-                : 'player_body_attack_0'
-              : bodyFrame === 0
-                ? 'player_body_idle_0'
-                : 'player_body_idle_1';
-            b.drawSprite({
-              frame: bodySprite,
-              x: px,
-              y: py,
-              scaleY,
-              r: flash,
-              g: flash,
-              b: flash,
-              a: alpha,
-            });
-            b.drawSprite({
-              frame: getWeaponFrameForTier(ally.weaponTier),
-              x: px + (isAtk ? 4 : 0),
-              y: py + (isAtk ? -2 : 0),
-              scaleY,
-              r: flash,
-              g: flash,
-              b: flash,
-              a: alpha,
-            });
-            // Style-specific melee streak when attacking
+            const prefix = getHeroSpritePrefixForStyle(ally.combatStyle);
+
+            if (prefix === 'player_body') {
+              // Slash Knight: classic cape + knight plate + tiered greatsword
+              b.drawSprite({
+                frame: capeFrame === 0 ? 'player_cape_0' : 'player_cape_1',
+                x: px,
+                y: py,
+                scaleY,
+                r: capeTint[0] * flash,
+                g: capeTint[1] * flash,
+                b: capeTint[2] * flash,
+                a: alpha,
+              });
+              const bodySprite = isAtk
+                ? atkT > 0.16
+                  ? 'player_body_attack_1'
+                  : 'player_body_attack_0'
+                : bodyFrame === 0
+                  ? 'player_body_idle_0'
+                  : 'player_body_idle_1';
+              b.drawSprite({
+                frame: bodySprite,
+                x: px,
+                y: py,
+                scaleY,
+                r: flash,
+                g: flash,
+                b: flash,
+                a: alpha,
+              });
+              b.drawSprite({
+                frame: getWeaponFrameForTier(ally.weaponTier),
+                x: px + (isAtk ? 4 : 0),
+                y: py + (isAtk ? -2 : 0),
+                scaleY,
+                r: flash,
+                g: flash,
+                b: flash,
+                a: alpha,
+              });
+            } else {
+              // Dedicated Hi-Bit Class Hero Sprite (Mage, Ranger, Tank, Lancer)
+              const classFrame = isAtk
+                ? atkT > 0.16
+                  ? `${prefix}_attack_1`
+                  : `${prefix}_attack_0`
+                : bodyFrame === 0
+                  ? `${prefix}_idle_0`
+                  : `${prefix}_idle_1`;
+              // Subtle elemental robe tint for fire/water mages (nature mage keeps natural emerald)
+              let cr = 1.0;
+              let cg = 1.0;
+              let cb = 1.0;
+              if (ally.combatStyle === 'magic_fire') {
+                cr = 1.0;
+                cg = 0.78;
+                cb = 0.72;
+              } else if (ally.combatStyle === 'magic_water') {
+                cr = 0.82;
+                cg = 0.94;
+                cb = 1.0;
+              }
+              b.drawSprite({
+                frame: classFrame,
+                x: px,
+                y: py,
+                scaleY,
+                r: cr * flash,
+                g: cg * flash,
+                b: cb * flash,
+                a: alpha,
+              });
+            }
+            // Style-specific melee/cast accent when attacking
             if (isAtk && ally.combatStyle === 'stab') {
               b.drawRect(px + 14, py - 24, 26, 2, 0.72, 0.96, 1.0, 0.92, true);
             } else if (isAtk && ally.combatStyle === 'magic_nature') {
-              b.drawRect(px + 8, py - 34, 6, 6, 0.34, 1.0, 0.56, 0.9, true);
+              b.drawRect(px + 10, py - 42, 6, 6, 0.34, 1.0, 0.56, 0.9, true);
             } else if (isAtk && ally.combatStyle === 'magic_fire') {
-              b.drawRect(px + 8, py - 34, 6, 6, 1.0, 0.56, 0.22, 0.9, true);
+              b.drawRect(px + 10, py - 42, 6, 6, 1.0, 0.56, 0.22, 0.9, true);
             } else if (isAtk && ally.combatStyle === 'magic_water') {
-              b.drawRect(px + 8, py - 34, 6, 6, 0.32, 0.86, 1.0, 0.9, true);
+              b.drawRect(px + 10, py - 42, 6, 6, 0.32, 0.86, 1.0, 0.9, true);
             }
           },
         });
@@ -1054,8 +1268,11 @@ export class BossArenaScene implements SceneInstance {
 
     batcher.flushAlpha();
 
-    // 7. Additive Slash Arcs & Sparks
-    if (this.playerAttackTimer > 0.08) {
+    // 7. Additive Slash Arcs (melee styles only) & Sparks
+    const primaryStyle = allies[0]?.combatStyle ?? 'slash';
+    const isPrimaryMelee =
+      primaryStyle === 'slash' || primaryStyle === 'smash' || primaryStyle === 'stab';
+    if (this.playerAttackTimer > 0.08 && isPrimaryMelee) {
       batcher.drawSprite({
         frame: this.playerAttackTimer > 0.22 ? 'slash_arc_0' : 'slash_arc_1',
         x: primaryAllyPos.x + 36 + shakeX,
@@ -1184,7 +1401,7 @@ export class BossArenaScene implements SceneInstance {
     const drawUnitBar = (actor: CombatActor, slot: FormationSlot): void => {
       const barW = 36;
       const bx = Math.round(slot.x - barW / 2) + sx;
-      const by = Math.round(slot.y - 48) + sy;
+      const by = Math.round(slot.y - 53) + sy;
       const hpRatio = actor.maxHp > 0 ? Math.min(1, Math.max(0, actor.hp / actor.maxHp)) : 0;
       const mpRatio = actor.maxMp > 0 ? Math.min(1, Math.max(0, actor.mp / actor.maxMp)) : 0;
 

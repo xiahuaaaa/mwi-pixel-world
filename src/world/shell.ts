@@ -662,7 +662,7 @@ export class PanoramicWorldShell {
       const tag = document.createElement('div');
       tag.className = `mwi-pw-actor-tag${isAlly ? '' : ' is-enemy'}${alive ? '' : ' is-downed'}`;
       tag.style.left = `${(slotX / LOGICAL_WIDTH) * 100}%`;
-      tag.style.top = `${((slotY - 52) / LOGICAL_HEIGHT) * 100}%`;
+      tag.style.top = `${((slotY - 56) / LOGICAL_HEIGHT) * 100}%`;
 
       const nameEl = document.createElement('span');
       nameEl.className = 'mwi-pw-actor-name';

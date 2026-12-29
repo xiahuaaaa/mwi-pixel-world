@@ -350,6 +350,329 @@ def build_backdrop() -> Image.Image:
 
 
 # ==============================================================================
+# 1b. Biome-Authentic Backdrops (480x270) — Cavern, Outdoor, Volcanic Abyss
+# ==============================================================================
+EMERALD_ROBE_RAMP: List[RGBA] = [
+    (12, 34, 42, 255),
+    (20, 64, 62, 255),
+    (34, 108, 86, 255),
+    (66, 162, 112, 255),
+    (132, 224, 152, 255),
+    (204, 252, 212, 255),
+]
+
+LEATHER_RAMP: List[RGBA] = [
+    (36, 22, 24, 255),
+    (68, 40, 32, 255),
+    (108, 66, 44, 255),
+    (152, 98, 60, 255),
+    (196, 142, 88, 255),
+]
+
+FOREST_CLOAK_RAMP: List[RGBA] = [
+    (16, 36, 34, 255),
+    (26, 66, 48, 255),
+    (44, 104, 64, 255),
+    (74, 148, 82, 255),
+    (124, 194, 108, 255),
+]
+
+LAVA_RAMP: List[RGBA] = [
+    (64, 14, 18, 255),
+    (132, 28, 20, 255),
+    (204, 68, 22, 255),
+    (248, 138, 34, 255),
+    (255, 212, 86, 255),
+    (255, 248, 192, 255),
+]
+
+CAVERN_ROCK_RAMP: List[RGBA] = [
+    (14, 16, 28, 255),
+    (24, 28, 46, 255),
+    (38, 44, 68, 255),
+    (56, 64, 92, 255),
+    (80, 90, 118, 255),
+    (112, 122, 148, 255),
+    (152, 160, 184, 255),
+]
+
+TEAL_LANCER_RAMP: List[RGBA] = [
+    (18, 26, 48, 255),
+    (30, 52, 82, 255),
+    (46, 86, 122, 255),
+    (78, 136, 168, 255),
+    (138, 198, 222, 255),
+]
+
+
+def build_backdrop_cavern() -> Image.Image:
+    """
+    480x270 Enclosed Underground Cavern (Golem Cave & Subterranean Zones):
+    - Rugged rocky ceiling with hanging stalactites across top
+    - Layered slate cavern walls & distant rock arches
+    - Glowing cyan & amber crystal veins embedded in cavern walls
+    - Natural stratified cavern stone floor (NO sky, NO moon, NO floating towers)
+    """
+    w, h = 480, 270
+    c = PixelCanvas(w, h)
+
+    # 1. Deep subterranean cavern background haze & distant layered rock ribs
+    for y in range(h):
+        ny = y / float(h)
+        for x in range(w):
+            cx_d = abs(x - 240) / 240.0
+            depth_t = clamp(0.16 + (1.0 - cx_d) * 0.14 - abs(ny - 0.56) * 0.16)
+            col = pick_ramp(CAVERN_ROCK_RAMP, depth_t, x, y, 0.25)
+            c.px[x, y] = col
+
+    # 2. Far cavern wall arches & stratified rock ridges (y = 24..152)
+    for y in range(24, 152):
+        for x in range(w):
+            arch_h = 62 + int(20 * math.sin(x * 0.022 + 0.5) + 12 * math.cos(x * 0.055))
+            pillar_col = (
+                abs(x - 74) < 26
+                or abs(x - 196) < 20
+                or abs(x - 294) < 22
+                or abs(x - 412) < 28
+            )
+            if y < arch_h or pillar_col:
+                strata = 0.08 * math.sin(y * 0.24 + math.sin(x * 0.05) * 1.4)
+                ridge = (hash2(x // 3, y // 3, 211) - 0.5) * 0.12
+                lx = -0.10 if (x % 38) < 12 else 0.06
+                shade = clamp(0.28 + strata + ridge + lx - (0.08 if pillar_col else 0.0))
+                if y < 60:
+                    shade = clamp(shade - 0.08)
+                c.px[x, y] = pick_ramp(CAVERN_ROCK_RAMP, shade, x, y, 0.22)
+
+    # 3. Mid-ground rocky cavern side walls framing left & right edges
+    for y in range(0, 175):
+        ny = y / 175.0
+        left_edge = int(52 + 18 * math.sin(ny * 4.2) + 8 * math.cos(ny * 9.5) - ny * 18)
+        right_edge = int(w - 52 - 18 * math.sin(ny * 3.8 + 1.1) - 8 * math.cos(ny * 8.7) + ny * 18)
+        for x in range(0, max(0, left_edge)):
+            edge_dist = left_edge - x
+            bevel = 0.18 if edge_dist <= 3 else (0.08 if edge_dist <= 7 else 0.0)
+            strata = 0.09 * math.sin(y * 0.28 + x * 0.04)
+            shade = clamp(0.32 + bevel + strata + (hash2(x // 2, y // 2, 307) - 0.5) * 0.10)
+            c.px[x, y] = pick_ramp(CAVERN_ROCK_RAMP, shade, x, y, 0.22)
+        for x in range(min(w, right_edge), w):
+            edge_dist = x - right_edge
+            bevel = 0.16 if edge_dist <= 3 else (0.06 if edge_dist <= 7 else 0.0)
+            strata = 0.09 * math.sin(y * 0.28 - x * 0.04)
+            shade = clamp(0.30 + bevel + strata + (hash2(x // 2, y // 2, 311) - 0.5) * 0.10)
+            c.px[x, y] = pick_ramp(CAVERN_ROCK_RAMP, shade, x, y, 0.22)
+
+    # 4. Glowing Cyan & Amber Crystal Veins embedded in cavern walls
+    veins = [
+        (32, 74, 18, 28, True),
+        (82, 86, 12, 22, False),
+        (188, 66, 10, 20, True),
+        (292, 68, 11, 22, False),
+        (408, 80, 14, 24, True),
+        (446, 68, 16, 28, False),
+    ]
+    for vx, vy, vw, vh, is_cyan in veins:
+        ramp = CYAN_RUNE_RAMP if is_cyan else GOLD_RAMP
+        for i in range(vh):
+            cx_v = vx + int(math.sin(i * 0.32) * (vw * 0.25))
+            cy_v = vy + i
+            thick = 2 if (4 <= i <= vh - 5) else 1
+            for ox in range(-thick, thick + 1):
+                t = clamp(0.95 - abs(ox) * 0.28 - abs(i - vh * 0.5) / (vh * 0.7))
+                c.set(cx_v + ox, cy_v, pick_ramp(ramp, t, cx_v + ox, cy_v, 0.12))
+            if i % 2 == 0:
+                c.set(cx_v - thick - 2, cy_v, (ramp[1][0], ramp[1][1], ramp[1][2], 140))
+                c.set(cx_v + thick + 2, cy_v, (ramp[1][0], ramp[1][1], ramp[1][2], 140))
+
+    # 5. Enclosed Rocky Cave Ceiling & Hanging Stalactites across the full top!
+    stalactites = [
+        (24, 16, 48), (58, 12, 38), (96, 18, 54), (138, 10, 34),
+        (172, 14, 42), (214, 12, 36), (254, 16, 46), (298, 12, 35),
+        (336, 18, 52), (380, 13, 40), (418, 16, 48), (456, 14, 44),
+    ]
+    for x in range(w):
+        ceil_base = 22 + int(8 * math.sin(x * 0.04) + 5 * math.cos(x * 0.11))
+        for y in range(0, ceil_base):
+            edge = ceil_base - y
+            shade = clamp(0.24 + (0.14 if edge <= 3 else 0.0) + (hash2(x // 2, y // 2, 401) - 0.5) * 0.10)
+            c.px[x, y] = pick_ramp(CAVERN_ROCK_RAMP, shade, x, y, 0.2)
+
+    for sx, sw, sh in stalactites:
+        for dy in range(sh):
+            t = dy / max(1.0, sh - 1.0)
+            half_w = max(1, int((sw * 0.5) * (1.0 - t * 0.92)))
+            y = 14 + dy
+            if y >= h:
+                break
+            for dx in range(-half_w, half_w + 1):
+                x = sx + dx
+                if 0 <= x < w:
+                    lx = dx / max(1.0, float(half_w))
+                    shade = clamp(0.46 - lx * 0.24 - t * 0.12 + (hash2(x, y, 419) - 0.5) * 0.08)
+                    if abs(dx) == half_w:
+                        shade = clamp(shade - 0.16)
+                    c.px[x, y] = pick_ramp(CAVERN_ROCK_RAMP, shade, x, y, 0.18)
+        if 14 + sh - 4 < h:
+            c.set(sx, 14 + sh - 4, CYAN_RUNE_RAMP[3] if (sx % 3 == 0) else GOLD_RAMP[3])
+
+    # 6. Natural Stratified Cavern Stone Floor (y = 128..270, full width)
+    floor_top = 128
+    for y in range(floor_top, h):
+        ty = (y - floor_top) / float(h - floor_top)
+        for x in range(w):
+            wave_top = floor_top + int(4 * math.sin(x * 0.045) + 2 * math.cos(x * 0.12))
+            if y < wave_top:
+                continue
+            px_p = (x - 240) / (0.62 + ty * 0.88)
+            slab_x = int(math.floor(px_p / 30.0))
+            slab_y = int(math.floor(ty * 7.5))
+            fx = abs(px_p / 30.0 - slab_x)
+            fy = abs(ty * 7.5 - slab_y)
+            crack = fx < 0.045 or fy < 0.055
+            center_lit = max(0.0, 1.0 - math.hypot((x - 240) / 210.0, (y - 186) / 76.0))
+            tile_var = (hash2(slab_x, slab_y, 521) - 0.5) * 0.14
+            grain = (hash2(x // 2, y // 2, 523) - 0.5) * 0.09
+            shade = clamp(0.36 + center_lit * 0.24 - ty * 0.14 + tile_var + grain - (0.20 if crack else 0.0))
+            col = pick_ramp(CAVERN_ROCK_RAMP, shade, x, y, 0.22)
+            if crack and center_lit > 0.35 and hash2(x // 2, y // 2, 541) > 0.90:
+                col = CYAN_RUNE_RAMP[2] if ((slab_x + slab_y) & 1) == 0 else GOLD_RAMP[2]
+            c.px[x, y] = col
+
+    # Scattered cavern boulders & pebbles along the foreground/rear edges
+    boulders = [
+        (34, 242, 16, 9), (74, 250, 12, 7),
+        (438, 244, 18, 10), (398, 252, 11, 6),
+        (22, 146, 14, 8), (454, 144, 15, 8),
+    ]
+    for bx, by, brx, bry in boulders:
+        c.fill_ellipse(bx, by, brx, bry, CAVERN_ROCK_RAMP)
+
+    return c.img
+
+
+def build_backdrop_outdoor() -> Image.Image:
+    """
+    480x270 Outdoor Horizon & Terrain Battlefield (Meadows, Forests, Swamps, Beaches):
+    - Atmospheric sky gradient + pixel clouds
+    - Layered distant mountain & forest treeline silhouettes
+    - Grounded natural terrain floor (biome-tintable via skyTint/floorTint)
+    """
+    w, h = 480, 270
+    c = PixelCanvas(w, h)
+    sky_ramp: List[RGBA] = [
+        (36, 54, 88, 255),
+        (54, 80, 118, 255),
+        (82, 112, 148, 255),
+        (118, 148, 174, 255),
+        (164, 186, 196, 255),
+        (206, 214, 206, 255),
+    ]
+    hill_far_ramp: List[RGBA] = [
+        (38, 56, 74, 255),
+        (54, 78, 92, 255),
+        (76, 102, 110, 255),
+    ]
+    terrain_ramp: List[RGBA] = [
+        (44, 58, 52, 255),
+        (64, 84, 68, 255),
+        (88, 114, 84, 255),
+        (118, 146, 102, 255),
+        (152, 178, 124, 255),
+    ]
+
+    for y in range(138):
+        ny = y / 137.0
+        for x in range(w):
+            cloud = math.exp(-((ny - 0.38 - 0.04 * math.sin(x * 0.025)) ** 2) / 0.008) * (0.5 + 0.5 * math.sin(x * 0.042 + 1.0))
+            t = clamp(ny * 0.88 + cloud * 0.24)
+            c.px[x, y] = pick_ramp(sky_ramp, t, x, y, 0.25)
+
+    for x in range(w):
+        mtn_y = 88 + int(16 * math.sin(x * 0.016 + 0.4) + 9 * math.cos(x * 0.042))
+        tree_y = 110 + int(6 * math.sin(x * 0.03) + 5 * abs(math.sin(x * 0.19)))
+        for y in range(mtn_y, 138):
+            shade = clamp(0.35 + (y - mtn_y) / 60.0)
+            c.px[x, y] = pick_ramp(hill_far_ramp, shade, x, y, 0.2)
+        for y in range(tree_y, 138):
+            shade = clamp(0.18 + (hash2(x // 2, y // 2, 613) - 0.5) * 0.15)
+            c.px[x, y] = pick_ramp(terrain_ramp, shade, x, y, 0.2)
+
+    for y in range(130, h):
+        ty = (y - 130) / float(h - 130)
+        for x in range(w):
+            edge_y = 130 + int(3 * math.sin(x * 0.04))
+            if y < edge_y:
+                continue
+            center_clear = max(0.0, 1.0 - math.hypot((x - 240) / 190.0, (y - 186) / 64.0))
+            tuft = (hash2(x // 3, y // 2, 641) - 0.5) * 0.18
+            shade = clamp(0.38 + center_clear * 0.28 - ty * 0.16 + tuft)
+            c.px[x, y] = pick_ramp(terrain_ramp, shade, x, y, 0.24)
+
+    return c.img
+
+
+def build_backdrop_volcanic() -> Image.Image:
+    """
+    480x270 Volcanic Abyss Cavern (Infernal Abyss):
+    - Obsidian volcanic cavern ceiling with ember-lit stalactites
+    - Dark basalt walls with glowing magma fissures & lava falls
+    - Cracked basalt floor with glowing molten seams
+    """
+    w, h = 480, 270
+    c = PixelCanvas(w, h)
+    basalt_ramp: List[RGBA] = [
+        (16, 10, 16, 255),
+        (28, 16, 24, 255),
+        (44, 24, 34, 255),
+        (66, 36, 44, 255),
+        (96, 52, 54, 255),
+        (134, 74, 62, 255),
+    ]
+
+    for y in range(h):
+        ny = y / float(h)
+        for x in range(w):
+            glow = math.exp(-((ny - 0.52) ** 2) / 0.04) * (0.65 + 0.35 * math.sin(x * 0.02))
+            c.px[x, y] = pick_ramp(LAVA_RAMP, clamp(glow * 0.45), x, y, 0.26)
+
+    for y in range(20, 146):
+        for x in range(w):
+            is_lava_fall = abs(x - 134) < 8 or abs(x - 356) < 10
+            if is_lava_fall:
+                core = 1.0 - min(abs(x - 134) / 8.0, abs(x - 356) / 10.0)
+                t = clamp(0.55 + core * 0.42 + 0.08 * math.sin(y * 0.35))
+                c.px[x, y] = pick_ramp(LAVA_RAMP, t, x, y, 0.18)
+            else:
+                wall_h = 56 + int(18 * math.sin(x * 0.028) + 10 * math.cos(x * 0.07))
+                if y < wall_h or x < 62 or x > w - 62:
+                    shade = clamp(0.28 + (hash2(x // 2, y // 2, 733) - 0.5) * 0.16)
+                    c.px[x, y] = pick_ramp(basalt_ramp, shade, x, y, 0.22)
+
+    for x in range(w):
+        ceil_y = 24 + int(10 * math.sin(x * 0.05) + 6 * math.cos(x * 0.13))
+        for y in range(0, ceil_y):
+            ember_rim = 0.28 if (ceil_y - y) <= 2 else 0.0
+            shade = clamp(0.22 + ember_rim + (hash2(x // 2, y // 2, 743) - 0.5) * 0.12)
+            c.px[x, y] = pick_ramp(basalt_ramp, shade, x, y, 0.2)
+
+    for y in range(128, h):
+        ty = (y - 128) / float(h - 128)
+        for x in range(w):
+            px_p = (x - 240) / (0.64 + ty * 0.85)
+            fx = abs((px_p / 34.0) % 1.0 - 0.5)
+            fy = abs((ty * 6.5) % 1.0 - 0.5)
+            fissure = fx > 0.465 or fy > 0.46
+            if fissure and hash2(x // 4, y // 4, 757) > 0.42:
+                c.px[x, y] = pick_ramp(LAVA_RAMP, clamp(0.72 - ty * 0.22), x, y, 0.15)
+            else:
+                center_lit = max(0.0, 1.0 - math.hypot((x - 240) / 210.0, (y - 186) / 76.0))
+                shade = clamp(0.30 + center_lit * 0.25 - ty * 0.12 + (hash2(x // 2, y // 2, 761) - 0.5) * 0.12)
+                c.px[x, y] = pick_ramp(basalt_ramp, shade, x, y, 0.22)
+
+    return c.img
+
+
+# ==============================================================================
 # 2. Octagonal Ancient Carved Stone Boss Arena Floor (400x184)
 # ==============================================================================
 def build_arena_floor() -> Image.Image:
@@ -721,6 +1044,310 @@ def build_weapon(tier: str) -> Image.Image:
 
 
 # ==============================================================================
+# 5b. Distinct Class Hero Sprites (48x56, unified pixel density, crisp Sel-out)
+#     - magic: hooded arcane/nature robe + glowing crystal staff
+#     - ranged: agile ranger cloak/leather armor + quiver + curved longbow
+#     - smash: heavy plate armor + tower shield + warhammer/mace
+#     - stab: light-armored lancer/rogue + flowing scarf + long spear
+# ==============================================================================
+def build_hero_magic(pose: str, frame: int) -> Image.Image:
+    """48x56 Hooded Arcane/Nature Mage with flowing robe & glowing crystal staff."""
+    w, h = 48, 56
+    c = PixelCanvas(w, h)
+    bob = 0 if frame == 0 else -1
+    lean = 3 if (pose == "attack" and frame == 1) else (1 if pose == "attack" else 0)
+    sway = 1 if frame == 1 else 0
+
+    # Flowing wide wizard robe skirt (y = 24..51)
+    for y in range(23 + bob, 51):
+        t = (y - (23 + bob)) / 28.0
+        left_x = int(14 - t * 5 - sway + lean // 2)
+        right_x = int(28 + t * 3 + lean // 2)
+        for x in range(max(4, left_x), min(w - 4, right_x)):
+            fold = math.sin((x - left_x) * 0.55 + y * 0.12) * 0.18
+            shade = clamp(0.45 + fold - (x - 20) * 0.02 + (1.0 - t) * 0.14)
+            col = pick_ramp(EMERALD_ROBE_RAMP, shade, x, y, 0.18)
+            # Golden arcane trim along robe hem & center sash
+            if y >= 48 or abs(x - (22 + lean // 2)) <= 1:
+                col = GOLD_RAMP[4] if (y % 2 == 0) else GOLD_RAMP[3]
+            c.set(x, y, col)
+
+    # Arcane shoulder mantle (deep violet-emerald capelet)
+    c.fill_ellipse(21 + lean, 24 + bob, 9.0, 4.5, VIOLET_DRAGON_RAMP)
+    for x in range(14 + lean, 29 + lean):
+        c.set(x, 26 + bob, GOLD_RAMP[4])
+
+    # Pointed wizard hood & shadowed face with glowing emerald/cyan eyes
+    hx, hy = 22 + lean, 15 + bob
+    c.fill_ellipse(hx, hy, 6.5, 6.5, EMERALD_ROBE_RAMP)
+    # Pointed hood tail sweeping back-left
+    for i in range(9):
+        px_h = hx - 4 - i
+        py_h = hy - 5 + (i // 3) + (1 if frame == 1 and i > 4 else 0)
+        for oy in range(max(1, 4 - i // 2)):
+            c.set(px_h, py_h + oy, EMERALD_ROBE_RAMP[3 if oy == 0 else 1])
+    # Shadowed face inside hood + glowing mage eyes
+    for y in range(hy - 2, hy + 4):
+        for x in range(hx + 1, hx + 6):
+            c.set(x, y, (14, 12, 30, 255))
+    c.set(hx + 3, hy, (132, 255, 200, 255))
+    c.set(hx + 5, hy, (132, 255, 200, 255))
+
+    # Extended casting sleeve & hand
+    sx = 31 + lean + (3 if pose == "attack" else 0)
+    sy = 27 + bob - (4 if pose == "attack" and frame == 1 else 0)
+    c.fill_ellipse(sx - 2, sy + 1, 4.0, 3.0, EMERALD_ROBE_RAMP)
+    c.fill_ellipse(sx, sy, 2.5, 2.2, SKIN_RAMP)
+
+    # Tall gnarled arcane staff with glowing emerald/cyan crystal orb!
+    staff_tilt = 5 if pose == "attack" else 2
+    top_x = sx + staff_tilt
+    top_y = sy - 19
+    bot_x = sx - 2
+    bot_y = 51
+    c.fill_line(bot_x, bot_y, top_x, top_y + 4, LEATHER_RAMP[2], 2)
+    c.fill_line(bot_x + 1, bot_y, top_x + 1, top_y + 4, LEATHER_RAMP[4], 1)
+    # Golden staff prongs cradling crystal orb
+    c.fill_line(top_x - 3, top_y + 4, top_x - 4, top_y - 1, GOLD_RAMP[4], 1)
+    c.fill_line(top_x + 3, top_y + 4, top_x + 4, top_y - 1, GOLD_RAMP[4], 1)
+    # Glowing crystal orb at top of staff
+    c.fill_ellipse(top_x, top_y, 4.2, 4.2, CYAN_RUNE_RAMP)
+    c.fill_ellipse(top_x, top_y, 2.4, 2.4, EMERALD_ROBE_RAMP[4:])
+    c.set(top_x - 1, top_y - 1, (245, 255, 255, 255))
+
+    c.apply_selout((12, 18, 28, 255))
+    return c.img
+
+
+def build_hero_ranged(pose: str, frame: int) -> Image.Image:
+    """48x56 Agile Ranger in forest cloak & leather armor with quiver & curved longbow."""
+    w, h = 48, 56
+    c = PixelCanvas(w, h)
+    bob = 0 if frame == 0 else -1
+    lean = -1 if pose == "attack" else 0
+    stride = 2 if pose == "attack" else (1 if frame == 1 else 0)
+
+    # Quiver slung across back with feathered arrows!
+    for i in range(14):
+        qx = 11 + lean + int(i * 0.45)
+        qy = 19 + bob + i
+        c.set(qx, qy, LEATHER_RAMP[2])
+        c.set(qx + 1, qy, LEATHER_RAMP[3])
+        c.set(qx + 2, qy, LEATHER_RAMP[1])
+    # Arrow fletchings sticking out of quiver
+    for ox, oy in ((-2, -3), (0, -4), (2, -2)):
+        c.set(11 + lean + ox, 18 + bob + oy, (244, 248, 255, 255))
+        c.set(11 + lean + ox, 19 + bob + oy, CAPE_RAMP[4])
+
+    # Fluttering forest-green ranger cloak behind back
+    for y in range(20 + bob, 43 + bob):
+        t = (y - (20 + bob)) / 23.0
+        lx = int(12 - t * (6 + (2 if frame == 1 else 0)))
+        rx = int(21 + t * 1)
+        for x in range(max(3, lx), rx):
+            shade = clamp(0.45 + 0.2 * math.sin(y * 0.3 + frame) - t * 0.15)
+            c.set(x, y, pick_ramp(FOREST_CLOAK_RAMP, shade, x, y, 0.2))
+
+    # Agile leather-booted legs (athletic archer stance)
+    for y in range(37 + bob, 51):
+        for x in range(16 - stride + lean, 20 - stride + lean):
+            c.set(x, y, LEATHER_RAMP[1 if y < 44 else 2])
+        for x in range(24 + stride + lean, 28 + stride + lean):
+            c.set(x, y, LEATHER_RAMP[2 if y < 44 else 3])
+    for bx in (16 - stride + lean, 24 + stride + lean):
+        for x in range(bx, bx + 5):
+            c.set(x, 50, (32, 20, 22, 255))
+            c.set(x, 51, (22, 14, 18, 255))
+
+    # Fitted brown leather jerkin + green sash + belt
+    for y in range(22 + bob, 38 + bob):
+        for x in range(17 + lean, 28 + lean):
+            col = pick_ramp(LEATHER_RAMP, clamp(0.55 - (x - 22) * 0.04), x, y, 0.16)
+            if y == 34 + bob or y == 35 + bob:
+                col = GOLD_RAMP[3] if abs(x - (23 + lean)) <= 1 else LEATHER_RAMP[0]
+            elif (x - y) in (-4, -3):
+                col = FOREST_CLOAK_RAMP[3]
+            c.set(x, y, col)
+
+    # Ranger hood & face (facing right)
+    hx, hy = 22 + lean, 15 + bob
+    c.fill_ellipse(hx, hy, 6.0, 6.0, FOREST_CLOAK_RAMP)
+    for y in range(hy - 1, hy + 4):
+        for x in range(hx + 1, hx + 6):
+            c.set(x, y, SKIN_RAMP[2] if y >= hy else SKIN_RAMP[1])
+    c.set(hx + 4, hy, (30, 44, 34, 255))
+    # Hood rim highlight
+    for x in range(hx - 4, hx + 5):
+        c.set(x, hy - 4, FOREST_CLOAK_RAMP[4])
+
+    # Curved Longbow held in front hand + taut string + glowing nocked arrow!
+    bow_x = 34 + lean + (2 if pose == "attack" else 0)
+    bow_y = 26 + bob
+    # Bow stave arc
+    for dy in range(-15, 16):
+        curve = int(4.5 * (1.0 - (dy / 15.0) ** 2))
+        bx = bow_x + curve
+        by = bow_y + dy
+        col = GOLD_RAMP[4] if abs(dy) >= 13 else LEATHER_RAMP[4 if curve > 2 else 3]
+        c.set(bx, by, col)
+        c.set(bx - 1, by, LEATHER_RAMP[2])
+    # Bowstring (pulled back during attack!)
+    pull = 5 if pose == "attack" else 1
+    c.fill_line(bow_x, bow_y - 15, bow_x - 3 - pull, bow_y, (215, 224, 236, 230), 1)
+    c.fill_line(bow_x - 3 - pull, bow_y, bow_x, bow_y + 15, (215, 224, 236, 230), 1)
+    # Nocked glowing arrow
+    c.fill_line(bow_x - 3 - pull, bow_y, min(w - 2, bow_x + 9), bow_y, GOLD_RAMP[4], 1)
+    c.set(min(w - 2, bow_x + 9), bow_y, CYAN_RUNE_RAMP[4])
+    c.set(min(w - 2, bow_x + 8), bow_y - 1, CYAN_RUNE_RAMP[3])
+    c.set(min(w - 2, bow_x + 8), bow_y + 1, CYAN_RUNE_RAMP[3])
+
+    c.apply_selout((16, 22, 20, 255))
+    return c.img
+
+
+def build_hero_smash(pose: str, frame: int) -> Image.Image:
+    """48x56 Heavy Plate Tank/Paladin with tower shield & heavy warhammer/mace."""
+    w, h = 48, 56
+    c = PixelCanvas(w, h)
+    bob = 0 if frame == 0 else -1
+    lean = 3 if (pose == "attack" and frame == 1) else (1 if pose == "attack" else 0)
+
+    # Heavy armored legs (wide planted stance)
+    for y in range(38 + bob, 51):
+        for x in range(13 + lean // 2, 20 + lean // 2):
+            c.set(x, y, pick_ramp(STEEL_RAMP, 0.42 + (x - 13) * 0.06, x, y, 0.14))
+        for x in range(23 + lean // 2, 30 + lean // 2):
+            c.set(x, y, pick_ramp(STEEL_RAMP, 0.56 + (x - 23) * 0.06, x, y, 0.14))
+    for bx in (13 + lean // 2, 23 + lean // 2):
+        for x in range(bx, bx + 7):
+            c.set(x, 50, GOLD_RAMP[2])
+            c.set(x, 51, (26, 22, 34, 255))
+
+    # Broad juggernaut plate torso
+    for y in range(20 + bob, 39 + bob):
+        for x in range(13 + lean, 30 + lean):
+            lx = (x - (21 + lean)) / 9.0
+            shade = clamp(0.60 - lx * 0.24 - (y - 20) * 0.015)
+            col = pick_ramp(STEEL_RAMP, shade, x, y, 0.16)
+            if y in (34 + bob, 35 + bob):
+                col = GOLD_RAMP[4]
+            c.set(x, y, col)
+
+    # Massive spiked gold-rimmed shoulder pauldrons
+    c.fill_ellipse(14 + lean, 23 + bob, 6.0, 5.0, STEEL_RAMP)
+    c.fill_ellipse(28 + lean, 23 + bob, 6.0, 5.0, STEEL_RAMP)
+    for x in range(10 + lean, 19 + lean):
+        c.set(x, 26 + bob, GOLD_RAMP[4])
+    for x in range(24 + lean, 33 + lean):
+        c.set(x, 26 + bob, GOLD_RAMP[4])
+
+    # Greathelm with golden visor cross & crest
+    hx, hy = 21 + lean, 14 + bob
+    c.fill_ellipse(hx, hy, 6.8, 6.5, STEEL_RAMP)
+    for y in range(hy - 2, hy + 4):
+        c.set(hx + 3, y, GOLD_RAMP[4])
+    for x in range(hx, hx + 7):
+        c.set(x, hy, (20, 18, 34, 255))
+    c.set(hx + 4, hy, GOLD_RAMP[5])
+    # Golden crest fin on helm
+    for x in range(hx - 4, hx + 4):
+        c.set(x, hy - 6, GOLD_RAMP[4])
+        c.set(x, hy - 5, GOLD_RAMP[3])
+
+    # Heavy Warhammer / Mace raised in back/upper hand (swings forward on attack!)
+    if pose == "attack":
+        c.fill_line(26 + lean, 24 + bob, 41 + lean, 15 + bob, LEATHER_RAMP[3], 2)
+        c.fill_ellipse(41 + lean, 14 + bob, 5.5, 4.5, STEEL_RAMP)
+        for dy in range(-3, 4):
+            c.set(44 + lean, 14 + bob + dy, GOLD_RAMP[4])
+    else:
+        c.fill_line(14 + lean, 26 + bob, 8 + lean, 11 + bob, LEATHER_RAMP[3], 2)
+        c.fill_ellipse(8 + lean, 10 + bob, 5.5, 4.2, STEEL_RAMP)
+        for dx in range(-4, 5):
+            c.set(8 + lean + dx, 8 + bob, GOLD_RAMP[4])
+
+    # Prominent Golden-Rimmed Tower Shield held in front!
+    sh_x = 30 + lean + (3 if pose == "attack" else 0)
+    sh_y = 24 + bob
+    for y in range(sh_y, sh_y + 22):
+        t = (y - sh_y) / 21.0
+        half_w = int(6.5 - (max(0.0, t - 0.65) * 10.0))
+        for dx in range(-half_w, half_w + 1):
+            x = sh_x + dx
+            is_border = abs(dx) >= half_w - 1 or y <= sh_y + 1 or y >= sh_y + 20
+            if is_border:
+                c.set(x, y, GOLD_RAMP[4 if dx <= 0 else 3])
+            else:
+                shade = clamp(0.62 - dx * 0.06 - t * 0.18)
+                col = pick_ramp(STEEL_RAMP, shade, x, y, 0.14)
+                # Glowing cyan-gold shield emblem
+                if abs(dx) <= 1 and sh_y + 6 <= y <= sh_y + 14:
+                    col = CYAN_RUNE_RAMP[3]
+                elif abs(y - (sh_y + 10)) <= 1 and abs(dx) <= 3:
+                    col = CYAN_RUNE_RAMP[3]
+                c.set(x, y, col)
+
+    c.apply_selout((16, 16, 30, 255))
+    return c.img
+
+
+def build_hero_stab(pose: str, frame: int) -> Image.Image:
+    """48x56 Light-Armored Lancer/Rogue with flowing scarf & gleaming spear."""
+    w, h = 48, 56
+    c = PixelCanvas(w, h)
+    bob = 0 if frame == 0 else -1
+    lean = 4 if (pose == "attack" and frame == 1) else (2 if pose == "attack" else 1)
+    stride = 3 if pose == "attack" else (1 if frame == 1 else 0)
+
+    # Flowing cyan/teal scarf trailing behind
+    for i in range(12):
+        sx = 16 + lean - i
+        sy = 20 + bob + int(math.sin(i * 0.55 + frame * 1.5) * 2.0) + (i // 4)
+        c.set(sx, sy, CYAN_RUNE_RAMP[3])
+        c.set(sx, sy + 1, CYAN_RUNE_RAMP[2])
+
+    # Agile dark-blue legged stance
+    for y in range(37 + bob, 51):
+        for x in range(16 - stride + lean // 2, 20 - stride + lean // 2):
+            c.set(x, y, TEAL_LANCER_RAMP[1])
+        for x in range(25 + stride + lean // 2, 29 + stride + lean // 2):
+            c.set(x, y, TEAL_LANCER_RAMP[2])
+    for bx in (16 - stride + lean // 2, 25 + stride + lean // 2):
+        for x in range(bx, bx + 5):
+            c.set(x, 50, (24, 24, 38, 255))
+            c.set(x, 51, (16, 16, 28, 255))
+
+    # Sleek cobalt/teal light-armored torso
+    for y in range(22 + bob, 38 + bob):
+        for x in range(17 + lean, 28 + lean):
+            shade = clamp(0.58 - (x - (22 + lean)) * 0.05)
+            col = pick_ramp(TEAL_LANCER_RAMP, shade, x, y, 0.16)
+            if y == 34 + bob:
+                col = GOLD_RAMP[3]
+            c.set(x, y, col)
+
+    # Sleek light-armored head & visor
+    hx, hy = 23 + lean, 15 + bob
+    c.fill_ellipse(hx, hy, 5.8, 5.8, TEAL_LANCER_RAMP)
+    for y in range(hy - 1, hy + 3):
+        for x in range(hx + 1, hx + 6):
+            c.set(x, y, SKIN_RAMP[2] if y == hy + 1 else (18, 20, 36, 255))
+    c.set(hx + 4, hy, CYAN_RUNE_RAMP[4])
+
+    # Long gleaming Spear held horizontally / thrusting forward!
+    thrust = 6 if pose == "attack" else 0
+    spear_y = 29 + bob - (2 if pose == "attack" else 0)
+    c.fill_line(8 + lean + thrust // 2, spear_y + 2, min(w - 8, 36 + lean + thrust), spear_y - 2, LEATHER_RAMP[3], 2)
+    # Gleaming steel/cyan spearhead
+    tip_x = min(w - 2, 42 + thrust)
+    c.fill_line(tip_x - 6, spear_y - 2, tip_x, spear_y - 3, CYAN_RUNE_RAMP[4], 2)
+    c.set(tip_x, spear_y - 3, (250, 255, 255, 255))
+
+    c.apply_selout((14, 18, 32, 255))
+    return c.img
+
+
+# ==============================================================================
 # 6. Multi-Part Ancient Star Dragon Boss (160x152 total assembly)
 # ==============================================================================
 def build_boss_wings(frame: int) -> Image.Image:
@@ -1014,7 +1641,7 @@ def pack_atlas(sprites: List[Tuple[str, Image.Image, Tuple[float, float]]]) -> T
 
     manifest = {
         "id": "boss-arena",
-        "version": 1,
+        "version": 2,
         "image": "boss-arena.webp",
         "width": atlas_w,
         "height": atlas_h,
@@ -1030,6 +1657,9 @@ def main() -> None:
 
     sprites: List[Tuple[str, Image.Image, Tuple[float, float]]] = [
         ("backdrop_void", build_backdrop(), (0.0, 0.0)),
+        ("backdrop_cavern", build_backdrop_cavern(), (0.0, 0.0)),
+        ("backdrop_outdoor", build_backdrop_outdoor(), (0.0, 0.0)),
+        ("backdrop_volcanic", build_backdrop_volcanic(), (0.0, 0.0)),
         ("arena_floor", build_arena_floor(), (0.5, 0.435)),
         ("rune_seal", build_rune_seal(), (0.5, 0.5)),
         ("pillar_left", build_pillar(False), (0.5, 0.92)),
@@ -1041,6 +1671,22 @@ def main() -> None:
         ("player_body_idle_1", build_player_body("idle", 1), (0.5, 0.92)),
         ("player_body_attack_0", build_player_body("attack", 0), (0.5, 0.92)),
         ("player_body_attack_1", build_player_body("attack", 1), (0.5, 0.92)),
+        ("hero_magic_idle_0", build_hero_magic("idle", 0), (0.5, 0.92)),
+        ("hero_magic_idle_1", build_hero_magic("idle", 1), (0.5, 0.92)),
+        ("hero_magic_attack_0", build_hero_magic("attack", 0), (0.5, 0.92)),
+        ("hero_magic_attack_1", build_hero_magic("attack", 1), (0.5, 0.92)),
+        ("hero_ranged_idle_0", build_hero_ranged("idle", 0), (0.5, 0.92)),
+        ("hero_ranged_idle_1", build_hero_ranged("idle", 1), (0.5, 0.92)),
+        ("hero_ranged_attack_0", build_hero_ranged("attack", 0), (0.5, 0.92)),
+        ("hero_ranged_attack_1", build_hero_ranged("attack", 1), (0.5, 0.92)),
+        ("hero_smash_idle_0", build_hero_smash("idle", 0), (0.5, 0.92)),
+        ("hero_smash_idle_1", build_hero_smash("idle", 1), (0.5, 0.92)),
+        ("hero_smash_attack_0", build_hero_smash("attack", 0), (0.5, 0.92)),
+        ("hero_smash_attack_1", build_hero_smash("attack", 1), (0.5, 0.92)),
+        ("hero_stab_idle_0", build_hero_stab("idle", 0), (0.5, 0.92)),
+        ("hero_stab_idle_1", build_hero_stab("idle", 1), (0.5, 0.92)),
+        ("hero_stab_attack_0", build_hero_stab("attack", 0), (0.5, 0.92)),
+        ("hero_stab_attack_1", build_hero_stab("attack", 1), (0.5, 0.92)),
         ("weapon_novice", build_weapon("novice"), (0.5, 0.92)),
         ("weapon_holy", build_weapon("holy"), (0.5, 0.92)),
         ("weapon_celestial", build_weapon("celestial"), (0.5, 0.92)),

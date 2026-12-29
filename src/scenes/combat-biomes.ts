@@ -36,11 +36,14 @@ export type BiomePropStyle =
   | 'tents'
   | 'stars';
 
+export type BackdropArchetype = 'cavern' | 'outdoor' | 'volcanic_abyss' | 'astral_arena';
+
 export interface CombatBiomeConfig {
   readonly id: CombatZoneId;
   readonly nameEn: string;
   readonly nameCn: string;
   readonly isDungeon: boolean;
+  readonly backdropArchetype: BackdropArchetype;
   readonly clearColor: readonly [number, number, number];
   readonly skyTint: readonly [number, number, number];
   readonly floorTint: readonly [number, number, number];
@@ -79,6 +82,7 @@ export const COMBAT_BIOMES: Readonly<Record<CombatZoneId, CombatBiomeConfig>> = 
     nameEn: 'Smelly Planet',
     nameCn: '臭味星球',
     isDungeon: false,
+    backdropArchetype: 'outdoor',
     clearColor: [0.06, 0.09, 0.05],
     skyTint: [0.68, 0.86, 0.54],
     floorTint: [0.76, 0.84, 0.62],
@@ -95,6 +99,7 @@ export const COMBAT_BIOMES: Readonly<Record<CombatZoneId, CombatBiomeConfig>> = 
     nameEn: 'Swamp Planet',
     nameCn: '沼泽星球',
     isDungeon: false,
+    backdropArchetype: 'outdoor',
     clearColor: [0.03, 0.08, 0.06],
     skyTint: [0.46, 0.82, 0.64],
     floorTint: [0.54, 0.78, 0.62],
@@ -111,6 +116,7 @@ export const COMBAT_BIOMES: Readonly<Record<CombatZoneId, CombatBiomeConfig>> = 
     nameEn: 'Aqua Planet',
     nameCn: '海洋星球',
     isDungeon: false,
+    backdropArchetype: 'outdoor',
     clearColor: [0.02, 0.07, 0.13],
     skyTint: [0.42, 0.82, 1.0],
     floorTint: [0.56, 0.86, 0.98],
@@ -127,6 +133,7 @@ export const COMBAT_BIOMES: Readonly<Record<CombatZoneId, CombatBiomeConfig>> = 
     nameEn: 'Jungle Planet',
     nameCn: '丛林星球',
     isDungeon: false,
+    backdropArchetype: 'outdoor',
     clearColor: [0.03, 0.09, 0.04],
     skyTint: [0.52, 0.92, 0.52],
     floorTint: [0.62, 0.88, 0.56],
@@ -143,6 +150,7 @@ export const COMBAT_BIOMES: Readonly<Record<CombatZoneId, CombatBiomeConfig>> = 
     nameEn: 'Gobo Planet',
     nameCn: '哥布林星球',
     isDungeon: false,
+    backdropArchetype: 'outdoor',
     clearColor: [0.08, 0.07, 0.04],
     skyTint: [0.88, 0.82, 0.58],
     floorTint: [0.92, 0.84, 0.64],
@@ -159,6 +167,7 @@ export const COMBAT_BIOMES: Readonly<Record<CombatZoneId, CombatBiomeConfig>> = 
     nameEn: 'Planet of the Eyes',
     nameCn: '眼球星球',
     isDungeon: false,
+    backdropArchetype: 'astral_arena',
     clearColor: [0.07, 0.03, 0.11],
     skyTint: [0.82, 0.56, 0.98],
     floorTint: [0.76, 0.62, 0.94],
@@ -175,6 +184,7 @@ export const COMBAT_BIOMES: Readonly<Record<CombatZoneId, CombatBiomeConfig>> = 
     nameEn: "Sorcerer's Tower",
     nameCn: '法师塔',
     isDungeon: false,
+    backdropArchetype: 'astral_arena',
     clearColor: [0.04, 0.05, 0.13],
     skyTint: [0.64, 0.72, 1.0],
     floorTint: [0.72, 0.78, 0.98],
@@ -191,6 +201,7 @@ export const COMBAT_BIOMES: Readonly<Record<CombatZoneId, CombatBiomeConfig>> = 
     nameEn: 'Bear With It',
     nameCn: '熊出没',
     isDungeon: false,
+    backdropArchetype: 'outdoor',
     clearColor: [0.05, 0.08, 0.10],
     skyTint: [0.74, 0.88, 0.94],
     floorTint: [0.82, 0.88, 0.84],
@@ -207,9 +218,10 @@ export const COMBAT_BIOMES: Readonly<Record<CombatZoneId, CombatBiomeConfig>> = 
     nameEn: 'Golem Cave',
     nameCn: '魔像洞穴',
     isDungeon: false,
+    backdropArchetype: 'cavern',
     clearColor: [0.04, 0.05, 0.08],
-    skyTint: [0.58, 0.68, 0.84],
-    floorTint: [0.74, 0.78, 0.86],
+    skyTint: [0.96, 0.98, 1.0],
+    floorTint: [0.92, 0.96, 1.0],
     pillarTint: [0.64, 0.74, 0.88],
     runeColor: [0.26, 0.88, 0.98],
     primaryLightColor: [0.24, 0.82, 0.96],
@@ -223,6 +235,7 @@ export const COMBAT_BIOMES: Readonly<Record<CombatZoneId, CombatBiomeConfig>> = 
     nameEn: 'Twilight Zone',
     nameCn: '暮光之地',
     isDungeon: false,
+    backdropArchetype: 'cavern',
     clearColor: [0.05, 0.03, 0.09],
     skyTint: [0.66, 0.52, 0.86],
     floorTint: [0.68, 0.58, 0.82],
@@ -239,9 +252,10 @@ export const COMBAT_BIOMES: Readonly<Record<CombatZoneId, CombatBiomeConfig>> = 
     nameEn: 'Infernal Abyss',
     nameCn: '炼狱深渊',
     isDungeon: false,
+    backdropArchetype: 'volcanic_abyss',
     clearColor: [0.10, 0.03, 0.03],
-    skyTint: [0.98, 0.52, 0.42],
-    floorTint: [0.94, 0.58, 0.48],
+    skyTint: [1.0, 0.94, 0.90],
+    floorTint: [1.0, 0.92, 0.86],
     pillarTint: [0.86, 0.48, 0.42],
     runeColor: [1.0, 0.44, 0.16],
     primaryLightColor: [1.0, 0.32, 0.14],
@@ -255,6 +269,7 @@ export const COMBAT_BIOMES: Readonly<Record<CombatZoneId, CombatBiomeConfig>> = 
     nameEn: 'Dragon Planet',
     nameCn: '巨龙星球',
     isDungeon: false,
+    backdropArchetype: 'astral_arena',
     clearColor: [0.03, 0.03, 0.08],
     skyTint: [1.0, 1.0, 1.0],
     floorTint: [1.0, 1.0, 1.0],
@@ -271,6 +286,7 @@ export const COMBAT_BIOMES: Readonly<Record<CombatZoneId, CombatBiomeConfig>> = 
     nameEn: 'Chimerical Den',
     nameCn: '奇美拉巢穴',
     isDungeon: true,
+    backdropArchetype: 'cavern',
     clearColor: [0.08, 0.06, 0.04],
     skyTint: [0.96, 0.82, 0.56],
     floorTint: [0.94, 0.84, 0.64],
@@ -287,6 +303,7 @@ export const COMBAT_BIOMES: Readonly<Record<CombatZoneId, CombatBiomeConfig>> = 
     nameEn: 'Sinister Circus',
     nameCn: '邪恶马戏团',
     isDungeon: true,
+    backdropArchetype: 'outdoor',
     clearColor: [0.09, 0.03, 0.07],
     skyTint: [0.98, 0.56, 0.78],
     floorTint: [0.92, 0.68, 0.82],
@@ -303,6 +320,7 @@ export const COMBAT_BIOMES: Readonly<Record<CombatZoneId, CombatBiomeConfig>> = 
     nameEn: 'Enchanted Fortress',
     nameCn: '附魔堡垒',
     isDungeon: true,
+    backdropArchetype: 'astral_arena',
     clearColor: [0.04, 0.05, 0.11],
     skyTint: [0.76, 0.82, 1.0],
     floorTint: [0.84, 0.88, 0.98],
@@ -319,6 +337,7 @@ export const COMBAT_BIOMES: Readonly<Record<CombatZoneId, CombatBiomeConfig>> = 
     nameEn: 'Pirate Cove',
     nameCn: '海盗湾',
     isDungeon: true,
+    backdropArchetype: 'outdoor',
     clearColor: [0.03, 0.07, 0.09],
     skyTint: [0.58, 0.84, 0.92],
     floorTint: [0.84, 0.76, 0.62],
@@ -335,6 +354,7 @@ export const COMBAT_BIOMES: Readonly<Record<CombatZoneId, CombatBiomeConfig>> = 
     nameEn: 'Constellation Temple',
     nameCn: '星象神殿',
     isDungeon: true,
+    backdropArchetype: 'astral_arena',
     clearColor: [0.03, 0.04, 0.11],
     skyTint: [0.82, 0.86, 1.0],
     floorTint: [0.88, 0.90, 1.0],
