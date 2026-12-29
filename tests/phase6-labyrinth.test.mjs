@@ -451,3 +451,315 @@ test('Phase 6 Gate 4: Double progress jump emits doubleProgressSeq increment', (
     globalThis.document = prevDoc;
   }
 });
+
+test('Hotfix v0.9.1 Gate 1: Labyrinth combat room emits ability_cast, auto_attack, damage, crit actionEvents & HP-drop events from Fiber counters and live combatUnit', () => {
+  const prevDoc = globalThis.document;
+  try {
+    let playerHp = 2400;
+    let playerAtkCounter = 10;
+    let playerDmgCounter = 4;
+    let playerPrepAbility = '/abilities/entangle';
+    let playerPrepAuto = false;
+
+    let enemyHp = 6000;
+    let enemyAtkCounter = 8;
+    let enemyDmgCounter = 5;
+    let enemyCritCounter = 2;
+    let enemyPrepAbility = '';
+    let enemyPrepAuto = true;
+
+    const fiberProps = {
+      characterLabyrinth: {
+        currentFloor: 12,
+        roomData: {
+          roomType: '/labyrinth_room_types/combat',
+          monsterHrid: '/monsters/shadow_archer',
+          targetLevel: 349,
+        },
+      },
+      labyrinthRoomProgress: { progress: 0.35, remainingSec: 92 },
+      get combatUnit() {
+        return {
+          isPlayer: true,
+          name: 'adiudiu',
+          weaponHrid: '/items/celestial_nature_staff',
+          combatDetails: {
+            name: 'adiudiu',
+            currentHitpoints: playerHp,
+            maxHitpoints: 2600,
+            currentManapoints: 600,
+            maxManapoints: 800,
+          },
+          preparingAbilityHrid: playerPrepAbility,
+          isPreparingAutoAttack: playerPrepAuto,
+          attackAttemptCounter: playerAtkCounter,
+          damageSplatCounter: playerDmgCounter,
+          criticalDamageSplatCounter: 0,
+        };
+      },
+      get labyrinthBattleMonsters() {
+        return [
+          {
+            hrid: '/monsters/shadow_archer',
+            name: '暗影弓手',
+            level: 349,
+            combatDetails: {
+              currentHitpoints: enemyHp,
+              maxHitpoints: 6000,
+              currentManapoints: 200,
+              maxManapoints: 300,
+            },
+            preparingAbilityHrid: enemyPrepAbility,
+            isPreparingAutoAttack: enemyPrepAuto,
+            attackAttemptCounter: enemyAtkCounter,
+            damageSplatCounter: enemyDmgCounter,
+            criticalDamageSplatCounter: enemyCritCounter,
+          },
+        ];
+      },
+    };
+
+    const rootNode = {
+      _reactRootContainer: {
+        current: {
+          stateNode: null,
+          child: {
+            memoizedProps: fiberProps,
+            sibling: null,
+            child: null,
+          },
+          sibling: null,
+        },
+      },
+    };
+
+    globalThis.document = {
+      title: 'Shroud Labyrinth - Milky Way Idle',
+      hidden: false,
+      getElementById(id) {
+        return id === 'root' ? rootNode : null;
+      },
+      querySelector(sel) {
+        return sel === '#root' ? rootNode : null;
+      },
+      querySelectorAll() {
+        return [];
+      },
+    };
+
+    const mirror = new MwiStateMirror({ root: globalThis.document });
+    const snap1 = mirror.pollOnce();
+    assert.equal(snap1.zone, 'labyrinth');
+    assert.equal(snap1.labyrinth.active, true);
+    assert.equal(snap1.labyrinth.roomType, 'combat');
+    assert.equal(snap1.combat.allies.length, 1);
+    assert.equal(snap1.combat.allies[0].name, 'adiudiu');
+    assert.equal(snap1.combat.allies[0].attackAttemptCounter, 10);
+    assert.equal(snap1.combat.enemies.length, 1);
+    assert.equal(snap1.combat.enemies[0].monsterId, 'shadow_archer');
+    assert.equal(snap1.combat.enemies[0].attackAttemptCounter, 8);
+    assert.equal(snap1.combat.enemies[0].criticalDamageSplatCounter, 2);
+
+    // Tick 2: Player casts Entangle & crits enemy (enemy HP drops 6000 -> 5120),
+    // Enemy fires Auto Attack & damages player (player HP drops 2400 -> 2150).
+    playerAtkCounter = 11;
+    enemyCritCounter = 3;
+    enemyHp = 5120;
+    enemyAtkCounter = 9;
+    playerDmgCounter = 5;
+    playerHp = 2150;
+
+    const snap2 = mirror.pollOnce();
+    assert.equal(snap2.zone, 'labyrinth');
+    assert.ok(
+      snap2.combat.actionEvents.length >= 4,
+      `Expected >= 4 derived combat actionEvents in Labyrinth combat, got ${snap2.combat.actionEvents.length}`,
+    );
+    const abilityCastEv = snap2.combat.actionEvents.find(
+      (e) => e.kind === 'ability_cast' && e.isAlly === true,
+    );
+    assert.ok(abilityCastEv, 'Expected ally ability_cast event in Labyrinth combat');
+    assert.equal(abilityCastEv.abilityName, 'entangle');
+
+    const enemyAutoEv = snap2.combat.actionEvents.find(
+      (e) => e.kind === 'auto_attack' && e.isAlly === false,
+    );
+    assert.ok(enemyAutoEv, 'Expected enemy auto_attack event in Labyrinth combat');
+
+    const critEv = snap2.combat.actionEvents.find(
+      (e) => e.kind === 'crit' && e.isCrit === true && e.isAlly === true,
+    );
+    assert.ok(critEv, 'Expected crit damage event against Labyrinth monster');
+    assert.equal(critEv.amount, 880);
+
+    const dmgEv = snap2.combat.actionEvents.find(
+      (e) => e.kind === 'damage' && e.isAlly === false,
+    );
+    assert.ok(dmgEv, 'Expected damage event against player in Labyrinth combat');
+    assert.equal(dmgEv.amount, 250);
+
+    // Tick 3: Pure HP drop on enemy & player WITHOUT counter increments -> legacy HP-drop events still fire
+    enemyHp = 4620;
+    playerHp = 2000;
+    const snap3 = mirror.pollOnce();
+    assert.ok(
+      snap3.combat.events.some((e) => e.source === 'player' && e.amount === 500),
+      'Expected legacy player HP-drop event on Labyrinth monster',
+    );
+    assert.ok(
+      snap3.combat.events.some((e) => e.source === 'boss' && e.amount === 150),
+      'Expected legacy boss HP-drop event on player in Labyrinth combat',
+    );
+  } finally {
+    globalThis.document = prevDoc;
+  }
+});
+
+test('Hotfix v0.9.1 Gate 2: Labyrinth combat room reads & merges DOM ProgressBar_text cast names and CombatUnit_splat damage/heal popups onto allies and labyrinthBattleMonsters', () => {
+  const prevDoc = globalThis.document;
+  try {
+    const makeEl = ({ cls = '', text = '', attrs = {}, children = [] } = {}) => ({
+      className: cls,
+      textContent: text,
+      style: {},
+      offsetParent: {},
+      getAttribute: (k) => (k === 'class' ? cls : (attrs[k] ?? null)),
+      querySelector(sel) {
+        return this.querySelectorAll(sel)[0] ?? null;
+      },
+      querySelectorAll(sel) {
+        const m = sel.match(/\[class\*="([^"]+)"\]/g);
+        const tokens = m ? m.map((s) => s.slice(9, -2)) : [];
+        const out = [];
+        const walk = (node) => {
+          for (const c of node.children ?? []) {
+            if (tokens.length > 0 && tokens.every((t) => (c.className ?? '').includes(t))) {
+              out.push(c);
+            }
+            walk(c);
+          }
+        };
+        walk({ children });
+        return out;
+      },
+      children,
+    });
+
+    const buildUnit = (name, hpText, castText, splats) =>
+      makeEl({
+        cls: 'CombatUnit_combatUnit__lab',
+        children: [
+          makeEl({ cls: 'CombatUnit_name__lab', text: name }),
+          makeEl({ cls: 'HitpointsBar_hp__lab', text: hpText }),
+          makeEl({
+            cls: 'ProgressBar_progressBar__lab',
+            children: [makeEl({ cls: 'ProgressBar_text__lab', text: castText })],
+          }),
+          makeEl({
+            cls: 'CombatUnit_splatsContainer__lab',
+            children: splats,
+          }),
+        ],
+      });
+
+    const fiberProps = {
+      characterLabyrinth: {
+        currentFloor: 14,
+        roomData: {
+          roomType: '/labyrinth_room_types/combat',
+          monsterHrid: '/monsters/mimic',
+          targetLevel: 320,
+        },
+      },
+      labyrinthRoomProgress: { progress: 0.5, remainingSec: 70 },
+      labyrinthBattleMonsters: [
+        {
+          hrid: '/monsters/mimic',
+          name: '宝箱怪',
+          level: 320,
+          combatDetails: {
+            currentHitpoints: 4200,
+            maxHitpoints: 5000,
+            currentManapoints: 200,
+            maxManapoints: 300,
+          },
+        },
+      ],
+    };
+
+    const reactRoot = {
+      _reactRootContainer: {
+        current: {
+          stateNode: null,
+          child: {
+            memoizedProps: fiberProps,
+            sibling: null,
+            child: null,
+          },
+          sibling: null,
+        },
+      },
+    };
+
+    const playersArea = makeEl({
+      cls: 'BattlePanel_playersArea__lab',
+      children: [
+        buildUnit('adiudiu', '2100/2600', '缠绕', [
+          makeEl({ cls: 'CombatUnit_splat__x CombatUnit_heal__x', text: '185' }),
+        ]),
+      ],
+    });
+    const monstersArea = makeEl({
+      cls: 'BattlePanel_monstersArea__lab',
+      children: [
+        buildUnit('宝箱怪', '4200/5000', '毒刺', [
+          makeEl({ cls: 'CombatUnit_splat__x CombatUnit_damage__x', text: '640' }),
+        ]),
+      ],
+    });
+    const battlePanel = makeEl({
+      cls: 'BattlePanel_battleArea__lab',
+      children: [playersArea, monstersArea],
+    });
+    const domRoot = makeEl({ cls: 'root', children: [battlePanel] });
+
+    globalThis.document = {
+      title: 'Shroud Labyrinth - Milky Way Idle',
+      hidden: false,
+      getElementById(id) {
+        return id === 'root' ? reactRoot : null;
+      },
+      querySelector(sel) {
+        if (sel === '#root') return reactRoot;
+        return domRoot.querySelector(sel);
+      },
+      querySelectorAll(sel) {
+        return domRoot.querySelectorAll(sel);
+      },
+    };
+
+    const mirror = new MwiStateMirror({ root: globalThis.document });
+    const snap = mirror.pollOnce();
+
+    assert.equal(snap.zone, 'labyrinth');
+    assert.equal(snap.labyrinth.roomType, 'combat');
+    assert.equal(snap.combat.allies.length, 1);
+    assert.equal(snap.combat.allies[0].castingAbilityName, '缠绕');
+    assert.equal(snap.combat.enemies.length, 1);
+    assert.equal(snap.combat.enemies[0].id, 'labyrinth_enemy_0_mimic');
+    assert.equal(snap.combat.enemies[0].castingAbilityName, '毒刺');
+
+    const healEv = snap.combat.actionEvents.find((e) => e.kind === 'heal' && e.amount === 185);
+    assert.ok(healEv, 'Expected DOM CombatUnit_heal splat to emit heal actionEvent in Labyrinth combat');
+
+    const dmgEv = snap.combat.actionEvents.find(
+      (e) => e.kind === 'damage' && e.targetId === 'labyrinth_enemy_0_mimic' && e.amount === 640,
+    );
+    assert.ok(
+      dmgEv,
+      'Expected DOM CombatUnit_damage splat to merge onto labyrinthBattleMonsters and emit damage actionEvent',
+    );
+  } finally {
+    globalThis.document = prevDoc;
+  }
+});

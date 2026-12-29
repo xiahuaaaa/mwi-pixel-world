@@ -867,6 +867,74 @@ export interface FiberSnapshot {
   enemies?: CombatActor[];
 }
 
+function readActorCastName(
+  rec: Record<string, unknown>,
+  extras: Partial<CombatActor>,
+): string | null {
+  return (
+    (typeof rec.castingAbilityName === 'string' && rec.castingAbilityName.trim()) ||
+    extractAbilitySlug(extras.preparingAbilityHrid) ||
+    (typeof rec.abilityHrid === 'string' ? humanizeHridSegment(rec.abilityHrid) : null) ||
+    (extras.isPreparingAutoAttack ? 'Auto Attack' : null)
+  );
+}
+
+function numPos(v: unknown, fb: number): number {
+  return typeof v === 'number' && v > 0 ? v : fb;
+}
+function numNonNeg(v: unknown, fb: number): number {
+  return typeof v === 'number' && Number.isFinite(v) ? Math.max(0, v) : fb;
+}
+
+function parsePlayerCombatActor(pRec: Record<string, unknown>, idx: number): CombatActor {
+  const d = pRec.combatDetails as Record<string, unknown> | undefined;
+  const name =
+    (typeof d?.name === 'string' && d.name.trim()) ||
+    (typeof pRec.name === 'string' && pRec.name.trim()) ||
+    `Hero ${idx + 1}`;
+  const maxHp = numPos(d?.maxHitpoints ?? pRec.maxHitpoints, 1000);
+  const hp = numNonNeg(d?.currentHitpoints ?? pRec.currentHitpoints, maxHp);
+  const maxMp = numPos(d?.maxManapoints ?? pRec.maxManapoints, 300);
+  const mp = numNonNeg(d?.currentManapoints ?? pRec.currentManapoints, maxMp);
+  const extras = readActorFiberExtras(pRec);
+  const castName = readActorCastName(pRec, extras);
+  const weaponHint = (typeof pRec.weaponHrid === 'string' && pRec.weaponHrid) || castName || '';
+  return {
+    id: `ally_${idx}_${name}`,
+    name,
+    isAlly: true,
+    monsterId: null,
+    hp,
+    maxHp,
+    mp,
+    maxMp,
+    alive: hp > 0,
+    combatStyle: classifyCombatStyleFromStats(d?.combatStats ?? pRec.combatStats) ?? classifyCombatStyle(weaponHint),
+    weaponTier: classifyWeaponTier(weaponHint),
+    castingAbilityName: castName,
+    castProgress: typeof pRec.castProgress === 'number' ? clampProgress(pRec.castProgress) : 0,
+    castSeq: typeof pRec.castSeq === 'number' ? pRec.castSeq : 0,
+    ...extras,
+  };
+}
+
+function extractBattleAllies(obj: Record<string, unknown>): CombatActor[] {
+  const list =
+    (Array.isArray(obj.labyrinthBattlePlayers) && obj.labyrinthBattlePlayers.length > 0 ? obj.labyrinthBattlePlayers : null) ??
+    (Array.isArray(obj.players) && obj.players.length > 0 ? obj.players : null);
+  if (list) {
+    const out: CombatActor[] = [];
+    for (let i = 0; i < Math.min(5, list.length); i++) {
+      if (list[i] && typeof list[i] === 'object') out.push(parsePlayerCombatActor(list[i] as Record<string, unknown>, i));
+    }
+    return out;
+  }
+  const single =
+    (obj.combatPlayer && typeof obj.combatPlayer === 'object' ? obj.combatPlayer : null) ??
+    (obj.combatUnit && typeof obj.combatUnit === 'object' && (obj.combatUnit as Record<string, unknown>).isPlayer === true ? obj.combatUnit : null);
+  return single ? [parsePlayerCombatActor(single as Record<string, unknown>, 0)] : [];
+}
+
 function readActorFiberExtras(rec: Record<string, unknown>): Partial<CombatActor> {
   const out: Record<string, unknown> = {};
   if (typeof rec.preparingAbilityHrid === 'string' && rec.preparingAbilityHrid.trim()) {
@@ -954,11 +1022,7 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
       const maxMp = typeof maxMpRaw === 'number' && maxMpRaw > 0 ? maxMpRaw : 200;
       const mp = typeof mpRaw === 'number' && Number.isFinite(mpRaw) ? Math.max(0, mpRaw) : maxMp;
       const extras = readActorFiberExtras(mRec);
-      const castName =
-        (typeof mRec.castingAbilityName === 'string' && mRec.castingAbilityName.trim()) ||
-        extractAbilitySlug(extras.preparingAbilityHrid) ||
-        (typeof mRec.abilityHrid === 'string' ? humanizeHridSegment(mRec.abilityHrid) : null) ||
-        (extras.isPreparingAutoAttack ? 'Auto Attack' : null);
+      const castName = readActorCastName(mRec, extras);
       const mSlug = normalizeMonsterId(
         typeof mRec.hrid === 'string' ? mRec.hrid : rawName,
         zoneHint,
@@ -1011,70 +1075,12 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
     }
   }
 
-  // 2b. Party players[] (multi-actor allies + primary player HP)
-  const players = Array.isArray(stateObj.players) ? stateObj.players : null;
-  if (players && players.length > 0) {
-    const parsedAllies: CombatActor[] = [];
-    for (let i = 0; i < Math.min(5, players.length); i++) {
-      const p = players[i];
-      if (!p || typeof p !== 'object') continue;
-      const pRec = p as Record<string, unknown>;
-      const pDetails = pRec.combatDetails as Record<string, unknown> | undefined;
-      const pName =
-        (typeof pDetails?.name === 'string' && pDetails.name.trim()) ||
-        (typeof pRec.name === 'string' && pRec.name.trim()) ||
-        `Hero ${i + 1}`;
-      const hpRaw = pDetails?.currentHitpoints ?? pRec.currentHitpoints;
-      const maxHpRaw = pDetails?.maxHitpoints ?? pRec.maxHitpoints;
-      const mpRaw = pDetails?.currentManapoints ?? pRec.currentManapoints;
-      const maxMpRaw = pDetails?.maxManapoints ?? pRec.maxManapoints;
-      const maxHp = typeof maxHpRaw === 'number' && maxHpRaw > 0 ? maxHpRaw : 1000;
-      const hp = typeof hpRaw === 'number' && Number.isFinite(hpRaw) ? Math.max(0, hpRaw) : maxHp;
-      const maxMp = typeof maxMpRaw === 'number' && maxMpRaw > 0 ? maxMpRaw : 300;
-      const mp = typeof mpRaw === 'number' && Number.isFinite(mpRaw) ? Math.max(0, mpRaw) : maxMp;
-      const extras = readActorFiberExtras(pRec);
-      const castName =
-        (typeof pRec.castingAbilityName === 'string' && pRec.castingAbilityName.trim()) ||
-        extractAbilitySlug(extras.preparingAbilityHrid) ||
-        (typeof pRec.abilityHrid === 'string' ? humanizeHridSegment(pRec.abilityHrid) : null) ||
-        (extras.isPreparingAutoAttack ? 'Auto Attack' : null);
-      const weaponHint =
-        (typeof pRec.weaponHrid === 'string' && pRec.weaponHrid) || castName || '';
-      const styleFromStats = classifyCombatStyleFromStats(pDetails?.combatStats ?? pRec.combatStats);
-      parsedAllies.push({
-        id: `ally_${i}_${pName}`,
-        name: pName,
-        isAlly: true,
-        monsterId: null,
-        hp,
-        maxHp,
-        mp,
-        maxMp,
-        alive: hp > 0,
-        combatStyle: styleFromStats ?? classifyCombatStyle(weaponHint),
-        weaponTier: classifyWeaponTier(weaponHint),
-        castingAbilityName: castName,
-        castProgress: typeof pRec.castProgress === 'number' ? clampProgress(pRec.castProgress) : 0,
-        castSeq: typeof pRec.castSeq === 'number' ? pRec.castSeq : 0,
-        ...extras,
-      });
-    }
-    if (parsedAllies.length > 0) {
-      snapshot.allies = parsedAllies;
-      snapshot.playerHp = parsedAllies[0].hp;
-      snapshot.playerMaxHp = parsedAllies[0].maxHp;
-    }
-  } else if (stateObj.combatPlayer && typeof stateObj.combatPlayer === 'object') {
-    const playerRec = stateObj.combatPlayer as Record<string, unknown>;
-    const pDetails = playerRec.combatDetails as Record<string, unknown> | undefined;
-    const pHp = pDetails?.currentHitpoints ?? playerRec.currentHitpoints;
-    const pMaxHp = pDetails?.maxHitpoints ?? playerRec.maxHitpoints;
-    if (typeof pHp === 'number' && Number.isFinite(pHp)) {
-      snapshot.playerHp = Math.max(0, pHp);
-    }
-    if (typeof pMaxHp === 'number' && Number.isFinite(pMaxHp) && pMaxHp > 0) {
-      snapshot.playerMaxHp = pMaxHp;
-    }
+  // 2b. Party players[] / combatPlayer / player combatUnit
+  const parsedAllies = extractBattleAllies(stateObj);
+  if (parsedAllies.length > 0) {
+    snapshot.allies = parsedAllies;
+    snapshot.playerHp = parsedAllies[0].hp;
+    snapshot.playerMaxHp = parsedAllies[0].maxHp;
   }
 
   // 2c. Equipped weapon / body armor from characterItems
@@ -1108,9 +1114,14 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
 function scoreBattleProps(p: unknown): number {
   if (!p || typeof p !== 'object') return -1;
   const r = p as Record<string, unknown>;
-  if (!Array.isArray(r.players) || !Array.isArray(r.monsters)) return -1;
+  const rawMonsters = Array.isArray(r.monsters)
+    ? r.monsters
+    : Array.isArray(r.labyrinthBattleMonsters)
+      ? r.labyrinthBattleMonsters
+      : null;
+  if (!Array.isArray(r.players) || !rawMonsters) return -1;
   const players = r.players as unknown[];
-  const monsters = r.monsters as unknown[];
+  const monsters = rawMonsters as unknown[];
   if (players.length === 0 && monsters.length === 0) return -1;
   let score = players.length + monsters.length;
   for (const list of [players, monsters]) {
@@ -1332,6 +1343,7 @@ export function getLabyrinthMonsterCombatStyle(monsterId: string | null | undefi
 
 export interface ExtractedLabyrinthData {
   readonly telemetry: LabyrinthTelemetry;
+  readonly battleAllies: readonly CombatActor[];
   readonly battleMonsters: readonly CombatActor[];
   readonly doubleProgressCount: number | null;
   readonly isDoubleProgress: boolean;
@@ -1407,25 +1419,20 @@ function parseLabyrinthBattleMonsters(
       (monsterId && LABYRINTH_MONSTER_NAMES[monsterId]) ??
       (monsterId ? humanizeHridSegment(monsterId) : `Labyrinth Foe ${idx + 1}`);
     const details = (rec.combatDetails ?? {}) as Record<string, unknown>;
-    const maxHp =
-      (typeof details.maxHitpoints === 'number' && details.maxHitpoints > 0 ? details.maxHitpoints : null) ??
-      (typeof rec.maxHitpoints === 'number' && rec.maxHitpoints > 0 ? rec.maxHitpoints : null) ??
-      (typeof rec.maxHp === 'number' && rec.maxHp > 0 ? rec.maxHp : null) ??
-      Math.max(1200, (fallbackLevel ?? 100) * 18);
-    const hp =
-      (typeof details.currentHitpoints === 'number' ? details.currentHitpoints : null) ??
-      (typeof rec.currentHitpoints === 'number' ? rec.currentHitpoints : null) ??
-      (typeof rec.hp === 'number' ? rec.hp : null) ??
-      maxHp;
-    const maxMp =
-      (typeof details.maxManapoints === 'number' && details.maxManapoints > 0 ? details.maxManapoints : null) ??
-      (typeof rec.maxManapoints === 'number' && rec.maxManapoints > 0 ? rec.maxManapoints : null) ??
-      300;
-    const mp =
-      (typeof details.currentManapoints === 'number' ? details.currentManapoints : null) ??
-      (typeof rec.currentManapoints === 'number' ? rec.currentManapoints : null) ??
-      maxMp;
+    const maxHp = numPos(
+      details.maxHitpoints ?? rec.maxHitpoints ?? rec.maxHp,
+      Math.max(1200, (fallbackLevel ?? 100) * 18),
+    );
+    const hp = numNonNeg(details.currentHitpoints ?? rec.currentHitpoints ?? rec.hp, maxHp);
+    const maxMp = numPos(details.maxManapoints ?? rec.maxManapoints, 300);
+    const mp = numNonNeg(details.currentManapoints ?? rec.currentManapoints, maxMp);
     const extras = readActorFiberExtras(rec);
+    const castName = readActorCastName(rec, extras);
+    const combatStyle: CombatStyle =
+      monsterId && monsterId in LABYRINTH_MONSTER_STYLES
+        ? LABYRINTH_MONSTER_STYLES[monsterId]
+        : (classifyCombatStyleFromStats(details.combatStats ?? rec.combatStats) ??
+            classifyCombatStyle(castName ?? monsterId ?? ''));
     out.push({
       id: `labyrinth_enemy_${idx}_${monsterId ?? 'foe'}`,
       name: displayName,
@@ -1436,14 +1443,11 @@ function parseLabyrinthBattleMonsters(
       mp: Math.max(0, Math.round(mp)),
       maxMp: Math.max(1, Math.round(maxMp)),
       alive: hp > 0,
-      combatStyle: getLabyrinthMonsterCombatStyle(monsterId),
+      combatStyle,
       weaponTier: 'novice',
-      castingAbilityName:
-        typeof extras.preparingAbilityHrid === 'string'
-          ? humanizeHridSegment(extras.preparingAbilityHrid)
-          : null,
+      castingAbilityName: castName,
       castProgress: typeof rec.castProgress === 'number' ? clampProgress(rec.castProgress) : 0,
-      castSeq: 0,
+      castSeq: typeof rec.castSeq === 'number' ? rec.castSeq : 0,
       ...extras,
     });
   });
@@ -1511,6 +1515,7 @@ export function extractLabyrinthState(candidate: unknown): ExtractedLabyrinthDat
       : null;
 
   const battleMonsters = parseLabyrinthBattleMonsters(lbm, monsterId, monsterLevel);
+  const battleAllies = extractBattleAllies(obj);
   const monsterName =
     battleMonsters[0]?.name ??
     (typeof firstMonsterRec?.name === 'string' && firstMonsterRec.name.trim()
@@ -1583,6 +1588,7 @@ export function extractLabyrinthState(candidate: unknown): ExtractedLabyrinthDat
       remainingSec,
       doubleProgressSeq: 0,
     }),
+    battleAllies,
     battleMonsters,
     doubleProgressCount,
     isDoubleProgress,
@@ -2343,7 +2349,9 @@ export class MwiStateMirror {
         Object.freeze({ id: this.nextCombatEventId++, ...ev, timestamp: rawNext.updatedAt }),
       );
     };
-    if (rawNext.zone === 'combat') {
+    const isCombatActive =
+      rawNext.zone === 'combat' || (labyrinth.active && labyrinth.roomType === 'combat');
+    if (isCombatActive) {
       const prevById = new Map<string, CombatActor>(
         [...prevCombat.allies, ...prevCombat.enemies].map((a) => [a.id, a]),
       );
@@ -2451,7 +2459,7 @@ export class MwiStateMirror {
     // Derive legacy 1v1 combat events from primary HP drops when not already covered by per-actor counters
     const derivedEvents: CombatEvent[] = [];
     if (
-      rawNext.zone === 'combat' &&
+      isCombatActive &&
       !coveredPrimaryEnemyHit &&
       prevCombat.bossHp !== null &&
       rawCombat.bossHp !== null &&
@@ -2473,7 +2481,7 @@ export class MwiStateMirror {
       }
     }
     if (
-      rawNext.zone === 'combat' &&
+      isCombatActive &&
       !coveredPrimaryAllyHit &&
       prevCombat.playerHp !== null &&
       rawCombat.playerHp !== null &&
@@ -2914,7 +2922,7 @@ export class MwiStateMirror {
       const effectiveDurationSec =
         durationSec > 0
           ? durationSec
-          : domProgress >= 0.995 && zone !== 'combat' && zone !== 'market'
+          : domProgress >= 0.995 && zone !== 'combat' && !isLabCombat && zone !== 'market'
             ? 4.0
             : 0;
       if (effectiveDurationSec > 0) {
@@ -2946,7 +2954,7 @@ export class MwiStateMirror {
 
     const domSplats = new Map<string, DomCombatSplat[]>();
     const domAllies =
-      zone === 'combat'
+      zone === 'combat' || isLabCombat
         ? readDomCombatActors(
             MWI_SELECTORS.battlePlayersArea,
             true,
@@ -2958,7 +2966,7 @@ export class MwiStateMirror {
           )
         : [];
     const domEnemies =
-      zone === 'combat'
+      zone === 'combat' || isLabCombat
         ? readDomCombatActors(
             MWI_SELECTORS.battleMonstersArea,
             false,
@@ -2979,17 +2987,21 @@ export class MwiStateMirror {
             if (d) {
               const ms = domSplats.get(d.id);
               if (ms) domSplats.set(a.id, ms);
-              if (!a.castingAbilityName && d.castingAbilityName) {
+              if ((!a.castingAbilityName || isAutoAttackLabel(a.castingAbilityName)) && d.castingAbilityName) {
                 return { ...a, castingAbilityName: d.castingAbilityName, castProgress: d.castProgress };
               }
             }
             return a;
           })
         : domActors;
-    const resolvedAllies = mergeDomCastAndSplats(fiber?.allies, domAllies);
+    const labBattleAllies = liveLabHit?.data.battleAllies ?? [];
+    const resolvedAllies = mergeDomCastAndSplats(
+      fiber?.allies?.length ? fiber.allies : labBattleAllies,
+      domAllies,
+    );
     const labBattleEnemies = liveLabHit?.data.battleMonsters ?? [];
     const resolvedEnemies = labBattleEnemies.length
-      ? [...labBattleEnemies]
+      ? mergeDomCastAndSplats(labBattleEnemies, domEnemies)
       : mergeDomCastAndSplats(fiber?.enemies, domEnemies);
     this.pendingDomSplats = domSplats;
     const fallback =
@@ -3063,10 +3075,10 @@ export class MwiStateMirror {
         events: [],
         swingSeq: this.swingSeq,
         bossSwingSeq: this.bossSwingSeq,
-        playerHp: fiber?.playerHp ?? domPlayerHp.current,
-        playerMaxHp: fiber?.playerMaxHp ?? domPlayerHp.max,
-        bossHp: fiber?.bossHp ?? domBossHp.current,
-        bossMaxHp: fiber?.bossMaxHp ?? domBossHp.max,
+        playerHp: fiber?.playerHp ?? domPlayerHp.current ?? resolvedAllies[0]?.hp ?? null,
+        playerMaxHp: fiber?.playerMaxHp ?? domPlayerHp.max ?? resolvedAllies[0]?.maxHp ?? null,
+        bossHp: fiber?.bossHp ?? domBossHp.current ?? (resolvedEnemies.find((e) => e.alive) ?? resolvedEnemies[0])?.hp ?? null,
+        bossMaxHp: fiber?.bossMaxHp ?? domBossHp.max ?? (resolvedEnemies.find((e) => e.alive) ?? resolvedEnemies[0])?.maxHp ?? null,
         equipment,
         aoeTelegraph: null,
       },
