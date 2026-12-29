@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MWI · Pixel World
 // @namespace    mwi-pixel-world
-// @version      0.8.0
+// @version      0.8.5
 // @description  Milky Way Idle — State-Driven Multi-Scene Router & All 13 MWI Skill + Idle Hi-Bit WebGL2 Scenes
 // @match        https://www.milkywayidle.com/*
 // @match        https://test.milkywayidle.com/*
@@ -845,7 +845,7 @@
   }
   function classifyMaterialTier(actionHrid, targetSlug, actionName) {
     let s = `${actionHrid ?? ""} ${targetSlug ?? ""} ${actionName ?? ""}`.toLowerCase();
-    return /(holy|radiant|celestial|starlight|star_|cosmic|astral|eternal|mythic|solar|sun|神圣|光辉|天界|星辰|星光|永恒)/.test(s) ? "holy" : /(rainbow|prismatic|彩虹|棱镜)/.test(s) ? "rainbow" : /(arcane|void|abyssal|purpleheart|ginkgo|mystic|sorcerer|obsidian|奥术|神秘|虚空|深渊|紫心)/.test(s) ? "arcane" : /(crimson|redwood|infernal|lava|ruby|volcanic|flame|fire|猩红|红木|熔岩|烈焰)/.test(s) ? "crimson" : /(azure|burble|frost|ice|aqua|sapphire|crystal|cobalt|birch|cedar|蔚蓝|冰霜|水晶|天蓝|白桦)/.test(s) ? "azure" : /(verdant|emerald|jade|nature|bamboo|moss|forest|翡翠|翠绿|自然|竹)/.test(s) ? "verdant" : "standard";
+    return /(eternal|starlight|celestial|永恒|星光|天界)/.test(s) ? "eternal" : /(holy|radiant|star_|cosmic|astral|mythic|solar|sun|神圣|光辉|星辰)/.test(s) ? "holy" : /(rainbow|prismatic|彩虹|棱镜)/.test(s) ? "rainbow" : /(arcane|void|abyssal|purpleheart|ginkgo|mystic|sorcerer|obsidian|奥术|神秘|虚空|深渊|紫心)/.test(s) ? "arcane" : /(crimson|redwood|infernal|lava|ruby|volcanic|flame|fire|绛红|猩红|红木|熔岩|烈焰)/.test(s) ? "crimson" : /(burble|purple|深紫)/.test(s) ? "burble" : /(azure|frost|ice|aqua|sapphire|crystal|cobalt|birch|cedar|蔚蓝|冰霜|水晶|天蓝|白桦)/.test(s) ? "azure" : /(verdant|emerald|jade|nature|bamboo|moss|forest|翡翠|翠绿|自然|竹)/.test(s) ? "verdant" : "standard";
   }
   function parseEnhancingLevel(primaryItemHash, actionName) {
     if (primaryItemHash) {
@@ -1779,9 +1779,9 @@
     "boss-arena": 2,
     monsters: 1,
     "vfx-flipbooks": 1,
-    "arcane-sanctuary": 2,
-    "indoor-workshop": 2,
-    "wilds-town": 2
+    "arcane-sanctuary": 3,
+    "indoor-workshop": 3,
+    "wilds-town": 3
   }), ATLAS_REQUIRED_FRAMES = Object.freeze({
     "boss-arena": Object.freeze(["backdrop_cavern", "hero_magic_idle_0"]),
     "vfx-flipbooks": Object.freeze([
@@ -1801,10 +1801,14 @@
     ]),
     "indoor-workshop": Object.freeze([
       "hero_smithing_0",
+      "hero_cheesemaking_0",
       "hero_crafting_0",
       "hero_tailoring_0",
       "hero_cooking_0",
       "hero_brewing_0",
+      "station_cheese_press",
+      "cheese_burble",
+      "cheese_eternal",
       "burst_spark_0"
     ]),
     "wilds-town": Object.freeze([
@@ -2652,13 +2656,15 @@ void main() {
     });
   }
   var mkPal = (p, s, b, bh, t) => Object.freeze({ primary: p, secondary: s, bar: b, barHighlight: bh, tint: t }), MATERIAL_TIER_PALETTES = Object.freeze({
-    standard: mkPal([0.92, 0.76, 0.42], [0.82, 0.68, 0.44], [0.8, 0.62, 0.3], [1, 0.9, 0.62], [1, 0.96, 0.88]),
-    verdant: mkPal([0.28, 0.92, 0.56], [0.64, 1, 0.72], [0.22, 0.8, 0.48], [0.72, 1, 0.8], [0.58, 1, 0.72]),
-    azure: mkPal([0.28, 0.76, 1], [0.72, 0.94, 1], [0.24, 0.68, 0.96], [0.76, 0.96, 1], [0.62, 0.9, 1]),
-    crimson: mkPal([1, 0.34, 0.28], [1, 0.72, 0.34], [0.92, 0.28, 0.24], [1, 0.74, 0.52], [1, 0.54, 0.46]),
-    arcane: mkPal([0.68, 0.42, 1], [0.3, 0.92, 1], [0.56, 0.36, 0.96], [0.62, 0.96, 1], [0.78, 0.64, 1]),
-    rainbow: mkPal([1, 0.56, 0.9], [0.46, 0.96, 0.84], [0.84, 0.48, 0.96], [1, 0.94, 0.68], [1, 0.84, 1]),
-    holy: mkPal([1, 0.88, 0.44], [1, 0.98, 0.82], [0.96, 0.82, 0.32], [1, 0.98, 0.84], [1, 0.95, 0.72])
+    standard: mkPal([1, 0.745, 0.42], [1, 0.965, 0.878], [0.92, 0.66, 0.32], [1, 0.965, 0.878], [1, 0.94, 0.84]),
+    verdant: mkPal([0.133, 0.773, 0.545], [0.831, 1, 0.933], [0.133, 0.773, 0.545], [0.831, 1, 0.933], [0.46, 0.96, 0.74]),
+    azure: mkPal([0.169, 0.584, 1], [0.847, 0.941, 1], [0.169, 0.584, 1], [0.847, 0.941, 1], [0.54, 0.86, 1]),
+    burble: mkPal([0.494, 0.247, 0.839], [0.89, 0.831, 1], [0.494, 0.247, 0.839], [0.89, 0.831, 1], [0.72, 0.54, 0.98]),
+    crimson: mkPal([0.851, 0.22, 0.282], [1, 0.831, 0.855], [0.851, 0.22, 0.282], [1, 0.831, 0.855], [0.98, 0.48, 0.54]),
+    arcane: mkPal([0.608, 0.365, 0.898], [0.784, 0.714, 1], [0.608, 0.365, 0.898], [0.784, 0.714, 1], [0.76, 0.62, 1]),
+    rainbow: mkPal([1, 0.42, 0.839], [0.392, 0.957, 1], [0.92, 0.44, 0.88], [0.392, 0.957, 1], [1, 0.84, 1]),
+    holy: mkPal([1, 0.616, 0.11], [1, 0.957, 0.831], [1, 0.616, 0.11], [1, 0.957, 0.831], [1, 0.86, 0.52]),
+    eternal: mkPal([0.306, 0.424, 0.949], [1, 0.847, 0.4], [0.306, 0.424, 0.949], [1, 0.847, 0.4], [0.58, 0.7, 1])
   }), ALCHEMY_COINIFY = mkPal([1, 0.84, 0.26], [1, 0.96, 0.64], [0.94, 0.74, 0.22], [1, 0.96, 0.68], [1, 0.9, 0.48]), ALCHEMY_DECOMPOSE = mkPal([0.74, 0.36, 1], [0.94, 0.66, 1], [0.64, 0.3, 0.94], [0.92, 0.76, 1], [0.84, 0.58, 1]);
   function resolveSkillingPalette(tier, elapsed, fallback, alchemyMode) {
     if (alchemyMode === "coinify") return ALCHEMY_COINIFY;
@@ -3021,14 +3027,14 @@ void main() {
       });
       let bobY = v.zone === "enhancing" ? Math.round(Math.sin(t * 3.4) * 4 - progress * 8) : 0;
       if (v.zone === "enhancing") {
-        let boost = this.juice.completionTimer > 0 ? 1.38 : 1 + progress * 0.2;
+        let boost = this.juice.completionTimer > 0 ? 1.38 : 1 + progress * 0.2, mix = (state.skilling?.tierPalette ?? "standard") === "standard" ? 0 : 0.34;
         batcher.drawSprite({
           frame: Math.floor(t * 4.5) % 2 === 0 ? "item_levitate_0" : "item_levitate_1",
           x: 240 + sx + propShakeX,
           y: 122 + sy + bobY,
-          r: boost,
-          g: boost,
-          b: boost
+          r: (1 - mix + pal.tint[0] * mix) * boost,
+          g: (1 - mix + pal.tint[1] * mix) * boost,
+          b: (1 - mix + pal.tint[2] * mix) * boost
         });
       }
       let capeFrame = Math.floor(t * 5) % 2 === 0 ? "hero_cape_0" : "hero_cape_1", bodyFrame = channeling ? v.heroToolPrefix ? `${v.heroToolPrefix}_${cycle.frameIndex}` : Math.floor(t * 4) % 2 === 0 ? "hero_work_0" : "hero_work_1" : Math.floor(t * 2.2) % 2 === 0 ? "hero_idle_0" : "hero_idle_1";
@@ -4503,6 +4509,35 @@ void main() {
   };
 
   // src/scenes/indoor-workshop.ts
+  var CHEESE_GEAR_WORD_RE = /(?:sword|mace|spear|bulwark|helmet|plate|boots|gauntlets|brush|shears|hatchet|hammer|chisel|needle|spatula|pot|alembic|enhancer|buckler|shield|axe|armor|weapon|tool|platebody|platelegs|剑|锤|矛|盾|头盔|板甲|胸甲|护腿|靴|手套|刷|剪|斧|凿|针|锅|器|甲|武器|工具|护手|护胫)/i;
+  function isCheeseCraftAction(targetSlug, actionName) {
+    let slug = targetSlug?.trim().toLowerCase() ?? "";
+    if (slug)
+      return slug === "cheese" || slug.endsWith("_cheese");
+    let name = actionName?.trim() ?? "";
+    return name ? !!(/(?:奶酪|\bcheese\b)/i.test(name) && !CHEESE_GEAR_WORD_RE.test(name)) : !1;
+  }
+  function resolveCheeseSpriteFrame(tier) {
+    switch (tier) {
+      case "verdant":
+        return "cheese_verdant";
+      case "azure":
+        return "cheese_azure";
+      case "burble":
+      case "arcane":
+        return "cheese_burble";
+      case "crimson":
+        return "cheese_crimson";
+      case "rainbow":
+        return "cheese_rainbow";
+      case "holy":
+        return "cheese_holy";
+      case "eternal":
+        return "cheese_eternal";
+      default:
+        return "cheese_standard";
+    }
+  }
   var WORKSHOP_VARIANTS = Object.freeze({
     cheesesmithing: {
       zone: "cheesesmithing",
@@ -4565,6 +4600,7 @@ void main() {
     elapsed = 0;
     lastCompletionCount = 0;
     ambientTimer = 0;
+    isCheesePressActive = !1;
     juice = new SkillingJuiceController();
     constructor(zone) {
       this.variant = WORKSHOP_VARIANTS[zone];
@@ -4573,7 +4609,7 @@ void main() {
       return this.variant.zone;
     }
     enter(state) {
-      this.elapsed = 0, this.ambientTimer = 0, this.lastCompletionCount = state.completionCount, this.juice.reset();
+      this.elapsed = 0, this.ambientTimer = 0, this.lastCompletionCount = state.completionCount, this.isCheesePressActive = this.variant.zone === "cheesesmithing" && isCheeseCraftAction(state.skilling?.targetSlug, state.actionName), this.juice.reset();
       let active = state.zone !== "idle" && (state.progress > 1e-3 || !!state.actionHrid);
       this.juice.syncProgress(state.progress, state.skilling?.durationSec ?? 0, active);
     }
@@ -4585,6 +4621,7 @@ void main() {
       return { primary: v.primaryLight, secondary: v.secondaryLight, bar: v.barColor, barHighlight: v.barHighlight, tint: v.secondaryLight };
     }
     onStateUpdate(state) {
+      this.isCheesePressActive = this.variant.zone === "cheesesmithing" && isCheeseCraftAction(state.skilling?.targetSlug, state.actionName);
       let active = state.zone !== "idle" && (state.progress > 1e-3 || this.juice.completionTimer > 0 || !!state.actionHrid);
       if (this.juice.syncProgress(state.progress, state.skilling?.durationSec ?? 0, active), state.completionCount > this.lastCompletionCount) {
         this.lastCompletionCount = state.completionCount;
@@ -4603,35 +4640,47 @@ void main() {
       let dt = Math.min(0.05, Math.max(0, dtSec));
       if (this.elapsed += dt, this.juice.update(dt), this.ambientTimer += dt, this.ambientTimer >= 0.28) {
         this.ambientTimer = 0;
-        let seed = Math.floor(this.elapsed * 11);
+        let seed = Math.floor(this.elapsed * 11), emitSteam = this.variant.usesSteam || this.isCheesePressActive;
         this.juice.addParticle({
-          x: 254 + seed * 19 % 28 - 14,
+          x: (this.isCheesePressActive ? 236 : 254) + seed * 19 % 24 - 12,
           y: 162,
           vx: (seed % 5 - 2) * 3,
           vy: -16 - seed % 10,
           life: 0,
           maxLife: 0.9,
-          frame: this.variant.usesSteam ? "steam_puff" : this.variant.sparkFrame
+          frame: emitSteam ? "steam_puff" : this.variant.sparkFrame
         }, 40);
       }
     }
     render(batcher, _atlas, state, _secondary, extras) {
-      let t = this.elapsed, v = this.variant, rawProgress = Math.min(1, Math.max(0, state.progress)), working = rawProgress > 1e-3 || this.juice.completionTimer > 0 || state.zone !== "idle" && !!state.actionHrid;
+      let t = this.elapsed, v = this.variant, tier = state.skilling?.tierPalette ?? "standard", cheeseCraft = v.zone === "cheesesmithing" && isCheeseCraftAction(state.skilling?.targetSlug, state.actionName);
+      this.isCheesePressActive = cheeseCraft;
+      let rawProgress = Math.min(1, Math.max(0, state.progress)), working = rawProgress > 1e-3 || this.juice.completionTimer > 0 || state.zone !== "idle" && !!state.actionHrid;
       this.juice.syncProgress(rawProgress, state.skilling?.durationSec ?? 0, working);
-      let progress = this.juice.getDisplayProgress(), pal = resolveSkillingPalette(state.skilling?.tierPalette ?? "standard", t, this.getFallbackPalette()), cycle = computeActionCycle(progress, t, this.juice.completionTimer, working);
-      this.juice.observeCycleImpact(cycle) && this.juice.spawnRadialParticles(236, 174, 10, v.sparkFrame, "spark_gold", 48), batcher.drawSprite({ frame: "backdrop_workshop", x: 0, y: 0 }), batcher.drawSprite({ frame: Math.floor(t * 7) % 2 === 0 ? "hearth_fire_0" : "hearth_fire_1", x: 85, y: 158 }), batcher.drawSprite({ frame: "prop_rack", x: 406, y: 184 });
-      let heroX = 204, heroY = 212, stationX = 264, stationY = 212;
-      batcher.drawSprite({ frame: "hero_shadow", x: heroX + 2, y: heroY + 2 }), batcher.drawSprite({ frame: "hero_shadow", x: stationX, y: stationY + 2, scaleX: 2, scaleY: 1 });
-      let propShakeX = this.juice.getPropShakeX(t), flashBoost = this.juice.getPropFlashBoost(), tierMix = (state.skilling?.tierPalette ?? "standard") === "standard" ? 0 : 0.24;
-      batcher.drawSprite({
-        frame: v.stationFrame,
+      let progress = this.juice.getDisplayProgress(), pal = resolveSkillingPalette(tier, t, this.getFallbackPalette()), cycle = computeActionCycle(progress, t, this.juice.completionTimer, working);
+      this.juice.observeCycleImpact(cycle) && this.juice.spawnRadialParticles(244, 172, 10, v.sparkFrame, "spark_gold", 48), batcher.drawSprite({ frame: "backdrop_workshop", x: 0, y: 0 }), batcher.drawSprite({ frame: Math.floor(t * 7) % 2 === 0 ? "hearth_fire_0" : "hearth_fire_1", x: 85, y: 158 }), batcher.drawSprite({ frame: "prop_rack", x: 406, y: 184 });
+      let heroX = 204, heroY = 212, stationX = 268, stationY = 212;
+      batcher.drawSprite({ frame: "hero_shadow", x: heroX + 2, y: heroY + 2 }), batcher.drawSprite({ frame: "hero_shadow", x: stationX, y: stationY + 2, scaleX: 2.2, scaleY: 1 });
+      let propShakeX = this.juice.getPropShakeX(t), flashBoost = this.juice.getPropFlashBoost(), stationFrame = cheeseCraft ? "station_cheese_press" : v.stationFrame, tierMix = tier === "standard" || cheeseCraft ? 0 : 0.24;
+      if (batcher.drawSprite({
+        frame: stationFrame,
         x: stationX + propShakeX,
         y: stationY,
         r: (1 - tierMix + pal.tint[0] * tierMix) * flashBoost,
         g: (1 - tierMix + pal.tint[1] * tierMix) * flashBoost,
         b: (1 - tierMix + pal.tint[2] * tierMix) * flashBoost
-      });
-      let capeFrame = Math.floor(t * 4.5) % 2 === 0 ? "hero_cape_0" : "hero_cape_1", bodyFrame = working ? `${v.heroToolPrefix}_${cycle.frameIndex}` : Math.floor(t * 2.2) % 2 === 0 ? "hero_idle_0" : "hero_idle_1";
+      }), cheeseCraft) {
+        let cheeseFrame = resolveCheeseSpriteFrame(tier), bob = working && cycle.isImpactFrame ? -1 : 0;
+        batcher.drawSprite({
+          frame: cheeseFrame,
+          x: stationX + 16 + propShakeX,
+          y: stationY - 33 + bob,
+          r: flashBoost,
+          g: flashBoost,
+          b: flashBoost
+        });
+      }
+      let capeFrame = Math.floor(t * 4.5) % 2 === 0 ? "hero_cape_0" : "hero_cape_1", toolPrefix = cheeseCraft ? "hero_cheesemaking" : v.heroToolPrefix, bodyFrame = working ? `${toolPrefix}_${cycle.frameIndex}` : Math.floor(t * 2.2) % 2 === 0 ? "hero_idle_0" : "hero_idle_1";
       batcher.drawSprite({ frame: capeFrame, x: heroX + cycle.lungeX, y: heroY }), batcher.drawSprite({ frame: bodyFrame, x: heroX + cycle.lungeX, y: heroY }), drawSkillingProgressBar(batcher, progress, pal), this.juice.renderPopups(batcher), batcher.flushAlpha(), drawSkillingShaderFx(
         batcher,
         t,
@@ -4647,7 +4696,7 @@ void main() {
         0,
         0,
         [1, 0.54, 0.2]
-      ), this.juice.renderBurst(batcher, stationX - 24, stationY - 38, pal.tint, extras), this.juice.renderParticles(batcher, pal.tint), batcher.flushAlpha(), batcher.flushAdditive();
+      ), this.juice.renderBurst(batcher, stationX - 18, stationY - 38, pal.tint, extras), this.juice.renderParticles(batcher, pal.tint), batcher.flushAlpha(), batcher.flushAdditive();
     }
   };
 
@@ -4796,7 +4845,7 @@ void main() {
       this.juice.observeCycleImpact(cycle) && (this.juice.spawnRadialParticles(v.propX - 16, v.propY - 26, 9, v.sparkFrame, "spark_gold", 48), v.zone === "woodcutting" && this.juice.spawnRadialParticles(v.propX - 4, v.propY - 68, 5, "spark_leaf", "spark_gold", 48));
       let parallaxX = v.zone === "market" ? 0 : Math.round(Math.sin(t * 0.22) * 1.5);
       batcher.drawSprite({ frame: v.backdropFrame, x: parallaxX, y: 0 }), v.secondaryProp && batcher.drawSprite({ frame: v.secondaryProp.frame, x: v.secondaryProp.x, y: v.secondaryProp.y }), batcher.drawSprite({ frame: "hero_shadow", x: v.heroX + 2, y: v.heroY + 2 }), batcher.drawSprite({ frame: "hero_shadow", x: v.propX, y: v.propY + 2, scaleX: 2, scaleY: 1 });
-      let propShakeX = this.juice.getPropShakeX(t), flashBoost = this.juice.getPropFlashBoost(), tierTintMix = (state.skilling?.tierPalette ?? "standard") === "standard" ? 0 : 0.22, propFrame = Math.floor(t * (v.zone === "idle" ? 6 : 2.4)) % 2 === 0 ? v.propFrames[0] : v.propFrames[1];
+      let propShakeX = this.juice.getPropShakeX(t), flashBoost = this.juice.getPropFlashBoost(), tierTintMix = (state.skilling?.tierPalette ?? "standard") === "standard" ? 0 : v.zone === "milking" ? 0.36 : 0.3, propFrame = Math.floor(t * (v.zone === "idle" ? 6 : 2.4)) % 2 === 0 ? v.propFrames[0] : v.propFrames[1];
       batcher.drawSprite({
         frame: propFrame,
         x: v.propX + propShakeX,
@@ -4858,7 +4907,7 @@ void main() {
       register({
         zone,
         atlasId: "arcane-sanctuary",
-        atlasVersion: 2,
+        atlasVersion: 3,
         requiredFrames: ["hero_enhancing_0", "hero_alchemy_0", "burst_celestial_0", "burst_crack_0"],
         archetype: "arcane-sanctuary",
         create: () => new ArcaneSanctuaryScene(zone)
@@ -4867,8 +4916,19 @@ void main() {
       register({
         zone,
         atlasId: "indoor-workshop",
-        atlasVersion: 2,
-        requiredFrames: ["hero_smithing_0", "hero_crafting_0", "hero_tailoring_0", "hero_cooking_0", "hero_brewing_0", "burst_spark_0"],
+        atlasVersion: 3,
+        requiredFrames: [
+          "hero_smithing_0",
+          "hero_cheesemaking_0",
+          "hero_crafting_0",
+          "hero_tailoring_0",
+          "hero_cooking_0",
+          "hero_brewing_0",
+          "station_cheese_press",
+          "cheese_burble",
+          "cheese_eternal",
+          "burst_spark_0"
+        ],
         archetype: "indoor-workshop",
         create: () => new IndoorWorkshopScene(zone)
       });
@@ -4876,7 +4936,7 @@ void main() {
       register({
         zone,
         atlasId: "wilds-town",
-        atlasVersion: 2,
+        atlasVersion: 3,
         requiredFrames: ["hero_woodcutting_0", "hero_foraging_0", "hero_milking_0", "burst_spark_0"],
         archetype: "wilds-town",
         create: () => new WildsTownScene(zone)
@@ -5846,7 +5906,7 @@ void main() {
     shell.mount(), mirror.subscribe((state) => {
       shell.updateState(state);
     }), mirror.start(), window.__MWI_PIXEL_WORLD__ = {
-      version: "0.8.0",
+      version: "0.8.5",
       openWorld: () => shell.openWorld(),
       closeWorld: () => shell.close(),
       toggleWorld: () => shell.toggleWorld(),

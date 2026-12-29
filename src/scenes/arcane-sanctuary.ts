@@ -257,13 +257,15 @@ export class ArcaneSanctuaryScene implements SceneInstance {
     const bobY = v.zone === 'enhancing' ? Math.round(Math.sin(t * 3.4) * 4 - progress * 8) : 0;
     if (v.zone === 'enhancing') {
       const boost = this.juice.completionTimer > 0 ? 1.38 : 1.0 + progress * 0.2;
+      const tier = state.skilling?.tierPalette ?? 'standard';
+      const mix = tier === 'standard' ? 0 : 0.34;
       batcher.drawSprite({
         frame: Math.floor(t * 4.5) % 2 === 0 ? 'item_levitate_0' : 'item_levitate_1',
         x: 240 + sx + propShakeX,
         y: 122 + sy + bobY,
-        r: boost,
-        g: boost,
-        b: boost,
+        r: (1 - mix + pal.tint[0] * mix) * boost,
+        g: (1 - mix + pal.tint[1] * mix) * boost,
+        b: (1 - mix + pal.tint[2] * mix) * boost,
       });
     }
 

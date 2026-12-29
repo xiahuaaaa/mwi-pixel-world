@@ -11,7 +11,7 @@
  */
 
 import type { LoadedAtlas } from '../assets/atlas-cache.ts';
-import type { IslandZone, MirrorState } from '../core/state-mirror.ts';
+import type { IslandZone, MaterialTier, MirrorState } from '../core/state-mirror.ts';
 import type { WebGL2SpriteBatcher } from '../render/webgl2-batcher.ts';
 import type { SceneInstance, SecondaryAtlasBinding } from './scene-registry.ts';
 import {
@@ -22,6 +22,47 @@ import {
   resolveSkillingPalette,
   type SkillingPalette,
 } from './skilling-choreography.ts';
+
+const CHEESE_GEAR_WORD_RE =
+  /(?:sword|mace|spear|bulwark|helmet|plate|boots|gauntlets|brush|shears|hatchet|hammer|chisel|needle|spatula|pot|alembic|enhancer|buckler|shield|axe|armor|weapon|tool|platebody|platelegs|剑|锤|矛|盾|头盔|板甲|胸甲|护腿|靴|手套|刷|剪|斧|凿|针|锅|器|甲|武器|工具|护手|护胫)/i;
+
+export function isCheeseCraftAction(
+  targetSlug?: string | null,
+  actionName?: string | null,
+): boolean {
+  const slug = targetSlug?.trim().toLowerCase() ?? '';
+  if (slug) {
+    return slug === 'cheese' || slug.endsWith('_cheese');
+  }
+  const name = actionName?.trim() ?? '';
+  if (!name) return false;
+  if (/(?:奶酪|\bcheese\b)/i.test(name) && !CHEESE_GEAR_WORD_RE.test(name)) {
+    return true;
+  }
+  return false;
+}
+
+export function resolveCheeseSpriteFrame(tier: MaterialTier): string {
+  switch (tier) {
+    case 'verdant':
+      return 'cheese_verdant';
+    case 'azure':
+      return 'cheese_azure';
+    case 'burble':
+    case 'arcane':
+      return 'cheese_burble';
+    case 'crimson':
+      return 'cheese_crimson';
+    case 'rainbow':
+      return 'cheese_rainbow';
+    case 'holy':
+      return 'cheese_holy';
+    case 'eternal':
+      return 'cheese_eternal';
+    default:
+      return 'cheese_standard';
+  }
+}
 
 export type WorkshopVariantZone =
   | 'cheesesmithing'
@@ -107,6 +148,7 @@ export class IndoorWorkshopScene implements SceneInstance {
   private elapsed = 0;
   private lastCompletionCount = 0;
   private ambientTimer = 0;
+  private isCheesePressActive = false;
   private readonly juice = new SkillingJuiceController();
 
   constructor(zone: WorkshopVariantZone) {
@@ -121,6 +163,9 @@ export class IndoorWorkshopScene implements SceneInstance {
     this.elapsed = 0;
     this.ambientTimer = 0;
     this.lastCompletionCount = state.completionCount;
+    this.isCheesePressActive =
+      this.variant.zone === 'cheesesmithing' &&
+      isCheeseCraftAction(state.skilling?.targetSlug, state.actionName);
     this.juice.reset();
     const active = state.zone !== 'idle' && (state.progress > 0.001 || Boolean(state.actionHrid));
     this.juice.syncProgress(state.progress, state.skilling?.durationSec ?? 0, active);
@@ -136,6 +181,9 @@ export class IndoorWorkshopScene implements SceneInstance {
   }
 
   public onStateUpdate(state: MirrorState): void {
+    this.isCheesePressActive =
+      this.variant.zone === 'cheesesmithing' &&
+      isCheeseCraftAction(state.skilling?.targetSlug, state.actionName);
     const active = state.zone !== 'idle' && (state.progress > 0.001 || this.juice.completionTimer > 0 || Boolean(state.actionHrid));
     this.juice.syncProgress(state.progress, state.skilling?.durationSec ?? 0, active);
     if (state.completionCount > this.lastCompletionCount) {
@@ -163,14 +211,15 @@ export class IndoorWorkshopScene implements SceneInstance {
     if (this.ambientTimer >= 0.28) {
       this.ambientTimer = 0;
       const seed = Math.floor(this.elapsed * 11);
+      const emitSteam = this.variant.usesSteam || this.isCheesePressActive;
       this.juice.addParticle({
-        x: 254 + ((seed * 19) % 28) - 14,
+        x: (this.isCheesePressActive ? 236 : 254) + ((seed * 19) % 24) - 12,
         y: 162,
         vx: ((seed % 5) - 2) * 3,
         vy: -16 - (seed % 10),
         life: 0,
         maxLife: 0.9,
-        frame: this.variant.usesSteam ? 'steam_puff' : this.variant.sparkFrame,
+        frame: emitSteam ? 'steam_puff' : this.variant.sparkFrame,
       }, 40);
     }
   }
@@ -184,6 +233,11 @@ export class IndoorWorkshopScene implements SceneInstance {
   ): void {
     const t = this.elapsed;
     const v = this.variant;
+    const tier = state.skilling?.tierPalette ?? 'standard';
+    const cheeseCraft =
+      v.zone === 'cheesesmithing' &&
+      isCheeseCraftAction(state.skilling?.targetSlug, state.actionName);
+    this.isCheesePressActive = cheeseCraft;
     const rawProgress = Math.min(1, Math.max(0, state.progress));
     const working =
       rawProgress > 0.001 ||
@@ -191,10 +245,10 @@ export class IndoorWorkshopScene implements SceneInstance {
       (state.zone !== 'idle' && Boolean(state.actionHrid));
     this.juice.syncProgress(rawProgress, state.skilling?.durationSec ?? 0, working);
     const progress = this.juice.getDisplayProgress();
-    const pal = resolveSkillingPalette(state.skilling?.tierPalette ?? 'standard', t, this.getFallbackPalette());
+    const pal = resolveSkillingPalette(tier, t, this.getFallbackPalette());
     const cycle = computeActionCycle(progress, t, this.juice.completionTimer, working);
     if (this.juice.observeCycleImpact(cycle)) {
-      this.juice.spawnRadialParticles(236, 174, 10, v.sparkFrame, 'spark_gold', 48);
+      this.juice.spawnRadialParticles(244, 172, 10, v.sparkFrame, 'spark_gold', 48);
     }
 
     batcher.drawSprite({ frame: 'backdrop_workshop', x: 0, y: 0 });
@@ -203,16 +257,17 @@ export class IndoorWorkshopScene implements SceneInstance {
 
     const heroX = 204;
     const heroY = 212;
-    const stationX = 264;
+    const stationX = 268;
     const stationY = 212;
     batcher.drawSprite({ frame: 'hero_shadow', x: heroX + 2, y: heroY + 2 });
-    batcher.drawSprite({ frame: 'hero_shadow', x: stationX, y: stationY + 2, scaleX: 2, scaleY: 1 });
+    batcher.drawSprite({ frame: 'hero_shadow', x: stationX, y: stationY + 2, scaleX: 2.2, scaleY: 1 });
 
     const propShakeX = this.juice.getPropShakeX(t);
     const flashBoost = this.juice.getPropFlashBoost();
-    const tierMix = (state.skilling?.tierPalette ?? 'standard') === 'standard' ? 0 : 0.24;
+    const stationFrame = cheeseCraft ? 'station_cheese_press' : v.stationFrame;
+    const tierMix = tier === 'standard' || cheeseCraft ? 0 : 0.24;
     batcher.drawSprite({
-      frame: v.stationFrame,
+      frame: stationFrame,
       x: stationX + propShakeX,
       y: stationY,
       r: (1 - tierMix + pal.tint[0] * tierMix) * flashBoost,
@@ -220,9 +275,23 @@ export class IndoorWorkshopScene implements SceneInstance {
       b: (1 - tierMix + pal.tint[2] * tierMix) * flashBoost,
     });
 
+    if (cheeseCraft) {
+      const cheeseFrame = resolveCheeseSpriteFrame(tier);
+      const bob = working && cycle.isImpactFrame ? -1 : 0;
+      batcher.drawSprite({
+        frame: cheeseFrame,
+        x: stationX + 16 + propShakeX,
+        y: stationY - 33 + bob,
+        r: flashBoost,
+        g: flashBoost,
+        b: flashBoost,
+      });
+    }
+
     const capeFrame = Math.floor(t * 4.5) % 2 === 0 ? 'hero_cape_0' : 'hero_cape_1';
+    const toolPrefix = cheeseCraft ? 'hero_cheesemaking' : v.heroToolPrefix;
     const bodyFrame = working
-      ? `${v.heroToolPrefix}_${cycle.frameIndex}`
+      ? `${toolPrefix}_${cycle.frameIndex}`
       : Math.floor(t * 2.2) % 2 === 0 ? 'hero_idle_0' : 'hero_idle_1';
     batcher.drawSprite({ frame: capeFrame, x: heroX + cycle.lungeX, y: heroY });
     batcher.drawSprite({ frame: bodyFrame, x: heroX + cycle.lungeX, y: heroY });
@@ -237,7 +306,7 @@ export class IndoorWorkshopScene implements SceneInstance {
       this.juice.propFlashTimer * 1.4, pal, 0, 0, [1.0, 0.54, 0.2],
     );
 
-    this.juice.renderBurst(batcher, stationX - 24, stationY - 38, pal.tint, extras);
+    this.juice.renderBurst(batcher, stationX - 18, stationY - 38, pal.tint, extras);
     this.juice.renderParticles(batcher, pal.tint);
     batcher.flushAlpha();
     batcher.flushAdditive();

@@ -89,36 +89,47 @@ export function createDefaultSceneRegistry(): Map<IslandZone, SceneDescriptor> {
     create: () => new BossArenaScene(),
   });
 
-  // 2. Arcane Sanctuary Archetype (enhancing, alchemy, labyrinth) — v2 tool-bound heroes & bursts
+  // 2. Arcane Sanctuary Archetype (enhancing, alchemy, labyrinth) — v3 Hi-Bit Gothic Sanctum
   for (const zone of ['enhancing', 'alchemy', 'labyrinth'] as const) {
     register({
       zone,
       atlasId: 'arcane-sanctuary',
-      atlasVersion: 2,
+      atlasVersion: 3,
       requiredFrames: ['hero_enhancing_0', 'hero_alchemy_0', 'burst_celestial_0', 'burst_crack_0'],
       archetype: 'arcane-sanctuary',
       create: () => new ArcaneSanctuaryScene(zone),
     });
   }
 
-  // 3. Indoor Workshop Archetype (cheesesmithing, crafting, tailoring, cooking, brewing) — v2
+  // 3. Indoor Workshop Archetype (cheesesmithing, crafting, tailoring, cooking, brewing) — v3
   for (const zone of ['cheesesmithing', 'crafting', 'tailoring', 'cooking', 'brewing'] as const) {
     register({
       zone,
       atlasId: 'indoor-workshop',
-      atlasVersion: 2,
-      requiredFrames: ['hero_smithing_0', 'hero_crafting_0', 'hero_tailoring_0', 'hero_cooking_0', 'hero_brewing_0', 'burst_spark_0'],
+      atlasVersion: 3,
+      requiredFrames: [
+        'hero_smithing_0',
+        'hero_cheesemaking_0',
+        'hero_crafting_0',
+        'hero_tailoring_0',
+        'hero_cooking_0',
+        'hero_brewing_0',
+        'station_cheese_press',
+        'cheese_burble',
+        'cheese_eternal',
+        'burst_spark_0',
+      ],
       archetype: 'indoor-workshop',
       create: () => new IndoorWorkshopScene(zone),
     });
   }
 
-  // 4. Wilds & Town Archetype (milking, foraging, woodcutting, market, idle) — v2
+  // 4. Wilds & Town Archetype (milking, foraging, woodcutting, market, idle) — v3
   for (const zone of ['milking', 'foraging', 'woodcutting', 'market', 'idle'] as const) {
     register({
       zone,
       atlasId: 'wilds-town',
-      atlasVersion: 2,
+      atlasVersion: 3,
       requiredFrames: ['hero_woodcutting_0', 'hero_foraging_0', 'hero_milking_0', 'burst_spark_0'],
       archetype: 'wilds-town',
       create: () => new WildsTownScene(zone),
