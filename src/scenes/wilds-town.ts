@@ -54,7 +54,7 @@ export const WILDS_VARIANTS: Readonly<Record<WildsVariantZone, WildsVariantConfi
     propFrames: ['prop_cow_0', 'prop_cow_1'],
     propX: 288,
     propY: 214,
-    heroX: 184,
+    heroX: 246,
     heroY: 214,
     primaryLight: [0.54, 0.84, 1.0],
     secondaryLight: [0.92, 0.96, 1.0],
@@ -70,7 +70,7 @@ export const WILDS_VARIANTS: Readonly<Record<WildsVariantZone, WildsVariantConfi
     propFrames: ['prop_herbs_0', 'prop_herbs_1'],
     propX: 286,
     propY: 212,
-    heroX: 188,
+    heroX: 246,
     heroY: 214,
     primaryLight: [0.46, 0.94, 0.56],
     secondaryLight: [0.36, 0.86, 1.0],
@@ -87,7 +87,7 @@ export const WILDS_VARIANTS: Readonly<Record<WildsVariantZone, WildsVariantConfi
     propX: 294,
     propY: 216,
     secondaryProp: { frame: 'prop_stump', x: 382, y: 222 },
-    heroX: 196,
+    heroX: 258,
     heroY: 216,
     primaryLight: [0.36, 0.88, 0.58],
     secondaryLight: [0.34, 0.84, 1.0],
@@ -152,6 +152,8 @@ export class WildsTownScene implements SceneInstance {
     this.ambientTimer = 0;
     this.lastCompletionCount = state.completionCount;
     this.juice.reset();
+    const active = this.variant.showProgressBar && (state.progress > 0.001 || (state.zone !== 'idle' && Boolean(state.actionHrid)));
+    this.juice.syncProgress(state.progress, state.skilling?.durationSec ?? 0, active);
   }
 
   public exit(): void {
@@ -164,6 +166,8 @@ export class WildsTownScene implements SceneInstance {
   }
 
   public onStateUpdate(state: MirrorState): void {
+    const active = this.variant.showProgressBar && (state.progress > 0.001 || this.juice.completionTimer > 0 || (state.zone !== 'idle' && Boolean(state.actionHrid)));
+    this.juice.syncProgress(state.progress, state.skilling?.durationSec ?? 0, active);
     if (state.completionCount > this.lastCompletionCount) {
       this.lastCompletionCount = state.completionCount;
       const pal = resolveSkillingPalette(state.skilling?.tierPalette ?? 'standard', this.elapsed, this.getFallbackPalette());
@@ -175,7 +179,10 @@ export class WildsTownScene implements SceneInstance {
         maxCount: state.skilling?.maxCount ?? state.maxCount ?? 0,
         color: pal.barHighlight,
       });
-      this.juice.spawnRadialParticles(this.variant.propX - 18, this.variant.propY - 42, 14, this.variant.sparkFrame, 'spark_gold', 40);
+      this.juice.spawnRadialParticles(this.variant.propX - 16, this.variant.propY - 28, 16, this.variant.sparkFrame, 'spark_gold', 48);
+      if (this.variant.zone === 'woodcutting') {
+        this.juice.spawnRadialParticles(this.variant.propX - 4, this.variant.propY - 72, 10, 'spark_leaf', 'spark_gold', 48);
+      }
     } else if (state.completionCount < this.lastCompletionCount) {
       this.lastCompletionCount = state.completionCount;
     }
@@ -210,12 +217,21 @@ export class WildsTownScene implements SceneInstance {
   ): void {
     const t = this.elapsed;
     const v = this.variant;
-    const progress = Math.min(1, Math.max(0, state.progress));
+    const rawProgress = Math.min(1, Math.max(0, state.progress));
+    const isGathering =
+      v.showProgressBar &&
+      (rawProgress > 0.001 ||
+        this.juice.completionTimer > 0 ||
+        (state.zone !== 'idle' && Boolean(state.actionHrid)));
+    this.juice.syncProgress(rawProgress, state.skilling?.durationSec ?? 0, isGathering);
+    const progress = this.juice.getDisplayProgress();
     const pal = resolveSkillingPalette(state.skilling?.tierPalette ?? 'standard', t, this.getFallbackPalette());
-    const isGathering = v.showProgressBar && (progress > 0.02 || this.juice.completionTimer > 0);
     const cycle = computeActionCycle(progress, t, this.juice.completionTimer, isGathering);
     if (this.juice.observeCycleImpact(cycle)) {
-      this.juice.spawnRadialParticles(v.propX - 24, v.propY - 38, 6, v.sparkFrame, 'spark_gold', 40);
+      this.juice.spawnRadialParticles(v.propX - 16, v.propY - 26, 9, v.sparkFrame, 'spark_gold', 48);
+      if (v.zone === 'woodcutting') {
+        this.juice.spawnRadialParticles(v.propX - 4, v.propY - 68, 5, 'spark_leaf', 'spark_gold', 48);
+      }
     }
 
     const parallaxX = v.zone === 'market' ? 0 : Math.round(Math.sin(t * 0.22) * 1.5);
@@ -256,7 +272,7 @@ export class WildsTownScene implements SceneInstance {
       this.juice.propFlashTimer * 1.2, pal,
     );
 
-    this.juice.renderBurst(batcher, v.propX - 18, v.propY - 42, pal.tint, extras);
+    this.juice.renderBurst(batcher, v.propX - 16, v.propY - 32, pal.tint, extras);
     this.juice.renderParticles(batcher, pal.tint);
     batcher.flushAdditive();
   }

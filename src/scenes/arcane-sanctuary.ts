@@ -115,6 +115,8 @@ export class ArcaneSanctuaryScene implements SceneInstance {
     this.ambientTimer = 0;
     this.lastCompletionCount = state.completionCount;
     this.juice.reset();
+    const active = state.zone !== 'idle' && (state.progress > 0.001 || Boolean(state.actionHrid));
+    this.juice.syncProgress(state.progress, state.skilling?.durationSec ?? 0, active);
   }
 
   public exit(): void {
@@ -128,6 +130,8 @@ export class ArcaneSanctuaryScene implements SceneInstance {
 
   public onStateUpdate(state: MirrorState): void {
     const sk = state.skilling;
+    const active = state.zone !== 'idle' && (state.progress > 0.001 || this.juice.completionTimer > 0 || Boolean(state.actionHrid));
+    this.juice.syncProgress(state.progress, sk?.durationSec ?? 0, active);
     const outcome = sk?.enhancingOutcome ?? 'none';
     const outcomeFired = this.variant.zone === 'enhancing' && outcome !== 'none';
     if (state.completionCount > this.lastCompletionCount || outcomeFired) {
@@ -183,7 +187,13 @@ export class ArcaneSanctuaryScene implements SceneInstance {
   ): void {
     const t = this.elapsed;
     const v = this.variant;
-    const progress = Math.min(1, Math.max(0, state.progress));
+    const rawProgress = Math.min(1, Math.max(0, state.progress));
+    const channeling =
+      rawProgress > 0.001 ||
+      this.juice.completionTimer > 0 ||
+      (state.zone !== 'idle' && Boolean(state.actionHrid));
+    this.juice.syncProgress(rawProgress, state.skilling?.durationSec ?? 0, channeling);
+    const progress = this.juice.getDisplayProgress();
     const pulse = 0.65 + 0.35 * Math.sin(t * 3.2);
     const pal = resolveSkillingPalette(
       state.skilling?.tierPalette ?? 'standard',
@@ -191,10 +201,9 @@ export class ArcaneSanctuaryScene implements SceneInstance {
       this.getFallbackPalette(),
       v.zone === 'alchemy' ? state.skilling?.alchemyMode : null,
     );
-    const channeling = progress > 0.02 || this.juice.completionTimer > 0;
     const cycle = computeActionCycle(progress, t, this.juice.completionTimer, channeling);
     if (this.juice.observeCycleImpact(cycle)) {
-      this.juice.spawnRadialParticles(240, 148, 7, v.sparkFrame, v.secondarySparkFrame, 48);
+      this.juice.spawnRadialParticles(240, 148, 10, v.sparkFrame, v.secondarySparkFrame, 48);
     }
     const [sx, sy] = this.juice.getScreenShake(t);
 
@@ -214,7 +223,7 @@ export class ArcaneSanctuaryScene implements SceneInstance {
     });
     batcher.flushAdditive();
 
-    const heroX = 148 + sx;
+    const heroX = 178 + sx;
     const heroY = 208 + sy;
     drawSkillingShaderFx(
       batcher, t, 240 + sx, 202 + sy, 240 + sx, 148 + sy, heroX + 12, heroY - 26,
@@ -245,8 +254,8 @@ export class ArcaneSanctuaryScene implements SceneInstance {
       b: flashBoost,
     });
 
+    const bobY = v.zone === 'enhancing' ? Math.round(Math.sin(t * 3.4) * 4 - progress * 8) : 0;
     if (v.zone === 'enhancing') {
-      const bobY = Math.round(Math.sin(t * 3.4) * 4 - progress * 8);
       const boost = this.juice.completionTimer > 0 ? 1.38 : 1.0 + progress * 0.2;
       batcher.drawSprite({
         frame: Math.floor(t * 4.5) % 2 === 0 ? 'item_levitate_0' : 'item_levitate_1',
@@ -270,6 +279,37 @@ export class ArcaneSanctuaryScene implements SceneInstance {
     drawSkillingProgressBar(batcher, progress, pal);
     this.juice.renderPopups(batcher);
     batcher.flushAlpha();
+
+    // Bright energy arc connecting hero's staff/hammer tip to the levitating item / cauldron
+    if (channeling) {
+      const startX = heroX + 18 + cycle.lungeX;
+      const startY = heroY - 34;
+      const endX = 240 + sx + propShakeX;
+      const endY = v.zone === 'enhancing' ? 124 + sy + bobY : v.zone === 'alchemy' ? 162 + sy : 148 + sy;
+      const midX = (startX + endX) * 0.5;
+      const midY = Math.min(startY, endY) - 10 + Math.sin(t * 14) * 3;
+      const arcSteps = 9;
+      for (let i = 0; i <= arcSteps; i++) {
+        const u = i / arcSteps;
+        const inv = 1 - u;
+        const bx = inv * inv * startX + 2 * inv * u * midX + u * u * endX;
+        const by = inv * inv * startY + 2 * inv * u * midY + u * u * endY;
+        const jitter = i === 0 || i === arcSteps ? 0 : Math.sin(t * 28 + i * 1.9) * 3.0;
+        const s = 0.72 + Math.sin(u * Math.PI) * 0.45 + (cycle.isImpactFrame ? 0.22 : 0);
+        batcher.drawSprite({
+          frame: i % 2 === 0 ? v.sparkFrame : v.secondarySparkFrame,
+          x: Math.round(bx),
+          y: Math.round(by + jitter),
+          scaleX: s,
+          scaleY: s,
+          r: Math.min(1, pal.barHighlight[0] * 1.15),
+          g: Math.min(1, pal.barHighlight[1] * 1.15),
+          b: Math.min(1, pal.barHighlight[2] * 1.15),
+          a: 0.72 + 0.28 * pulse,
+          additive: true,
+        });
+      }
+    }
 
     if (v.zone === 'enhancing' && (this.juice.completionTimer > 0 || progress > 0.72)) {
       batcher.drawSprite({

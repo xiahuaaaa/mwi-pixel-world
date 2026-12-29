@@ -413,3 +413,115 @@ test('Phase 5 Gate 5: Scene switching across skilling + combat evicts all previo
     `Expected >= 5 total GPU texture deletions across switches, got ${cache.getDiagnostics().deletedTextureCount}`,
   );
 });
+
+test('Phase 5 Gate 6: Stale updatedAt > durationSec wraps smoothly in [0, 1) instead of freezing at 1.0 & rhythmic tool swing advances over elapsed time', () => {
+  const prevDoc = globalThis.document;
+  const prevGetComputedStyle = globalThis.getComputedStyle;
+  try {
+    // updatedAt is 25.4s ago, well past durationSec = 10.0s, AND DOM bar is frozen at 100%
+    const staleUpdatedAtIso = new Date(Date.now() - 25400).toISOString();
+    const actionObj = {
+      actionHrid: '/actions/crafting/arcane_lumber',
+      currentCount: 599,
+      maxCount: 1290,
+      updatedAt: staleUpdatedAtIso,
+    };
+    const rootNode = {
+      _reactRootContainer: {
+        current: {
+          stateNode: { state: { characterActions: [actionObj] } },
+          child: null,
+          sibling: null,
+        },
+      },
+    };
+    const innerBar = {
+      style: {
+        width: '100%',
+        getPropertyValue(prop) {
+          return prop === '--duration' ? '10s' : '';
+        },
+      },
+      getAttribute(name) {
+        return name === 'style' ? '--duration: 10s; width: 100%;' : null;
+      },
+    };
+    const progressEl = {
+      style: {
+        width: '100%',
+        getPropertyValue() {
+          return '';
+        },
+      },
+      getAttribute() {
+        return null;
+      },
+      querySelector(sel) {
+        return sel.includes('ProgressBar_innerBar') ? innerBar : null;
+      },
+    };
+
+    let mockTransform = 'none';
+    globalThis.getComputedStyle = () => ({ transform: mockTransform });
+    globalThis.document = {
+      title: '神秘木板 (691) - Milky Way Idle',
+      hidden: false,
+      getElementById(id) {
+        return id === 'root' ? rootNode : null;
+      },
+      querySelector(sel) {
+        if (sel === '#root') return rootNode;
+        if (sel.includes('Header_actionName')) {
+          return { textContent: '神秘木板 (691)', getAttribute: () => null };
+        }
+        if (sel.includes('ProgressBar_progress') || sel.includes('progressbar') || sel.includes('ProgressBar_')) {
+          return progressEl;
+        }
+        return null;
+      },
+      querySelectorAll() {
+        return [];
+      },
+    };
+
+    const mirror = new MwiStateMirror({ root: globalThis.document });
+    const s0 = mirror.pollOnce();
+    assert.equal(s0.zone, 'crafting');
+    assert.equal(s0.skilling.durationSec, 10);
+    assert.ok(
+      s0.progress >= 0 && s0.progress < 1.0,
+      `Expected stale updatedAt > durationSec to wrap strictly in [0, 1), got ${s0.progress}`,
+    );
+    assert.ok(
+      s0.progress > 0.35 && s0.progress < 0.75,
+      `Expected 25.4s % 10s to yield ~0.54, got ${s0.progress}`,
+    );
+
+    // Incrementing currentCount resets localCycleStartMs to Date.now() -> progress wraps near 0
+    actionObj.currentCount = 600;
+    const s1 = mirror.pollOnce();
+    assert.equal(s1.completionCount, s0.completionCount + 1);
+    assert.ok(
+      s1.progress >= 0 && s1.progress < 0.15,
+      `Expected currentCount increment to reset localCycleStartMs near 0, got ${s1.progress}`,
+    );
+
+    // Active CSS transform scaleX on ProgressBar_innerBar is read directly
+    mockTransform = 'matrix(0.42, 0, 0, 1, 0, 0)';
+    const s2 = mirror.pollOnce();
+    assert.ok(
+      Math.abs(s2.progress - 0.42) < 0.01,
+      `Expected ProgressBar_innerBar computed scaleX=0.42, got ${s2.progress}`,
+    );
+
+    // Rhythmic 1.8Hz tool work-swing loop cycles through all 4 frames (0,1,2,3) over elapsed time
+    const seenFrames = new Set();
+    for (let t = 0.05; t <= 0.75; t += 0.05) {
+      seenFrames.add(computeActionCycle(0.55, t, 0, true).frameIndex);
+    }
+    assert.deepEqual([...seenFrames].sort(), [0, 1, 2, 3]);
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.getComputedStyle = prevGetComputedStyle;
+  }
+});

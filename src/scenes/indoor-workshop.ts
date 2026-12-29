@@ -122,6 +122,8 @@ export class IndoorWorkshopScene implements SceneInstance {
     this.ambientTimer = 0;
     this.lastCompletionCount = state.completionCount;
     this.juice.reset();
+    const active = state.zone !== 'idle' && (state.progress > 0.001 || Boolean(state.actionHrid));
+    this.juice.syncProgress(state.progress, state.skilling?.durationSec ?? 0, active);
   }
 
   public exit(): void {
@@ -134,18 +136,20 @@ export class IndoorWorkshopScene implements SceneInstance {
   }
 
   public onStateUpdate(state: MirrorState): void {
+    const active = state.zone !== 'idle' && (state.progress > 0.001 || this.juice.completionTimer > 0 || Boolean(state.actionHrid));
+    this.juice.syncProgress(state.progress, state.skilling?.durationSec ?? 0, active);
     if (state.completionCount > this.lastCompletionCount) {
       this.lastCompletionCount = state.completionCount;
       const pal = resolveSkillingPalette(state.skilling?.tierPalette ?? 'standard', this.elapsed, this.getFallbackPalette());
       this.juice.triggerCompletion({
-        anchorX: 264,
-        anchorY: 112,
+        anchorX: 254,
+        anchorY: 110,
         yieldLabel: state.skilling?.recentYieldLabel ?? null,
         currentCount: state.skilling?.currentCount ?? state.currentCount ?? 0,
         maxCount: state.skilling?.maxCount ?? state.maxCount ?? 0,
         color: pal.barHighlight,
       });
-      this.juice.spawnRadialParticles(256, 174, 14, this.variant.sparkFrame, 'spark_gold', 40);
+      this.juice.spawnRadialParticles(238, 174, 20, this.variant.sparkFrame, 'spark_gold', 48);
     } else if (state.completionCount < this.lastCompletionCount) {
       this.lastCompletionCount = state.completionCount;
     }
@@ -180,19 +184,24 @@ export class IndoorWorkshopScene implements SceneInstance {
   ): void {
     const t = this.elapsed;
     const v = this.variant;
-    const progress = Math.min(1, Math.max(0, state.progress));
+    const rawProgress = Math.min(1, Math.max(0, state.progress));
+    const working =
+      rawProgress > 0.001 ||
+      this.juice.completionTimer > 0 ||
+      (state.zone !== 'idle' && Boolean(state.actionHrid));
+    this.juice.syncProgress(rawProgress, state.skilling?.durationSec ?? 0, working);
+    const progress = this.juice.getDisplayProgress();
     const pal = resolveSkillingPalette(state.skilling?.tierPalette ?? 'standard', t, this.getFallbackPalette());
-    const working = progress > 0.02 || this.juice.completionTimer > 0;
     const cycle = computeActionCycle(progress, t, this.juice.completionTimer, working);
     if (this.juice.observeCycleImpact(cycle)) {
-      this.juice.spawnRadialParticles(256, 174, 6, v.sparkFrame, 'spark_gold', 40);
+      this.juice.spawnRadialParticles(236, 174, 10, v.sparkFrame, 'spark_gold', 48);
     }
 
     batcher.drawSprite({ frame: 'backdrop_workshop', x: 0, y: 0 });
     batcher.drawSprite({ frame: Math.floor(t * 7.0) % 2 === 0 ? 'hearth_fire_0' : 'hearth_fire_1', x: 85, y: 158 });
     batcher.drawSprite({ frame: 'prop_rack', x: 406, y: 184 });
 
-    const heroX = 176;
+    const heroX = 204;
     const heroY = 212;
     const stationX = 264;
     const stationY = 212;
@@ -228,7 +237,7 @@ export class IndoorWorkshopScene implements SceneInstance {
       this.juice.propFlashTimer * 1.4, pal, 0, 0, [1.0, 0.54, 0.2],
     );
 
-    this.juice.renderBurst(batcher, stationX - 6, stationY - 40, pal.tint, extras);
+    this.juice.renderBurst(batcher, stationX - 24, stationY - 38, pal.tint, extras);
     this.juice.renderParticles(batcher, pal.tint);
     batcher.flushAlpha();
     batcher.flushAdditive();

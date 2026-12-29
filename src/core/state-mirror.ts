@@ -643,10 +643,35 @@ function parseProgressFromElement(el: HTMLElement | null): number {
   }
 
   const fill = queryFirst<HTMLElement>(MWI_SELECTORS.progressFill, el) ?? el;
-  const widthStyle = fill.style.width;
+
+  // Check CSS transform scaleX on live MWI ProgressBar_innerBar (e.g. matrix(0.42, 0, 0, 1, 0, 0))
+  if (typeof getComputedStyle === 'function') {
+    try {
+      const cs = getComputedStyle(fill);
+      const tf = cs?.transform;
+      if (tf && tf !== 'none') {
+        const m = tf.match(/^matrix\(\s*([0-9.eE+-]+)\s*,\s*([0-9.eE+-]+)/);
+        if (m) {
+          const scaleX = Number.parseFloat(m[1]);
+          const skewY = Number.parseFloat(m[2]);
+          if (Number.isFinite(scaleX) && Math.abs(skewY) < 1e-4 && scaleX >= 0 && scaleX < 0.999) {
+            return clampProgress(scaleX);
+          }
+        }
+      }
+    } catch {
+      // Ignore computed style error in non-DOM test harnesses
+    }
+  }
+
+  const widthStyle = fill.style?.width;
+  let inlineWidthPct: number | null = null;
   if (widthStyle && widthStyle.endsWith('%')) {
     const pct = Number.parseFloat(widthStyle);
-    if (Number.isFinite(pct)) return clampProgress(pct / 100);
+    if (Number.isFinite(pct)) {
+      if (pct > 0 && pct < 99.9) return clampProgress(pct / 100);
+      inlineWidthPct = pct;
+    }
   }
 
   // Fallback: compute rendered pixel width ratio when CSS transform/width is computed
@@ -660,6 +685,10 @@ function parseProgressFromElement(el: HTMLElement | null): number {
     if (outerRect.width > 0 && innerRect.width >= 0) {
       return clampProgress(innerRect.width / outerRect.width);
     }
+  }
+
+  if (inlineWidthPct !== null) {
+    return clampProgress(inlineWidthPct / 100);
   }
 
   const textMatch = (el.textContent ?? '').match(/(\d+(?:\.\d+)?)\s*%/);
@@ -756,16 +785,19 @@ export function classifyAlchemyMode(
 
 export function parseDurationFromProgressElement(el: HTMLElement | null): number {
   if (!el) return 0;
-  const cssVar = el.style?.getPropertyValue?.('--duration')?.trim() ?? '';
-  if (cssVar) {
-    const parsed = Number.parseFloat(cssVar);
-    if (Number.isFinite(parsed) && parsed > 0) return parsed;
-  }
-  const styleAttr = el.getAttribute?.('style') ?? '';
-  const styleMatch = styleAttr.match(/--duration\s*:\s*([0-9]+(?:\.[0-9]+)?)/);
-  if (styleMatch) {
-    const parsed = Number.parseFloat(styleMatch[1]);
-    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  const fill = queryFirst<HTMLElement>(MWI_SELECTORS.progressFill, el);
+  for (const node of fill && fill !== el ? [el, fill] : [el]) {
+    const cssVar = node.style?.getPropertyValue?.('--duration')?.trim() ?? '';
+    if (cssVar) {
+      const parsed = Number.parseFloat(cssVar);
+      if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    }
+    const styleAttr = node.getAttribute?.('style') ?? '';
+    const styleMatch = styleAttr.match(/--duration\s*:\s*([0-9]+(?:\.[0-9]+)?)/);
+    if (styleMatch) {
+      const parsed = Number.parseFloat(styleMatch[1]);
+      if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    }
   }
   const textMatch = (el.textContent ?? '').match(/(\d+(?:\.\d+)?)\s*s\b/i);
   if (textMatch) {
@@ -1585,6 +1617,9 @@ export class MwiStateMirror {
   private lastRecentLootCounter: number | null = null;
   private prevEnhancingLevel: number | null = null;
   private prevEnhancingItemBase: string | null = null;
+  private localCycleActionKey: string | null = null;
+  private localCycleStartMs = 0;
+  private localCycleLastCount: number | null = null;
   private readonly stickyActorStyles = new Map<string, CombatStyle>();
   private readonly prevDomSplatSigs = new Map<string, string>();
   private pendingDomSplats = new Map<string, DomCombatSplat[]>();
@@ -2214,14 +2249,42 @@ export class MwiStateMirror {
       'dragon_planet';
     const durationSec = parseDurationFromProgressElement(progressEl);
     const domProgress = parseProgressFromElement(progressEl);
+    const actionKey = zone === 'idle' ? null : (actionHrid ?? actionName);
+    const curCount = fiber?.currentCount ?? null;
+    if (actionKey === null) {
+      this.localCycleActionKey = null;
+      this.localCycleStartMs = 0;
+      this.localCycleLastCount = null;
+    } else if (actionKey !== this.localCycleActionKey) {
+      this.localCycleActionKey = actionKey;
+      this.localCycleLastCount = curCount;
+      const parsedUpdatedMs = fiber?.actionUpdatedAt ? Date.parse(fiber.actionUpdatedAt) : NaN;
+      this.localCycleStartMs =
+        Number.isFinite(parsedUpdatedMs) && parsedUpdatedMs <= now ? parsedUpdatedMs : now;
+    } else if (
+      curCount !== null &&
+      this.localCycleLastCount !== null &&
+      curCount > this.localCycleLastCount
+    ) {
+      this.localCycleLastCount = curCount;
+      this.localCycleStartMs = now;
+    } else if (curCount !== null) {
+      this.localCycleLastCount = curCount;
+    }
+
     let progress = fiber?.progress ?? domProgress;
-    if (fiber?.progress === undefined && domProgress === 0 && fiber?.actionUpdatedAt && durationSec > 0) {
-      const updatedMs = Date.parse(fiber.actionUpdatedAt);
-      if (Number.isFinite(updatedMs)) {
-        const elapsedSec = Math.max(0, (now - updatedMs) / 1000);
-        progress = clampProgress(
-          elapsedSec <= durationSec ? elapsedSec / durationSec : (elapsedSec % durationSec) / durationSec,
-        );
+    // Never clamp permanently to 1.0 when updatedAt lags/exceeds durationSec or DOM bar stalls at 0%/100%
+    if (fiber?.progress === undefined && actionKey !== null && (domProgress <= 0 || domProgress >= 0.995)) {
+      const effectiveDurationSec =
+        durationSec > 0
+          ? durationSec
+          : domProgress >= 0.995 && zone !== 'combat' && zone !== 'market'
+            ? 4.0
+            : 0;
+      if (effectiveDurationSec > 0) {
+        const durationMs = effectiveDurationSec * 1000;
+        const elapsedMs = Math.max(0, now - this.localCycleStartMs);
+        progress = (elapsedMs % durationMs) / durationMs;
       }
     }
     const characterName =

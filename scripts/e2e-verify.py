@@ -634,7 +634,27 @@ def main() -> None:
             diag_unpinned = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics()")
             assert diag_unpinned["pinnedScene"] is None
             assert diag_unpinned["activeScene"] == "crafting"
-            print("[e2e] Mini-Overworld Pin & Follow Live snap-back PASS")
+
+            # Verify immediate HUD label refresh on programmatic switchScene() and followLive()
+            hud_after_switch = page.evaluate(
+                """() => {
+                    window.__MWI_PIXEL_WORLD__.switchScene('enhancing');
+                    return document.querySelector('.mwi-pw-status-chip')?.textContent ?? '';
+                }"""
+            )
+            assert "[PREVIEW:" in hud_after_switch and "强化" in hud_after_switch, (
+                f"Expected immediate HUD preview label for enhancing after switchScene(), got: {hud_after_switch!r}"
+            )
+            hud_after_follow = page.evaluate(
+                """() => {
+                    window.__MWI_PIXEL_WORLD__.followLive();
+                    return document.querySelector('.mwi-pw-status-chip')?.textContent ?? '';
+                }"""
+            )
+            assert "[PREVIEW:" not in hud_after_follow, (
+                f"Expected [PREVIEW: prefix cleared immediately after followLive(), got: {hud_after_follow!r}"
+            )
+            print("[e2e] Mini-Overworld Pin, switchScene() immediate HUD refresh & Follow Live snap-back PASS")
 
             # 7. Zero-Idle check when collapsed
             page.evaluate("() => window.__MWI_PIXEL_WORLD__.closeWorld()")

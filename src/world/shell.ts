@@ -487,6 +487,7 @@ export class PanoramicWorldShell {
   private mountObserver: MutationObserver | null = null;
   private observerRafId: number | null = null;
   private lastMirrorZone: IslandZone = 'idle';
+  private lastState: MirrorState | null = null;
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
     if (event.key === 'Escape') {
@@ -606,7 +607,18 @@ export class PanoramicWorldShell {
 
   public updateState(state: MirrorState): void {
     this.lastMirrorZone = state.zone;
+    this.lastState = state;
     this.engine.setState(state);
+    this.renderHud(state);
+  }
+
+  public refreshHud(): void {
+    if (this.lastState) {
+      this.renderHud(this.lastState);
+    }
+  }
+
+  private renderHud(state: MirrorState): void {
     const activeScene = this.engine.getActiveScene?.() ?? state.zone;
     const pinnedScene = this.engine.getPinnedScene?.() ?? null;
     this.overworldDrawer?.setZones(activeScene, state.zone, pinnedScene);
@@ -867,6 +879,7 @@ export class PanoramicWorldShell {
     this.engine.setSceneChangeHandler?.((zone, pinned) => {
       this.overworldDrawer?.setZones(zone, this.lastMirrorZone, pinned);
       this.syncFollowLiveButton(pinned);
+      this.refreshHud();
     });
     this.engine.mount(canvas);
   }

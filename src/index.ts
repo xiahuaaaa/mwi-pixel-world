@@ -68,8 +68,14 @@ function bootstrap(): void {
     openOverworld: () => shell.openOverworld(),
     closeOverworld: () => shell.closeOverworld(),
     toggleOverworld: () => shell.toggleOverworld(),
-    switchScene: (zone) => engine.switchScene(zone, true),
-    followLive: () => engine.followLive(),
+    switchScene: (zone) => {
+      engine.switchScene(zone, true);
+      shell.refreshHud();
+    },
+    followLive: () => {
+      engine.followLive();
+      shell.refreshHud();
+    },
     getPinnedScene: () => engine.getPinnedScene(),
     setMode: (mode) => shell.setMode(mode),
     getState: () => mirror.getState(),

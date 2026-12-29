@@ -128,21 +128,39 @@ export function computeActionCycle(
   if (completionTimer > 0.24) return { stage: 'impact', frameIndex: 2, lungeX: 4, isImpactFrame: true, impactBucket: 99 };
   if (completionTimer > 0) return { stage: 'collect', frameIndex: 3, lungeX: 1, isImpactFrame: false, impactBucket: -1 };
   const p = Math.min(1, Math.max(0, progress));
-  if (p < 0.2) {
-    const f: 0 | 1 = p < 0.1 ? 0 : 1;
-    return { stage: 'windup', frameIndex: f, lungeX: f === 1 ? -1 : 0, isImpactFrame: false, impactBucket: -1 };
-  }
-  if (p >= 0.92) return { stage: 'impact', frameIndex: 2, lungeX: 3, isImpactFrame: true, impactBucket: 98 };
-  const phase = ((p - 0.2) / 0.72) * 3 + (p === 0 ? elapsed * 1.4 : 0);
+  // Continuous 1.8 Hz rhythmic tool work-swing loop driven by `elapsed`
+  const phase = elapsed * 1.8;
   const bucket = Math.floor(phase);
   const frac = phase - bucket;
-  const frameIndex: 0 | 1 | 2 | 3 = frac < 0.24 ? 0 : frac < 0.48 ? 1 : frac < 0.74 ? 2 : 3;
+  const rhythmicFrame: 0 | 1 | 2 | 3 = frac < 0.24 ? 0 : frac < 0.48 ? 1 : frac < 0.74 ? 2 : 3;
+  const rhythmicLunge = rhythmicFrame === 2 ? 3 : rhythmicFrame === 1 ? -1 : 0;
+
+  if (p < 0.2) {
+    const f: 0 | 1 | 2 | 3 = elapsed > 0 ? rhythmicFrame : (p < 0.1 ? 0 : 1);
+    return {
+      stage: 'windup',
+      frameIndex: f,
+      lungeX: elapsed > 0 ? rhythmicLunge : (f === 1 ? -1 : 0),
+      isImpactFrame: elapsed > 0 && f === 2,
+      impactBucket: elapsed > 0 && f === 2 ? bucket : -1,
+    };
+  }
+  if (p >= 0.92) {
+    const f: 0 | 1 | 2 | 3 = elapsed > 0 ? rhythmicFrame : 2;
+    return {
+      stage: 'impact',
+      frameIndex: f,
+      lungeX: elapsed > 0 ? rhythmicLunge : 3,
+      isImpactFrame: f === 2,
+      impactBucket: f === 2 ? (elapsed > 0 ? bucket : 98) : -1,
+    };
+  }
   return {
     stage: 'work',
-    frameIndex,
-    lungeX: frameIndex === 2 ? 3 : frameIndex === 1 ? -1 : 0,
-    isImpactFrame: frameIndex === 2,
-    impactBucket: frameIndex === 2 ? bucket : -1,
+    frameIndex: rhythmicFrame,
+    lungeX: rhythmicLunge,
+    isImpactFrame: rhythmicFrame === 2,
+    impactBucket: rhythmicFrame === 2 ? bucket : -1,
   };
 }
 
@@ -175,14 +193,45 @@ export class SkillingJuiceController {
   private burstTimer = 0;
   private burstDuration = 0.42;
   private lastImpactBucket = -1;
+  private displayProgress = 0;
+  private targetProgress = 0;
+  private durationSec = 0;
+  private progressActive = false;
+  private hasSyncedProgress = false;
   private readonly popups: FloatingYieldPopup[] = [];
   private readonly particles: SkillingParticle[] = [];
 
   public reset(): void {
     this.completionTimer = this.propRecoilTimer = this.propFlashTimer = this.shakeTimer = this.shakeIntensity = this.burstTimer = 0;
     this.lastImpactBucket = -1;
+    this.displayProgress = 0;
+    this.targetProgress = 0;
+    this.durationSec = 0;
+    this.progressActive = false;
+    this.hasSyncedProgress = false;
     this.popups.length = 0;
     this.particles.length = 0;
+  }
+
+  public syncProgress(targetProgress: number, durationSec: number, isActive: boolean): void {
+    const clamped = Math.min(0.999, Math.max(0, Number.isFinite(targetProgress) ? targetProgress : 0));
+    this.progressActive = isActive;
+    this.durationSec = Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 0;
+    if (!isActive) {
+      this.displayProgress = 0;
+      this.targetProgress = 0;
+      this.hasSyncedProgress = false;
+      return;
+    }
+    if (!this.hasSyncedProgress || clamped < this.targetProgress - 0.35 || Math.abs(clamped - this.displayProgress) > 0.45) {
+      this.displayProgress = clamped;
+      this.hasSyncedProgress = true;
+    }
+    this.targetProgress = clamped;
+  }
+
+  public getDisplayProgress(): number {
+    return this.displayProgress;
   }
 
   public getPopupCount(): number {
@@ -225,6 +274,19 @@ export class SkillingJuiceController {
     this.propFlashTimer = Math.max(0, this.propFlashTimer - dt);
     this.shakeTimer = Math.max(0, this.shakeTimer - dt);
     this.burstTimer = Math.max(0, this.burstTimer - dt);
+    if (this.progressActive) {
+      if (this.durationSec > 0) {
+        this.displayProgress = (this.displayProgress + dt / this.durationSec) % 1.0;
+        const delta = this.targetProgress - this.displayProgress;
+        if (Math.abs(delta) < 0.35) {
+          this.displayProgress = Math.min(0.999, Math.max(0, this.displayProgress + delta * Math.min(1, dt * 4)));
+        }
+      } else {
+        this.displayProgress += (this.targetProgress - this.displayProgress) * Math.min(1, dt * 10);
+      }
+    } else {
+      this.displayProgress = 0;
+    }
     for (let i = this.popups.length - 1; i >= 0; i--) {
       const p = this.popups[i];
       p.life += dt;
@@ -248,14 +310,17 @@ export class SkillingJuiceController {
     for (const p of this.particles) {
       const alpha = Math.max(0, 1 - p.life / p.maxLife);
       const isSteam = p.frame === 'steam_puff';
+      const scale = isSteam ? 1.1 : 1.45;
       batcher.drawSprite({
         frame: p.frame,
         x: Math.round(p.x + sx),
         y: Math.round(p.y + sy),
-        r: isSteam ? 1 : tint[0],
-        g: isSteam ? 1 : tint[1],
-        b: isSteam ? 1 : tint[2],
-        a: alpha,
+        scaleX: scale,
+        scaleY: scale,
+        r: isSteam ? 1 : Math.min(1, tint[0] * 1.15),
+        g: isSteam ? 1 : Math.min(1, tint[1] * 1.15),
+        b: isSteam ? 1 : Math.min(1, tint[2] * 1.15),
+        a: isSteam ? alpha : Math.min(1, alpha * 1.15),
         additive: !isSteam,
       });
     }
@@ -343,17 +408,17 @@ export class SkillingJuiceController {
     if (this.burstTimer <= 0) return;
     const idx = Math.floor(Math.min(0.999, Math.max(0, 1 - this.burstTimer / this.burstDuration)) * 4);
     const isSpark = this.burstKind === 'spark';
-    const s = this.burstKind === 'celestial' ? 1.5 : 1.4;
+    const s = this.burstKind === 'celestial' ? 1.9 : 1.8;
     batcher.drawSprite({
       frame: `burst_${this.burstKind}_${idx}`,
       x: Math.round(cx),
       y: Math.round(cy),
       scaleX: s,
       scaleY: s,
-      r: isSpark ? tint[0] : 1,
-      g: isSpark ? tint[1] : 1,
-      b: isSpark ? tint[2] : 1,
-      a: 0.95,
+      r: isSpark ? Math.min(1, tint[0] * 1.15) : 1,
+      g: isSpark ? Math.min(1, tint[1] * 1.15) : 1,
+      b: isSpark ? Math.min(1, tint[2] * 1.15) : 1,
+      a: 1.0,
       additive: true,
     });
     void extras;
