@@ -243,7 +243,8 @@ export class WildsTownScene implements SceneInstance {
 
     const propShakeX = this.juice.getPropShakeX(t);
     const flashBoost = this.juice.getPropFlashBoost();
-    const tierTintMix = (state.skilling?.tierPalette ?? 'standard') === 'standard' ? 0 : 0.22;
+    const tier = state.skilling?.tierPalette ?? 'standard';
+    const tierTintMix = tier === 'standard' ? 0 : v.zone === 'milking' ? 0.36 : 0.30;
     const propFrame = Math.floor(t * (v.zone === 'idle' ? 6.0 : 2.4)) % 2 === 0 ? v.propFrames[0] : v.propFrames[1];
     batcher.drawSprite({
       frame: propFrame,
