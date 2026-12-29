@@ -514,6 +514,10 @@ export class WebGL2SpriteBatcher {
     this.activeTexture = texture;
   }
 
+  public getActiveTexture(): WebGLTexture | null {
+    return this.activeTexture;
+  }
+
   public drawSprite(opts: SpriteDrawOptions): void {
     if (!this.activeAtlas) return;
     const manifest: AtlasManifest = this.activeAtlas.manifest;

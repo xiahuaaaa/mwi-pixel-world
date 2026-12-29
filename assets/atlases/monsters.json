@@ -1,0 +1,861 @@
+{
+  "id": "monsters",
+  "version": 1,
+  "image": "monsters.webp",
+  "width": 512,
+  "height": 512,
+  "logicalWidth": 480,
+  "logicalHeight": 270,
+  "monsterCount": 105,
+  "svgProbed": true,
+  "frames": {
+    "fly": {
+      "x": 2,
+      "y": 2,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "jerry": {
+      "x": 48,
+      "y": 2,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "skunk": {
+      "x": 94,
+      "y": 2,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "porcupine": {
+      "x": 140,
+      "y": 2,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "slimy": {
+      "x": 186,
+      "y": 2,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "cow": {
+      "x": 232,
+      "y": 2,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "frog": {
+      "x": 278,
+      "y": 2,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "snake": {
+      "x": 324,
+      "y": 2,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "swampy": {
+      "x": 370,
+      "y": 2,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "alligator": {
+      "x": 416,
+      "y": 2,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "venomous_frog": {
+      "x": 462,
+      "y": 2,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "bog_monster": {
+      "x": 2,
+      "y": 48,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "swamp_giant": {
+      "x": 48,
+      "y": 48,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "sea_snail": {
+      "x": 94,
+      "y": 48,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "crab": {
+      "x": 140,
+      "y": 48,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "aquahorse": {
+      "x": 186,
+      "y": 48,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "nom_nom": {
+      "x": 232,
+      "y": 48,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "turuto": {
+      "x": 278,
+      "y": 48,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "marine_huntress": {
+      "x": 324,
+      "y": 48,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "leviathan": {
+      "x": 370,
+      "y": 48,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "jungle_sprite": {
+      "x": 416,
+      "y": 48,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "myconid": {
+      "x": 462,
+      "y": 48,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "treant": {
+      "x": 2,
+      "y": 94,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "centaur_archer": {
+      "x": 48,
+      "y": 94,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "luna_moth": {
+      "x": 94,
+      "y": 94,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "panther": {
+      "x": 140,
+      "y": 94,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "ancient_treant": {
+      "x": 186,
+      "y": 94,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "gobo_stabby": {
+      "x": 232,
+      "y": 94,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "gobo_slashy": {
+      "x": 278,
+      "y": 94,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "gobo_smashy": {
+      "x": 324,
+      "y": 94,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "gobo_shooty": {
+      "x": 370,
+      "y": 94,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "gobo_boomy": {
+      "x": 416,
+      "y": 94,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "gobo_chieftain": {
+      "x": 462,
+      "y": 94,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "gobo_ragpicker": {
+      "x": 2,
+      "y": 140,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "eye": {
+      "x": 48,
+      "y": 140,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "eyes": {
+      "x": 94,
+      "y": 140,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "veyes": {
+      "x": 140,
+      "y": 140,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "the_watcher": {
+      "x": 186,
+      "y": 140,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "abyssal_eye": {
+      "x": 232,
+      "y": 140,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "ocular_overlord": {
+      "x": 278,
+      "y": 140,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "novice_sorcerer": {
+      "x": 324,
+      "y": 140,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "ice_sorcerer": {
+      "x": 370,
+      "y": 140,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "flame_sorcerer": {
+      "x": 416,
+      "y": 140,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "elementalist": {
+      "x": 462,
+      "y": 140,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "archmage": {
+      "x": 2,
+      "y": 186,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "arcane_golem": {
+      "x": 48,
+      "y": 186,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "crystal_elemental": {
+      "x": 94,
+      "y": 186,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "black_bear": {
+      "x": 140,
+      "y": 186,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "grizzly_bear": {
+      "x": 186,
+      "y": 186,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "polar_bear": {
+      "x": 232,
+      "y": 186,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "panda": {
+      "x": 278,
+      "y": 186,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "red_panda": {
+      "x": 324,
+      "y": 186,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "ursa_major": {
+      "x": 370,
+      "y": 186,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "magnetic_golem": {
+      "x": 416,
+      "y": 186,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "granite_golem": {
+      "x": 462,
+      "y": 186,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "stalactite_golem": {
+      "x": 2,
+      "y": 232,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "obsidian_golem": {
+      "x": 48,
+      "y": 232,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "crystal_colossus": {
+      "x": 94,
+      "y": 232,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "lava_golem": {
+      "x": 140,
+      "y": 232,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "iron_golem": {
+      "x": 186,
+      "y": 232,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "zombie": {
+      "x": 232,
+      "y": 232,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "vampire": {
+      "x": 278,
+      "y": 232,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "werewolf": {
+      "x": 324,
+      "y": 232,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "wraith": {
+      "x": 370,
+      "y": 232,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "banshee": {
+      "x": 416,
+      "y": 232,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "vampire_lord": {
+      "x": 462,
+      "y": 232,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "imp": {
+      "x": 2,
+      "y": 278,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "hellhound": {
+      "x": 48,
+      "y": 278,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "fiend": {
+      "x": 94,
+      "y": 278,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "flame_elemental": {
+      "x": 140,
+      "y": 278,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "abyssal_knight": {
+      "x": 186,
+      "y": 278,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "balrog": {
+      "x": 232,
+      "y": 278,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "infernal_warlock": {
+      "x": 278,
+      "y": 278,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "green_dragon": {
+      "x": 324,
+      "y": 278,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "blue_dragon": {
+      "x": 370,
+      "y": 278,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "red_dragon": {
+      "x": 416,
+      "y": 278,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "black_dragon": {
+      "x": 462,
+      "y": 278,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "frostfire_dragon": {
+      "x": 2,
+      "y": 324,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "elder_dragon": {
+      "x": 48,
+      "y": 324,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "ancient_dragon": {
+      "x": 94,
+      "y": 324,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "butterjerry": {
+      "x": 140,
+      "y": 324,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "jackalope": {
+      "x": 186,
+      "y": 324,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "dodocamel": {
+      "x": 232,
+      "y": 324,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "manticore": {
+      "x": 278,
+      "y": 324,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "griffin": {
+      "x": 324,
+      "y": 324,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "juggler": {
+      "x": 370,
+      "y": 324,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "acrobat": {
+      "x": 416,
+      "y": 324,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "magician": {
+      "x": 462,
+      "y": 324,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "ringmaster": {
+      "x": 2,
+      "y": 370,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "wicked_clown": {
+      "x": 48,
+      "y": 370,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "enchanted_pawn": {
+      "x": 94,
+      "y": 370,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "enchanted_rook": {
+      "x": 140,
+      "y": 370,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "enchanted_knight": {
+      "x": 186,
+      "y": 370,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "enchanted_bishop": {
+      "x": 232,
+      "y": 370,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "enchanted_queen": {
+      "x": 278,
+      "y": 370,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "pirate_deckhand": {
+      "x": 324,
+      "y": 370,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "pirate_buccaneer": {
+      "x": 370,
+      "y": 370,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "pirate_cannoneer": {
+      "x": 416,
+      "y": 370,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "pirate_first_mate": {
+      "x": 462,
+      "y": 370,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "pirate_captain": {
+      "x": 2,
+      "y": 416,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "star_guardian": {
+      "x": 48,
+      "y": 416,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "astral_sentinel": {
+      "x": 94,
+      "y": 416,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "nebula_weaver": {
+      "x": 140,
+      "y": 416,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "solar_archon": {
+      "x": 186,
+      "y": 416,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "celestial_sovereign": {
+      "x": 232,
+      "y": 416,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "white_px": {
+      "x": 504,
+      "y": 504,
+      "w": 4,
+      "h": 4,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    }
+  }
+}

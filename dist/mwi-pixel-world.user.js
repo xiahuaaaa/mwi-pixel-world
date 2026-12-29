@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MWI · Pixel World
 // @namespace    mwi-pixel-world
-// @version      0.5.0
+// @version      0.6.0
 // @description  Milky Way Idle — State-Driven Multi-Scene Router & All 13 MWI Skill + Idle Hi-Bit WebGL2 Scenes
 // @match        https://www.milkywayidle.com/*
 // @match        https://test.milkywayidle.com/*
@@ -42,6 +42,47 @@
       '[class*="CombatPanel_monsterName"]',
       '[class*="Monster_name"]',
       "[data-mwi-monster]"
+    ],
+    battlePanel: [
+      '[class*="BattlePanel_battleArea"]',
+      '[class*="BattlePanel_"]',
+      '[class*="CombatPanel_combatPanel"]'
+    ],
+    battlePlayersArea: [
+      '[class*="BattlePanel_playersArea"]',
+      '[class*="BattlePanel_players"]',
+      "[data-mwi-allies]"
+    ],
+    battleMonstersArea: [
+      '[class*="BattlePanel_monstersArea"]',
+      '[class*="BattlePanel_monsters"]',
+      "[data-mwi-enemies]"
+    ],
+    combatUnit: [
+      '[class*="CombatUnit_combatUnit"]',
+      '[class*="CombatUnit_unit"]',
+      "[data-mwi-combat-unit]"
+    ],
+    combatUnitName: [
+      '[class*="CombatUnit_name"]',
+      '[class*="CharacterName_name"]',
+      "[data-mwi-unit-name]"
+    ],
+    combatUnitHp: [
+      '[class*="CombatUnit_hp"]',
+      '[class*="HitpointsBar_"]',
+      "[data-mwi-unit-hp]"
+    ],
+    combatUnitMp: [
+      '[class*="CombatUnit_mp"]',
+      '[class*="ManapointsBar_"]',
+      "[data-mwi-unit-mp]"
+    ],
+    combatUnitCastName: [
+      '[class*="CombatUnit_cast"]',
+      '[class*="CombatUnit_ability"]',
+      '[class*="CombatUnit_action"]',
+      "[data-mwi-unit-cast]"
     ],
     characterName: [
       '[class*="Header_characterName"]',
@@ -100,6 +141,307 @@
     return null;
   }
 
+  // src/scenes/combat-biomes.ts
+  var ALL_COMBAT_ZONES = Object.freeze([
+    "smelly_planet",
+    "swamp_planet",
+    "aqua_planet",
+    "jungle_planet",
+    "gobo_planet",
+    "planet_of_the_eyes",
+    "sorcerers_tower",
+    "bear_with_it",
+    "golem_cave",
+    "twilight_zone",
+    "infernal_abyss",
+    "dragon_planet",
+    "chimerical_den",
+    "sinister_circus",
+    "enchanted_fortress",
+    "pirate_cove",
+    "constellation_temple"
+  ]);
+  var COMBAT_BIOMES = Object.freeze({
+    smelly_planet: {
+      id: "smelly_planet",
+      nameEn: "Smelly Planet",
+      nameCn: "\u81ED\u5473\u661F\u7403",
+      isDungeon: false,
+      clearColor: [0.06, 0.09, 0.05],
+      skyTint: [0.68, 0.86, 0.54],
+      floorTint: [0.76, 0.84, 0.62],
+      pillarTint: [0.66, 0.78, 0.56],
+      runeColor: [0.58, 0.92, 0.34],
+      primaryLightColor: [0.62, 0.86, 0.28],
+      secondaryLightColor: [0.85, 0.95, 0.45],
+      ambientColor: [0.68, 0.96, 0.42],
+      propStyle: "bog",
+      defaultMonsters: ["fly", "skunk", "slimy"]
+    },
+    swamp_planet: {
+      id: "swamp_planet",
+      nameEn: "Swamp Planet",
+      nameCn: "\u6CBC\u6CFD\u661F\u7403",
+      isDungeon: false,
+      clearColor: [0.03, 0.08, 0.06],
+      skyTint: [0.46, 0.82, 0.64],
+      floorTint: [0.54, 0.78, 0.62],
+      pillarTint: [0.48, 0.72, 0.58],
+      runeColor: [0.28, 0.92, 0.58],
+      primaryLightColor: [0.24, 0.78, 0.46],
+      secondaryLightColor: [0.62, 0.98, 0.42],
+      ambientColor: [0.42, 0.95, 0.58],
+      propStyle: "bog",
+      defaultMonsters: ["frog", "venomous_frog", "swamp_giant"]
+    },
+    aqua_planet: {
+      id: "aqua_planet",
+      nameEn: "Aqua Planet",
+      nameCn: "\u6D77\u6D0B\u661F\u7403",
+      isDungeon: false,
+      clearColor: [0.02, 0.07, 0.13],
+      skyTint: [0.42, 0.82, 1],
+      floorTint: [0.56, 0.86, 0.98],
+      pillarTint: [0.48, 0.84, 0.96],
+      runeColor: [0.22, 0.88, 1],
+      primaryLightColor: [0.18, 0.72, 0.98],
+      secondaryLightColor: [0.48, 0.98, 0.92],
+      ambientColor: [0.52, 0.94, 1],
+      propStyle: "coral",
+      defaultMonsters: ["crab", "turuto", "leviathan"]
+    },
+    jungle_planet: {
+      id: "jungle_planet",
+      nameEn: "Jungle Planet",
+      nameCn: "\u4E1B\u6797\u661F\u7403",
+      isDungeon: false,
+      clearColor: [0.03, 0.09, 0.04],
+      skyTint: [0.52, 0.92, 0.52],
+      floorTint: [0.62, 0.88, 0.56],
+      pillarTint: [0.54, 0.76, 0.48],
+      runeColor: [0.36, 0.96, 0.46],
+      primaryLightColor: [0.34, 0.86, 0.44],
+      secondaryLightColor: [0.84, 0.98, 0.42],
+      ambientColor: [0.58, 0.98, 0.52],
+      propStyle: "vines",
+      defaultMonsters: ["jungle_sprite", "treant", "panther"]
+    },
+    gobo_planet: {
+      id: "gobo_planet",
+      nameEn: "Gobo Planet",
+      nameCn: "\u54E5\u5E03\u6797\u661F\u7403",
+      isDungeon: false,
+      clearColor: [0.08, 0.07, 0.04],
+      skyTint: [0.88, 0.82, 0.58],
+      floorTint: [0.92, 0.84, 0.64],
+      pillarTint: [0.84, 0.74, 0.54],
+      runeColor: [0.96, 0.74, 0.28],
+      primaryLightColor: [0.92, 0.62, 0.22],
+      secondaryLightColor: [0.66, 0.92, 0.36],
+      ambientColor: [0.98, 0.78, 0.38],
+      propStyle: "tents",
+      defaultMonsters: ["gobo_stabby", "gobo_slashy", "gobo_chieftain"]
+    },
+    planet_of_the_eyes: {
+      id: "planet_of_the_eyes",
+      nameEn: "Planet of the Eyes",
+      nameCn: "\u773C\u7403\u661F\u7403",
+      isDungeon: false,
+      clearColor: [0.07, 0.03, 0.11],
+      skyTint: [0.82, 0.56, 0.98],
+      floorTint: [0.76, 0.62, 0.94],
+      pillarTint: [0.72, 0.52, 0.92],
+      runeColor: [0.86, 0.38, 0.98],
+      primaryLightColor: [0.82, 0.28, 0.88],
+      secondaryLightColor: [0.42, 0.92, 1],
+      ambientColor: [0.92, 0.54, 1],
+      propStyle: "eyes",
+      defaultMonsters: ["eye", "veyes", "the_watcher"]
+    },
+    sorcerers_tower: {
+      id: "sorcerers_tower",
+      nameEn: "Sorcerer's Tower",
+      nameCn: "\u6CD5\u5E08\u5854",
+      isDungeon: false,
+      clearColor: [0.04, 0.05, 0.13],
+      skyTint: [0.64, 0.72, 1],
+      floorTint: [0.72, 0.78, 0.98],
+      pillarTint: [0.66, 0.74, 0.98],
+      runeColor: [0.38, 0.82, 1],
+      primaryLightColor: [0.48, 0.36, 0.98],
+      secondaryLightColor: [0.34, 0.94, 1],
+      ambientColor: [0.58, 0.88, 1],
+      propStyle: "stars",
+      defaultMonsters: ["ice_sorcerer", "flame_sorcerer", "archmage"]
+    },
+    bear_with_it: {
+      id: "bear_with_it",
+      nameEn: "Bear With It",
+      nameCn: "\u718A\u51FA\u6CA1",
+      isDungeon: false,
+      clearColor: [0.05, 0.08, 0.1],
+      skyTint: [0.74, 0.88, 0.94],
+      floorTint: [0.82, 0.88, 0.84],
+      pillarTint: [0.76, 0.84, 0.86],
+      runeColor: [0.56, 0.88, 0.98],
+      primaryLightColor: [0.76, 0.64, 0.44],
+      secondaryLightColor: [0.58, 0.92, 1],
+      ambientColor: [0.84, 0.94, 1],
+      propStyle: "vines",
+      defaultMonsters: ["black_bear", "grizzly_bear", "polar_bear"]
+    },
+    golem_cave: {
+      id: "golem_cave",
+      nameEn: "Golem Cave",
+      nameCn: "\u9B54\u50CF\u6D1E\u7A74",
+      isDungeon: false,
+      clearColor: [0.04, 0.05, 0.08],
+      skyTint: [0.58, 0.68, 0.84],
+      floorTint: [0.74, 0.78, 0.86],
+      pillarTint: [0.64, 0.74, 0.88],
+      runeColor: [0.26, 0.88, 0.98],
+      primaryLightColor: [0.24, 0.82, 0.96],
+      secondaryLightColor: [0.98, 0.72, 0.28],
+      ambientColor: [0.46, 0.92, 1],
+      propStyle: "crystals",
+      defaultMonsters: ["magnetic_golem", "granite_golem", "stalactite_golem"]
+    },
+    twilight_zone: {
+      id: "twilight_zone",
+      nameEn: "Twilight Zone",
+      nameCn: "\u66AE\u5149\u4E4B\u5730",
+      isDungeon: false,
+      clearColor: [0.05, 0.03, 0.09],
+      skyTint: [0.66, 0.52, 0.86],
+      floorTint: [0.68, 0.58, 0.82],
+      pillarTint: [0.62, 0.52, 0.78],
+      runeColor: [0.78, 0.34, 0.92],
+      primaryLightColor: [0.88, 0.22, 0.46],
+      secondaryLightColor: [0.62, 0.44, 0.96],
+      ambientColor: [0.86, 0.48, 0.92],
+      propStyle: "ruins",
+      defaultMonsters: ["vampire", "werewolf", "vampire_lord"]
+    },
+    infernal_abyss: {
+      id: "infernal_abyss",
+      nameEn: "Infernal Abyss",
+      nameCn: "\u70BC\u72F1\u6DF1\u6E0A",
+      isDungeon: false,
+      clearColor: [0.1, 0.03, 0.03],
+      skyTint: [0.98, 0.52, 0.42],
+      floorTint: [0.94, 0.58, 0.48],
+      pillarTint: [0.86, 0.48, 0.42],
+      runeColor: [1, 0.44, 0.16],
+      primaryLightColor: [1, 0.32, 0.14],
+      secondaryLightColor: [1, 0.78, 0.22],
+      ambientColor: [1, 0.58, 0.24],
+      propStyle: "lava",
+      defaultMonsters: ["imp", "flame_elemental", "balrog"]
+    },
+    dragon_planet: {
+      id: "dragon_planet",
+      nameEn: "Dragon Planet",
+      nameCn: "\u5DE8\u9F99\u661F\u7403",
+      isDungeon: false,
+      clearColor: [0.03, 0.03, 0.08],
+      skyTint: [1, 1, 1],
+      floorTint: [1, 1, 1],
+      pillarTint: [1, 1, 1],
+      runeColor: [0.24, 0.74, 1],
+      primaryLightColor: [0.56, 0.24, 0.95],
+      secondaryLightColor: [0.18, 0.75, 1],
+      ambientColor: [0.56, 0.84, 1],
+      propStyle: "stars",
+      defaultMonsters: ["frostfire_dragon", "elder_dragon", "ancient_dragon"]
+    },
+    chimerical_den: {
+      id: "chimerical_den",
+      nameEn: "Chimerical Den",
+      nameCn: "\u5947\u7F8E\u62C9\u5DE2\u7A74",
+      isDungeon: true,
+      clearColor: [0.08, 0.06, 0.04],
+      skyTint: [0.96, 0.82, 0.56],
+      floorTint: [0.94, 0.84, 0.64],
+      pillarTint: [0.88, 0.76, 0.54],
+      runeColor: [0.98, 0.78, 0.32],
+      primaryLightColor: [0.96, 0.62, 0.26],
+      secondaryLightColor: [0.46, 0.92, 0.74],
+      ambientColor: [1, 0.84, 0.44],
+      propStyle: "ruins",
+      defaultMonsters: ["jackalope", "manticore", "griffin"]
+    },
+    sinister_circus: {
+      id: "sinister_circus",
+      nameEn: "Sinister Circus",
+      nameCn: "\u90AA\u6076\u9A6C\u620F\u56E2",
+      isDungeon: true,
+      clearColor: [0.09, 0.03, 0.07],
+      skyTint: [0.98, 0.56, 0.78],
+      floorTint: [0.92, 0.68, 0.82],
+      pillarTint: [0.94, 0.58, 0.72],
+      runeColor: [0.98, 0.32, 0.58],
+      primaryLightColor: [0.96, 0.26, 0.48],
+      secondaryLightColor: [1, 0.84, 0.28],
+      ambientColor: [1, 0.54, 0.76],
+      propStyle: "tents",
+      defaultMonsters: ["juggler", "ringmaster", "wicked_clown"]
+    },
+    enchanted_fortress: {
+      id: "enchanted_fortress",
+      nameEn: "Enchanted Fortress",
+      nameCn: "\u9644\u9B54\u5821\u5792",
+      isDungeon: true,
+      clearColor: [0.04, 0.05, 0.11],
+      skyTint: [0.76, 0.82, 1],
+      floorTint: [0.84, 0.88, 0.98],
+      pillarTint: [0.78, 0.84, 0.98],
+      runeColor: [0.48, 0.74, 1],
+      primaryLightColor: [0.62, 0.46, 0.98],
+      secondaryLightColor: [0.44, 0.92, 1],
+      ambientColor: [0.72, 0.86, 1],
+      propStyle: "ruins",
+      defaultMonsters: ["enchanted_rook", "enchanted_knight", "enchanted_queen"]
+    },
+    pirate_cove: {
+      id: "pirate_cove",
+      nameEn: "Pirate Cove",
+      nameCn: "\u6D77\u76D7\u6E7E",
+      isDungeon: true,
+      clearColor: [0.03, 0.07, 0.09],
+      skyTint: [0.58, 0.84, 0.92],
+      floorTint: [0.84, 0.76, 0.62],
+      pillarTint: [0.76, 0.66, 0.52],
+      runeColor: [0.96, 0.78, 0.34],
+      primaryLightColor: [0.22, 0.74, 0.88],
+      secondaryLightColor: [0.98, 0.78, 0.32],
+      ambientColor: [0.96, 0.84, 0.48],
+      propStyle: "coral",
+      defaultMonsters: ["pirate_buccaneer", "pirate_cannoneer", "pirate_captain"]
+    },
+    constellation_temple: {
+      id: "constellation_temple",
+      nameEn: "Constellation Temple",
+      nameCn: "\u661F\u8C61\u795E\u6BBF",
+      isDungeon: true,
+      clearColor: [0.03, 0.04, 0.11],
+      skyTint: [0.82, 0.86, 1],
+      floorTint: [0.88, 0.9, 1],
+      pillarTint: [0.86, 0.88, 1],
+      runeColor: [0.98, 0.86, 0.42],
+      primaryLightColor: [0.44, 0.66, 1],
+      secondaryLightColor: [1, 0.86, 0.44],
+      ambientColor: [1, 0.92, 0.58],
+      propStyle: "stars",
+      defaultMonsters: ["star_guardian", "solar_archon", "celestial_sovereign"]
+    }
+  });
+  function getCombatBiome(zoneId) {
+    if (zoneId && zoneId in COMBAT_BIOMES) {
+      return COMBAT_BIOMES[zoneId];
+    }
+    return COMBAT_BIOMES.dragon_planet;
+  }
+
   // src/core/state-mirror.ts
   var DEFAULT_EQUIPMENT = Object.freeze({
     weaponTier: "holy",
@@ -109,6 +451,10 @@
   });
   var INITIAL_COMBAT_TELEMETRY = Object.freeze({
     mode: "live",
+    combatZoneId: "dragon_planet",
+    allies: Object.freeze([]),
+    enemies: Object.freeze([]),
+    actionEvents: Object.freeze([]),
     events: Object.freeze([]),
     swingSeq: 0,
     bossSwingSeq: 0,
@@ -213,7 +559,18 @@
     },
     {
       zone: "combat",
-      patterns: [/\bcombat\b/i, /\bfighting\b/i, /\bbattle\b/i, /\bdungeon\b/i, /战斗/, /副本/, /狩猎/]
+      patterns: [
+        /\bcombat\b/i,
+        /\bfighting\b/i,
+        /\bbattle(?:\s*#\d+)?\b/i,
+        /\bdungeon\b/i,
+        /\(T[0-5]\)/i,
+        /\((?:队伍|Party)\)/i,
+        /交战\s*#\d+/,
+        /战斗/,
+        /副本/,
+        /狩猎/
+      ]
     },
     {
       zone: "milking",
@@ -261,28 +618,130 @@
       zone: "combat",
       patterns: [
         /\bboss\b/i,
-        /\bdragon[_ ]?planet\b/i,
-        /\bconstellation[_ ]?temple\b/i,
-        /\b(?:chimerical_den|sinister_circus|enchanted_fortress|pirate_cove)\b/i,
-        /\b(?:smelly_planet|swamp_planet|aqua_planet|jungle_planet|gobo_planet|planet_of_the_eyes|sorcerers_tower|bear_with_it|golem_cave|twilight_zone|infernal_abyss)\b/i,
         /\b(?:slime|monster|arena|hunting)\b/i,
-        /龙星/,
-        /龙之星/,
-        /巨龙星球/,
-        /星象神殿/,
-        /星座神殿/,
-        /星辰神殿/,
-        /奇美拉/,
-        /马戏团/,
-        /附魔堡垒/,
-        /海盗湾/,
-        /炼狱深渊/,
-        /哥布林星球/,
-        /眼球星球/,
-        /法师塔/
+        /魔像洞穴|傀儡洞穴/,
+        /臭味星球|沼泽星球|海洋星球|水之星球|丛林星球|哥布林星球|眼球星球/,
+        /法师塔|巫师塔|熊出没|熊之谷|暮光之地|暮光区|炼狱深渊/,
+        /龙星|龙之星|巨龙星球|星象神殿|星座神殿|星辰神殿/,
+        /奇美拉|马戏团|附魔堡垒|海盗湾/
       ]
     }
   ];
+  var COMBAT_ZONE_RULES = [
+    { id: "golem_cave", pattern: /(?:golem[_ ]?cave|魔像洞穴|傀儡洞穴)/i },
+    { id: "smelly_planet", pattern: /(?:smelly[_ ]?planet|臭味星球)/i },
+    { id: "swamp_planet", pattern: /(?:swamp[_ ]?planet|沼泽星球)/i },
+    { id: "aqua_planet", pattern: /(?:aqua[_ ]?planet|海洋星球|水之星球)/i },
+    { id: "jungle_planet", pattern: /(?:jungle[_ ]?planet|丛林星球)/i },
+    { id: "gobo_planet", pattern: /(?:gobo[_ ]?planet|哥布林星球)/i },
+    { id: "planet_of_the_eyes", pattern: /(?:planet[_ ]?of[_ ]?the[_ ]?eyes|眼球星球)/i },
+    { id: "sorcerers_tower", pattern: /(?:sorcerers?['’]?s?[_ ]?tower|法师塔|巫师塔)/i },
+    { id: "bear_with_it", pattern: /(?:bear[_ ]?with[_ ]?it|熊出没|熊之谷|忍受熊)/i },
+    { id: "twilight_zone", pattern: /(?:twilight[_ ]?zone|暮光之地|暮光区)/i },
+    { id: "infernal_abyss", pattern: /(?:infernal[_ ]?abyss|炼狱深渊)/i },
+    { id: "dragon_planet", pattern: /(?:dragon[_ ]?planet|巨龙星球|龙之星|龙星)/i },
+    { id: "chimerical_den", pattern: /(?:chimerical[_ ]?den|奇美拉巢穴|奇美拉)/i },
+    { id: "sinister_circus", pattern: /(?:sinister[_ ]?circus|邪恶马戏团|诡异马戏团|马戏团)/i },
+    { id: "enchanted_fortress", pattern: /(?:enchanted[_ ]?fortress|附魔堡垒)/i },
+    { id: "pirate_cove", pattern: /(?:pirate[_ ]?cove|海盗湾)/i },
+    { id: "constellation_temple", pattern: /(?:constellation[_ ]?temple|星象神殿|星座神殿|星辰神殿)/i }
+  ];
+  function classifyCombatZone(actionTextOrHrid) {
+    if (!actionTextOrHrid) return null;
+    const s = actionTextOrHrid.trim();
+    if (!s) return null;
+    for (const rule of COMBAT_ZONE_RULES) {
+      if (rule.pattern.test(s)) {
+        return rule.id;
+      }
+    }
+    return null;
+  }
+  var CN_MONSTER_SLUGS = Object.freeze({
+    \u78C1\u529B\u9B54\u50CF: "magnetic_golem",
+    \u82B1\u5C97\u5CA9\u9B54\u50CF: "granite_golem",
+    \u949F\u4E73\u77F3\u9B54\u50CF: "stalactite_golem",
+    \u9ED1\u66DC\u77F3\u9B54\u50CF: "obsidian_golem",
+    \u6C34\u6676\u5DE8\u50CF: "crystal_colossus",
+    \u7194\u5CA9\u9B54\u50CF: "lava_golem",
+    \u94A2\u94C1\u9B54\u50CF: "iron_golem",
+    \u51B0\u706B\u5DE8\u9F99: "frostfire_dragon",
+    \u8FDC\u53E4\u5DE8\u9F99: "ancient_dragon",
+    \u8FDC\u53E4\u661F\u9F99: "ancient_dragon",
+    \u957F\u8001\u9F99: "elder_dragon",
+    \u7EA2\u9F99: "red_dragon",
+    \u84DD\u9F99: "blue_dragon",
+    \u7EFF\u9F99: "green_dragon",
+    \u9ED1\u9F99: "black_dragon",
+    \u5438\u8840\u9B3C: "vampire",
+    \u5438\u8840\u9B3C\u9886\u4E3B: "vampire_lord",
+    \u72FC\u4EBA: "werewolf",
+    \u5976\u725B: "cow",
+    \u53F2\u83B1\u59C6: "slimy",
+    \u9752\u86D9: "frog",
+    \u6BD2\u86D9: "venomous_frog",
+    \u8783\u87F9: "crab",
+    \u6D77\u5996: "leviathan",
+    \u6811\u4EBA: "treant",
+    \u8FDC\u53E4\u6811\u4EBA: "ancient_treant",
+    \u54E5\u5E03\u6797\u914B\u957F: "gobo_chieftain",
+    \u773C\u7403: "eye",
+    \u51DD\u89C6\u8005: "the_watcher",
+    \u5927\u6CD5\u5E08: "archmage",
+    \u9ED1\u718A: "black_bear",
+    \u7070\u718A: "grizzly_bear",
+    \u5317\u6781\u718A: "polar_bear",
+    \u718A\u732B: "panda",
+    \u708E\u9B54: "balrog",
+    \u72EE\u9E6B: "griffin",
+    \u874E\u5C3E\u72EE: "manticore",
+    \u90AA\u6076\u5C0F\u4E11: "wicked_clown",
+    \u9644\u9B54\u7687\u540E: "enchanted_queen",
+    \u6D77\u76D7\u8239\u957F: "pirate_captain",
+    \u661F\u8FB0\u4E3B\u5BB0: "celestial_sovereign"
+  });
+  function normalizeMonsterId(nameOrHrid, fallbackZone = "dragon_planet") {
+    if (!nameOrHrid) {
+      return getCombatBiome(fallbackZone).defaultMonsters[0] ?? "ancient_dragon";
+    }
+    const trimmed = nameOrHrid.trim();
+    if (!trimmed) {
+      return getCombatBiome(fallbackZone).defaultMonsters[0] ?? "ancient_dragon";
+    }
+    for (const [cn, slug] of Object.entries(CN_MONSTER_SLUGS)) {
+      if (trimmed.includes(cn)) return slug;
+    }
+    const tail = trimmed.includes("/") ? trimmed.split("/").filter(Boolean).pop() ?? trimmed : trimmed;
+    const cleaned = tail.replace(/\[.*?\]/g, "").replace(/\(.*?\)/g, "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+    if (!cleaned) {
+      return getCombatBiome(fallbackZone).defaultMonsters[0] ?? "ancient_dragon";
+    }
+    if (cleaned === "ancient_star_dragon") return "ancient_dragon";
+    return cleaned;
+  }
+  function classifyCombatStyle(weaponOrAbility) {
+    if (!weaponOrAbility) return "slash";
+    const s = weaponOrAbility.toLowerCase();
+    if (/(?:nature[_ ]?staff|entangle|vine|thorn|heal|缠绕|自然|治疗|荆棘)/.test(s)) {
+      return "magic_nature";
+    }
+    if (/(?:water[_ ]?staff|frost|ice|aqua|水杖|冰杖|水击|冰箭)/.test(s)) {
+      return "magic_water";
+    }
+    if (/(?:fire[_ ]?staff|flame|pyro|fireball|meteor|火杖|火球|烈焰|流星)/.test(s)) {
+      return "magic_fire";
+    }
+    if (/(?:bow|crossbow|arrow|bolt|ranged|shot|弓|弩|箭|远程)/.test(s)) {
+      return "ranged";
+    }
+    if (/(?:mace|hammer|club|bulwark|shield|flail|smash|锤|盾|钝击)/.test(s)) {
+      return "smash";
+    }
+    if (/(?:spear|lance|dagger|rapier|trident|stab|poke|impale|长矛|匕首|刺击|突刺)/.test(s)) {
+      return "stab";
+    }
+    return "slash";
+  }
   var IDLE_PATTERN = /^(?:\s*|idle|none|resting|doing nothing|no active action|空闲|待机|休息|无动作)$/i;
   function classifyActionCategory(actionTextOrHrid) {
     if (!actionTextOrHrid) return "idle";
@@ -290,12 +749,22 @@
     if (!normalized || IDLE_PATTERN.test(normalized)) {
       return "idle";
     }
-    for (const pass of [HRID_RULES, SKILL_VERB_RULES, NOUN_FALLBACK_RULES]) {
+    for (const pass of [HRID_RULES, SKILL_VERB_RULES]) {
       for (const rule of pass) {
         for (const pattern of rule.patterns) {
           if (pattern.test(normalized)) {
             return rule.zone;
           }
+        }
+      }
+    }
+    if (classifyCombatZone(normalized) !== null) {
+      return "combat";
+    }
+    for (const rule of NOUN_FALLBACK_RULES) {
+      for (const pattern of rule.patterns) {
+        if (pattern.test(normalized)) {
+          return rule.zone;
         }
       }
     }
@@ -398,28 +867,50 @@
     }
     const monsters = (Array.isArray(stateObj.monsters) ? stateObj.monsters : null) ?? (Array.isArray(stateObj.combatMonsters) ? stateObj.combatMonsters : null);
     if (monsters && monsters.length > 0) {
-      const alive = monsters.find((m) => {
-        if (!m || typeof m !== "object") return false;
-        const rec = m;
-        const details = rec.combatDetails;
-        const hp = details?.currentHitpoints ?? rec.currentHitpoints;
-        return typeof hp !== "number" || hp > 0;
-      }) ?? monsters[0];
-      if (alive && typeof alive === "object") {
-        const mRec = alive;
+      const zoneHint = classifyCombatZone(snapshot.actionHrid ?? snapshot.actionName) ?? "dragon_planet";
+      const parsedEnemies = [];
+      for (let i = 0; i < Math.min(5, monsters.length); i++) {
+        const m = monsters[i];
+        if (!m || typeof m !== "object") continue;
+        const mRec = m;
         const details = mRec.combatDetails;
-        const rawName = typeof details?.name === "string" && details.name.trim() || typeof mRec.name === "string" && mRec.name.trim() || (typeof mRec.hrid === "string" ? humanizeHridSegment(mRec.hrid) : "");
-        if (rawName) {
-          snapshot.monsterName = rawName;
-        }
-        const bHp = details?.currentHitpoints ?? mRec.currentHitpoints;
-        const bMaxHp = details?.maxHitpoints ?? mRec.maxHitpoints;
-        if (typeof bHp === "number" && Number.isFinite(bHp)) {
-          snapshot.bossHp = Math.max(0, bHp);
-        }
-        if (typeof bMaxHp === "number" && Number.isFinite(bMaxHp) && bMaxHp > 0) {
-          snapshot.bossMaxHp = bMaxHp;
-        }
+        const rawName = typeof details?.name === "string" && details.name.trim() || typeof mRec.name === "string" && mRec.name.trim() || (typeof mRec.hrid === "string" ? humanizeHridSegment(mRec.hrid) : `Enemy ${i + 1}`);
+        const hpRaw = details?.currentHitpoints ?? mRec.currentHitpoints;
+        const maxHpRaw = details?.maxHitpoints ?? mRec.maxHitpoints;
+        const mpRaw = details?.currentManapoints ?? mRec.currentManapoints;
+        const maxMpRaw = details?.maxManapoints ?? mRec.maxManapoints;
+        const maxHp = typeof maxHpRaw === "number" && maxHpRaw > 0 ? maxHpRaw : 1e3;
+        const hp = typeof hpRaw === "number" && Number.isFinite(hpRaw) ? Math.max(0, hpRaw) : maxHp;
+        const maxMp = typeof maxMpRaw === "number" && maxMpRaw > 0 ? maxMpRaw : 200;
+        const mp = typeof mpRaw === "number" && Number.isFinite(mpRaw) ? Math.max(0, mpRaw) : maxMp;
+        const castName = typeof mRec.castingAbilityName === "string" && mRec.castingAbilityName.trim() || (typeof mRec.abilityHrid === "string" ? humanizeHridSegment(mRec.abilityHrid) : null);
+        const mSlug = normalizeMonsterId(
+          typeof mRec.hrid === "string" ? mRec.hrid : rawName,
+          zoneHint
+        );
+        parsedEnemies.push({
+          id: `enemy_${i}_${mSlug}`,
+          name: rawName,
+          isAlly: false,
+          monsterId: mSlug,
+          hp,
+          maxHp,
+          mp,
+          maxMp,
+          alive: hp > 0,
+          combatStyle: classifyCombatStyle(castName ?? mSlug),
+          weaponTier: "novice",
+          castingAbilityName: castName,
+          castProgress: typeof mRec.castProgress === "number" ? clampProgress(mRec.castProgress) : 0,
+          castSeq: typeof mRec.castSeq === "number" ? mRec.castSeq : 0
+        });
+      }
+      if (parsedEnemies.length > 0) {
+        snapshot.enemies = parsedEnemies;
+        const primary = parsedEnemies.find((e) => e.alive) ?? parsedEnemies[0];
+        snapshot.monsterName = primary.name;
+        snapshot.bossHp = primary.hp;
+        snapshot.bossMaxHp = primary.maxHp;
       }
     } else if (stateObj.combatUnit && typeof stateObj.combatUnit === "object") {
       const unit = stateObj.combatUnit;
@@ -439,8 +930,48 @@
       }
     }
     const players = Array.isArray(stateObj.players) ? stateObj.players : null;
-    const playerRec = (players && players.length > 0 ? players[0] : null) ?? (stateObj.combatPlayer && typeof stateObj.combatPlayer === "object" ? stateObj.combatPlayer : null);
-    if (playerRec) {
+    if (players && players.length > 0) {
+      const parsedAllies = [];
+      for (let i = 0; i < Math.min(5, players.length); i++) {
+        const p = players[i];
+        if (!p || typeof p !== "object") continue;
+        const pRec = p;
+        const pDetails = pRec.combatDetails;
+        const pName = typeof pDetails?.name === "string" && pDetails.name.trim() || typeof pRec.name === "string" && pRec.name.trim() || `Hero ${i + 1}`;
+        const hpRaw = pDetails?.currentHitpoints ?? pRec.currentHitpoints;
+        const maxHpRaw = pDetails?.maxHitpoints ?? pRec.maxHitpoints;
+        const mpRaw = pDetails?.currentManapoints ?? pRec.currentManapoints;
+        const maxMpRaw = pDetails?.maxManapoints ?? pRec.maxManapoints;
+        const maxHp = typeof maxHpRaw === "number" && maxHpRaw > 0 ? maxHpRaw : 1e3;
+        const hp = typeof hpRaw === "number" && Number.isFinite(hpRaw) ? Math.max(0, hpRaw) : maxHp;
+        const maxMp = typeof maxMpRaw === "number" && maxMpRaw > 0 ? maxMpRaw : 300;
+        const mp = typeof mpRaw === "number" && Number.isFinite(mpRaw) ? Math.max(0, mpRaw) : maxMp;
+        const castName = typeof pRec.castingAbilityName === "string" && pRec.castingAbilityName.trim() || (typeof pRec.abilityHrid === "string" ? humanizeHridSegment(pRec.abilityHrid) : null);
+        const weaponHint = typeof pRec.weaponHrid === "string" && pRec.weaponHrid || castName || "";
+        parsedAllies.push({
+          id: `ally_${i}_${pName}`,
+          name: pName,
+          isAlly: true,
+          monsterId: null,
+          hp,
+          maxHp,
+          mp,
+          maxMp,
+          alive: hp > 0,
+          combatStyle: classifyCombatStyle(weaponHint),
+          weaponTier: classifyWeaponTier(weaponHint),
+          castingAbilityName: castName,
+          castProgress: typeof pRec.castProgress === "number" ? clampProgress(pRec.castProgress) : 0,
+          castSeq: typeof pRec.castSeq === "number" ? pRec.castSeq : 0
+        });
+      }
+      if (parsedAllies.length > 0) {
+        snapshot.allies = parsedAllies;
+        snapshot.playerHp = parsedAllies[0].hp;
+        snapshot.playerMaxHp = parsedAllies[0].maxHp;
+      }
+    } else if (stateObj.combatPlayer && typeof stateObj.combatPlayer === "object") {
+      const playerRec = stateObj.combatPlayer;
       const pDetails = playerRec.combatDetails;
       const pHp = pDetails?.currentHitpoints ?? playerRec.currentHitpoints;
       const pMaxHp = pDetails?.maxHitpoints ?? playerRec.maxHitpoints;
@@ -633,6 +1164,106 @@
     }
     return { current: null, max: null };
   }
+  function readDomCombatActors(areaSelectors, isAlly, combatZoneId, defaultWeaponTier, root) {
+    const area = queryFirst(areaSelectors, root);
+    if (!area) return [];
+    const units = [];
+    for (const sel of MWI_SELECTORS.combatUnit) {
+      try {
+        const found = area.querySelectorAll(sel);
+        if (found.length > 0) {
+          for (let i = 0; i < Math.min(5, found.length); i++) {
+            units.push(found[i]);
+          }
+          break;
+        }
+      } catch {
+      }
+    }
+    const actors = [];
+    for (let i = 0; i < units.length; i++) {
+      const el = units[i];
+      const nameEl = queryFirst(MWI_SELECTORS.combatUnitName, el);
+      const name = el.getAttribute("data-mwi-unit-name") ?? (nameEl?.textContent ?? "").trim() ?? (isAlly ? `Hero ${i + 1}` : `Monster ${i + 1}`);
+      const hpEl = queryFirst(MWI_SELECTORS.combatUnitHp, el);
+      const mpEl = queryFirst(MWI_SELECTORS.combatUnitMp, el);
+      const castEl = queryFirst(MWI_SELECTORS.combatUnitCastName, el);
+      const progEl = queryFirst(MWI_SELECTORS.progressBar, el);
+      const hpPair = parseHpPair(hpEl);
+      const mpPair = parseHpPair(mpEl);
+      const maxHp = hpPair.max ?? 1e3;
+      const hp = hpPair.current ?? maxHp;
+      const maxMp = mpPair.max ?? 300;
+      const mp = mpPair.current ?? maxMp;
+      const castName = el.getAttribute("data-mwi-unit-cast") ?? ((castEl?.textContent ?? "").trim() || null);
+      const styleHint = el.getAttribute("data-mwi-style") ?? castName ?? name;
+      const monsterId = isAlly ? null : normalizeMonsterId(el.getAttribute("data-mwi-monster-id") ?? name, combatZoneId);
+      actors.push({
+        id: `${isAlly ? "ally" : "enemy"}_${i}_${monsterId ?? name}`,
+        name: name || (isAlly ? `Hero ${i + 1}` : `Monster ${i + 1}`),
+        isAlly,
+        monsterId,
+        hp,
+        maxHp,
+        mp,
+        maxMp,
+        alive: hp > 0,
+        combatStyle: classifyCombatStyle(styleHint),
+        weaponTier: isAlly ? defaultWeaponTier : "novice",
+        castingAbilityName: castName,
+        castProgress: parseProgressFromElement(progEl),
+        castSeq: Number.parseInt(el.getAttribute("data-mwi-cast-seq") ?? "0", 10) || 0
+      });
+    }
+    return actors;
+  }
+  function buildFallbackActors(combatZoneId, characterName, monsterName, playerHp, playerMaxHp, bossHp, bossMaxHp, equipment) {
+    const biome = getCombatBiome(combatZoneId);
+    const pMax = playerMaxHp && playerMaxHp > 0 ? playerMaxHp : 1200;
+    const pCur = playerHp !== null ? Math.max(0, playerHp) : pMax;
+    const bMax = bossMaxHp && bossMaxHp > 0 ? bossMaxHp : 5e3;
+    const bCur = bossHp !== null ? Math.max(0, bossHp) : bMax;
+    const mSlug = monsterName ? normalizeMonsterId(monsterName, combatZoneId) : biome.defaultMonsters[0] ?? "ancient_dragon";
+    const mLabel = monsterName || humanizeHridSegment(mSlug);
+    return {
+      allies: [
+        {
+          id: `ally_0_${characterName}`,
+          name: characterName || "Adventurer",
+          isAlly: true,
+          monsterId: null,
+          hp: pCur,
+          maxHp: pMax,
+          mp: 360,
+          maxMp: 400,
+          alive: pCur > 0,
+          combatStyle: classifyCombatStyle(equipment.weaponHrid),
+          weaponTier: equipment.weaponTier,
+          castingAbilityName: "Auto Attack",
+          castProgress: 0,
+          castSeq: 0
+        }
+      ],
+      enemies: [
+        {
+          id: `enemy_0_${mSlug}`,
+          name: mLabel,
+          isAlly: false,
+          monsterId: mSlug,
+          hp: bCur,
+          maxHp: bMax,
+          mp: 200,
+          maxMp: 200,
+          alive: bCur > 0,
+          combatStyle: "slash",
+          weaponTier: "novice",
+          castingAbilityName: null,
+          castProgress: 0,
+          castSeq: 0
+        }
+      ]
+    };
+  }
   var MwiStateMirror = class {
     pollIntervalMs;
     root;
@@ -764,8 +1395,44 @@
         ...derivedEvents
       ].slice(-12));
       this.pendingCombatEvents = [];
+      const derivedActionEvents = [];
+      if (rawNext.zone === "combat") {
+        const prevById = /* @__PURE__ */ new Map();
+        for (const a of prevCombat.allies) prevById.set(a.id, a);
+        for (const e of prevCombat.enemies) prevById.set(e.id, e);
+        const firstAliveEnemy = rawCombat.enemies.find((e) => e.alive) ?? rawCombat.enemies[0] ?? null;
+        const firstAliveAlly = rawCombat.allies.find((a) => a.alive) ?? rawCombat.allies[0] ?? null;
+        for (const actor of [...rawCombat.allies, ...rawCombat.enemies]) {
+          if (!actor.alive) continue;
+          const prevActor = prevById.get(actor.id);
+          const castWrapped = prevActor !== void 0 && (actor.castSeq > prevActor.castSeq || prevActor.castProgress > 0.72 && actor.castProgress < 0.25);
+          if (castWrapped) {
+            const target = actor.isAlly ? firstAliveEnemy : firstAliveAlly;
+            derivedActionEvents.push(
+              Object.freeze({
+                id: this.nextCombatEventId++,
+                actorId: actor.id,
+                targetId: target?.id ?? null,
+                isAlly: actor.isAlly,
+                abilityName: actor.castingAbilityName ?? "Auto Attack",
+                combatStyle: actor.combatStyle,
+                amount: 0,
+                isCrit: false,
+                timestamp: rawNext.updatedAt
+              })
+            );
+          }
+        }
+      }
+      const mergedActionEvents = Object.freeze(
+        [...rawCombat.actionEvents, ...derivedActionEvents].slice(-16)
+      );
       const combat = Object.freeze({
         mode: rawCombat.mode,
+        combatZoneId: rawCombat.combatZoneId,
+        allies: Object.freeze(rawCombat.allies.map((a) => Object.freeze({ ...a }))),
+        enemies: Object.freeze(rawCombat.enemies.map((e) => Object.freeze({ ...e }))),
+        actionEvents: mergedActionEvents,
         events: mergedEvents,
         swingSeq: Math.max(rawCombat.swingSeq, this.swingSeq),
         bossSwingSeq: Math.max(rawCombat.bossSwingSeq, this.bossSwingSeq),
@@ -783,7 +1450,7 @@
         completionCount,
         combat
       });
-      const changed = completed || next.zone !== this.state.zone || next.actionName !== this.state.actionName || next.actionHrid !== this.state.actionHrid || Math.abs(next.progress - this.state.progress) > 5e-3 || next.currentCount !== this.state.currentCount || next.maxCount !== this.state.maxCount || next.primaryItemHash !== this.state.primaryItemHash || next.monsterName !== this.state.monsterName || next.characterName !== this.state.characterName || next.recentLoot.length !== this.state.recentLoot.length || next.recentXp.length !== this.state.recentXp.length || next.combat.mode !== this.state.combat.mode || next.combat.swingSeq !== this.state.combat.swingSeq || next.combat.bossSwingSeq !== this.state.combat.bossSwingSeq || next.combat.bossHp !== this.state.combat.bossHp || next.combat.playerHp !== this.state.combat.playerHp || next.combat.equipment.weaponTier !== this.state.combat.equipment.weaponTier || next.combat.equipment.armorTier !== this.state.combat.equipment.armorTier || next.combat.aoeTelegraph?.active !== this.state.combat.aoeTelegraph?.active || (next.combat.aoeTelegraph?.progress ?? -1) !== (this.state.combat.aoeTelegraph?.progress ?? -1) || next.combat.events.length > 0;
+      const changed = completed || next.zone !== this.state.zone || next.actionName !== this.state.actionName || next.actionHrid !== this.state.actionHrid || Math.abs(next.progress - this.state.progress) > 5e-3 || next.currentCount !== this.state.currentCount || next.maxCount !== this.state.maxCount || next.primaryItemHash !== this.state.primaryItemHash || next.monsterName !== this.state.monsterName || next.characterName !== this.state.characterName || next.recentLoot.length !== this.state.recentLoot.length || next.recentXp.length !== this.state.recentXp.length || next.combat.mode !== this.state.combat.mode || next.combat.combatZoneId !== this.state.combat.combatZoneId || next.combat.allies.length !== this.state.combat.allies.length || next.combat.enemies.length !== this.state.combat.enemies.length || next.combat.actionEvents.length > 0 || next.combat.swingSeq !== this.state.combat.swingSeq || next.combat.bossSwingSeq !== this.state.combat.bossSwingSeq || next.combat.bossHp !== this.state.combat.bossHp || next.combat.playerHp !== this.state.combat.playerHp || next.combat.equipment.weaponTier !== this.state.combat.equipment.weaponTier || next.combat.equipment.armorTier !== this.state.combat.equipment.armorTier || next.combat.aoeTelegraph?.active !== this.state.combat.aoeTelegraph?.active || (next.combat.aoeTelegraph?.progress ?? -1) !== (this.state.combat.aoeTelegraph?.progress ?? -1) || next.combat.events.length > 0;
       this.state = next;
       if (changed) {
         for (const listener of this.listeners) {
@@ -820,12 +1487,23 @@
         const ovCombat = this.overrideState.combat;
         const weaponHrid2 = ovCombat?.equipment?.weaponHrid ?? this.state.combat.equipment.weaponHrid;
         const armorHrid2 = ovCombat?.equipment?.armorHrid ?? this.state.combat.equipment.armorHrid;
-        const equipment = {
+        const equipment2 = {
           weaponTier: ovCombat?.equipment?.weaponTier ?? classifyWeaponTier(weaponHrid2),
           armorTier: ovCombat?.equipment?.armorTier ?? classifyArmorTier(armorHrid2),
           weaponHrid: weaponHrid2,
           armorHrid: armorHrid2
         };
+        const combatZoneId2 = ovCombat?.combatZoneId ?? classifyCombatZone(actionHrid2) ?? classifyCombatZone(actionName2) ?? "dragon_planet";
+        const fallbackActors = zone2 === "combat" && (!ovCombat?.allies?.length || !ovCombat?.enemies?.length) ? buildFallbackActors(
+          combatZoneId2,
+          this.overrideState.characterName ?? this.state.characterName,
+          this.overrideState.monsterName ?? null,
+          ovCombat?.playerHp ?? null,
+          ovCombat?.playerMaxHp ?? null,
+          ovCombat?.bossHp ?? null,
+          ovCombat?.bossMaxHp ?? null,
+          equipment2
+        ) : null;
         return {
           zone: zone2,
           actionName: actionName2,
@@ -841,6 +1519,10 @@
           completionCount: this.state.completionCount,
           combat: {
             mode: ovCombat?.mode ?? this.combatMode,
+            combatZoneId: combatZoneId2,
+            allies: ovCombat?.allies?.length ? ovCombat.allies : fallbackActors?.allies ?? [],
+            enemies: ovCombat?.enemies?.length ? ovCombat.enemies : fallbackActors?.enemies ?? [],
+            actionEvents: ovCombat?.actionEvents ?? [],
             events: ovCombat?.events ?? [],
             swingSeq: ovCombat?.swingSeq ?? this.swingSeq,
             bossSwingSeq: ovCombat?.bossSwingSeq ?? this.bossSwingSeq,
@@ -848,7 +1530,7 @@
             playerMaxHp: ovCombat?.playerMaxHp ?? null,
             bossHp: ovCombat?.bossHp ?? null,
             bossMaxHp: ovCombat?.bossMaxHp ?? null,
-            equipment,
+            equipment: equipment2,
             aoeTelegraph: ovCombat?.aoeTelegraph ?? null
           },
           updatedAt: now,
@@ -910,13 +1592,56 @@
       if (!actionName) {
         actionName = "Idle";
       }
-      const zone = classifyActionCategory(actionHrid ?? actionName);
+      const battlePanelEl = queryFirst(MWI_SELECTORS.battlePanel, this.root);
+      const hasVisibleBattlePanel = Boolean(
+        battlePanelEl && (typeof battlePanelEl.offsetParent === "undefined" || battlePanelEl.offsetParent !== null)
+      );
+      let zone = classifyActionCategory(actionHrid ?? actionName);
+      if (zone === "idle" && actionHrid && actionName) {
+        zone = classifyActionCategory(actionName);
+      }
+      if (zone === "idle" && hasVisibleBattlePanel) {
+        zone = "combat";
+      }
+      const combatZoneId = classifyCombatZone(actionHrid) ?? classifyCombatZone(actionName) ?? "dragon_planet";
       const progress = fiber?.progress ?? parseProgressFromElement(progressEl);
       const characterName = fiber?.characterName ?? ((characterNameEl?.textContent ?? "").trim() || "Adventurer");
       const domPlayerHp = parseHpPair(playerHpEl);
       const domBossHp = parseHpPair(bossHpEl);
       const weaponHrid = fiber?.weaponHrid ?? weaponEl?.getAttribute("data-mwi-weapon") ?? ((weaponEl?.textContent ?? "").trim() || null);
       const armorHrid = fiber?.armorHrid ?? armorEl?.getAttribute("data-mwi-armor") ?? ((armorEl?.textContent ?? "").trim() || null);
+      const equipment = {
+        weaponTier: classifyWeaponTier(weaponHrid),
+        armorTier: classifyArmorTier(armorHrid),
+        weaponHrid,
+        armorHrid
+      };
+      const domAllies = zone === "combat" ? readDomCombatActors(
+        MWI_SELECTORS.battlePlayersArea,
+        true,
+        combatZoneId,
+        equipment.weaponTier,
+        this.root
+      ) : [];
+      const domEnemies = zone === "combat" ? readDomCombatActors(
+        MWI_SELECTORS.battleMonstersArea,
+        false,
+        combatZoneId,
+        "novice",
+        this.root
+      ) : [];
+      const resolvedAllies = fiber?.allies?.length ? fiber.allies : domAllies.length ? domAllies : [];
+      const resolvedEnemies = fiber?.enemies?.length ? fiber.enemies : domEnemies.length ? domEnemies : [];
+      const fallback = zone === "combat" && (!resolvedAllies.length || !resolvedEnemies.length) ? buildFallbackActors(
+        combatZoneId,
+        characterName,
+        monsterName,
+        fiber?.playerHp ?? domPlayerHp.current,
+        fiber?.playerMaxHp ?? domPlayerHp.max,
+        fiber?.bossHp ?? domBossHp.current,
+        fiber?.bossMaxHp ?? domBossHp.max,
+        equipment
+      ) : null;
       const recentLoot = readLootDeltas(this.root);
       const recentXp = readXpDeltas(this.root);
       return {
@@ -934,6 +1659,10 @@
         completionCount: this.state.completionCount,
         combat: {
           mode: this.combatMode,
+          combatZoneId,
+          allies: resolvedAllies.length ? resolvedAllies : fallback?.allies ?? [],
+          enemies: resolvedEnemies.length ? resolvedEnemies : fallback?.enemies ?? [],
+          actionEvents: [],
           events: [],
           swingSeq: this.swingSeq,
           bossSwingSeq: this.bossSwingSeq,
@@ -941,16 +1670,11 @@
           playerMaxHp: fiber?.playerMaxHp ?? domPlayerHp.max,
           bossHp: fiber?.bossHp ?? domBossHp.current,
           bossMaxHp: fiber?.bossMaxHp ?? domBossHp.max,
-          equipment: {
-            weaponTier: classifyWeaponTier(weaponHrid),
-            armorTier: classifyArmorTier(armorHrid),
-            weaponHrid,
-            armorHrid
-          },
+          equipment,
           aoeTelegraph: null
         },
         updatedAt: now,
-        source: fiber ? "fiber" : domActionText ? "dom" : "idle"
+        source: fiber ? "fiber" : domActionText || hasVisibleBattlePanel ? "dom" : "idle"
       };
     }
   };
@@ -1354,16 +2078,20 @@
       return evicted;
     }
     /**
-     * Evicts all cached GPU textures & decoded bitmaps EXCEPT `keepSceneId`.
+     * Evicts all cached GPU textures & decoded bitmaps EXCEPT `keepSceneIds`.
      * Called automatically on every scene switch.
      */
-    evictExcept(gl, keepSceneId) {
+    evictExcept(gl, keepSceneIds) {
       const toEvict = /* @__PURE__ */ new Set([
         ...this.gpuTextures.keys(),
         ...this.memoryCache.keys()
       ]);
-      if (keepSceneId) {
-        toEvict.delete(keepSceneId);
+      if (typeof keepSceneIds === "string") {
+        toEvict.delete(keepSceneIds);
+      } else if (Array.isArray(keepSceneIds)) {
+        for (const id of keepSceneIds) {
+          toEvict.delete(id);
+        }
       }
       let count = 0;
       for (const id of toEvict) {
@@ -1760,6 +2488,9 @@ void main() {
     bindAtlas(atlas, texture) {
       this.activeAtlas = atlas;
       this.activeTexture = texture;
+    }
+    getActiveTexture() {
+      return this.activeTexture;
     }
     drawSprite(opts) {
       if (!this.activeAtlas) return;
@@ -2426,7 +3157,381 @@ void main() {
     }
   };
 
+  // src/scenes/ability-vfx.ts
+  var ALL_VFX_ARCHETYPES = Object.freeze([
+    "vine_snare",
+    "slash_flurry",
+    "projectile_volley",
+    "sky_fall",
+    "breath_beam",
+    "shockwave_aoe",
+    "heal_aura",
+    "curse_mark"
+  ]);
+  var ABILITY_VFX_RULES = [
+    // 1. vine_snare (Nature root / snare / thorns)
+    {
+      pattern: /(?:entangle|vine|root|thorn|nature[_ ]?veil|缠绕|荆棘|藤蔓|根须|自然之幕)/i,
+      spec: {
+        archetype: "vine_snare",
+        primary: [0.18, 0.88, 0.42],
+        secondary: [0.64, 1, 0.48],
+        duration: 0.95
+      }
+    },
+    // 4. sky_fall (Meteor / Smite / Blizzard / Starfall)
+    {
+      pattern: /(?:meteor|smite|starfall|blizzard|lightning|thunder|流星雨|流星|雷击|天罚|暴风雪|落雷)/i,
+      spec: {
+        archetype: "sky_fall",
+        primary: [1, 0.62, 0.22],
+        secondary: [1, 0.94, 0.56],
+        duration: 0.85
+      }
+    },
+    // 5. breath_beam (Dragonbreath / Beam / Laser)
+    {
+      pattern: /(?:breath|beam|laser|ray|龙息|吐息|射线|激光)/i,
+      spec: {
+        archetype: "breath_beam",
+        primary: [0.98, 0.38, 0.24],
+        secondary: [1, 0.86, 0.42],
+        duration: 0.9
+      }
+    },
+    // 6. shockwave_aoe (Earthquake / Stomp / Frost Nova / Tremor)
+    {
+      pattern: /(?:earthquake|stomp|nova|shockwave|tremor|slam|地震|践踏|冰霜新星|新星|震荡|重踏)/i,
+      spec: {
+        archetype: "shockwave_aoe",
+        primary: [0.42, 0.86, 1],
+        secondary: [0.88, 0.96, 1],
+        duration: 0.78
+      }
+    },
+    // 7. heal_aura (Heal / Group Heal / Shield / Buffs / Auras)
+    {
+      pattern: /(?:heal|mend|revive|shield(?!\s*bash)|aura|toughness|frenzy|precision|berserk|elusiveness|spike[_ ]?shell|elemental[_ ]?affinity|arcane[_ ]?reflection|治疗|群体治疗|复苏|复活|护盾|光环|增益|坚韧|狂暴|精准)/i,
+      spec: {
+        archetype: "heal_aura",
+        primary: [0.34, 0.96, 0.64],
+        secondary: [1, 0.92, 0.52],
+        duration: 0.85
+      }
+    },
+    // 8. curse_mark (Poison / Bleed / Stun / Silence / Weaken / Hex)
+    {
+      pattern: /(?:poison|toxic|bleed|stun|silence|weaken|curse|crippling|puncture|smoke[_ ]?bomb|penetrating|中毒|剧毒|流血|眩晕|沉默|虚弱|诅咒|致残|破甲)/i,
+      spec: {
+        archetype: "curse_mark",
+        primary: [0.78, 0.28, 0.96],
+        secondary: [0.98, 0.34, 0.52],
+        duration: 0.82
+      }
+    },
+    // 3. projectile_volley (Fireball / Water Strike / Ice Spear / Rain of Arrows / Magic Bolts)
+    {
+      pattern: /(?:fireball|flame|firestorm|water[_ ]?strike|aqua|ice[_ ]?spear|frost|arrow|volley|quick[_ ]?shot|steady[_ ]?shot|bolt|火球|烈焰|火雨|水击|水流|冰箭|冰枪|箭雨|齐射|速射|魔弹)/i,
+      spec: {
+        archetype: "projectile_volley",
+        primary: [1, 0.52, 0.22],
+        secondary: [1, 0.92, 0.46],
+        duration: 0.72
+      }
+    },
+    // 2. slash_flurry (Cleave / Whirlwind / Shield Bash / Scratch / Poke / Impale / Maim / Sweep)
+    {
+      pattern: /(?:cleave|whirlwind|shield[_ ]?bash|bash|scratch|poke|impale|maim|sweep|taunt|provoke|revenge|重击|顺劈|旋风斩|盾击|突刺|横扫|挑衅|复仇|劈砍)/i,
+      spec: {
+        archetype: "slash_flurry",
+        primary: [0.98, 0.84, 0.38],
+        secondary: [0.56, 0.92, 1],
+        duration: 0.64
+      }
+    }
+  ];
+  function classifyAbilityVfx(abilityNameOrHrid) {
+    const raw = (abilityNameOrHrid ?? "").trim();
+    if (!raw) {
+      return {
+        archetype: "slash_flurry",
+        primary: [0.92, 0.92, 1],
+        secondary: [0.62, 0.88, 1],
+        duration: 0.56
+      };
+    }
+    for (const rule of ABILITY_VFX_RULES) {
+      if (rule.pattern.test(raw)) {
+        if (rule.spec.archetype === "projectile_volley" && /(?:water|aqua|ice|frost|水|冰)/i.test(raw)) {
+          return {
+            archetype: "projectile_volley",
+            primary: [0.24, 0.78, 1],
+            secondary: [0.76, 0.98, 1],
+            duration: 0.72
+          };
+        }
+        if (rule.spec.archetype === "sky_fall" && /(?:smite|lightning|thunder|blizzard|雷|雪)/i.test(raw)) {
+          return {
+            archetype: "sky_fall",
+            primary: [0.46, 0.88, 1],
+            secondary: [0.96, 0.98, 1],
+            duration: 0.82
+          };
+        }
+        return rule.spec;
+      }
+    }
+    return {
+      archetype: "slash_flurry",
+      primary: [0.96, 0.82, 0.38],
+      secondary: [0.62, 0.92, 1],
+      duration: 0.6
+    };
+  }
+  var AbilityVfxEngine = class {
+    nextId = 1;
+    active = [];
+    clear() {
+      this.active.length = 0;
+    }
+    getActiveCount() {
+      return this.active.length;
+    }
+    getActive() {
+      return this.active;
+    }
+    spawn(opts) {
+      const spec = classifyAbilityVfx(opts.abilityName);
+      const inst = {
+        id: this.nextId++,
+        spec,
+        fromX: Math.round(opts.fromX),
+        fromY: Math.round(opts.fromY),
+        toX: Math.round(opts.toX),
+        toY: Math.round(opts.toY),
+        isAlly: opts.isAlly,
+        life: 0
+      };
+      this.active.push(inst);
+      if (this.active.length > 20) {
+        this.active.splice(0, this.active.length - 20);
+      }
+      return inst;
+    }
+    update(dtSec) {
+      for (let i = this.active.length - 1; i >= 0; i--) {
+        const fx = this.active[i];
+        fx.life += dtSec;
+        if (fx.life >= fx.spec.duration) {
+          this.active.splice(i, 1);
+        }
+      }
+    }
+    /**
+     * Renders all active parameterized VFX using crisp integer-snapped pixel primitives.
+     * Must be called while an atlas with `white_px` (e.g. boss-arena) is bound.
+     */
+    render(batcher, shakeX, shakeY) {
+      for (const fx of this.active) {
+        const p = Math.min(1, Math.max(0, fx.life / fx.spec.duration));
+        const fade = p < 0.75 ? 1 : (1 - p) / 0.25;
+        const [pr, pg, pb] = fx.spec.primary;
+        const [sr, sg, sb] = fx.spec.secondary;
+        const tx = fx.toX + shakeX;
+        const ty = fx.toY + shakeY;
+        const sx = fx.fromX + shakeX;
+        const sy = fx.fromY + shakeY;
+        switch (fx.spec.archetype) {
+          case "vine_snare": {
+            const grow = Math.min(1, p * 2.1);
+            const ringR = Math.round(18 * grow);
+            for (let a = 0; a < 12; a++) {
+              const ang = a / 12 * Math.PI * 2 + p * 1.4;
+              const rx = Math.round(tx + Math.cos(ang) * ringR);
+              const ry = Math.round(ty + Math.sin(ang) * (ringR * 0.42));
+              batcher.drawRect(rx - 2, ry - 1, 4, 2, pr, pg, pb, 0.85 * fade, true);
+            }
+            for (let v = 0; v < 4; v++) {
+              const basePhase = v * (Math.PI / 2) + p * 2.2;
+              const maxSeg = Math.floor(14 * grow);
+              for (let s = 0; s < maxSeg; s++) {
+                const frac = s / 14;
+                const radius = 15 * (1 - frac * 0.35);
+                const vx = Math.round(tx + Math.cos(basePhase + frac * 4.2) * radius);
+                const vy = Math.round(ty + 2 - frac * 34);
+                batcher.drawRect(vx - 1, vy - 1, 3, 3, 0.08, 0.48, 0.2, 0.95 * fade, false);
+                batcher.drawRect(vx, vy - 1, 2, 2, pr, pg, pb, 0.95 * fade, false);
+                if (s % 3 === 1) {
+                  batcher.drawRect(vx + (v % 2 === 0 ? 2 : -3), vy - 2, 2, 2, sr, sg, sb, 0.9 * fade, true);
+                }
+              }
+            }
+            if (p < 0.55) {
+              for (let k = 0; k < 5; k++) {
+                const u = Math.min(1, p * 1.8 - k * 0.09);
+                if (u < 0) continue;
+                const wx = Math.round(sx + (tx - sx) * u);
+                const wy = Math.round(sy - 16 + (ty - sy) * u - Math.sin(u * Math.PI) * 14);
+                batcher.drawRect(wx - 1, wy - 1, 3, 3, sr, sg, sb, (1 - k * 0.16) * fade, true);
+              }
+            }
+            break;
+          }
+          case "projectile_volley": {
+            for (let k = 0; k < 3; k++) {
+              const u = Math.min(1, Math.max(0, (p - k * 0.12) * 1.75));
+              if (u <= 0) continue;
+              if (u < 1) {
+                const px = Math.round(sx + (tx - sx) * u);
+                const py = Math.round(sy - 18 + (ty - 16 - (sy - 18)) * u + (k - 1) * 5 - Math.sin(u * Math.PI) * 8);
+                batcher.drawRect(px - 4, py - 2, 8, 4, pr, pg, pb, 0.95, true);
+                batcher.drawRect(px - 2, py - 1, 4, 2, sr, sg, sb, 1, true);
+              } else {
+                const burstR = Math.round((p - 0.5) * 26);
+                batcher.drawRect(tx - burstR / 2, ty - 18 - burstR / 2, Math.max(4, burstR), Math.max(4, burstR), pr, pg, pb, 0.65 * fade, true);
+              }
+            }
+            break;
+          }
+          case "sky_fall": {
+            for (let m = 0; m < 3; m++) {
+              const u = Math.min(1, Math.max(0, (p - m * 0.12) * 1.6));
+              if (u <= 0) continue;
+              const mx = tx + (m - 1) * 18;
+              const my = Math.round(ty - 120 * (1 - u));
+              batcher.drawRect(mx - 2, my - 18, 4, 20, pr, pg, pb, 0.85 * fade, true);
+              batcher.drawRect(mx - 3, my - 4, 6, 6, sr, sg, sb, 0.95 * fade, true);
+              if (u >= 0.95) {
+                batcher.drawRect(mx - 10, ty - 4, 20, 6, sr, sg, sb, 0.7 * fade, true);
+              }
+            }
+            break;
+          }
+          case "breath_beam": {
+            const dir = tx >= sx ? 1 : -1;
+            const beamLen = Math.round(Math.abs(tx - sx) * Math.min(1, p * 2.4));
+            const x0 = dir > 0 ? sx + 10 : sx - 10 - beamLen;
+            const y0 = Math.round((sy + ty) * 0.5) - 20;
+            batcher.drawRect(x0, y0 - 5, beamLen, 10, pr, pg, pb, 0.78 * fade, true);
+            batcher.drawRect(x0, y0 - 2, beamLen, 4, sr, sg, sb, 0.95 * fade, true);
+            break;
+          }
+          case "shockwave_aoe": {
+            const r = Math.round(8 + p * 38);
+            for (let a = 0; a < 16; a++) {
+              const ang = a / 16 * Math.PI * 2;
+              const rx = Math.round(tx + Math.cos(ang) * r);
+              const ry = Math.round(ty + Math.sin(ang) * (r * 0.42));
+              batcher.drawRect(rx - 2, ry - 1, 4, 3, pr, pg, pb, 0.85 * fade, true);
+            }
+            batcher.drawRect(tx - 6, ty - 2, 12, 4, sr, sg, sb, 0.65 * fade, true);
+            break;
+          }
+          case "heal_aura": {
+            for (let i = 0; i < 8; i++) {
+              const ang = i / 8 * Math.PI * 2 + p * 3;
+              const rx = Math.round(tx + Math.cos(ang) * 14);
+              const ry = Math.round(ty - p * 34 - i % 3 * 6);
+              batcher.drawRect(rx - 1, ry - 2, 2, 4, pr, pg, pb, 0.9 * fade, true);
+              batcher.drawRect(rx - 2, ry - 1, 4, 2, sr, sg, sb, 0.8 * fade, true);
+            }
+            break;
+          }
+          case "curse_mark": {
+            const cy = ty - 28;
+            const pulse = Math.round(8 + Math.sin(p * Math.PI * 4) * 2);
+            batcher.drawRect(tx - pulse, cy - 1, pulse * 2, 2, pr, pg, pb, 0.9 * fade, true);
+            batcher.drawRect(tx - 1, cy - pulse, 2, pulse * 2, sr, sg, sb, 0.9 * fade, true);
+            batcher.drawRect(tx - 5, cy - 5, 10, 10, pr, pg, pb, 0.42 * fade, true);
+            break;
+          }
+          case "slash_flurry":
+          default: {
+            const span = Math.round(18 * Math.min(1, p * 2.5));
+            for (let s = -span; s <= span; s += 2) {
+              batcher.drawRect(tx + s, ty - 22 + Math.round(s * 0.6), 3, 3, pr, pg, pb, 0.9 * fade, true);
+              if (p > 0.25) {
+                batcher.drawRect(tx + s, ty - 22 - Math.round(s * 0.6), 3, 3, sr, sg, sb, 0.85 * fade, true);
+              }
+            }
+            break;
+          }
+        }
+      }
+    }
+  };
+
   // src/scenes/boss-arena.ts
+  var ALL_COMBAT_STYLES = Object.freeze([
+    "stab",
+    "slash",
+    "smash",
+    "ranged",
+    "magic_fire",
+    "magic_water",
+    "magic_nature"
+  ]);
+  var ALLY_FORMATIONS = [
+    [{ x: 152, y: 192 }],
+    [
+      { x: 158, y: 168 },
+      { x: 132, y: 206 }
+    ],
+    [
+      { x: 162, y: 158 },
+      { x: 118, y: 186 },
+      { x: 156, y: 216 }
+    ],
+    [
+      { x: 166, y: 150 },
+      { x: 116, y: 172 },
+      { x: 162, y: 196 },
+      { x: 114, y: 218 }
+    ],
+    [
+      { x: 168, y: 146 },
+      { x: 116, y: 164 },
+      { x: 164, y: 184 },
+      { x: 114, y: 204 },
+      { x: 160, y: 222 }
+    ]
+  ];
+  var ENEMY_FORMATIONS = [
+    [{ x: 326, y: 188 }],
+    [
+      { x: 322, y: 166 },
+      { x: 350, y: 206 }
+    ],
+    [
+      { x: 316, y: 152 },
+      { x: 368, y: 186 },
+      { x: 320, y: 222 }
+    ],
+    [
+      { x: 314, y: 150 },
+      { x: 364, y: 172 },
+      { x: 318, y: 196 },
+      { x: 366, y: 218 }
+    ],
+    [
+      { x: 312, y: 146 },
+      { x: 364, y: 164 },
+      { x: 318, y: 184 },
+      { x: 366, y: 204 },
+      { x: 322, y: 222 }
+    ]
+  ];
+  var ALLY_CAPE_TINTS = [
+    [1, 0.96, 0.92],
+    [0.64, 0.96, 1],
+    [0.66, 1, 0.72],
+    [1, 0.76, 0.92],
+    [1, 0.88, 0.56]
+  ];
+  function computeFormationSlots(count, side) {
+    const clamped = Math.max(1, Math.min(5, Math.floor(count)));
+    return side === "ally" ? ALLY_FORMATIONS[clamped - 1] : ENEMY_FORMATIONS[clamped - 1];
+  }
   function sortEntitiesByY(entities) {
     return [...entities].sort((a, b) => a.footY - b.footY);
   }
@@ -2456,6 +3561,23 @@ void main() {
         return [0.68, 0.76, 0.92];
     }
   }
+  function getStyleProjectileColor(style) {
+    switch (style) {
+      case "magic_fire":
+        return [1, 0.48, 0.18];
+      case "magic_water":
+        return [0.28, 0.82, 1];
+      case "magic_nature":
+        return [0.28, 0.96, 0.48];
+      case "ranged":
+      default:
+        return [0.96, 0.88, 0.62];
+    }
+  }
+  function isAutoAttackName(name) {
+    if (!name) return true;
+    return /^(?:auto[_ ]?attack|自动攻击|普通攻击)$/i.test(name.trim());
+  }
   function formatDamageGlyphString(event) {
     const amt = Math.max(0, Math.round(event.amount));
     if (event.source === "player" && event.isCrit) {
@@ -2475,11 +3597,14 @@ void main() {
     bossHurtTimer = 0;
     playerHurtTimer = 0;
     lastProcessedEventId = 0;
+    lastProcessedActionEventId = 0;
     lastSwingSeq = 0;
     lastBossSwingSeq = 0;
     sparks = [];
     floatingNumbers = [];
-    // Anchor positions on 480x270 logical arena
+    projectiles = [];
+    actorAnims = /* @__PURE__ */ new Map();
+    abilityVfx = new AbilityVfxEngine();
     arenaCenterX = 240;
     arenaCenterY = 178;
     playerBaseX = 154;
@@ -2498,6 +3623,9 @@ void main() {
       this.playerHurtTimer = 0;
       this.sparks.length = 0;
       this.floatingNumbers.length = 0;
+      this.projectiles.length = 0;
+      this.actorAnims.clear();
+      this.abilityVfx.clear();
     }
     enter(state) {
       this.reset();
@@ -2505,6 +3633,8 @@ void main() {
       this.lastBossSwingSeq = state.combat.bossSwingSeq;
       const events = state.combat.events;
       this.lastProcessedEventId = events.length > 0 ? events[events.length - 1].id : 0;
+      const aEvents = state.combat.actionEvents;
+      this.lastProcessedActionEventId = aEvents.length > 0 ? aEvents[aEvents.length - 1].id : 0;
     }
     exit() {
       this.reset();
@@ -2518,11 +3648,23 @@ void main() {
     getSparks() {
       return this.sparks;
     }
-    /**
-     * Ingests a new immutable state snapshot from MwiStateMirror.
-     * Triggers combat feel (hitstop, screen shake, sparks, floating damage numbers)
-     * ONLY from genuine combat events / swing sequences in state.combat.
-     */
+    getAbilityVfxCount() {
+      return this.abilityVfx.getActiveCount();
+    }
+    getOrCreateAnim(actor) {
+      let anim = this.actorAnims.get(actor.id);
+      if (!anim) {
+        anim = {
+          attackTimer: 0,
+          hurtTimer: 0,
+          style: actor.combatStyle,
+          lastCastSeq: actor.castSeq,
+          vfxCooldown: 0
+        };
+        this.actorAnims.set(actor.id, anim);
+      }
+      return anim;
+    }
     onStateUpdate(state) {
       const combat = state.combat;
       if (combat.swingSeq > this.lastSwingSeq) {
@@ -2537,6 +3679,128 @@ void main() {
         if (ev.id <= this.lastProcessedEventId) continue;
         this.lastProcessedEventId = ev.id;
         this.applyCombatEvent(ev);
+      }
+      const allies = combat.allies;
+      const enemies = combat.enemies;
+      const allySlots = computeFormationSlots(Math.max(1, allies.length), "ally");
+      const enemySlots = computeFormationSlots(Math.max(1, enemies.length), "enemy");
+      const slotById = /* @__PURE__ */ new Map();
+      allies.forEach((a, i) => slotById.set(a.id, allySlots[Math.min(i, allySlots.length - 1)]));
+      enemies.forEach((e, i) => slotById.set(e.id, enemySlots[Math.min(i, enemySlots.length - 1)]));
+      const primaryEnemy = enemies.find((e) => e.alive) ?? enemies[0];
+      const primaryAlly = allies.find((a) => a.alive) ?? allies[0];
+      for (const aev of combat.actionEvents) {
+        if (aev.id <= this.lastProcessedActionEventId) continue;
+        this.lastProcessedActionEventId = aev.id;
+        this.applyActionEvent(aev, slotById, primaryAlly, primaryEnemy);
+      }
+      for (const actor of [...allies, ...enemies]) {
+        const anim = this.getOrCreateAnim(actor);
+        anim.style = actor.combatStyle;
+        if (!actor.alive) continue;
+        const fromSlot = slotById.get(actor.id);
+        const target = actor.isAlly ? primaryEnemy : primaryAlly;
+        const toSlot = target ? slotById.get(target.id) : void 0;
+        if (actor.castSeq > anim.lastCastSeq) {
+          anim.lastCastSeq = actor.castSeq;
+          anim.attackTimer = 0.36;
+          if (fromSlot && toSlot) {
+            this.triggerActorAttackVisual(actor, fromSlot, toSlot);
+          }
+        } else if (actor.castingAbilityName && !isAutoAttackName(actor.castingAbilityName) && actor.castProgress >= 0.45 && anim.vfxCooldown <= 0 && fromSlot && toSlot) {
+          anim.attackTimer = 0.32;
+          anim.vfxCooldown = 0.75;
+          this.abilityVfx.spawn({
+            abilityName: actor.castingAbilityName,
+            fromX: fromSlot.x,
+            fromY: fromSlot.y,
+            toX: toSlot.x,
+            toY: toSlot.y,
+            isAlly: actor.isAlly
+          });
+        }
+      }
+    }
+    applyActionEvent(ev, slotById, primaryAlly, primaryEnemy) {
+      const fromSlot = slotById.get(ev.actorId) ?? (ev.isAlly ? { x: this.playerBaseX, y: this.playerBaseY } : { x: this.bossBaseX, y: this.bossBaseY });
+      const targetId = ev.targetId ?? (ev.isAlly ? primaryEnemy?.id : primaryAlly?.id) ?? "";
+      const toSlot = slotById.get(targetId) ?? (ev.isAlly ? { x: this.bossBaseX, y: this.bossBaseY } : { x: this.playerBaseX, y: this.playerBaseY });
+      const anim = this.actorAnims.get(ev.actorId);
+      if (anim) {
+        anim.attackTimer = 0.38;
+        anim.style = ev.combatStyle;
+      }
+      const targetAnim = targetId ? this.actorAnims.get(targetId) : void 0;
+      if (targetAnim) {
+        targetAnim.hurtTimer = 0.24;
+      }
+      if (!isAutoAttackName(ev.abilityName)) {
+        this.abilityVfx.spawn({
+          abilityName: ev.abilityName,
+          fromX: fromSlot.x,
+          fromY: fromSlot.y,
+          toX: toSlot.x,
+          toY: toSlot.y,
+          isAlly: ev.isAlly
+        });
+      } else {
+        this.spawnStyleAutoVisual(ev.combatStyle, fromSlot, toSlot);
+      }
+      if (ev.amount > 0) {
+        this.floatingNumbers.push({
+          text: ev.isCrit ? `CRIT ${Math.round(ev.amount)}!` : `-${Math.round(ev.amount)}`,
+          x: toSlot.x + ev.id * 17 % 14 - 7,
+          y: toSlot.y - 54,
+          vy: -24,
+          life: 0,
+          maxLife: 1,
+          r: ev.isCrit ? 1 : ev.isAlly ? 0.96 : 1,
+          g: ev.isCrit ? 0.86 : ev.isAlly ? 0.98 : 0.42,
+          b: ev.isCrit ? 0.32 : ev.isAlly ? 0.92 : 0.48,
+          scale: 1
+        });
+      }
+    }
+    triggerActorAttackVisual(actor, from, to) {
+      if (actor.castingAbilityName && !isAutoAttackName(actor.castingAbilityName)) {
+        this.abilityVfx.spawn({
+          abilityName: actor.castingAbilityName,
+          fromX: from.x,
+          fromY: from.y,
+          toX: to.x,
+          toY: to.y,
+          isAlly: actor.isAlly
+        });
+      } else {
+        this.spawnStyleAutoVisual(actor.combatStyle, from, to);
+      }
+    }
+    spawnStyleAutoVisual(style, from, to) {
+      if (style === "ranged" || style === "magic_fire" || style === "magic_water" || style === "magic_nature") {
+        const [r, g, b] = getStyleProjectileColor(style);
+        this.projectiles.push({
+          fromX: from.x + (to.x >= from.x ? 12 : -12),
+          fromY: from.y - 22,
+          toX: to.x,
+          toY: to.y - 20,
+          life: 0,
+          maxLife: style === "ranged" ? 0.24 : 0.34,
+          r,
+          g,
+          b,
+          kind: style === "ranged" ? "arrow" : "bolt"
+        });
+        if (this.projectiles.length > 16) {
+          this.projectiles.splice(0, this.projectiles.length - 16);
+        }
+      } else if (style === "smash") {
+        this.shakeTimer = Math.max(this.shakeTimer, 0.14);
+        this.shakeIntensity = Math.max(this.shakeIntensity, 2);
+        this.spawnSparks(to.x - 8, to.y - 12, 8, "spark_gold");
+      } else if (style === "stab") {
+        this.spawnSparks(to.x - 10, to.y - 22, 6, "spark_cyan");
+      } else {
+        this.spawnSparks(to.x - 10, to.y - 22, 7, "spark_gold");
       }
     }
     applyCombatEvent(ev) {
@@ -2555,15 +3819,15 @@ void main() {
           this.shakeIntensity = 1;
         }
         this.spawnSparks(
-          this.bossBaseX - 36,
-          this.bossBaseY - 46,
+          this.bossBaseX - 18,
+          this.bossBaseY - 32,
           isHeavy ? 14 : 7,
           isHeavy ? "spark_gold" : "spark_cyan"
         );
         this.floatingNumbers.push({
           text,
-          x: this.bossBaseX - 30 + ev.id * 29 % 36 - 18,
-          y: this.bossBaseY - (ev.isCrit ? 92 : 66),
+          x: this.bossBaseX - 16 + ev.id * 29 % 36 - 18,
+          y: this.bossBaseY - (ev.isCrit ? 82 : 58),
           vy: -28,
           life: 0,
           maxLife: 1.05,
@@ -2637,6 +3901,20 @@ void main() {
       this.playerHurtTimer = Math.max(0, this.playerHurtTimer - dt);
       this.shakeTimer = Math.max(0, this.shakeTimer - dt);
       this.hitFlash = Math.max(0, this.hitFlash - dt * 4.5);
+      for (const anim of this.actorAnims.values()) {
+        anim.attackTimer = Math.max(0, anim.attackTimer - dt);
+        anim.hurtTimer = Math.max(0, anim.hurtTimer - dt);
+        anim.vfxCooldown = Math.max(0, anim.vfxCooldown - dt);
+      }
+      this.abilityVfx.update(dt);
+      for (let i = this.projectiles.length - 1; i >= 0; i--) {
+        const p = this.projectiles[i];
+        p.life += dt;
+        if (p.life >= p.maxLife) {
+          this.spawnSparks(p.toX, p.toY, 5, "spark_cyan");
+          this.projectiles.splice(i, 1);
+        }
+      }
       for (let i = this.sparks.length - 1; i >= 0; i--) {
         const p = this.sparks[i];
         p.life += dt;
@@ -2659,8 +3937,10 @@ void main() {
         f.vy *= 0.94;
       }
     }
-    render(batcher, atlasOrState, maybeState) {
+    render(batcher, atlasOrState, maybeState, secondary) {
+      const primaryAtlas = maybeState ? atlasOrState : null;
       const state = maybeState ?? atlasOrState;
+      const biome = getCombatBiome(state.combat.combatZoneId);
       const t = this.elapsed;
       let shakeX = 0;
       let shakeY = 0;
@@ -2673,181 +3953,335 @@ void main() {
       batcher.drawSprite({
         frame: "backdrop_void",
         x: parallaxX + shakeX,
-        y: shakeY
+        y: shakeY,
+        r: biome.skyTint[0],
+        g: biome.skyTint[1],
+        b: biome.skyTint[2]
       });
       batcher.drawSprite({
         frame: "arena_floor",
         x: this.arenaCenterX + shakeX,
-        y: this.arenaCenterY + shakeY
+        y: this.arenaCenterY + shakeY,
+        r: biome.floorTint[0],
+        g: biome.floorTint[1],
+        b: biome.floorTint[2]
       });
+      this.drawBiomeProps(batcher, biome, t, shakeX, shakeY);
       batcher.flushAlpha();
-      const runePulse = 0.52 + 0.22 * Math.sin(t * 2.2);
+      const runePulse = 0.45 + 0.2 * Math.sin(t * 2.2);
       batcher.drawSprite({
         frame: "rune_seal",
         x: this.arenaCenterX + shakeX,
         y: this.arenaCenterY - 2 + shakeY,
-        r: 0.7,
-        g: 0.95,
-        b: 1,
+        r: biome.runeColor[0],
+        g: biome.runeColor[1],
+        b: biome.runeColor[2],
         a: runePulse,
         additive: true
       });
       batcher.flushAdditive();
+      const allies = state.combat.allies;
+      const enemies = state.combat.enemies;
+      const useMultiActor = allies.length > 0 && enemies.length > 0;
+      const allySlots = computeFormationSlots(Math.max(1, allies.length), "ally");
+      const enemySlots = computeFormationSlots(Math.max(1, enemies.length), "enemy");
       const aoe = state.combat.aoeTelegraph;
       const weaponTier = state.combat.equipment.weaponTier;
       const [wR, wG, wB] = getWeaponGlowColor(weaponTier);
-      const playerLunge = this.playerAttackTimer > 0 ? Math.round(Math.sin(this.playerAttackTimer / 0.36 * Math.PI) * 18) : 0;
-      const playerX = this.playerBaseX + playerLunge;
-      const playerY = this.playerBaseY;
-      const bossX = this.bossBaseX + (this.bossHurtTimer > 0 ? 3 : 0);
-      const bossY = this.bossBaseY;
+      const primaryAllyPos = allySlots[0] ?? { x: this.playerBaseX, y: this.playerBaseY };
+      const primaryEnemyPos = enemySlots[0] ?? { x: this.bossBaseX, y: this.bossBaseY };
       batcher.drawArenaShaderFx({
         time: t,
         arenaCenterX: this.arenaCenterX + shakeX,
         arenaCenterY: this.arenaCenterY + shakeY,
-        bossX: bossX + shakeX,
-        bossY: bossY - 48 + shakeY,
-        playerX: playerX + 12 + shakeX,
-        playerY: playerY - 28 + shakeY,
+        bossX: primaryEnemyPos.x + shakeX,
+        bossY: primaryEnemyPos.y - 36 + shakeY,
+        playerX: primaryAllyPos.x + 10 + shakeX,
+        playerY: primaryAllyPos.y - 24 + shakeY,
         weaponGlowR: wR,
         weaponGlowG: wG,
         weaponGlowB: wB,
-        bossAuraIntensity: this.bossRoarTimer > 0 ? 1.45 : 1,
+        bossAuraIntensity: this.bossRoarTimer > 0 ? 1.35 : 0.95,
         hitFlash: this.hitFlash,
         aoeActive: Boolean(aoe?.active),
         aoeProgress: aoe?.progress ?? 0,
         aoeKind: aoe?.kind ?? "ring",
-        aoeCenterX: (aoe?.x ?? playerX) + shakeX,
-        aoeCenterY: (aoe?.y ?? playerY) + shakeY,
-        aoeRadius: aoe?.radius ?? 74
+        aoeCenterX: (aoe?.x ?? primaryAllyPos.x) + shakeX,
+        aoeCenterY: (aoe?.y ?? primaryAllyPos.y) + shakeY,
+        aoeRadius: aoe?.radius ?? 74,
+        runeColor: biome.runeColor,
+        primaryLightColor: biome.primaryLightColor,
+        secondaryLightColor: biome.secondaryLightColor
       });
-      batcher.drawSprite({
-        frame: "player_shadow",
-        x: playerX + 3 + shakeX,
-        y: playerY + 2 + shakeY
-      });
-      batcher.drawSprite({
-        frame: "boss_shadow",
-        x: bossX + 6 + shakeX,
-        y: bossY + 4 + shakeY
-      });
-      const wingFrame = Math.floor(t * 3.4) % 2;
+      if (useMultiActor) {
+        allies.forEach((ally, idx) => {
+          const slot = allySlots[Math.min(idx, allySlots.length - 1)];
+          batcher.drawSprite({
+            frame: "player_shadow",
+            x: slot.x + 2 + shakeX,
+            y: slot.y + 2 + shakeY,
+            a: ally.alive ? 0.9 : 0.45
+          });
+        });
+        enemies.forEach((enemy, idx) => {
+          const slot = enemySlots[Math.min(idx, enemySlots.length - 1)];
+          batcher.drawSprite({
+            frame: "player_shadow",
+            x: slot.x + 2 + shakeX,
+            y: slot.y + 2 + shakeY,
+            scaleX: enemies.length === 1 ? 2 : 1,
+            scaleY: 1,
+            a: enemy.alive ? 0.92 : 0.45
+          });
+        });
+      } else {
+        batcher.drawSprite({
+          frame: "player_shadow",
+          x: this.playerBaseX + 3 + shakeX,
+          y: this.playerBaseY + 2 + shakeY
+        });
+        batcher.drawSprite({
+          frame: "boss_shadow",
+          x: this.bossBaseX + 6 + shakeX,
+          y: this.bossBaseY + 4 + shakeY
+        });
+      }
       const bodyFrame = Math.floor(t * 2.2) % 2;
       const capeFrame = Math.floor(t * 5) % 2;
-      const bossBob = Math.round(Math.sin(t * 2.6) * 2);
-      const bossFlash = this.bossHurtTimer > 0 ? 1.38 : 1;
-      const playerFlash = this.playerHurtTimer > 0 ? 1.38 : 1;
       const entities = [
         {
           id: "pillar_left",
-          footY: 162,
+          footY: 142,
+          atlasKind: "arena",
           draw: (b, sx, sy) => {
-            b.drawSprite({ frame: "pillar_left", x: 84 + sx, y: 162 + sy });
+            b.drawSprite({
+              frame: "pillar_left",
+              x: 64 + sx,
+              y: 158 + sy,
+              r: biome.pillarTint[0],
+              g: biome.pillarTint[1],
+              b: biome.pillarTint[2]
+            });
           }
         },
         {
           id: "pillar_right",
-          footY: 162,
+          footY: 142,
+          atlasKind: "arena",
           draw: (b, sx, sy) => {
-            b.drawSprite({ frame: "pillar_right", x: 396 + sx, y: 162 + sy });
-          }
-        },
-        {
-          id: "boss",
-          footY: bossY,
-          draw: (b, sx, sy) => {
-            const bx = bossX + sx;
-            const by = bossY + sy;
             b.drawSprite({
-              frame: wingFrame === 0 ? "boss_wings_0" : "boss_wings_1",
-              x: bx + 2,
-              y: by - 22 + bossBob,
-              r: bossFlash,
-              g: bossFlash,
-              b: bossFlash
-            });
-            b.drawSprite({
-              frame: bodyFrame === 0 ? "boss_body_0" : "boss_body_1",
-              x: bx,
-              y: by + bossBob,
-              r: bossFlash,
-              g: bossFlash,
-              b: bossFlash
-            });
-            const clawLift = this.bossRoarTimer > 0 ? -8 : 0;
-            b.drawSprite({
-              frame: "boss_claw_l",
-              x: bx - 34,
-              y: by - 4 + clawLift,
-              r: bossFlash,
-              g: bossFlash,
-              b: bossFlash
-            });
-            b.drawSprite({
-              frame: "boss_claw_r",
-              x: bx + 28,
-              y: by - 2 + Math.round(clawLift * 0.5),
-              r: bossFlash,
-              g: bossFlash,
-              b: bossFlash
-            });
-            const roaring = this.bossRoarTimer > 0 || Boolean(aoe?.active);
-            b.drawSprite({
-              frame: roaring ? "boss_head_roar" : "boss_head_idle",
-              x: bx - 16,
-              y: by - 64 + bossBob + (roaring ? -2 : 0),
-              r: bossFlash,
-              g: bossFlash,
-              b: bossFlash
-            });
-          }
-        },
-        {
-          id: "player",
-          footY: playerY,
-          draw: (b, sx, sy) => {
-            const px = playerX + sx;
-            const py = playerY + sy;
-            b.drawSprite({
-              frame: capeFrame === 0 ? "player_cape_0" : "player_cape_1",
-              x: px,
-              y: py,
-              r: playerFlash,
-              g: playerFlash,
-              b: playerFlash
-            });
-            const isAttacking = this.playerAttackTimer > 0;
-            const bodySprite = isAttacking ? this.playerAttackTimer > 0.16 ? "player_body_attack_1" : "player_body_attack_0" : bodyFrame === 0 ? "player_body_idle_0" : "player_body_idle_1";
-            b.drawSprite({
-              frame: bodySprite,
-              x: px,
-              y: py,
-              r: playerFlash,
-              g: playerFlash,
-              b: playerFlash
-            });
-            b.drawSprite({
-              frame: getWeaponFrameForTier(weaponTier),
-              x: px + (isAttacking ? 5 : 0),
-              y: py + (isAttacking ? -3 : 0),
-              r: playerFlash,
-              g: playerFlash,
-              b: playerFlash
+              frame: "pillar_right",
+              x: 416 + sx,
+              y: 158 + sy,
+              r: biome.pillarTint[0],
+              g: biome.pillarTint[1],
+              b: biome.pillarTint[2]
             });
           }
         }
       ];
+      const monstersAtlas = secondary?.atlas ?? null;
+      const hasMonsterSprite = (slug) => {
+        if (!monstersAtlas || !slug) return null;
+        if (monstersAtlas.manifest.frames[slug]) return slug;
+        const fallback = biome.defaultMonsters[0];
+        if (fallback && monstersAtlas.manifest.frames[fallback]) return fallback;
+        return null;
+      };
+      if (useMultiActor) {
+        allies.forEach((ally, idx) => {
+          const slot = allySlots[Math.min(idx, allySlots.length - 1)];
+          const anim = this.actorAnims.get(ally.id);
+          const atkT = Math.max(anim?.attackTimer ?? 0, idx === 0 ? this.playerAttackTimer : 0);
+          const hurtT = Math.max(anim?.hurtTimer ?? 0, idx === 0 ? this.playerHurtTimer : 0);
+          const [lungeX, lungeY] = this.computeStyleLunge(ally.combatStyle, atkT, true);
+          const capeTint = ALLY_CAPE_TINTS[idx % ALLY_CAPE_TINTS.length];
+          const flash = !ally.alive ? 0.45 : hurtT > 0 ? 1.38 : 1;
+          const alpha = ally.alive ? 1 : 0.6;
+          const bob = ally.alive ? Math.round(Math.sin(t * 2.8 + idx * 1.3) * 1) : 4;
+          entities.push({
+            id: ally.id,
+            footY: slot.y,
+            atlasKind: "arena",
+            draw: (b, sx, sy) => {
+              const px = slot.x + (ally.alive ? lungeX : 0) + sx;
+              const py = slot.y + (ally.alive ? lungeY : 0) + bob + sy;
+              const scaleY = ally.alive ? 1 : 0.72;
+              b.drawSprite({
+                frame: capeFrame === 0 ? "player_cape_0" : "player_cape_1",
+                x: px,
+                y: py,
+                scaleY,
+                r: capeTint[0] * flash,
+                g: capeTint[1] * flash,
+                b: capeTint[2] * flash,
+                a: alpha
+              });
+              const isAtk = ally.alive && atkT > 0;
+              const bodySprite = isAtk ? atkT > 0.16 ? "player_body_attack_1" : "player_body_attack_0" : bodyFrame === 0 ? "player_body_idle_0" : "player_body_idle_1";
+              b.drawSprite({
+                frame: bodySprite,
+                x: px,
+                y: py,
+                scaleY,
+                r: flash,
+                g: flash,
+                b: flash,
+                a: alpha
+              });
+              b.drawSprite({
+                frame: getWeaponFrameForTier(ally.weaponTier),
+                x: px + (isAtk ? 4 : 0),
+                y: py + (isAtk ? -2 : 0),
+                scaleY,
+                r: flash,
+                g: flash,
+                b: flash,
+                a: alpha
+              });
+              if (isAtk && ally.combatStyle === "stab") {
+                b.drawRect(px + 14, py - 24, 26, 2, 0.72, 0.96, 1, 0.92, true);
+              } else if (isAtk && ally.combatStyle === "magic_nature") {
+                b.drawRect(px + 8, py - 34, 6, 6, 0.34, 1, 0.56, 0.9, true);
+              } else if (isAtk && ally.combatStyle === "magic_fire") {
+                b.drawRect(px + 8, py - 34, 6, 6, 1, 0.56, 0.22, 0.9, true);
+              } else if (isAtk && ally.combatStyle === "magic_water") {
+                b.drawRect(px + 8, py - 34, 6, 6, 0.32, 0.86, 1, 0.9, true);
+              }
+            }
+          });
+        });
+        enemies.forEach((enemy, idx) => {
+          const slot = enemySlots[Math.min(idx, enemySlots.length - 1)];
+          const anim = this.actorAnims.get(enemy.id);
+          const atkT = anim?.attackTimer ?? 0;
+          const hurtT = Math.max(anim?.hurtTimer ?? 0, idx === 0 ? this.bossHurtTimer : 0);
+          const [lungeX, lungeY] = this.computeStyleLunge(enemy.combatStyle, atkT, false);
+          const spriteSlug = hasMonsterSprite(enemy.monsterId);
+          const bob = enemy.alive ? Math.round(Math.sin(t * 2.5 + idx * 1.7) * 2) : 6;
+          const isDowned = !enemy.alive;
+          if (spriteSlug && secondary) {
+            entities.push({
+              id: enemy.id,
+              footY: slot.y,
+              atlasKind: "monsters",
+              draw: (b, sx, sy) => {
+                const ex = slot.x + (enemy.alive ? lungeX : 0) + (hurtT > 0 ? 3 : 0) + sx;
+                const ey = slot.y + (enemy.alive ? lungeY : 0) + bob + sy;
+                const r = isDowned ? 0.62 : hurtT > 0 ? 1.4 : 1;
+                const g = isDowned ? 0.64 : hurtT > 0 ? 1.4 : 1;
+                const bl = isDowned ? 0.74 : hurtT > 0 ? 1.4 : 1;
+                b.drawSprite({
+                  frame: spriteSlug,
+                  x: ex,
+                  y: ey,
+                  scaleX: enemies.length === 1 ? 2 : 1,
+                  scaleY: isDowned ? 0.72 : enemies.length === 1 ? 2 : 1,
+                  r,
+                  g,
+                  b: bl,
+                  a: isDowned ? 0.78 : 1
+                });
+              }
+            });
+          } else {
+            entities.push({
+              id: enemy.id,
+              footY: slot.y,
+              atlasKind: "arena",
+              draw: (b, sx, sy) => {
+                this.drawClassicDragon(b, slot.x + sx, slot.y + sy, t, aoe?.active ?? false, isDowned);
+              }
+            });
+          }
+        });
+      } else {
+        const playerLunge = this.playerAttackTimer > 0 ? Math.round(Math.sin(this.playerAttackTimer / 0.36 * Math.PI) * 18) : 0;
+        const playerX = this.playerBaseX + playerLunge;
+        const playerY = this.playerBaseY;
+        const bossX = this.bossBaseX + (this.bossHurtTimer > 0 ? 3 : 0);
+        const bossY = this.bossBaseY;
+        const playerFlash = this.playerHurtTimer > 0 ? 1.38 : 1;
+        entities.push(
+          {
+            id: "boss",
+            footY: bossY,
+            atlasKind: "arena",
+            draw: (b, sx, sy) => {
+              this.drawClassicDragon(b, bossX + sx, bossY + sy, t, Boolean(aoe?.active), false);
+            }
+          },
+          {
+            id: "player",
+            footY: playerY,
+            atlasKind: "arena",
+            draw: (b, sx, sy) => {
+              const px = playerX + sx;
+              const py = playerY + sy;
+              b.drawSprite({
+                frame: capeFrame === 0 ? "player_cape_0" : "player_cape_1",
+                x: px,
+                y: py,
+                r: playerFlash,
+                g: playerFlash,
+                b: playerFlash
+              });
+              const isAtk = this.playerAttackTimer > 0;
+              b.drawSprite({
+                frame: isAtk ? this.playerAttackTimer > 0.16 ? "player_body_attack_1" : "player_body_attack_0" : bodyFrame === 0 ? "player_body_idle_0" : "player_body_idle_1",
+                x: px,
+                y: py,
+                r: playerFlash,
+                g: playerFlash,
+                b: playerFlash
+              });
+              b.drawSprite({
+                frame: getWeaponFrameForTier(weaponTier),
+                x: px + (isAtk ? 5 : 0),
+                y: py + (isAtk ? -3 : 0),
+                r: playerFlash,
+                g: playerFlash,
+                b: playerFlash
+              });
+            }
+          }
+        );
+      }
+      let currentAtlas = "arena";
+      const primaryTex = batcher.getActiveTexture();
       for (const ent of sortEntitiesByY(entities)) {
+        if (ent.atlasKind !== currentAtlas) {
+          batcher.flushAlpha();
+          batcher.flushAdditive();
+          if (ent.atlasKind === "monsters" && secondary) {
+            batcher.bindAtlas(secondary.atlas, secondary.texture);
+            currentAtlas = "monsters";
+          } else if (primaryAtlas) {
+            batcher.bindAtlas(primaryAtlas, primaryTex);
+            currentAtlas = "arena";
+          }
+        }
         ent.draw(batcher, shakeX, shakeY);
       }
-      this.drawPixelHealthBars(batcher, state);
+      if (currentAtlas !== "arena" && primaryAtlas) {
+        batcher.flushAlpha();
+        batcher.bindAtlas(primaryAtlas, primaryTex);
+      }
+      if (useMultiActor) {
+        this.drawMultiActorBars(batcher, allies, allySlots, enemies, enemySlots, shakeX, shakeY);
+      } else {
+        this.drawPixelHealthBars(batcher, state);
+      }
+      this.abilityVfx.render(batcher, shakeX, shakeY);
+      this.drawProjectiles(batcher, shakeX, shakeY);
+      this.drawAmbientParticles(batcher, biome, t, shakeX, shakeY);
       this.drawFloatingDamageNumbers(batcher, shakeX, shakeY);
       batcher.flushAlpha();
       if (this.playerAttackTimer > 0.08) {
         batcher.drawSprite({
           frame: this.playerAttackTimer > 0.22 ? "slash_arc_0" : "slash_arc_1",
-          x: playerX + 36 + shakeX,
-          y: playerY - 28 + shakeY,
+          x: primaryAllyPos.x + 36 + shakeX,
+          y: primaryAllyPos.y - 26 + shakeY,
           additive: true
         });
       }
@@ -2862,6 +4296,175 @@ void main() {
         });
       }
       batcher.flushAdditive();
+    }
+    computeStyleLunge(style, attackTimer, isAlly) {
+      if (attackTimer <= 0) return [0, 0];
+      const dir = isAlly ? 1 : -1;
+      const wave = Math.sin(attackTimer / 0.36 * Math.PI);
+      switch (style) {
+        case "stab":
+          return [Math.round(wave * 20 * dir), 0];
+        case "smash":
+          return [Math.round(wave * 14 * dir), -Math.round(wave * 8)];
+        case "ranged":
+          return [Math.round(wave * -5 * dir), 0];
+        case "magic_fire":
+        case "magic_water":
+        case "magic_nature":
+          return [Math.round(wave * 4 * dir), -Math.round(wave * 3)];
+        case "slash":
+        default:
+          return [Math.round(wave * 16 * dir), 0];
+      }
+    }
+    drawBiomeProps(batcher, biome, t, sx, sy) {
+      const pulse = 0.65 + 0.35 * Math.sin(t * 2.6);
+      if (biome.propStyle === "crystals") {
+        const crystals = [
+          [26, 168, 8, 22, true],
+          [36, 174, 6, 16, false],
+          [436, 166, 9, 24, true],
+          [426, 174, 6, 15, false],
+          [98, 128, 6, 14, true],
+          [382, 126, 6, 16, false]
+        ];
+        for (const [cx, cy, cw, ch, isCyan] of crystals) {
+          const col = isCyan ? biome.primaryLightColor : biome.secondaryLightColor;
+          batcher.drawRect(cx + sx, cy - ch + sy, cw, ch, col[0] * 0.45, col[1] * 0.45, col[2] * 0.52, 0.92);
+          batcher.drawRect(cx + 2 + sx, cy - ch + 2 + sy, Math.max(2, cw - 4), ch - 4, col[0], col[1], col[2], 0.85 * pulse);
+        }
+      } else if (biome.propStyle === "lava") {
+        batcher.drawRect(78 + sx, 224 + sy, 44, 3, 1, 0.42, 0.14, 0.8 * pulse);
+        batcher.drawRect(348 + sx, 222 + sy, 52, 3, 1, 0.56, 0.18, 0.8 * pulse);
+      } else if (biome.propStyle === "bog") {
+        batcher.drawRect(82 + sx, 226 + sy, 48, 5, 0.24, 0.78, 0.44, 0.65 * pulse);
+        batcher.drawRect(344 + sx, 224 + sy, 50, 5, 0.34, 0.88, 0.48, 0.65 * pulse);
+      }
+    }
+    drawAmbientParticles(batcher, biome, t, sx, sy) {
+      const [r, g, b] = biome.ambientColor;
+      for (let i = 0; i < 10; i++) {
+        const px = Math.round((i * 53 + t * (8 + i % 3 * 4)) % 440 + 20) + sx;
+        const py = Math.round(72 + (i * 29 + Math.sin(t * 1.4 + i) * 14) % 150) + sy;
+        const a = 0.3 + 0.45 * Math.abs(Math.sin(t * 2 + i * 1.1));
+        batcher.drawRect(px, py, 2, 2, r, g, b, a, true);
+      }
+    }
+    drawProjectiles(batcher, sx, sy) {
+      for (const p of this.projectiles) {
+        const u = Math.min(1, p.life / p.maxLife);
+        const x = Math.round(p.fromX + (p.toX - p.fromX) * u) + sx;
+        const y = Math.round(p.fromY + (p.toY - p.fromY) * u - Math.sin(u * Math.PI) * 6) + sy;
+        if (p.kind === "arrow") {
+          batcher.drawRect(x - 5, y - 1, 10, 2, p.r, p.g, p.b, 0.96, true);
+          batcher.drawRect(x + 3, y - 2, 3, 4, 1, 1, 1, 0.96, true);
+        } else {
+          batcher.drawRect(x - 4, y - 3, 8, 6, p.r, p.g, p.b, 0.9, true);
+          batcher.drawRect(x - 2, y - 1, 4, 2, 1, 1, 1, 1, true);
+        }
+      }
+    }
+    drawMultiActorBars(batcher, allies, allySlots, enemies, enemySlots, sx, sy) {
+      const drawUnitBar = (actor, slot) => {
+        const barW = 36;
+        const bx = Math.round(slot.x - barW / 2) + sx;
+        const by = Math.round(slot.y - 48) + sy;
+        const hpRatio = actor.maxHp > 0 ? Math.min(1, Math.max(0, actor.hp / actor.maxHp)) : 0;
+        const mpRatio = actor.maxMp > 0 ? Math.min(1, Math.max(0, actor.mp / actor.maxMp)) : 0;
+        batcher.drawRect(bx - 1, by - 1, barW + 2, 9, 0.05, 0.07, 0.14, 0.92);
+        batcher.drawRect(bx, by, barW, 4, 0.16, 0.1, 0.18, 1);
+        const hpW = Math.round(barW * hpRatio);
+        if (hpW > 0) {
+          if (actor.isAlly) {
+            batcher.drawRect(bx, by, hpW, 4, 0.24, 0.86, 0.54, 1);
+            batcher.drawRect(bx, by, hpW, 1, 0.62, 1, 0.78, 1);
+          } else {
+            batcher.drawRect(bx, by, hpW, 4, 0.9, 0.26, 0.42, 1);
+            batcher.drawRect(bx, by, hpW, 1, 1, 0.58, 0.66, 1);
+          }
+        }
+        batcher.drawRect(bx, by + 5, barW, 2, 0.08, 0.14, 0.28, 1);
+        const mpW = Math.round(barW * mpRatio);
+        if (mpW > 0 && actor.alive) {
+          batcher.drawRect(bx, by + 5, mpW, 2, 0.28, 0.66, 1, 1);
+        }
+        if (actor.alive && actor.castingAbilityName && actor.castProgress > 0.02) {
+          batcher.drawRect(bx, by + 8, barW, 2, 0.08, 0.16, 0.12, 0.9);
+          const castW = Math.round(barW * Math.min(1, actor.castProgress));
+          if (castW > 0) {
+            const isSkill = !isAutoAttackName(actor.castingAbilityName);
+            batcher.drawRect(
+              bx,
+              by + 8,
+              castW,
+              2,
+              isSkill ? 0.34 : 0.96,
+              isSkill ? 0.96 : 0.84,
+              isSkill ? 0.54 : 0.36,
+              1
+            );
+          }
+        }
+        if (!actor.alive) {
+          batcher.drawRect(slot.x - 4 + sx, slot.y - 16 + sy, 8, 2, 0.92, 0.34, 0.42, 0.85);
+        }
+      };
+      allies.forEach((a, i) => drawUnitBar(a, allySlots[Math.min(i, allySlots.length - 1)]));
+      enemies.forEach((e, i) => drawUnitBar(e, enemySlots[Math.min(i, enemySlots.length - 1)]));
+    }
+    drawClassicDragon(b, bx, by, t, aoeActive, isDowned) {
+      const wingFrame = Math.floor(t * 3.4) % 2;
+      const bodyFrame = Math.floor(t * 2.2) % 2;
+      const bossBob = isDowned ? 6 : Math.round(Math.sin(t * 2.6) * 2);
+      const bossFlash = isDowned ? 0.45 : this.bossHurtTimer > 0 ? 1.38 : 1;
+      const alpha = isDowned ? 0.58 : 1;
+      b.drawSprite({
+        frame: wingFrame === 0 ? "boss_wings_0" : "boss_wings_1",
+        x: bx + 2,
+        y: by - 22 + bossBob,
+        r: bossFlash,
+        g: bossFlash,
+        b: bossFlash,
+        a: alpha
+      });
+      b.drawSprite({
+        frame: bodyFrame === 0 ? "boss_body_0" : "boss_body_1",
+        x: bx,
+        y: by + bossBob,
+        r: bossFlash,
+        g: bossFlash,
+        b: bossFlash,
+        a: alpha
+      });
+      const clawLift = this.bossRoarTimer > 0 && !isDowned ? -8 : 0;
+      b.drawSprite({
+        frame: "boss_claw_l",
+        x: bx - 34,
+        y: by - 4 + clawLift,
+        r: bossFlash,
+        g: bossFlash,
+        b: bossFlash,
+        a: alpha
+      });
+      b.drawSprite({
+        frame: "boss_claw_r",
+        x: bx + 28,
+        y: by - 2 + Math.round(clawLift * 0.5),
+        r: bossFlash,
+        g: bossFlash,
+        b: bossFlash,
+        a: alpha
+      });
+      const roaring = !isDowned && (this.bossRoarTimer > 0 || aoeActive);
+      b.drawSprite({
+        frame: roaring ? "boss_head_roar" : "boss_head_idle",
+        x: bx - 16,
+        y: by - 64 + bossBob + (roaring ? -2 : 0),
+        r: bossFlash,
+        g: bossFlash,
+        b: bossFlash,
+        a: alpha
+      });
     }
     drawPixelHealthBars(batcher, state) {
       const combat = state.combat;
@@ -3398,6 +5001,7 @@ void main() {
     register({
       zone: "combat",
       atlasId: "boss-arena",
+      secondaryAtlasId: "monsters",
       archetype: "boss-arena",
       create: () => new BossArenaScene()
     });
@@ -3443,6 +5047,9 @@ void main() {
     activeAtlas = null;
     activeTexture = null;
     loadingAtlasId = null;
+    secondaryAtlas = null;
+    secondaryTexture = null;
+    loadingSecondaryId = null;
     running = false;
     rafId = null;
     lastRafTime = 0;
@@ -3507,7 +5114,7 @@ void main() {
         rafTickCount: this.rafTickCount,
         avgFrameMs: Number(avg.toFixed(3)),
         maxFrameMs: Number(this.maxFrameMs.toFixed(3)),
-        atlasReady: this.activeAtlas !== null && this.activeAtlas.sceneId === desc.atlasId,
+        atlasReady: this.activeAtlas !== null && this.activeAtlas.sceneId === desc.atlasId && (!desc.secondaryAtlasId || this.secondaryAtlas?.sceneId === desc.secondaryAtlasId),
         atlas: this.atlasCache.getDiagnostics()
       });
     }
@@ -3571,7 +5178,8 @@ void main() {
       const nextDesc = this.getDescriptor(targetZone);
       const sameZone = this.activeScene === targetZone;
       const atlasMatches = this.activeAtlas?.sceneId === nextDesc.atlasId;
-      if (sameZone && atlasMatches) {
+      const secondaryMatches = !nextDesc.secondaryAtlasId || this.secondaryAtlas?.sceneId === nextDesc.secondaryAtlasId;
+      if (sameZone && atlasMatches && secondaryMatches) {
         this.sceneChangeHandler?.(this.activeScene, this.pinnedScene);
         return;
       }
@@ -3581,16 +5189,21 @@ void main() {
         this.activeScene = targetZone;
       }
       const gl = this.batcher.getWebGLContext();
-      this.atlasCache.evictExcept(gl, nextDesc.atlasId);
+      const keepIds = nextDesc.secondaryAtlasId ? [nextDesc.atlasId, nextDesc.secondaryAtlasId] : [nextDesc.atlasId];
+      this.atlasCache.evictExcept(gl, keepIds);
       if (!atlasMatches) {
         this.activeAtlas = null;
         this.activeTexture = null;
+      }
+      if (!nextDesc.secondaryAtlasId || !secondaryMatches) {
+        this.secondaryAtlas = null;
+        this.secondaryTexture = null;
       }
       const nextInst = this.getOrCreateScene(targetZone);
       nextInst.enter(this.state);
       nextInst.onStateUpdate(this.state);
       this.sceneChangeHandler?.(this.activeScene, this.pinnedScene);
-      if (!atlasMatches) {
+      if (!atlasMatches || !secondaryMatches) {
         void this.ensureSceneAtlas(targetZone);
       } else if (this.running) {
         this.renderOnce(0);
@@ -3612,29 +5225,58 @@ void main() {
       if (!this.canvas) return;
       const desc = this.getDescriptor(zone);
       const sceneId = desc.atlasId;
-      if (this.activeAtlas?.sceneId === sceneId && (this.batcher.getBackend() !== "webgl2" || this.activeTexture)) {
-        return;
-      }
-      if (this.loadingAtlasId === sceneId) return;
-      this.loadingAtlasId = sceneId;
-      try {
-        const loaded = await this.atlasCache.loadAtlas(sceneId);
-        const currentNeededAtlas = this.getDescriptor(this.activeScene).atlasId;
-        if (currentNeededAtlas !== sceneId) {
-          this.atlasCache.evictScene(this.batcher.getWebGLContext(), sceneId);
+      const secondaryId = desc.secondaryAtlasId ?? null;
+      const loadPrimary = async () => {
+        if (this.activeAtlas?.sceneId === sceneId && (this.batcher.getBackend() !== "webgl2" || this.activeTexture)) {
           return;
         }
-        const gl = this.batcher.getWebGLContext();
-        this.activeAtlas = loaded;
-        this.activeTexture = gl ? this.atlasCache.getOrCreateWebGLTexture(gl, loaded) : null;
-        this.batcher.bindAtlas(loaded, this.activeTexture);
-        this.renderOnce(0);
-      } catch {
-      } finally {
-        if (this.loadingAtlasId === sceneId) {
-          this.loadingAtlasId = null;
+        if (this.loadingAtlasId === sceneId) return;
+        this.loadingAtlasId = sceneId;
+        try {
+          const loaded = await this.atlasCache.loadAtlas(sceneId);
+          const currentNeededAtlas = this.getDescriptor(this.activeScene).atlasId;
+          if (currentNeededAtlas !== sceneId) {
+            this.atlasCache.evictScene(this.batcher.getWebGLContext(), sceneId);
+            return;
+          }
+          const gl = this.batcher.getWebGLContext();
+          this.activeAtlas = loaded;
+          this.activeTexture = gl ? this.atlasCache.getOrCreateWebGLTexture(gl, loaded) : null;
+          this.batcher.bindAtlas(loaded, this.activeTexture);
+          this.renderOnce(0);
+        } catch {
+        } finally {
+          if (this.loadingAtlasId === sceneId) {
+            this.loadingAtlasId = null;
+          }
         }
-      }
+      };
+      const loadSecondary = async () => {
+        if (!secondaryId) return;
+        if (this.secondaryAtlas?.sceneId === secondaryId && (this.batcher.getBackend() !== "webgl2" || this.secondaryTexture)) {
+          return;
+        }
+        if (this.loadingSecondaryId === secondaryId) return;
+        this.loadingSecondaryId = secondaryId;
+        try {
+          const loaded = await this.atlasCache.loadAtlas(secondaryId);
+          const currentNeededSecondary = this.getDescriptor(this.activeScene).secondaryAtlasId;
+          if (currentNeededSecondary !== secondaryId) {
+            this.atlasCache.evictScene(this.batcher.getWebGLContext(), secondaryId);
+            return;
+          }
+          const gl = this.batcher.getWebGLContext();
+          this.secondaryAtlas = loaded;
+          this.secondaryTexture = gl ? this.atlasCache.getOrCreateWebGLTexture(gl, loaded) : null;
+          this.renderOnce(0);
+        } catch {
+        } finally {
+          if (this.loadingSecondaryId === secondaryId) {
+            this.loadingSecondaryId = null;
+          }
+        }
+      };
+      await Promise.all([loadPrimary(), loadSecondary()]);
     }
     start() {
       if (this.running) return;
@@ -3712,7 +5354,8 @@ void main() {
       inst.update(dtSec);
       if (this.activeAtlas && this.activeAtlas.sceneId === desc.atlasId) {
         this.batcher.bindAtlas(this.activeAtlas, this.activeTexture);
-        inst.render(this.batcher, this.activeAtlas, this.state);
+        const secBinding = desc.secondaryAtlasId && this.secondaryAtlas?.sceneId === desc.secondaryAtlasId ? { atlas: this.secondaryAtlas, texture: this.secondaryTexture } : null;
+        inst.render(this.batcher, this.activeAtlas, this.state, secBinding);
       } else {
         this.loadingTime += dtSec;
         const meta = ZONE_MAP[this.activeScene] ?? ZONE_MAP.idle;
@@ -4077,6 +5720,72 @@ void main() {
   display: block;
 }
 
+.mwi-pw-combat-labels {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.mwi-pw-actor-tag {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-shadow: 1px 1px 0 #050712, -1px -1px 0 #050712, 1px -1px 0 #050712, -1px 1px 0 #050712;
+}
+
+.mwi-pw-actor-name {
+  padding: 1px 6px;
+  background: rgba(8, 11, 24, 0.78);
+  border: 1px solid rgba(110, 148, 220, 0.45);
+  color: #e6f2ff;
+}
+
+.mwi-pw-actor-tag.is-enemy .mwi-pw-actor-name {
+  border-color: rgba(240, 102, 134, 0.52);
+  color: #ffe2ea;
+}
+
+.mwi-pw-actor-tag.is-downed {
+  opacity: 0.58;
+}
+
+.mwi-pw-actor-tag.is-downed .mwi-pw-actor-name {
+  border-color: rgba(150, 158, 178, 0.45);
+  color: #a8b0c4;
+  text-decoration: line-through;
+}
+
+.mwi-pw-actor-cast {
+  padding: 1px 5px;
+  font-size: 11px;
+  background: rgba(12, 42, 26, 0.88);
+  border: 1px solid #3de085;
+  color: #9effbe;
+}
+
+.mwi-pw-biome-banner {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #dbe8ff;
+  background: rgba(9, 12, 26, 0.84);
+  border: 1px solid #3d528a;
+  white-space: nowrap;
+}
+
 .mwi-pw-upcoming-card {
   position: absolute;
   z-index: 3;
@@ -4279,6 +5988,7 @@ void main() {
     statusTextEl = null;
     followLiveBtnEl = null;
     modeBtnEl = null;
+    combatLabelsEl = null;
     overworldDrawer = null;
     mountObserver = null;
     observerRafId = null;
@@ -4392,6 +6102,52 @@ void main() {
       const previewPrefix = pinnedScene !== null && pinnedScene !== state.zone ? `[PREVIEW: ${getZoneLabel(pinnedScene)}] \xB7 LIVE: ` : "";
       this.statusDotEl.style.backgroundColor = meta.accent;
       this.statusTextEl.textContent = `${previewPrefix}${state.characterName} \xB7 ${getZoneLabel(state.zone)} \xB7 ${state.actionName}${monsterInfo}${countInfo} (${pct}%)`;
+      this.syncCombatLabels(state, activeScene);
+    }
+    syncCombatLabels(state, activeScene) {
+      const layer = this.combatLabelsEl;
+      if (!layer) return;
+      if (activeScene !== "combat" || state.combat.allies.length === 0 && state.combat.enemies.length === 0) {
+        if (layer.childElementCount > 0) layer.textContent = "";
+        layer.style.display = "none";
+        return;
+      }
+      layer.style.display = "block";
+      const frag = document.createDocumentFragment();
+      const allySlots = computeFormationSlots(Math.max(1, state.combat.allies.length), "ally");
+      const enemySlots = computeFormationSlots(Math.max(1, state.combat.enemies.length), "enemy");
+      const addTag = (name, hp, maxHp, alive, isAlly, castName, slotX, slotY) => {
+        const tag = document.createElement("div");
+        tag.className = `mwi-pw-actor-tag${isAlly ? "" : " is-enemy"}${alive ? "" : " is-downed"}`;
+        tag.style.left = `${slotX / LOGICAL_WIDTH * 100}%`;
+        tag.style.top = `${(slotY - 52) / LOGICAL_HEIGHT * 100}%`;
+        const nameEl = document.createElement("span");
+        nameEl.className = "mwi-pw-actor-name";
+        nameEl.textContent = alive ? `${name} [${Math.round(hp)}/${Math.round(maxHp)}]` : `${name} [0/${Math.round(maxHp)} \xB7 \u9635\u4EA1]`;
+        tag.appendChild(nameEl);
+        if (alive && castName) {
+          const castEl = document.createElement("span");
+          castEl.className = "mwi-pw-actor-cast";
+          castEl.textContent = `\u2726 ${castName}`;
+          tag.appendChild(castEl);
+        }
+        frag.appendChild(tag);
+      };
+      state.combat.allies.forEach((a, i) => {
+        const slot = allySlots[Math.min(i, allySlots.length - 1)];
+        addTag(a.name, a.hp, a.maxHp, a.alive, true, a.castingAbilityName, slot.x, slot.y);
+      });
+      state.combat.enemies.forEach((e, i) => {
+        const slot = enemySlots[Math.min(i, enemySlots.length - 1)];
+        addTag(e.name, e.hp, e.maxHp, e.alive, false, e.castingAbilityName, slot.x, slot.y);
+      });
+      const biome = getCombatBiome(state.combat.combatZoneId);
+      const banner = document.createElement("div");
+      banner.className = "mwi-pw-biome-banner";
+      banner.textContent = `\u2694 ${biome.nameCn} \xB7 ${biome.nameEn} (${state.combat.allies.length}v${state.combat.enemies.length})`;
+      frag.appendChild(banner);
+      layer.textContent = "";
+      layer.appendChild(frag);
     }
     syncFollowLiveButton(pinnedScene) {
       if (!this.followLiveBtnEl) return;
@@ -4506,7 +6262,10 @@ void main() {
       stage.className = "mwi-pw-stage";
       const canvas = document.createElement("canvas");
       canvas.className = "mwi-pw-canvas";
-      stage.appendChild(canvas);
+      const combatLabels = document.createElement("div");
+      combatLabels.className = "mwi-pw-combat-labels";
+      combatLabels.style.display = "none";
+      stage.append(canvas, combatLabels);
       overlay.append(hud, stage);
       document.body?.appendChild(overlay);
       const drawer = new MiniOverworldDrawer({
@@ -4525,6 +6284,7 @@ void main() {
       this.statusTextEl = statusText;
       this.followLiveBtnEl = followLiveBtn;
       this.modeBtnEl = modeBtn;
+      this.combatLabelsEl = combatLabels;
       this.overworldDrawer = drawer;
       this.engine.setSceneChangeHandler?.((zone, pinned) => {
         this.overworldDrawer?.setZones(zone, this.lastMirrorZone, pinned);
@@ -4553,7 +6313,7 @@ void main() {
     });
     mirror.start();
     window.__MWI_PIXEL_WORLD__ = {
-      version: true ? "0.5.0" : "0.5.0",
+      version: true ? "0.6.0" : "0.6.0",
       openWorld: () => shell.openWorld(),
       closeWorld: () => shell.close(),
       toggleWorld: () => shell.toggleWorld(),

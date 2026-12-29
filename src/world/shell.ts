@@ -1,6 +1,9 @@
 import { MWI_SELECTORS, queryFirst } from '../core/selectors.ts';
 import type { IslandZone, MirrorState } from '../core/state-mirror.ts';
 import type { WorldMode } from '../core/storage.ts';
+import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../render/webgl2-batcher.ts';
+import { computeFormationSlots } from '../scenes/boss-arena.ts';
+import { getCombatBiome } from '../scenes/combat-biomes.ts';
 import { MiniOverworldDrawer } from '../scenes/mini-overworld.ts';
 import { ZONE_MAP, getZoneLabel } from './types.ts';
 import type { PixelWorldEngine, WorldShellCallbacks } from './types.ts';
@@ -199,6 +202,72 @@ const SHELL_CSS = /* css */ `
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   display: block;
+}
+
+.mwi-pw-combat-labels {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.mwi-pw-actor-tag {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-shadow: 1px 1px 0 #050712, -1px -1px 0 #050712, 1px -1px 0 #050712, -1px 1px 0 #050712;
+}
+
+.mwi-pw-actor-name {
+  padding: 1px 6px;
+  background: rgba(8, 11, 24, 0.78);
+  border: 1px solid rgba(110, 148, 220, 0.45);
+  color: #e6f2ff;
+}
+
+.mwi-pw-actor-tag.is-enemy .mwi-pw-actor-name {
+  border-color: rgba(240, 102, 134, 0.52);
+  color: #ffe2ea;
+}
+
+.mwi-pw-actor-tag.is-downed {
+  opacity: 0.58;
+}
+
+.mwi-pw-actor-tag.is-downed .mwi-pw-actor-name {
+  border-color: rgba(150, 158, 178, 0.45);
+  color: #a8b0c4;
+  text-decoration: line-through;
+}
+
+.mwi-pw-actor-cast {
+  padding: 1px 5px;
+  font-size: 11px;
+  background: rgba(12, 42, 26, 0.88);
+  border: 1px solid #3de085;
+  color: #9effbe;
+}
+
+.mwi-pw-biome-banner {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #dbe8ff;
+  background: rgba(9, 12, 26, 0.84);
+  border: 1px solid #3d528a;
+  white-space: nowrap;
 }
 
 .mwi-pw-upcoming-card {
@@ -413,6 +482,7 @@ export class PanoramicWorldShell {
   private statusTextEl: HTMLSpanElement | null = null;
   private followLiveBtnEl: HTMLButtonElement | null = null;
   private modeBtnEl: HTMLButtonElement | null = null;
+  private combatLabelsEl: HTMLDivElement | null = null;
   private overworldDrawer: MiniOverworldDrawer | null = null;
   private mountObserver: MutationObserver | null = null;
   private observerRafId: number | null = null;
@@ -562,6 +632,71 @@ export class PanoramicWorldShell {
 
     this.statusDotEl.style.backgroundColor = meta.accent;
     this.statusTextEl.textContent = `${previewPrefix}${state.characterName} · ${getZoneLabel(state.zone)} · ${state.actionName}${monsterInfo}${countInfo} (${pct}%)`;
+    this.syncCombatLabels(state, activeScene);
+  }
+
+  private syncCombatLabels(state: MirrorState, activeScene: IslandZone): void {
+    const layer = this.combatLabelsEl;
+    if (!layer) return;
+    if (activeScene !== 'combat' || (state.combat.allies.length === 0 && state.combat.enemies.length === 0)) {
+      if (layer.childElementCount > 0) layer.textContent = '';
+      layer.style.display = 'none';
+      return;
+    }
+
+    layer.style.display = 'block';
+    const frag = document.createDocumentFragment();
+    const allySlots = computeFormationSlots(Math.max(1, state.combat.allies.length), 'ally');
+    const enemySlots = computeFormationSlots(Math.max(1, state.combat.enemies.length), 'enemy');
+
+    const addTag = (
+      name: string,
+      hp: number,
+      maxHp: number,
+      alive: boolean,
+      isAlly: boolean,
+      castName: string | null,
+      slotX: number,
+      slotY: number,
+    ): void => {
+      const tag = document.createElement('div');
+      tag.className = `mwi-pw-actor-tag${isAlly ? '' : ' is-enemy'}${alive ? '' : ' is-downed'}`;
+      tag.style.left = `${(slotX / LOGICAL_WIDTH) * 100}%`;
+      tag.style.top = `${((slotY - 52) / LOGICAL_HEIGHT) * 100}%`;
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'mwi-pw-actor-name';
+      nameEl.textContent = alive
+        ? `${name} [${Math.round(hp)}/${Math.round(maxHp)}]`
+        : `${name} [0/${Math.round(maxHp)} · 阵亡]`;
+      tag.appendChild(nameEl);
+
+      if (alive && castName) {
+        const castEl = document.createElement('span');
+        castEl.className = 'mwi-pw-actor-cast';
+        castEl.textContent = `✦ ${castName}`;
+        tag.appendChild(castEl);
+      }
+      frag.appendChild(tag);
+    };
+
+    state.combat.allies.forEach((a, i) => {
+      const slot = allySlots[Math.min(i, allySlots.length - 1)];
+      addTag(a.name, a.hp, a.maxHp, a.alive, true, a.castingAbilityName, slot.x, slot.y);
+    });
+    state.combat.enemies.forEach((e, i) => {
+      const slot = enemySlots[Math.min(i, enemySlots.length - 1)];
+      addTag(e.name, e.hp, e.maxHp, e.alive, false, e.castingAbilityName, slot.x, slot.y);
+    });
+
+    const biome = getCombatBiome(state.combat.combatZoneId);
+    const banner = document.createElement('div');
+    banner.className = 'mwi-pw-biome-banner';
+    banner.textContent = `⚔ ${biome.nameCn} · ${biome.nameEn} (${state.combat.allies.length}v${state.combat.enemies.length})`;
+    frag.appendChild(banner);
+
+    layer.textContent = '';
+    layer.appendChild(frag);
   }
 
   private syncFollowLiveButton(pinnedScene: IslandZone | null): void {
@@ -700,7 +835,10 @@ export class PanoramicWorldShell {
 
     const canvas = document.createElement('canvas');
     canvas.className = 'mwi-pw-canvas';
-    stage.appendChild(canvas);
+    const combatLabels = document.createElement('div');
+    combatLabels.className = 'mwi-pw-combat-labels';
+    combatLabels.style.display = 'none';
+    stage.append(canvas, combatLabels);
 
     overlay.append(hud, stage);
     document.body?.appendChild(overlay);
@@ -723,6 +861,7 @@ export class PanoramicWorldShell {
     this.statusTextEl = statusText;
     this.followLiveBtnEl = followLiveBtn;
     this.modeBtnEl = modeBtn;
+    this.combatLabelsEl = combatLabels;
     this.overworldDrawer = drawer;
 
     this.engine.setSceneChangeHandler?.((zone, pinned) => {

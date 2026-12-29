@@ -159,12 +159,13 @@ export function checkArchitecture() {
     }
   }
 
-  // 10. All 4 committed Phase 1 + Phase 2 WebP + JSON atlas artifacts must exist
+  // 10. All 5 committed Phase 1-3 WebP + JSON atlas artifacts must exist
   const requiredAtlases = [
     'boss-arena',
     'arcane-sanctuary',
     'indoor-workshop',
     'wilds-town',
+    'monsters',
   ];
   for (const id of requiredAtlases) {
     for (const ext of ['webp', 'json']) {
@@ -176,10 +177,10 @@ export function checkArchitecture() {
   }
 
   const distBytes = statSync(distPath).size;
-  const maxBundleBytes = 180 * 1024;
+  const maxBundleBytes = 240 * 1024;
   if (distBytes > maxBundleBytes) {
     errors.push(
-      `Bundle size ${(distBytes / 1024).toFixed(1)}KB exceeds 180KB Phase 2 budget`,
+      `Bundle size ${(distBytes / 1024).toFixed(1)}KB exceeds 240KB Phase 3 budget`,
     );
   }
 

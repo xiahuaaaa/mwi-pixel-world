@@ -1,4 +1,7 @@
 import { MWI_SELECTORS, queryFirst } from './selectors.ts';
+import { getCombatBiome, type CombatZoneId } from '../scenes/combat-biomes.ts';
+
+export type { CombatZoneId };
 
 export type IslandZone =
   | 'milking'
@@ -31,6 +34,43 @@ export interface XpDelta {
 export type WeaponTier = 'novice' | 'holy' | 'celestial' | 'radiant';
 export type ArmorTier = 'cloth' | 'leather' | 'plate' | 'celestial';
 export type CombatMode = 'live' | 'demo';
+export type CombatStyle =
+  | 'stab'
+  | 'slash'
+  | 'smash'
+  | 'ranged'
+  | 'magic_fire'
+  | 'magic_water'
+  | 'magic_nature';
+
+export interface CombatActor {
+  readonly id: string;
+  readonly name: string;
+  readonly isAlly: boolean;
+  readonly monsterId: string | null;
+  readonly hp: number;
+  readonly maxHp: number;
+  readonly mp: number;
+  readonly maxMp: number;
+  readonly alive: boolean;
+  readonly combatStyle: CombatStyle;
+  readonly weaponTier: WeaponTier;
+  readonly castingAbilityName: string | null;
+  readonly castProgress: number;
+  readonly castSeq: number;
+}
+
+export interface CombatActionEvent {
+  readonly id: number;
+  readonly actorId: string;
+  readonly targetId: string | null;
+  readonly isAlly: boolean;
+  readonly abilityName: string;
+  readonly combatStyle: CombatStyle;
+  readonly amount: number;
+  readonly isCrit: boolean;
+  readonly timestamp: number;
+}
 
 export interface CombatEvent {
   readonly id: number;
@@ -59,6 +99,10 @@ export interface PlayerEquipment {
 
 export interface CombatTelemetry {
   readonly mode: CombatMode;
+  readonly combatZoneId: CombatZoneId;
+  readonly allies: readonly CombatActor[];
+  readonly enemies: readonly CombatActor[];
+  readonly actionEvents: readonly CombatActionEvent[];
   readonly events: readonly CombatEvent[];
   readonly swingSeq: number;
   readonly bossSwingSeq: number;
@@ -79,6 +123,10 @@ export const DEFAULT_EQUIPMENT: Readonly<PlayerEquipment> = Object.freeze({
 
 export const INITIAL_COMBAT_TELEMETRY: Readonly<CombatTelemetry> = Object.freeze({
   mode: 'live',
+  combatZoneId: 'dragon_planet',
+  allies: Object.freeze([]),
+  enemies: Object.freeze([]),
+  actionEvents: Object.freeze([]),
   events: Object.freeze([]),
   swingSeq: 0,
   bossSwingSeq: 0,
@@ -217,7 +265,18 @@ const SKILL_VERB_RULES: readonly ZoneRule[] = [
   },
   {
     zone: 'combat',
-    patterns: [/\bcombat\b/i, /\bfighting\b/i, /\bbattle\b/i, /\bdungeon\b/i, /战斗/, /副本/, /狩猎/],
+    patterns: [
+      /\bcombat\b/i,
+      /\bfighting\b/i,
+      /\bbattle(?:\s*#\d+)?\b/i,
+      /\bdungeon\b/i,
+      /\(T[0-5]\)/i,
+      /\((?:队伍|Party)\)/i,
+      /交战\s*#\d+/,
+      /战斗/,
+      /副本/,
+      /狩猎/,
+    ],
   },
   {
     zone: 'milking',
@@ -269,28 +328,148 @@ const NOUN_FALLBACK_RULES: readonly ZoneRule[] = [
     zone: 'combat',
     patterns: [
       /\bboss\b/i,
-      /\bdragon[_ ]?planet\b/i,
-      /\bconstellation[_ ]?temple\b/i,
-      /\b(?:chimerical_den|sinister_circus|enchanted_fortress|pirate_cove)\b/i,
-      /\b(?:smelly_planet|swamp_planet|aqua_planet|jungle_planet|gobo_planet|planet_of_the_eyes|sorcerers_tower|bear_with_it|golem_cave|twilight_zone|infernal_abyss)\b/i,
       /\b(?:slime|monster|arena|hunting)\b/i,
-      /龙星/,
-      /龙之星/,
-      /巨龙星球/,
-      /星象神殿/,
-      /星座神殿/,
-      /星辰神殿/,
-      /奇美拉/,
-      /马戏团/,
-      /附魔堡垒/,
-      /海盗湾/,
-      /炼狱深渊/,
-      /哥布林星球/,
-      /眼球星球/,
-      /法师塔/,
+      /魔像洞穴|傀儡洞穴/,
+      /臭味星球|沼泽星球|海洋星球|水之星球|丛林星球|哥布林星球|眼球星球/,
+      /法师塔|巫师塔|熊出没|熊之谷|暮光之地|暮光区|炼狱深渊/,
+      /龙星|龙之星|巨龙星球|星象神殿|星座神殿|星辰神殿/,
+      /奇美拉|马戏团|附魔堡垒|海盗湾/,
     ],
   },
 ];
+
+const COMBAT_ZONE_RULES: readonly { readonly id: CombatZoneId; readonly pattern: RegExp }[] = [
+  { id: 'golem_cave', pattern: /(?:golem[_ ]?cave|魔像洞穴|傀儡洞穴)/i },
+  { id: 'smelly_planet', pattern: /(?:smelly[_ ]?planet|臭味星球)/i },
+  { id: 'swamp_planet', pattern: /(?:swamp[_ ]?planet|沼泽星球)/i },
+  { id: 'aqua_planet', pattern: /(?:aqua[_ ]?planet|海洋星球|水之星球)/i },
+  { id: 'jungle_planet', pattern: /(?:jungle[_ ]?planet|丛林星球)/i },
+  { id: 'gobo_planet', pattern: /(?:gobo[_ ]?planet|哥布林星球)/i },
+  { id: 'planet_of_the_eyes', pattern: /(?:planet[_ ]?of[_ ]?the[_ ]?eyes|眼球星球)/i },
+  { id: 'sorcerers_tower', pattern: /(?:sorcerers?['’]?s?[_ ]?tower|法师塔|巫师塔)/i },
+  { id: 'bear_with_it', pattern: /(?:bear[_ ]?with[_ ]?it|熊出没|熊之谷|忍受熊)/i },
+  { id: 'twilight_zone', pattern: /(?:twilight[_ ]?zone|暮光之地|暮光区)/i },
+  { id: 'infernal_abyss', pattern: /(?:infernal[_ ]?abyss|炼狱深渊)/i },
+  { id: 'dragon_planet', pattern: /(?:dragon[_ ]?planet|巨龙星球|龙之星|龙星)/i },
+  { id: 'chimerical_den', pattern: /(?:chimerical[_ ]?den|奇美拉巢穴|奇美拉)/i },
+  { id: 'sinister_circus', pattern: /(?:sinister[_ ]?circus|邪恶马戏团|诡异马戏团|马戏团)/i },
+  { id: 'enchanted_fortress', pattern: /(?:enchanted[_ ]?fortress|附魔堡垒)/i },
+  { id: 'pirate_cove', pattern: /(?:pirate[_ ]?cove|海盗湾)/i },
+  { id: 'constellation_temple', pattern: /(?:constellation[_ ]?temple|星象神殿|星座神殿|星辰神殿)/i },
+];
+
+export function classifyCombatZone(
+  actionTextOrHrid: string | null | undefined,
+): CombatZoneId | null {
+  if (!actionTextOrHrid) return null;
+  const s = actionTextOrHrid.trim();
+  if (!s) return null;
+  for (const rule of COMBAT_ZONE_RULES) {
+    if (rule.pattern.test(s)) {
+      return rule.id;
+    }
+  }
+  return null;
+}
+
+const CN_MONSTER_SLUGS: Readonly<Record<string, string>> = Object.freeze({
+  磁力魔像: 'magnetic_golem',
+  花岗岩魔像: 'granite_golem',
+  钟乳石魔像: 'stalactite_golem',
+  黑曜石魔像: 'obsidian_golem',
+  水晶巨像: 'crystal_colossus',
+  熔岩魔像: 'lava_golem',
+  钢铁魔像: 'iron_golem',
+  冰火巨龙: 'frostfire_dragon',
+  远古巨龙: 'ancient_dragon',
+  远古星龙: 'ancient_dragon',
+  长老龙: 'elder_dragon',
+  红龙: 'red_dragon',
+  蓝龙: 'blue_dragon',
+  绿龙: 'green_dragon',
+  黑龙: 'black_dragon',
+  吸血鬼: 'vampire',
+  吸血鬼领主: 'vampire_lord',
+  狼人: 'werewolf',
+  奶牛: 'cow',
+  史莱姆: 'slimy',
+  青蛙: 'frog',
+  毒蛙: 'venomous_frog',
+  螃蟹: 'crab',
+  海妖: 'leviathan',
+  树人: 'treant',
+  远古树人: 'ancient_treant',
+  哥布林酋长: 'gobo_chieftain',
+  眼球: 'eye',
+  凝视者: 'the_watcher',
+  大法师: 'archmage',
+  黑熊: 'black_bear',
+  灰熊: 'grizzly_bear',
+  北极熊: 'polar_bear',
+  熊猫: 'panda',
+  炎魔: 'balrog',
+  狮鹫: 'griffin',
+  蝎尾狮: 'manticore',
+  邪恶小丑: 'wicked_clown',
+  附魔皇后: 'enchanted_queen',
+  海盗船长: 'pirate_captain',
+  星辰主宰: 'celestial_sovereign',
+});
+
+export function normalizeMonsterId(
+  nameOrHrid: string | null | undefined,
+  fallbackZone: CombatZoneId = 'dragon_planet',
+): string {
+  if (!nameOrHrid) {
+    return getCombatBiome(fallbackZone).defaultMonsters[0] ?? 'ancient_dragon';
+  }
+  const trimmed = nameOrHrid.trim();
+  if (!trimmed) {
+    return getCombatBiome(fallbackZone).defaultMonsters[0] ?? 'ancient_dragon';
+  }
+  for (const [cn, slug] of Object.entries(CN_MONSTER_SLUGS)) {
+    if (trimmed.includes(cn)) return slug;
+  }
+  const tail = trimmed.includes('/') ? trimmed.split('/').filter(Boolean).pop() ?? trimmed : trimmed;
+  const cleaned = tail
+    .replace(/\[.*?\]/g, '')
+    .replace(/\(.*?\)/g, '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  if (!cleaned) {
+    return getCombatBiome(fallbackZone).defaultMonsters[0] ?? 'ancient_dragon';
+  }
+  if (cleaned === 'ancient_star_dragon') return 'ancient_dragon';
+  return cleaned;
+}
+
+export function classifyCombatStyle(
+  weaponOrAbility: string | null | undefined,
+): CombatStyle {
+  if (!weaponOrAbility) return 'slash';
+  const s = weaponOrAbility.toLowerCase();
+  if (/(?:nature[_ ]?staff|entangle|vine|thorn|heal|缠绕|自然|治疗|荆棘)/.test(s)) {
+    return 'magic_nature';
+  }
+  if (/(?:water[_ ]?staff|frost|ice|aqua|水杖|冰杖|水击|冰箭)/.test(s)) {
+    return 'magic_water';
+  }
+  if (/(?:fire[_ ]?staff|flame|pyro|fireball|meteor|火杖|火球|烈焰|流星)/.test(s)) {
+    return 'magic_fire';
+  }
+  if (/(?:bow|crossbow|arrow|bolt|ranged|shot|弓|弩|箭|远程)/.test(s)) {
+    return 'ranged';
+  }
+  if (/(?:mace|hammer|club|bulwark|shield|flail|smash|锤|盾|钝击)/.test(s)) {
+    return 'smash';
+  }
+  if (/(?:spear|lance|dagger|rapier|trident|stab|poke|impale|长矛|匕首|刺击|突刺)/.test(s)) {
+    return 'stab';
+  }
+  return 'slash';
+}
 
 const IDLE_PATTERN =
   /^(?:\s*|idle|none|resting|doing nothing|no active action|空闲|待机|休息|无动作)$/i;
@@ -308,12 +487,24 @@ export function classifyActionCategory(
     return 'idle';
   }
 
-  for (const pass of [HRID_RULES, SKILL_VERB_RULES, NOUN_FALLBACK_RULES]) {
+  for (const pass of [HRID_RULES, SKILL_VERB_RULES]) {
     for (const rule of pass) {
       for (const pattern of rule.patterns) {
         if (pattern.test(normalized)) {
           return rule.zone;
         }
+      }
+    }
+  }
+
+  if (classifyCombatZone(normalized) !== null) {
+    return 'combat';
+  }
+
+  for (const rule of NOUN_FALLBACK_RULES) {
+    for (const pattern of rule.patterns) {
+      if (pattern.test(normalized)) {
+        return rule.zone;
       }
     }
   }
@@ -425,6 +616,8 @@ export interface FiberSnapshot {
   bossMaxHp?: number | null;
   weaponHrid?: string | null;
   armorHrid?: string | null;
+  allies?: CombatActor[];
+  enemies?: CombatActor[];
 }
 
 /**
@@ -465,38 +658,60 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
     }
   }
 
-  // 2. Active monster from monsters[] or combatUnit
+  // 2. Active monsters[] (multi-actor roster + primary boss summary)
   const monsters =
     (Array.isArray(stateObj.monsters) ? stateObj.monsters : null) ??
     (Array.isArray(stateObj.combatMonsters) ? stateObj.combatMonsters : null);
   if (monsters && monsters.length > 0) {
-    const alive =
-      monsters.find((m) => {
-        if (!m || typeof m !== 'object') return false;
-        const rec = m as Record<string, unknown>;
-        const details = rec.combatDetails as Record<string, unknown> | undefined;
-        const hp = details?.currentHitpoints ?? rec.currentHitpoints;
-        return typeof hp !== 'number' || hp > 0;
-      }) ?? monsters[0];
-
-    if (alive && typeof alive === 'object') {
-      const mRec = alive as Record<string, unknown>;
+    const zoneHint = classifyCombatZone(snapshot.actionHrid ?? snapshot.actionName) ?? 'dragon_planet';
+    const parsedEnemies: CombatActor[] = [];
+    for (let i = 0; i < Math.min(5, monsters.length); i++) {
+      const m = monsters[i];
+      if (!m || typeof m !== 'object') continue;
+      const mRec = m as Record<string, unknown>;
       const details = mRec.combatDetails as Record<string, unknown> | undefined;
       const rawName =
         (typeof details?.name === 'string' && details.name.trim()) ||
         (typeof mRec.name === 'string' && mRec.name.trim()) ||
-        (typeof mRec.hrid === 'string' ? humanizeHridSegment(mRec.hrid) : '');
-      if (rawName) {
-        snapshot.monsterName = rawName;
-      }
-      const bHp = details?.currentHitpoints ?? mRec.currentHitpoints;
-      const bMaxHp = details?.maxHitpoints ?? mRec.maxHitpoints;
-      if (typeof bHp === 'number' && Number.isFinite(bHp)) {
-        snapshot.bossHp = Math.max(0, bHp);
-      }
-      if (typeof bMaxHp === 'number' && Number.isFinite(bMaxHp) && bMaxHp > 0) {
-        snapshot.bossMaxHp = bMaxHp;
-      }
+        (typeof mRec.hrid === 'string' ? humanizeHridSegment(mRec.hrid) : `Enemy ${i + 1}`);
+      const hpRaw = details?.currentHitpoints ?? mRec.currentHitpoints;
+      const maxHpRaw = details?.maxHitpoints ?? mRec.maxHitpoints;
+      const mpRaw = details?.currentManapoints ?? mRec.currentManapoints;
+      const maxMpRaw = details?.maxManapoints ?? mRec.maxManapoints;
+      const maxHp = typeof maxHpRaw === 'number' && maxHpRaw > 0 ? maxHpRaw : 1000;
+      const hp = typeof hpRaw === 'number' && Number.isFinite(hpRaw) ? Math.max(0, hpRaw) : maxHp;
+      const maxMp = typeof maxMpRaw === 'number' && maxMpRaw > 0 ? maxMpRaw : 200;
+      const mp = typeof mpRaw === 'number' && Number.isFinite(mpRaw) ? Math.max(0, mpRaw) : maxMp;
+      const castName =
+        (typeof mRec.castingAbilityName === 'string' && mRec.castingAbilityName.trim()) ||
+        (typeof mRec.abilityHrid === 'string' ? humanizeHridSegment(mRec.abilityHrid) : null);
+      const mSlug = normalizeMonsterId(
+        typeof mRec.hrid === 'string' ? mRec.hrid : rawName,
+        zoneHint,
+      );
+      parsedEnemies.push({
+        id: `enemy_${i}_${mSlug}`,
+        name: rawName,
+        isAlly: false,
+        monsterId: mSlug,
+        hp,
+        maxHp,
+        mp,
+        maxMp,
+        alive: hp > 0,
+        combatStyle: classifyCombatStyle(castName ?? mSlug),
+        weaponTier: 'novice',
+        castingAbilityName: castName,
+        castProgress: typeof mRec.castProgress === 'number' ? clampProgress(mRec.castProgress) : 0,
+        castSeq: typeof mRec.castSeq === 'number' ? mRec.castSeq : 0,
+      });
+    }
+    if (parsedEnemies.length > 0) {
+      snapshot.enemies = parsedEnemies;
+      const primary = parsedEnemies.find((e) => e.alive) ?? parsedEnemies[0];
+      snapshot.monsterName = primary.name;
+      snapshot.bossHp = primary.hp;
+      snapshot.bossMaxHp = primary.maxHp;
     }
   } else if (stateObj.combatUnit && typeof stateObj.combatUnit === 'object') {
     const unit = stateObj.combatUnit as Record<string, unknown>;
@@ -519,14 +734,56 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
     }
   }
 
-  // 2b. Player HP (from players[0] / combatPlayer / combatUnit)
+  // 2b. Party players[] (multi-actor allies + primary player HP)
   const players = Array.isArray(stateObj.players) ? stateObj.players : null;
-  const playerRec =
-    (players && players.length > 0 ? (players[0] as Record<string, unknown>) : null) ??
-    (stateObj.combatPlayer && typeof stateObj.combatPlayer === 'object'
-      ? (stateObj.combatPlayer as Record<string, unknown>)
-      : null);
-  if (playerRec) {
+  if (players && players.length > 0) {
+    const parsedAllies: CombatActor[] = [];
+    for (let i = 0; i < Math.min(5, players.length); i++) {
+      const p = players[i];
+      if (!p || typeof p !== 'object') continue;
+      const pRec = p as Record<string, unknown>;
+      const pDetails = pRec.combatDetails as Record<string, unknown> | undefined;
+      const pName =
+        (typeof pDetails?.name === 'string' && pDetails.name.trim()) ||
+        (typeof pRec.name === 'string' && pRec.name.trim()) ||
+        `Hero ${i + 1}`;
+      const hpRaw = pDetails?.currentHitpoints ?? pRec.currentHitpoints;
+      const maxHpRaw = pDetails?.maxHitpoints ?? pRec.maxHitpoints;
+      const mpRaw = pDetails?.currentManapoints ?? pRec.currentManapoints;
+      const maxMpRaw = pDetails?.maxManapoints ?? pRec.maxManapoints;
+      const maxHp = typeof maxHpRaw === 'number' && maxHpRaw > 0 ? maxHpRaw : 1000;
+      const hp = typeof hpRaw === 'number' && Number.isFinite(hpRaw) ? Math.max(0, hpRaw) : maxHp;
+      const maxMp = typeof maxMpRaw === 'number' && maxMpRaw > 0 ? maxMpRaw : 300;
+      const mp = typeof mpRaw === 'number' && Number.isFinite(mpRaw) ? Math.max(0, mpRaw) : maxMp;
+      const castName =
+        (typeof pRec.castingAbilityName === 'string' && pRec.castingAbilityName.trim()) ||
+        (typeof pRec.abilityHrid === 'string' ? humanizeHridSegment(pRec.abilityHrid) : null);
+      const weaponHint =
+        (typeof pRec.weaponHrid === 'string' && pRec.weaponHrid) || castName || '';
+      parsedAllies.push({
+        id: `ally_${i}_${pName}`,
+        name: pName,
+        isAlly: true,
+        monsterId: null,
+        hp,
+        maxHp,
+        mp,
+        maxMp,
+        alive: hp > 0,
+        combatStyle: classifyCombatStyle(weaponHint),
+        weaponTier: classifyWeaponTier(weaponHint),
+        castingAbilityName: castName,
+        castProgress: typeof pRec.castProgress === 'number' ? clampProgress(pRec.castProgress) : 0,
+        castSeq: typeof pRec.castSeq === 'number' ? pRec.castSeq : 0,
+      });
+    }
+    if (parsedAllies.length > 0) {
+      snapshot.allies = parsedAllies;
+      snapshot.playerHp = parsedAllies[0].hp;
+      snapshot.playerMaxHp = parsedAllies[0].maxHp;
+    }
+  } else if (stateObj.combatPlayer && typeof stateObj.combatPlayer === 'object') {
+    const playerRec = stateObj.combatPlayer as Record<string, unknown>;
     const pDetails = playerRec.combatDetails as Record<string, unknown> | undefined;
     const pHp = pDetails?.currentHitpoints ?? playerRec.currentHitpoints;
     const pMaxHp = pDetails?.maxHitpoints ?? playerRec.maxHitpoints;
@@ -779,6 +1036,134 @@ function parseHpPair(el: HTMLElement | null): { current: number | null; max: num
   return { current: null, max: null };
 }
 
+function readDomCombatActors(
+  areaSelectors: readonly string[],
+  isAlly: boolean,
+  combatZoneId: CombatZoneId,
+  defaultWeaponTier: WeaponTier,
+  root: ParentNode,
+): CombatActor[] {
+  const area = queryFirst<HTMLElement>(areaSelectors, root);
+  if (!area) return [];
+  const units: HTMLElement[] = [];
+  for (const sel of MWI_SELECTORS.combatUnit) {
+    try {
+      const found = area.querySelectorAll<HTMLElement>(sel);
+      if (found.length > 0) {
+        for (let i = 0; i < Math.min(5, found.length); i++) {
+          units.push(found[i]);
+        }
+        break;
+      }
+    } catch {
+      // Ignore selector error
+    }
+  }
+  const actors: CombatActor[] = [];
+  for (let i = 0; i < units.length; i++) {
+    const el = units[i];
+    const nameEl = queryFirst<HTMLElement>(MWI_SELECTORS.combatUnitName, el);
+    const name =
+      el.getAttribute('data-mwi-unit-name') ??
+      (nameEl?.textContent ?? '').trim() ??
+      (isAlly ? `Hero ${i + 1}` : `Monster ${i + 1}`);
+    const hpEl = queryFirst<HTMLElement>(MWI_SELECTORS.combatUnitHp, el);
+    const mpEl = queryFirst<HTMLElement>(MWI_SELECTORS.combatUnitMp, el);
+    const castEl = queryFirst<HTMLElement>(MWI_SELECTORS.combatUnitCastName, el);
+    const progEl = queryFirst<HTMLElement>(MWI_SELECTORS.progressBar, el);
+    const hpPair = parseHpPair(hpEl);
+    const mpPair = parseHpPair(mpEl);
+    const maxHp = hpPair.max ?? 1000;
+    const hp = hpPair.current ?? maxHp;
+    const maxMp = mpPair.max ?? 300;
+    const mp = mpPair.current ?? maxMp;
+    const castName =
+      el.getAttribute('data-mwi-unit-cast') ??
+      ((castEl?.textContent ?? '').trim() || null);
+    const styleHint = el.getAttribute('data-mwi-style') ?? castName ?? name;
+    const monsterId = isAlly
+      ? null
+      : normalizeMonsterId(el.getAttribute('data-mwi-monster-id') ?? name, combatZoneId);
+    actors.push({
+      id: `${isAlly ? 'ally' : 'enemy'}_${i}_${monsterId ?? name}`,
+      name: name || (isAlly ? `Hero ${i + 1}` : `Monster ${i + 1}`),
+      isAlly,
+      monsterId,
+      hp,
+      maxHp,
+      mp,
+      maxMp,
+      alive: hp > 0,
+      combatStyle: classifyCombatStyle(styleHint),
+      weaponTier: isAlly ? defaultWeaponTier : 'novice',
+      castingAbilityName: castName,
+      castProgress: parseProgressFromElement(progEl),
+      castSeq: Number.parseInt(el.getAttribute('data-mwi-cast-seq') ?? '0', 10) || 0,
+    });
+  }
+  return actors;
+}
+
+function buildFallbackActors(
+  combatZoneId: CombatZoneId,
+  characterName: string,
+  monsterName: string | null,
+  playerHp: number | null,
+  playerMaxHp: number | null,
+  bossHp: number | null,
+  bossMaxHp: number | null,
+  equipment: PlayerEquipment,
+): { allies: CombatActor[]; enemies: CombatActor[] } {
+  const biome = getCombatBiome(combatZoneId);
+  const pMax = playerMaxHp && playerMaxHp > 0 ? playerMaxHp : 1200;
+  const pCur = playerHp !== null ? Math.max(0, playerHp) : pMax;
+  const bMax = bossMaxHp && bossMaxHp > 0 ? bossMaxHp : 5000;
+  const bCur = bossHp !== null ? Math.max(0, bossHp) : bMax;
+  const mSlug = monsterName
+    ? normalizeMonsterId(monsterName, combatZoneId)
+    : biome.defaultMonsters[0] ?? 'ancient_dragon';
+  const mLabel = monsterName || humanizeHridSegment(mSlug);
+
+  return {
+    allies: [
+      {
+        id: `ally_0_${characterName}`,
+        name: characterName || 'Adventurer',
+        isAlly: true,
+        monsterId: null,
+        hp: pCur,
+        maxHp: pMax,
+        mp: 360,
+        maxMp: 400,
+        alive: pCur > 0,
+        combatStyle: classifyCombatStyle(equipment.weaponHrid),
+        weaponTier: equipment.weaponTier,
+        castingAbilityName: 'Auto Attack',
+        castProgress: 0,
+        castSeq: 0,
+      },
+    ],
+    enemies: [
+      {
+        id: `enemy_0_${mSlug}`,
+        name: mLabel,
+        isAlly: false,
+        monsterId: mSlug,
+        hp: bCur,
+        maxHp: bMax,
+        mp: 200,
+        maxMp: 200,
+        alive: bCur > 0,
+        combatStyle: 'slash',
+        weaponTier: 'novice',
+        castingAbilityName: null,
+        castProgress: 0,
+        castSeq: 0,
+      },
+    ],
+  };
+}
+
 export type MirrorListener = (state: MirrorState) => void;
 
 export interface StateMirrorOptions {
@@ -953,8 +1338,51 @@ export class MwiStateMirror {
     ].slice(-12));
     this.pendingCombatEvents = [];
 
+    // Derive multi-actor actionEvents on cast completion or per-actor HP drop
+    const derivedActionEvents: CombatActionEvent[] = [];
+    if (rawNext.zone === 'combat') {
+      const prevById = new Map<string, CombatActor>();
+      for (const a of prevCombat.allies) prevById.set(a.id, a);
+      for (const e of prevCombat.enemies) prevById.set(e.id, e);
+      const firstAliveEnemy = rawCombat.enemies.find((e) => e.alive) ?? rawCombat.enemies[0] ?? null;
+      const firstAliveAlly = rawCombat.allies.find((a) => a.alive) ?? rawCombat.allies[0] ?? null;
+
+      for (const actor of [...rawCombat.allies, ...rawCombat.enemies]) {
+        if (!actor.alive) continue;
+        const prevActor = prevById.get(actor.id);
+        const castWrapped =
+          prevActor !== undefined &&
+          (actor.castSeq > prevActor.castSeq ||
+            (prevActor.castProgress > 0.72 && actor.castProgress < 0.25));
+        if (castWrapped) {
+          const target = actor.isAlly ? firstAliveEnemy : firstAliveAlly;
+          derivedActionEvents.push(
+            Object.freeze({
+              id: this.nextCombatEventId++,
+              actorId: actor.id,
+              targetId: target?.id ?? null,
+              isAlly: actor.isAlly,
+              abilityName: actor.castingAbilityName ?? 'Auto Attack',
+              combatStyle: actor.combatStyle,
+              amount: 0,
+              isCrit: false,
+              timestamp: rawNext.updatedAt,
+            }),
+          );
+        }
+      }
+    }
+
+    const mergedActionEvents = Object.freeze(
+      [...rawCombat.actionEvents, ...derivedActionEvents].slice(-16),
+    );
+
     const combat: CombatTelemetry = Object.freeze({
       mode: rawCombat.mode,
+      combatZoneId: rawCombat.combatZoneId,
+      allies: Object.freeze(rawCombat.allies.map((a) => Object.freeze({ ...a }))),
+      enemies: Object.freeze(rawCombat.enemies.map((e) => Object.freeze({ ...e }))),
+      actionEvents: mergedActionEvents,
       events: mergedEvents,
       swingSeq: Math.max(rawCombat.swingSeq, this.swingSeq),
       bossSwingSeq: Math.max(rawCombat.bossSwingSeq, this.bossSwingSeq),
@@ -990,6 +1418,10 @@ export class MwiStateMirror {
       next.recentLoot.length !== this.state.recentLoot.length ||
       next.recentXp.length !== this.state.recentXp.length ||
       next.combat.mode !== this.state.combat.mode ||
+      next.combat.combatZoneId !== this.state.combat.combatZoneId ||
+      next.combat.allies.length !== this.state.combat.allies.length ||
+      next.combat.enemies.length !== this.state.combat.enemies.length ||
+      next.combat.actionEvents.length > 0 ||
       next.combat.swingSeq !== this.state.combat.swingSeq ||
       next.combat.bossSwingSeq !== this.state.combat.bossSwingSeq ||
       next.combat.bossHp !== this.state.combat.bossHp ||
@@ -1053,6 +1485,24 @@ export class MwiStateMirror {
         weaponHrid,
         armorHrid,
       };
+      const combatZoneId: CombatZoneId =
+        ovCombat?.combatZoneId ??
+        classifyCombatZone(actionHrid) ??
+        classifyCombatZone(actionName) ??
+        'dragon_planet';
+      const fallbackActors =
+        zone === 'combat' && (!ovCombat?.allies?.length || !ovCombat?.enemies?.length)
+          ? buildFallbackActors(
+              combatZoneId,
+              this.overrideState.characterName ?? this.state.characterName,
+              this.overrideState.monsterName ?? null,
+              ovCombat?.playerHp ?? null,
+              ovCombat?.playerMaxHp ?? null,
+              ovCombat?.bossHp ?? null,
+              ovCombat?.bossMaxHp ?? null,
+              equipment,
+            )
+          : null;
       return {
         zone,
         actionName,
@@ -1069,6 +1519,10 @@ export class MwiStateMirror {
         completionCount: this.state.completionCount,
         combat: {
           mode: ovCombat?.mode ?? this.combatMode,
+          combatZoneId,
+          allies: ovCombat?.allies?.length ? ovCombat.allies : (fallbackActors?.allies ?? []),
+          enemies: ovCombat?.enemies?.length ? ovCombat.enemies : (fallbackActors?.enemies ?? []),
+          actionEvents: ovCombat?.actionEvents ?? [],
           events: ovCombat?.events ?? [],
           swingSeq: ovCombat?.swingSeq ?? this.swingSeq,
           bossSwingSeq: ovCombat?.bossSwingSeq ?? this.bossSwingSeq,
@@ -1156,7 +1610,22 @@ export class MwiStateMirror {
       actionName = 'Idle';
     }
 
-    const zone = classifyActionCategory(actionHrid ?? actionName);
+    const battlePanelEl = queryFirst<HTMLElement>(MWI_SELECTORS.battlePanel, this.root);
+    const hasVisibleBattlePanel = Boolean(
+      battlePanelEl &&
+        (typeof battlePanelEl.offsetParent === 'undefined' || battlePanelEl.offsetParent !== null),
+    );
+    let zone = classifyActionCategory(actionHrid ?? actionName);
+    if (zone === 'idle' && actionHrid && actionName) {
+      zone = classifyActionCategory(actionName);
+    }
+    if (zone === 'idle' && hasVisibleBattlePanel) {
+      zone = 'combat';
+    }
+    const combatZoneId: CombatZoneId =
+      classifyCombatZone(actionHrid) ??
+      classifyCombatZone(actionName) ??
+      'dragon_planet';
     const progress =
       fiber?.progress ?? parseProgressFromElement(progressEl);
     const characterName =
@@ -1173,6 +1642,56 @@ export class MwiStateMirror {
       fiber?.armorHrid ??
       armorEl?.getAttribute('data-mwi-armor') ??
       ((armorEl?.textContent ?? '').trim() || null);
+    const equipment: PlayerEquipment = {
+      weaponTier: classifyWeaponTier(weaponHrid),
+      armorTier: classifyArmorTier(armorHrid),
+      weaponHrid,
+      armorHrid,
+    };
+
+    const domAllies =
+      zone === 'combat'
+        ? readDomCombatActors(
+            MWI_SELECTORS.battlePlayersArea,
+            true,
+            combatZoneId,
+            equipment.weaponTier,
+            this.root,
+          )
+        : [];
+    const domEnemies =
+      zone === 'combat'
+        ? readDomCombatActors(
+            MWI_SELECTORS.battleMonstersArea,
+            false,
+            combatZoneId,
+            'novice',
+            this.root,
+          )
+        : [];
+    const resolvedAllies = fiber?.allies?.length
+      ? fiber.allies
+      : domAllies.length
+        ? domAllies
+        : [];
+    const resolvedEnemies = fiber?.enemies?.length
+      ? fiber.enemies
+      : domEnemies.length
+        ? domEnemies
+        : [];
+    const fallback =
+      zone === 'combat' && (!resolvedAllies.length || !resolvedEnemies.length)
+        ? buildFallbackActors(
+            combatZoneId,
+            characterName,
+            monsterName,
+            fiber?.playerHp ?? domPlayerHp.current,
+            fiber?.playerMaxHp ?? domPlayerHp.max,
+            fiber?.bossHp ?? domBossHp.current,
+            fiber?.bossMaxHp ?? domBossHp.max,
+            equipment,
+          )
+        : null;
 
     const recentLoot = readLootDeltas(this.root);
     const recentXp = readXpDeltas(this.root);
@@ -1192,6 +1711,10 @@ export class MwiStateMirror {
       completionCount: this.state.completionCount,
       combat: {
         mode: this.combatMode,
+        combatZoneId,
+        allies: resolvedAllies.length ? resolvedAllies : (fallback?.allies ?? []),
+        enemies: resolvedEnemies.length ? resolvedEnemies : (fallback?.enemies ?? []),
+        actionEvents: [],
         events: [],
         swingSeq: this.swingSeq,
         bossSwingSeq: this.bossSwingSeq,
@@ -1199,16 +1722,11 @@ export class MwiStateMirror {
         playerMaxHp: fiber?.playerMaxHp ?? domPlayerHp.max,
         bossHp: fiber?.bossHp ?? domBossHp.current,
         bossMaxHp: fiber?.bossMaxHp ?? domBossHp.max,
-        equipment: {
-          weaponTier: classifyWeaponTier(weaponHrid),
-          armorTier: classifyArmorTier(armorHrid),
-          weaponHrid,
-          armorHrid,
-        },
+        equipment,
         aoeTelegraph: null,
       },
       updatedAt: now,
-      source: fiber ? 'fiber' : domActionText ? 'dom' : 'idle',
+      source: fiber ? 'fiber' : domActionText || hasVisibleBattlePanel ? 'dom' : 'idle',
     };
   }
 }

@@ -30,6 +30,47 @@ export const MWI_SELECTORS = {
     '[class*="Monster_name"]',
     '[data-mwi-monster]',
   ],
+  battlePanel: [
+    '[class*="BattlePanel_battleArea"]',
+    '[class*="BattlePanel_"]',
+    '[class*="CombatPanel_combatPanel"]',
+  ],
+  battlePlayersArea: [
+    '[class*="BattlePanel_playersArea"]',
+    '[class*="BattlePanel_players"]',
+    '[data-mwi-allies]',
+  ],
+  battleMonstersArea: [
+    '[class*="BattlePanel_monstersArea"]',
+    '[class*="BattlePanel_monsters"]',
+    '[data-mwi-enemies]',
+  ],
+  combatUnit: [
+    '[class*="CombatUnit_combatUnit"]',
+    '[class*="CombatUnit_unit"]',
+    '[data-mwi-combat-unit]',
+  ],
+  combatUnitName: [
+    '[class*="CombatUnit_name"]',
+    '[class*="CharacterName_name"]',
+    '[data-mwi-unit-name]',
+  ],
+  combatUnitHp: [
+    '[class*="CombatUnit_hp"]',
+    '[class*="HitpointsBar_"]',
+    '[data-mwi-unit-hp]',
+  ],
+  combatUnitMp: [
+    '[class*="CombatUnit_mp"]',
+    '[class*="ManapointsBar_"]',
+    '[data-mwi-unit-mp]',
+  ],
+  combatUnitCastName: [
+    '[class*="CombatUnit_cast"]',
+    '[class*="CombatUnit_ability"]',
+    '[class*="CombatUnit_action"]',
+    '[data-mwi-unit-cast]',
+  ],
   characterName: [
     '[class*="Header_characterName"]',
     '[class*="CharacterName_name"]',

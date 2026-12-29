@@ -1,23 +1,23 @@
 /**
- * Layer 4a: Full-Screen Boss Arena Flagship Scene (Boss 战阵).
+ * Layer 4a: Event-Driven Multi-Actor Party Combat Scene (Phase 3, v0.6.0).
  *
- * Benchmarks Rune Hunters Hi-Bit visual density on a 480x270 integer-scaled grid:
- * - Atmospheric parallax astral ruins backdrop + octagonal ancient carved stone floor.
- * - Fragment-shader rotating celestial rune seal, emissive cracks, 2D point lights,
- *   and golden/violet AoE telegraph zones.
- * - Accurate Y-Sorting across broken rune pillars, layered 48x56 Paper-Doll Player
- *   (body + animated cape + weapon tier reflecting state-mirror gear), and 160x152
- *   multi-part Ancient Star Dragon Boss (flapping wings, breathing torso, roaring head,
- *   articulated claws) with consistent diagonal grounded shadows.
- * - Crisp combat feel: 2-4 frame Hitstop + subtle integer-snapped screen shake on heavy
- *   hits, slash arc VFX, emissive particle sparks, and zero-Mixel pixel bitmap floating
- *   damage numbers strictly driven by real state-mirror combat events (zero hardcoded
- *   fake COMBAT_DAMAGE_SAMPLES).
+ * Features on 480x270 integer-scaled grid (4x -> 1920x1080, zero Mixels):
+ * - 17 themed MWI combat biomes (12 normal zones + 5 dungeons) via combat-biomes.ts
+ * - 1v1 to 5v5 staggered 3/4 RPG party vs enemy formation with Y-sorting
+ * - 105-monster pixel art sprites rendered from secondary `monsters` WebP atlas
+ * - Downed/desaturated dead-state rendering for 0 HP actors
+ * - Per-actor crisp pixel HP / MP / Cast mini-bars
+ * - All 5 combat styles / 9 weapon classes auto-attack animations
+ * - 8 parameterized ability VFX archetypes (including 缠绕/Entangle emerald vines!)
+ * - Crisp hitstop, integer-snapped screen shake, sparks, and zero-Mixel damage glyphs
  */
 
 import type { LoadedAtlas } from '../assets/atlas-cache.ts';
 import type {
+  CombatActionEvent,
+  CombatActor,
   CombatEvent,
+  CombatStyle,
   MirrorState,
   WeaponTier,
 } from '../core/state-mirror.ts';
@@ -26,7 +26,9 @@ import {
   LOGICAL_WIDTH,
   type WebGL2SpriteBatcher,
 } from '../render/webgl2-batcher.ts';
-import type { SceneInstance } from './scene-registry.ts';
+import { AbilityVfxEngine } from './ability-vfx.ts';
+import { getCombatBiome, type CombatBiomeConfig } from './combat-biomes.ts';
+import type { SceneInstance, SecondaryAtlasBinding } from './scene-registry.ts';
 
 export interface SparkParticle {
   x: number;
@@ -51,10 +53,115 @@ export interface FloatingDamageNumber {
   scale: number;
 }
 
+export interface AutoProjectile {
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  life: number;
+  maxLife: number;
+  r: number;
+  g: number;
+  b: number;
+  kind: 'arrow' | 'bolt';
+}
+
+export interface FormationSlot {
+  readonly x: number;
+  readonly y: number;
+}
+
 export interface YSortableEntity {
   readonly id: string;
   readonly footY: number;
+  readonly atlasKind: 'arena' | 'monsters';
   readonly draw: (batcher: WebGL2SpriteBatcher, shakeX: number, shakeY: number) => void;
+}
+
+interface ActorAnimState {
+  attackTimer: number;
+  hurtTimer: number;
+  style: CombatStyle;
+  lastCastSeq: number;
+  vfxCooldown: number;
+}
+
+export const ALL_COMBAT_STYLES: readonly CombatStyle[] = Object.freeze([
+  'stab',
+  'slash',
+  'smash',
+  'ranged',
+  'magic_fire',
+  'magic_water',
+  'magic_nature',
+]);
+
+const ALLY_FORMATIONS: readonly (readonly FormationSlot[])[] = [
+  [{ x: 152, y: 192 }],
+  [
+    { x: 158, y: 168 },
+    { x: 132, y: 206 },
+  ],
+  [
+    { x: 162, y: 158 },
+    { x: 118, y: 186 },
+    { x: 156, y: 216 },
+  ],
+  [
+    { x: 166, y: 150 },
+    { x: 116, y: 172 },
+    { x: 162, y: 196 },
+    { x: 114, y: 218 },
+  ],
+  [
+    { x: 168, y: 146 },
+    { x: 116, y: 164 },
+    { x: 164, y: 184 },
+    { x: 114, y: 204 },
+    { x: 160, y: 222 },
+  ],
+];
+
+const ENEMY_FORMATIONS: readonly (readonly FormationSlot[])[] = [
+  [{ x: 326, y: 188 }],
+  [
+    { x: 322, y: 166 },
+    { x: 350, y: 206 },
+  ],
+  [
+    { x: 316, y: 152 },
+    { x: 368, y: 186 },
+    { x: 320, y: 222 },
+  ],
+  [
+    { x: 314, y: 150 },
+    { x: 364, y: 172 },
+    { x: 318, y: 196 },
+    { x: 366, y: 218 },
+  ],
+  [
+    { x: 312, y: 146 },
+    { x: 364, y: 164 },
+    { x: 318, y: 184 },
+    { x: 366, y: 204 },
+    { x: 322, y: 222 },
+  ],
+];
+
+const ALLY_CAPE_TINTS: readonly (readonly [number, number, number])[] = [
+  [1.0, 0.96, 0.92],
+  [0.64, 0.96, 1.0],
+  [0.66, 1.0, 0.72],
+  [1.0, 0.76, 0.92],
+  [1.0, 0.88, 0.56],
+];
+
+export function computeFormationSlots(
+  count: number,
+  side: 'ally' | 'enemy',
+): readonly FormationSlot[] {
+  const clamped = Math.max(1, Math.min(5, Math.floor(count)));
+  return side === 'ally' ? ALLY_FORMATIONS[clamped - 1] : ENEMY_FORMATIONS[clamped - 1];
 }
 
 export function sortEntitiesByY<T extends { readonly footY: number }>(
@@ -91,6 +198,25 @@ function getWeaponGlowColor(tier: WeaponTier): [number, number, number] {
   }
 }
 
+function getStyleProjectileColor(style: CombatStyle): [number, number, number] {
+  switch (style) {
+    case 'magic_fire':
+      return [1.0, 0.48, 0.18];
+    case 'magic_water':
+      return [0.28, 0.82, 1.0];
+    case 'magic_nature':
+      return [0.28, 0.96, 0.48];
+    case 'ranged':
+    default:
+      return [0.96, 0.88, 0.62];
+  }
+}
+
+function isAutoAttackName(name: string | null): boolean {
+  if (!name) return true;
+  return /^(?:auto[_ ]?attack|自动攻击|普通攻击)$/i.test(name.trim());
+}
+
 export function formatDamageGlyphString(event: CombatEvent): string {
   const amt = Math.max(0, Math.round(event.amount));
   if (event.source === 'player' && event.isCrit) {
@@ -114,13 +240,16 @@ export class BossArenaScene implements SceneInstance {
   private playerHurtTimer = 0;
 
   private lastProcessedEventId = 0;
+  private lastProcessedActionEventId = 0;
   private lastSwingSeq = 0;
   private lastBossSwingSeq = 0;
 
   private readonly sparks: SparkParticle[] = [];
   private readonly floatingNumbers: FloatingDamageNumber[] = [];
+  private readonly projectiles: AutoProjectile[] = [];
+  private readonly actorAnims = new Map<string, ActorAnimState>();
+  private readonly abilityVfx = new AbilityVfxEngine();
 
-  // Anchor positions on 480x270 logical arena
   private readonly arenaCenterX = 240;
   private readonly arenaCenterY = 178;
   private readonly playerBaseX = 154;
@@ -140,6 +269,9 @@ export class BossArenaScene implements SceneInstance {
     this.playerHurtTimer = 0;
     this.sparks.length = 0;
     this.floatingNumbers.length = 0;
+    this.projectiles.length = 0;
+    this.actorAnims.clear();
+    this.abilityVfx.clear();
   }
 
   public enter(state: MirrorState): void {
@@ -148,6 +280,8 @@ export class BossArenaScene implements SceneInstance {
     this.lastBossSwingSeq = state.combat.bossSwingSeq;
     const events = state.combat.events;
     this.lastProcessedEventId = events.length > 0 ? events[events.length - 1].id : 0;
+    const aEvents = state.combat.actionEvents;
+    this.lastProcessedActionEventId = aEvents.length > 0 ? aEvents[aEvents.length - 1].id : 0;
   }
 
   public exit(): void {
@@ -166,11 +300,25 @@ export class BossArenaScene implements SceneInstance {
     return this.sparks;
   }
 
-  /**
-   * Ingests a new immutable state snapshot from MwiStateMirror.
-   * Triggers combat feel (hitstop, screen shake, sparks, floating damage numbers)
-   * ONLY from genuine combat events / swing sequences in state.combat.
-   */
+  public getAbilityVfxCount(): number {
+    return this.abilityVfx.getActiveCount();
+  }
+
+  private getOrCreateAnim(actor: CombatActor): ActorAnimState {
+    let anim = this.actorAnims.get(actor.id);
+    if (!anim) {
+      anim = {
+        attackTimer: 0,
+        hurtTimer: 0,
+        style: actor.combatStyle,
+        lastCastSeq: actor.castSeq,
+        vfxCooldown: 0,
+      };
+      this.actorAnims.set(actor.id, anim);
+    }
+    return anim;
+  }
+
   public onStateUpdate(state: MirrorState): void {
     const combat = state.combat;
 
@@ -189,6 +337,174 @@ export class BossArenaScene implements SceneInstance {
       this.lastProcessedEventId = ev.id;
       this.applyCombatEvent(ev);
     }
+
+    // Build slot lookup for multi-actor action VFX
+    const allies = combat.allies;
+    const enemies = combat.enemies;
+    const allySlots = computeFormationSlots(Math.max(1, allies.length), 'ally');
+    const enemySlots = computeFormationSlots(Math.max(1, enemies.length), 'enemy');
+
+    const slotById = new Map<string, FormationSlot>();
+    allies.forEach((a, i) => slotById.set(a.id, allySlots[Math.min(i, allySlots.length - 1)]));
+    enemies.forEach((e, i) => slotById.set(e.id, enemySlots[Math.min(i, enemySlots.length - 1)]));
+
+    const primaryEnemy = enemies.find((e) => e.alive) ?? enemies[0];
+    const primaryAlly = allies.find((a) => a.alive) ?? allies[0];
+
+    // Process explicit multi-actor actionEvents
+    for (const aev of combat.actionEvents) {
+      if (aev.id <= this.lastProcessedActionEventId) continue;
+      this.lastProcessedActionEventId = aev.id;
+      this.applyActionEvent(aev, slotById, primaryAlly, primaryEnemy);
+    }
+
+    // Sync per-actor castSeq increments & active ability casting preview VFX
+    for (const actor of [...allies, ...enemies]) {
+      const anim = this.getOrCreateAnim(actor);
+      anim.style = actor.combatStyle;
+      if (!actor.alive) continue;
+
+      const fromSlot = slotById.get(actor.id);
+      const target = actor.isAlly ? primaryEnemy : primaryAlly;
+      const toSlot = target ? slotById.get(target.id) : undefined;
+
+      if (actor.castSeq > anim.lastCastSeq) {
+        anim.lastCastSeq = actor.castSeq;
+        anim.attackTimer = 0.36;
+        if (fromSlot && toSlot) {
+          this.triggerActorAttackVisual(actor, fromSlot, toSlot);
+        }
+      } else if (
+        actor.castingAbilityName &&
+        !isAutoAttackName(actor.castingAbilityName) &&
+        actor.castProgress >= 0.45 &&
+        anim.vfxCooldown <= 0 &&
+        fromSlot &&
+        toSlot
+      ) {
+        // Trigger active cast ability VFX cleanly when a player is mid-cast (e.g. 缠绕)
+        anim.attackTimer = 0.32;
+        anim.vfxCooldown = 0.75;
+        this.abilityVfx.spawn({
+          abilityName: actor.castingAbilityName,
+          fromX: fromSlot.x,
+          fromY: fromSlot.y,
+          toX: toSlot.x,
+          toY: toSlot.y,
+          isAlly: actor.isAlly,
+        });
+      }
+    }
+  }
+
+  private applyActionEvent(
+    ev: CombatActionEvent,
+    slotById: Map<string, FormationSlot>,
+    primaryAlly?: CombatActor,
+    primaryEnemy?: CombatActor,
+  ): void {
+    const fromSlot =
+      slotById.get(ev.actorId) ??
+      (ev.isAlly ? { x: this.playerBaseX, y: this.playerBaseY } : { x: this.bossBaseX, y: this.bossBaseY });
+    const targetId = ev.targetId ?? (ev.isAlly ? primaryEnemy?.id : primaryAlly?.id) ?? '';
+    const toSlot =
+      slotById.get(targetId) ??
+      (ev.isAlly ? { x: this.bossBaseX, y: this.bossBaseY } : { x: this.playerBaseX, y: this.playerBaseY });
+
+    const anim = this.actorAnims.get(ev.actorId);
+    if (anim) {
+      anim.attackTimer = 0.38;
+      anim.style = ev.combatStyle;
+    }
+    const targetAnim = targetId ? this.actorAnims.get(targetId) : undefined;
+    if (targetAnim) {
+      targetAnim.hurtTimer = 0.24;
+    }
+
+    if (!isAutoAttackName(ev.abilityName)) {
+      this.abilityVfx.spawn({
+        abilityName: ev.abilityName,
+        fromX: fromSlot.x,
+        fromY: fromSlot.y,
+        toX: toSlot.x,
+        toY: toSlot.y,
+        isAlly: ev.isAlly,
+      });
+    } else {
+      this.spawnStyleAutoVisual(ev.combatStyle, fromSlot, toSlot);
+    }
+
+    if (ev.amount > 0) {
+      this.floatingNumbers.push({
+        text: ev.isCrit ? `CRIT ${Math.round(ev.amount)}!` : `-${Math.round(ev.amount)}`,
+        x: toSlot.x + ((ev.id * 17) % 14) - 7,
+        y: toSlot.y - 54,
+        vy: -24,
+        life: 0,
+        maxLife: 1.0,
+        r: ev.isCrit ? 1.0 : ev.isAlly ? 0.96 : 1.0,
+        g: ev.isCrit ? 0.86 : ev.isAlly ? 0.98 : 0.42,
+        b: ev.isCrit ? 0.32 : ev.isAlly ? 0.92 : 0.48,
+        scale: 1,
+      });
+    }
+  }
+
+  private triggerActorAttackVisual(
+    actor: CombatActor,
+    from: FormationSlot,
+    to: FormationSlot,
+  ): void {
+    if (actor.castingAbilityName && !isAutoAttackName(actor.castingAbilityName)) {
+      this.abilityVfx.spawn({
+        abilityName: actor.castingAbilityName,
+        fromX: from.x,
+        fromY: from.y,
+        toX: to.x,
+        toY: to.y,
+        isAlly: actor.isAlly,
+      });
+    } else {
+      this.spawnStyleAutoVisual(actor.combatStyle, from, to);
+    }
+  }
+
+  private spawnStyleAutoVisual(
+    style: CombatStyle,
+    from: FormationSlot,
+    to: FormationSlot,
+  ): void {
+    if (
+      style === 'ranged' ||
+      style === 'magic_fire' ||
+      style === 'magic_water' ||
+      style === 'magic_nature'
+    ) {
+      const [r, g, b] = getStyleProjectileColor(style);
+      this.projectiles.push({
+        fromX: from.x + (to.x >= from.x ? 12 : -12),
+        fromY: from.y - 22,
+        toX: to.x,
+        toY: to.y - 20,
+        life: 0,
+        maxLife: style === 'ranged' ? 0.24 : 0.34,
+        r,
+        g,
+        b,
+        kind: style === 'ranged' ? 'arrow' : 'bolt',
+      });
+      if (this.projectiles.length > 16) {
+        this.projectiles.splice(0, this.projectiles.length - 16);
+      }
+    } else if (style === 'smash') {
+      this.shakeTimer = Math.max(this.shakeTimer, 0.14);
+      this.shakeIntensity = Math.max(this.shakeIntensity, 2);
+      this.spawnSparks(to.x - 8, to.y - 12, 8, 'spark_gold');
+    } else if (style === 'stab') {
+      this.spawnSparks(to.x - 10, to.y - 22, 6, 'spark_cyan');
+    } else {
+      this.spawnSparks(to.x - 10, to.y - 22, 7, 'spark_gold');
+    }
   }
 
   private applyCombatEvent(ev: CombatEvent): void {
@@ -198,26 +514,25 @@ export class BossArenaScene implements SceneInstance {
       this.bossHurtTimer = 0.24;
       const isHeavy = ev.isCrit || ev.amount >= 400;
       if (isHeavy) {
-        // 3-frame hitstop + crisp screen shake on heavy/critical strikes
         this.hitstopFrames = 3;
         this.shakeTimer = 0.22;
         this.shakeIntensity = 3;
         this.hitFlash = 1.0;
       } else {
-        this.shakeTimer = 0.10;
+        this.shakeTimer = 0.1;
         this.shakeIntensity = 1;
       }
 
       this.spawnSparks(
-        this.bossBaseX - 36,
-        this.bossBaseY - 46,
+        this.bossBaseX - 18,
+        this.bossBaseY - 32,
         isHeavy ? 14 : 7,
         isHeavy ? 'spark_gold' : 'spark_cyan',
       );
       this.floatingNumbers.push({
         text,
-        x: this.bossBaseX - 30 + ((ev.id * 29) % 36) - 18,
-        y: this.bossBaseY - (ev.isCrit ? 92 : 66),
+        x: this.bossBaseX - 16 + ((ev.id * 29) % 36) - 18,
+        y: this.bossBaseY - (ev.isCrit ? 82 : 58),
         vy: -28,
         life: 0,
         maxLife: 1.05,
@@ -289,7 +604,6 @@ export class BossArenaScene implements SceneInstance {
   public update(dtSec: number): void {
     const dt = Math.min(0.05, Math.max(0, dtSec));
 
-    // Hitstop freezes entity/particle motion for 2-4 frames for crisp kinetic impact
     if (this.hitstopFrames > 0) {
       this.hitstopFrames -= 1;
       return;
@@ -303,7 +617,23 @@ export class BossArenaScene implements SceneInstance {
     this.shakeTimer = Math.max(0, this.shakeTimer - dt);
     this.hitFlash = Math.max(0, this.hitFlash - dt * 4.5);
 
-    // Update sparks
+    for (const anim of this.actorAnims.values()) {
+      anim.attackTimer = Math.max(0, anim.attackTimer - dt);
+      anim.hurtTimer = Math.max(0, anim.hurtTimer - dt);
+      anim.vfxCooldown = Math.max(0, anim.vfxCooldown - dt);
+    }
+
+    this.abilityVfx.update(dt);
+
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      const p = this.projectiles[i];
+      p.life += dt;
+      if (p.life >= p.maxLife) {
+        this.spawnSparks(p.toX, p.toY, 5, 'spark_cyan');
+        this.projectiles.splice(i, 1);
+      }
+    }
+
     for (let i = this.sparks.length - 1; i >= 0; i--) {
       const p = this.sparks[i];
       p.life += dt;
@@ -316,7 +646,6 @@ export class BossArenaScene implements SceneInstance {
       p.vy += 90 * dt;
     }
 
-    // Update floating damage numbers
     for (let i = this.floatingNumbers.length - 1; i >= 0; i--) {
       const f = this.floatingNumbers[i];
       f.life += dt;
@@ -333,11 +662,13 @@ export class BossArenaScene implements SceneInstance {
     batcher: WebGL2SpriteBatcher,
     atlasOrState: LoadedAtlas | null | MirrorState,
     maybeState?: MirrorState,
+    secondary?: SecondaryAtlasBinding | null,
   ): void {
+    const primaryAtlas = maybeState ? (atlasOrState as LoadedAtlas | null) : null;
     const state = (maybeState ?? atlasOrState) as MirrorState;
+    const biome = getCombatBiome(state.combat.combatZoneId);
     const t = this.elapsed;
 
-    // Integer-snapped screen shake (zero subpixel blur!)
     let shakeX = 0;
     let shakeY = 0;
     if (this.shakeTimer > 0) {
@@ -346,224 +677,389 @@ export class BossArenaScene implements SceneInstance {
       shakeY = Math.round(Math.cos(t * 92) * mag);
     }
 
-    // 1. Parallax Cosmic Ruins Backdrop
+    // 1. Biome-Tinted Backdrop + Arena Floor
     const parallaxX = Math.round(Math.sin(t * 0.25) * 2);
     batcher.drawSprite({
       frame: 'backdrop_void',
       x: parallaxX + shakeX,
       y: shakeY,
+      r: biome.skyTint[0],
+      g: biome.skyTint[1],
+      b: biome.skyTint[2],
     });
-
-    // 2. Octagonal Ancient Carved Stone Boss Arena Floor
     batcher.drawSprite({
       frame: 'arena_floor',
       x: this.arenaCenterX + shakeX,
       y: this.arenaCenterY + shakeY,
+      r: biome.floorTint[0],
+      g: biome.floorTint[1],
+      b: biome.floorTint[2],
     });
 
-    // Flush background + floor before additive rune & AoE fragment shader pass
+    // 1b. Biome-specific pixel props (crystal stalagmites, lava cracks, bog pools, etc.)
+    this.drawBiomeProps(batcher, biome, t, shakeX, shakeY);
     batcher.flushAlpha();
 
-    // 3. Additive Rune Seal Sprite + Lightweight Fragment Shader Pass
-    const runePulse = 0.52 + 0.22 * Math.sin(t * 2.2);
+    // 2. Additive Biome Rune Seal + Fragment Shader Lighting Pass
+    const runePulse = 0.45 + 0.2 * Math.sin(t * 2.2);
     batcher.drawSprite({
       frame: 'rune_seal',
       x: this.arenaCenterX + shakeX,
       y: this.arenaCenterY - 2 + shakeY,
-      r: 0.7,
-      g: 0.95,
-      b: 1.0,
+      r: biome.runeColor[0],
+      g: biome.runeColor[1],
+      b: biome.runeColor[2],
       a: runePulse,
       additive: true,
     });
     batcher.flushAdditive();
 
+    const allies = state.combat.allies;
+    const enemies = state.combat.enemies;
+    const useMultiActor = allies.length > 0 && enemies.length > 0;
+    const allySlots = computeFormationSlots(Math.max(1, allies.length), 'ally');
+    const enemySlots = computeFormationSlots(Math.max(1, enemies.length), 'enemy');
+
     const aoe = state.combat.aoeTelegraph;
     const weaponTier = state.combat.equipment.weaponTier;
     const [wR, wG, wB] = getWeaponGlowColor(weaponTier);
 
-    const playerLunge =
-      this.playerAttackTimer > 0
-        ? Math.round(Math.sin((this.playerAttackTimer / 0.36) * Math.PI) * 18)
-        : 0;
-    const playerX = this.playerBaseX + playerLunge;
-    const playerY = this.playerBaseY;
-    const bossX = this.bossBaseX + (this.bossHurtTimer > 0 ? 3 : 0);
-    const bossY = this.bossBaseY;
+    const primaryAllyPos = allySlots[0] ?? { x: this.playerBaseX, y: this.playerBaseY };
+    const primaryEnemyPos = enemySlots[0] ?? { x: this.bossBaseX, y: this.bossBaseY };
 
     batcher.drawArenaShaderFx({
       time: t,
       arenaCenterX: this.arenaCenterX + shakeX,
       arenaCenterY: this.arenaCenterY + shakeY,
-      bossX: bossX + shakeX,
-      bossY: bossY - 48 + shakeY,
-      playerX: playerX + 12 + shakeX,
-      playerY: playerY - 28 + shakeY,
+      bossX: primaryEnemyPos.x + shakeX,
+      bossY: primaryEnemyPos.y - 36 + shakeY,
+      playerX: primaryAllyPos.x + 10 + shakeX,
+      playerY: primaryAllyPos.y - 24 + shakeY,
       weaponGlowR: wR,
       weaponGlowG: wG,
       weaponGlowB: wB,
-      bossAuraIntensity: this.bossRoarTimer > 0 ? 1.45 : 1.0,
+      bossAuraIntensity: this.bossRoarTimer > 0 ? 1.35 : 0.95,
       hitFlash: this.hitFlash,
       aoeActive: Boolean(aoe?.active),
       aoeProgress: aoe?.progress ?? 0,
       aoeKind: aoe?.kind ?? 'ring',
-      aoeCenterX: (aoe?.x ?? playerX) + shakeX,
-      aoeCenterY: (aoe?.y ?? playerY) + shakeY,
+      aoeCenterX: (aoe?.x ?? primaryAllyPos.x) + shakeX,
+      aoeCenterY: (aoe?.y ?? primaryAllyPos.y) + shakeY,
       aoeRadius: aoe?.radius ?? 74,
+      runeColor: biome.runeColor,
+      primaryLightColor: biome.primaryLightColor,
+      secondaryLightColor: biome.secondaryLightColor,
     });
 
-    // 4. Consistent Diagonal Grounded Shadows (below all standing entities)
-    batcher.drawSprite({
-      frame: 'player_shadow',
-      x: playerX + 3 + shakeX,
-      y: playerY + 2 + shakeY,
-    });
-    batcher.drawSprite({
-      frame: 'boss_shadow',
-      x: bossX + 6 + shakeX,
-      y: bossY + 4 + shakeY,
-    });
+    // 3. Grounded Shadows for all standing actors
+    if (useMultiActor) {
+      allies.forEach((ally, idx) => {
+        const slot = allySlots[Math.min(idx, allySlots.length - 1)];
+        batcher.drawSprite({
+          frame: 'player_shadow',
+          x: slot.x + 2 + shakeX,
+          y: slot.y + 2 + shakeY,
+          a: ally.alive ? 0.9 : 0.45,
+        });
+      });
+      enemies.forEach((enemy, idx) => {
+        const slot = enemySlots[Math.min(idx, enemySlots.length - 1)];
+        batcher.drawSprite({
+          frame: 'player_shadow',
+          x: slot.x + 2 + shakeX,
+          y: slot.y + 2 + shakeY,
+          scaleX: enemies.length === 1 ? 2 : 1,
+          scaleY: 1,
+          a: enemy.alive ? 0.92 : 0.45,
+        });
+      });
+    } else {
+      batcher.drawSprite({
+        frame: 'player_shadow',
+        x: this.playerBaseX + 3 + shakeX,
+        y: this.playerBaseY + 2 + shakeY,
+      });
+      batcher.drawSprite({
+        frame: 'boss_shadow',
+        x: this.bossBaseX + 6 + shakeX,
+        y: this.bossBaseY + 4 + shakeY,
+      });
+    }
 
-    // 5. Accurate Y-Sorted Foreground Entities (Pillars, Multi-Part Boss, Paper-Doll Hero)
-    const wingFrame = Math.floor(t * 3.4) % 2;
+    // 4. Y-Sorted Entities (Pillars + Allies + Enemies)
     const bodyFrame = Math.floor(t * 2.2) % 2;
     const capeFrame = Math.floor(t * 5.0) % 2;
-    const bossBob = Math.round(Math.sin(t * 2.6) * 2);
-    const bossFlash = this.bossHurtTimer > 0 ? 1.38 : 1.0;
-    const playerFlash = this.playerHurtTimer > 0 ? 1.38 : 1.0;
-
     const entities: YSortableEntity[] = [
       {
         id: 'pillar_left',
-        footY: 162,
+        footY: 142,
+        atlasKind: 'arena',
         draw: (b, sx, sy) => {
-          b.drawSprite({ frame: 'pillar_left', x: 84 + sx, y: 162 + sy });
+          b.drawSprite({
+            frame: 'pillar_left',
+            x: 64 + sx,
+            y: 158 + sy,
+            r: biome.pillarTint[0],
+            g: biome.pillarTint[1],
+            b: biome.pillarTint[2],
+          });
         },
       },
       {
         id: 'pillar_right',
-        footY: 162,
+        footY: 142,
+        atlasKind: 'arena',
         draw: (b, sx, sy) => {
-          b.drawSprite({ frame: 'pillar_right', x: 396 + sx, y: 162 + sy });
-        },
-      },
-      {
-        id: 'boss',
-        footY: bossY,
-        draw: (b, sx, sy) => {
-          const bx = bossX + sx;
-          const by = bossY + sy;
-          // Back sweeping crystalline wings
           b.drawSprite({
-            frame: wingFrame === 0 ? 'boss_wings_0' : 'boss_wings_1',
-            x: bx + 2,
-            y: by - 22 + bossBob,
-            r: bossFlash,
-            g: bossFlash,
-            b: bossFlash,
-          });
-          // Armored obsidian-violet torso + star-core ribcage
-          b.drawSprite({
-            frame: bodyFrame === 0 ? 'boss_body_0' : 'boss_body_1',
-            x: bx,
-            y: by + bossBob,
-            r: bossFlash,
-            g: bossFlash,
-            b: bossFlash,
-          });
-          // Articulated front claws
-          const clawLift = this.bossRoarTimer > 0 ? -8 : 0;
-          b.drawSprite({
-            frame: 'boss_claw_l',
-            x: bx - 34,
-            y: by - 4 + clawLift,
-            r: bossFlash,
-            g: bossFlash,
-            b: bossFlash,
-          });
-          b.drawSprite({
-            frame: 'boss_claw_r',
-            x: bx + 28,
-            y: by - 2 + Math.round(clawLift * 0.5),
-            r: bossFlash,
-            g: bossFlash,
-            b: bossFlash,
-          });
-          // Articulated horned dragon head (roars during boss attack/AoE)
-          const roaring = this.bossRoarTimer > 0 || Boolean(aoe?.active);
-          b.drawSprite({
-            frame: roaring ? 'boss_head_roar' : 'boss_head_idle',
-            x: bx - 16,
-            y: by - 64 + bossBob + (roaring ? -2 : 0),
-            r: bossFlash,
-            g: bossFlash,
-            b: bossFlash,
-          });
-        },
-      },
-      {
-        id: 'player',
-        footY: playerY,
-        draw: (b, sx, sy) => {
-          const px = playerX + sx;
-          const py = playerY + sy;
-          // Layer 1: Flowing Cape (behind body)
-          b.drawSprite({
-            frame: capeFrame === 0 ? 'player_cape_0' : 'player_cape_1',
-            x: px,
-            y: py,
-            r: playerFlash,
-            g: playerFlash,
-            b: playerFlash,
-          });
-          // Layer 2: Armored Knight Body
-          const isAttacking = this.playerAttackTimer > 0;
-          const bodySprite = isAttacking
-            ? this.playerAttackTimer > 0.16
-              ? 'player_body_attack_1'
-              : 'player_body_attack_0'
-            : bodyFrame === 0
-              ? 'player_body_idle_0'
-              : 'player_body_idle_1';
-          b.drawSprite({
-            frame: bodySprite,
-            x: px,
-            y: py,
-            r: playerFlash,
-            g: playerFlash,
-            b: playerFlash,
-          });
-          // Layer 3: Equipped Weapon Tier (reflects state-mirror gear!)
-          b.drawSprite({
-            frame: getWeaponFrameForTier(weaponTier),
-            x: px + (isAttacking ? 5 : 0),
-            y: py + (isAttacking ? -3 : 0),
-            r: playerFlash,
-            g: playerFlash,
-            b: playerFlash,
+            frame: 'pillar_right',
+            x: 416 + sx,
+            y: 158 + sy,
+            r: biome.pillarTint[0],
+            g: biome.pillarTint[1],
+            b: biome.pillarTint[2],
           });
         },
       },
     ];
 
+    const monstersAtlas = secondary?.atlas ?? null;
+    const hasMonsterSprite = (slug: string | null): string | null => {
+      if (!monstersAtlas || !slug) return null;
+      if (monstersAtlas.manifest.frames[slug]) return slug;
+      const fallback = biome.defaultMonsters[0];
+      if (fallback && monstersAtlas.manifest.frames[fallback]) return fallback;
+      return null;
+    };
+
+    if (useMultiActor) {
+      // Allies on left
+      allies.forEach((ally, idx) => {
+        const slot = allySlots[Math.min(idx, allySlots.length - 1)];
+        const anim = this.actorAnims.get(ally.id);
+        const atkT = Math.max(anim?.attackTimer ?? 0, idx === 0 ? this.playerAttackTimer : 0);
+        const hurtT = Math.max(anim?.hurtTimer ?? 0, idx === 0 ? this.playerHurtTimer : 0);
+        const [lungeX, lungeY] = this.computeStyleLunge(ally.combatStyle, atkT, true);
+        const capeTint = ALLY_CAPE_TINTS[idx % ALLY_CAPE_TINTS.length];
+        const flash = !ally.alive ? 0.45 : hurtT > 0 ? 1.38 : 1.0;
+        const alpha = ally.alive ? 1.0 : 0.6;
+        const bob = ally.alive ? Math.round(Math.sin(t * 2.8 + idx * 1.3) * 1) : 4;
+
+        entities.push({
+          id: ally.id,
+          footY: slot.y,
+          atlasKind: 'arena',
+          draw: (b, sx, sy) => {
+            const px = slot.x + (ally.alive ? lungeX : 0) + sx;
+            const py = slot.y + (ally.alive ? lungeY : 0) + bob + sy;
+            const scaleY = ally.alive ? 1 : 0.72;
+            b.drawSprite({
+              frame: capeFrame === 0 ? 'player_cape_0' : 'player_cape_1',
+              x: px,
+              y: py,
+              scaleY,
+              r: capeTint[0] * flash,
+              g: capeTint[1] * flash,
+              b: capeTint[2] * flash,
+              a: alpha,
+            });
+            const isAtk = ally.alive && atkT > 0;
+            const bodySprite = isAtk
+              ? atkT > 0.16
+                ? 'player_body_attack_1'
+                : 'player_body_attack_0'
+              : bodyFrame === 0
+                ? 'player_body_idle_0'
+                : 'player_body_idle_1';
+            b.drawSprite({
+              frame: bodySprite,
+              x: px,
+              y: py,
+              scaleY,
+              r: flash,
+              g: flash,
+              b: flash,
+              a: alpha,
+            });
+            b.drawSprite({
+              frame: getWeaponFrameForTier(ally.weaponTier),
+              x: px + (isAtk ? 4 : 0),
+              y: py + (isAtk ? -2 : 0),
+              scaleY,
+              r: flash,
+              g: flash,
+              b: flash,
+              a: alpha,
+            });
+            // Style-specific melee streak when attacking
+            if (isAtk && ally.combatStyle === 'stab') {
+              b.drawRect(px + 14, py - 24, 26, 2, 0.72, 0.96, 1.0, 0.92, true);
+            } else if (isAtk && ally.combatStyle === 'magic_nature') {
+              b.drawRect(px + 8, py - 34, 6, 6, 0.34, 1.0, 0.56, 0.9, true);
+            } else if (isAtk && ally.combatStyle === 'magic_fire') {
+              b.drawRect(px + 8, py - 34, 6, 6, 1.0, 0.56, 0.22, 0.9, true);
+            } else if (isAtk && ally.combatStyle === 'magic_water') {
+              b.drawRect(px + 8, py - 34, 6, 6, 0.32, 0.86, 1.0, 0.9, true);
+            }
+          },
+        });
+      });
+
+      // Enemies on right
+      enemies.forEach((enemy, idx) => {
+        const slot = enemySlots[Math.min(idx, enemySlots.length - 1)];
+        const anim = this.actorAnims.get(enemy.id);
+        const atkT = anim?.attackTimer ?? 0;
+        const hurtT = Math.max(anim?.hurtTimer ?? 0, idx === 0 ? this.bossHurtTimer : 0);
+        const [lungeX, lungeY] = this.computeStyleLunge(enemy.combatStyle, atkT, false);
+        const spriteSlug = hasMonsterSprite(enemy.monsterId);
+        const bob = enemy.alive ? Math.round(Math.sin(t * 2.5 + idx * 1.7) * 2) : 6;
+        const isDowned = !enemy.alive;
+
+        if (spriteSlug && secondary) {
+          entities.push({
+            id: enemy.id,
+            footY: slot.y,
+            atlasKind: 'monsters',
+            draw: (b, sx, sy) => {
+              const ex = slot.x + (enemy.alive ? lungeX : 0) + (hurtT > 0 ? 3 : 0) + sx;
+              const ey = slot.y + (enemy.alive ? lungeY : 0) + bob + sy;
+              const r = isDowned ? 0.62 : hurtT > 0 ? 1.4 : 1.0;
+              const g = isDowned ? 0.64 : hurtT > 0 ? 1.4 : 1.0;
+              const bl = isDowned ? 0.74 : hurtT > 0 ? 1.4 : 1.0;
+              b.drawSprite({
+                frame: spriteSlug,
+                x: ex,
+                y: ey,
+                scaleX: enemies.length === 1 ? 2 : 1,
+                scaleY: isDowned ? 0.72 : enemies.length === 1 ? 2 : 1,
+                r,
+                g,
+                b: bl,
+                a: isDowned ? 0.78 : 1.0,
+              });
+            },
+          });
+        } else {
+          // Graceful fallback to classic dragon boss sprite if monsters atlas not yet loaded
+          entities.push({
+            id: enemy.id,
+            footY: slot.y,
+            atlasKind: 'arena',
+            draw: (b, sx, sy) => {
+              this.drawClassicDragon(b, slot.x + sx, slot.y + sy, t, aoe?.active ?? false, isDowned);
+            },
+          });
+        }
+      });
+    } else {
+      // Classic 1v1 fallback (for unit tests with empty allies/enemies arrays)
+      const playerLunge =
+        this.playerAttackTimer > 0
+          ? Math.round(Math.sin((this.playerAttackTimer / 0.36) * Math.PI) * 18)
+          : 0;
+      const playerX = this.playerBaseX + playerLunge;
+      const playerY = this.playerBaseY;
+      const bossX = this.bossBaseX + (this.bossHurtTimer > 0 ? 3 : 0);
+      const bossY = this.bossBaseY;
+      const playerFlash = this.playerHurtTimer > 0 ? 1.38 : 1.0;
+
+      entities.push(
+        {
+          id: 'boss',
+          footY: bossY,
+          atlasKind: 'arena',
+          draw: (b, sx, sy) => {
+            this.drawClassicDragon(b, bossX + sx, bossY + sy, t, Boolean(aoe?.active), false);
+          },
+        },
+        {
+          id: 'player',
+          footY: playerY,
+          atlasKind: 'arena',
+          draw: (b, sx, sy) => {
+            const px = playerX + sx;
+            const py = playerY + sy;
+            b.drawSprite({
+              frame: capeFrame === 0 ? 'player_cape_0' : 'player_cape_1',
+              x: px,
+              y: py,
+              r: playerFlash,
+              g: playerFlash,
+              b: playerFlash,
+            });
+            const isAtk = this.playerAttackTimer > 0;
+            b.drawSprite({
+              frame: isAtk
+                ? this.playerAttackTimer > 0.16
+                  ? 'player_body_attack_1'
+                  : 'player_body_attack_0'
+                : bodyFrame === 0
+                  ? 'player_body_idle_0'
+                  : 'player_body_idle_1',
+              x: px,
+              y: py,
+              r: playerFlash,
+              g: playerFlash,
+              b: playerFlash,
+            });
+            b.drawSprite({
+              frame: getWeaponFrameForTier(weaponTier),
+              x: px + (isAtk ? 5 : 0),
+              y: py + (isAtk ? -3 : 0),
+              r: playerFlash,
+              g: playerFlash,
+              b: playerFlash,
+            });
+          },
+        },
+      );
+    }
+
+    // Interleaved Y-sorted draw across arena & monsters atlases
+    let currentAtlas: 'arena' | 'monsters' = 'arena';
+    const primaryTex = batcher.getActiveTexture();
+
     for (const ent of sortEntitiesByY(entities)) {
+      if (ent.atlasKind !== currentAtlas) {
+        batcher.flushAlpha();
+        batcher.flushAdditive();
+        if (ent.atlasKind === 'monsters' && secondary) {
+          batcher.bindAtlas(secondary.atlas, secondary.texture);
+          currentAtlas = 'monsters';
+        } else if (primaryAtlas) {
+          batcher.bindAtlas(primaryAtlas, primaryTex);
+          currentAtlas = 'arena';
+        }
+      }
       ent.draw(batcher, shakeX, shakeY);
     }
 
-    // 6. Crisp Pixel Boss & Player HP Bars (anchored inside 480x270 logical space)
-    this.drawPixelHealthBars(batcher, state);
+    if (currentAtlas !== 'arena' && primaryAtlas) {
+      batcher.flushAlpha();
+      batcher.bindAtlas(primaryAtlas, primaryTex);
+    }
 
-    // 7. Zero-Mixel Floating Pixel Damage Numbers
+    // 5. Per-actor Crisp Pixel HP / MP / Cast Bars
+    if (useMultiActor) {
+      this.drawMultiActorBars(batcher, allies, allySlots, enemies, enemySlots, shakeX, shakeY);
+    } else {
+      this.drawPixelHealthBars(batcher, state);
+    }
+
+    // 6. Ability VFX + Auto-Attack Projectiles + Floating Damage Glyphs
+    this.abilityVfx.render(batcher, shakeX, shakeY);
+    this.drawProjectiles(batcher, shakeX, shakeY);
+    this.drawAmbientParticles(batcher, biome, t, shakeX, shakeY);
     this.drawFloatingDamageNumbers(batcher, shakeX, shakeY);
 
     batcher.flushAlpha();
 
-    // 8. Additive Combat VFX (Sword Slash Arc + Emissive Sparks)
+    // 7. Additive Slash Arcs & Sparks
     if (this.playerAttackTimer > 0.08) {
       batcher.drawSprite({
         frame: this.playerAttackTimer > 0.22 ? 'slash_arc_0' : 'slash_arc_1',
-        x: playerX + 36 + shakeX,
-        y: playerY - 28 + shakeY,
+        x: primaryAllyPos.x + 36 + shakeX,
+        y: primaryAllyPos.y - 26 + shakeY,
         additive: true,
       });
     }
@@ -582,13 +1078,232 @@ export class BossArenaScene implements SceneInstance {
     batcher.flushAdditive();
   }
 
+  private computeStyleLunge(
+    style: CombatStyle,
+    attackTimer: number,
+    isAlly: boolean,
+  ): [number, number] {
+    if (attackTimer <= 0) return [0, 0];
+    const dir = isAlly ? 1 : -1;
+    const wave = Math.sin((attackTimer / 0.36) * Math.PI);
+    switch (style) {
+      case 'stab':
+        return [Math.round(wave * 20 * dir), 0];
+      case 'smash':
+        return [Math.round(wave * 14 * dir), -Math.round(wave * 8)];
+      case 'ranged':
+        return [Math.round(wave * -5 * dir), 0];
+      case 'magic_fire':
+      case 'magic_water':
+      case 'magic_nature':
+        return [Math.round(wave * 4 * dir), -Math.round(wave * 3)];
+      case 'slash':
+      default:
+        return [Math.round(wave * 16 * dir), 0];
+    }
+  }
+
+  private drawBiomeProps(
+    batcher: WebGL2SpriteBatcher,
+    biome: CombatBiomeConfig,
+    t: number,
+    sx: number,
+    sy: number,
+  ): void {
+    const pulse = 0.65 + 0.35 * Math.sin(t * 2.6);
+    if (biome.propStyle === 'crystals') {
+      // Golem Cave glowing cyan & amber crystal stalagmites flanking the cavern
+      const crystals: readonly [number, number, number, number, boolean][] = [
+        [26, 168, 8, 22, true],
+        [36, 174, 6, 16, false],
+        [436, 166, 9, 24, true],
+        [426, 174, 6, 15, false],
+        [98, 128, 6, 14, true],
+        [382, 126, 6, 16, false],
+      ];
+      for (const [cx, cy, cw, ch, isCyan] of crystals) {
+        const col = isCyan ? biome.primaryLightColor : biome.secondaryLightColor;
+        batcher.drawRect(cx + sx, cy - ch + sy, cw, ch, col[0] * 0.45, col[1] * 0.45, col[2] * 0.52, 0.92);
+        batcher.drawRect(cx + 2 + sx, cy - ch + 2 + sy, Math.max(2, cw - 4), ch - 4, col[0], col[1], col[2], 0.85 * pulse);
+      }
+    } else if (biome.propStyle === 'lava') {
+      // Molten fissures across obsidian cavern
+      batcher.drawRect(78 + sx, 224 + sy, 44, 3, 1.0, 0.42, 0.14, 0.8 * pulse);
+      batcher.drawRect(348 + sx, 222 + sy, 52, 3, 1.0, 0.56, 0.18, 0.8 * pulse);
+    } else if (biome.propStyle === 'bog') {
+      // Glowing emerald swamp pools
+      batcher.drawRect(82 + sx, 226 + sy, 48, 5, 0.24, 0.78, 0.44, 0.65 * pulse);
+      batcher.drawRect(344 + sx, 224 + sy, 50, 5, 0.34, 0.88, 0.48, 0.65 * pulse);
+    }
+  }
+
+  private drawAmbientParticles(
+    batcher: WebGL2SpriteBatcher,
+    biome: CombatBiomeConfig,
+    t: number,
+    sx: number,
+    sy: number,
+  ): void {
+    const [r, g, b] = biome.ambientColor;
+    for (let i = 0; i < 10; i++) {
+      const px = Math.round(((i * 53 + t * (8 + (i % 3) * 4)) % 440) + 20) + sx;
+      const py = Math.round(72 + ((i * 29 + Math.sin(t * 1.4 + i) * 14) % 150)) + sy;
+      const a = 0.3 + 0.45 * Math.abs(Math.sin(t * 2.0 + i * 1.1));
+      batcher.drawRect(px, py, 2, 2, r, g, b, a, true);
+    }
+  }
+
+  private drawProjectiles(
+    batcher: WebGL2SpriteBatcher,
+    sx: number,
+    sy: number,
+  ): void {
+    for (const p of this.projectiles) {
+      const u = Math.min(1, p.life / p.maxLife);
+      const x = Math.round(p.fromX + (p.toX - p.fromX) * u) + sx;
+      const y = Math.round(p.fromY + (p.toY - p.fromY) * u - Math.sin(u * Math.PI) * 6) + sy;
+      if (p.kind === 'arrow') {
+        batcher.drawRect(x - 5, y - 1, 10, 2, p.r, p.g, p.b, 0.96, true);
+        batcher.drawRect(x + 3, y - 2, 3, 4, 1.0, 1.0, 1.0, 0.96, true);
+      } else {
+        batcher.drawRect(x - 4, y - 3, 8, 6, p.r, p.g, p.b, 0.9, true);
+        batcher.drawRect(x - 2, y - 1, 4, 2, 1.0, 1.0, 1.0, 1.0, true);
+      }
+    }
+  }
+
+  private drawMultiActorBars(
+    batcher: WebGL2SpriteBatcher,
+    allies: readonly CombatActor[],
+    allySlots: readonly FormationSlot[],
+    enemies: readonly CombatActor[],
+    enemySlots: readonly FormationSlot[],
+    sx: number,
+    sy: number,
+  ): void {
+    const drawUnitBar = (actor: CombatActor, slot: FormationSlot): void => {
+      const barW = 36;
+      const bx = Math.round(slot.x - barW / 2) + sx;
+      const by = Math.round(slot.y - 48) + sy;
+      const hpRatio = actor.maxHp > 0 ? Math.min(1, Math.max(0, actor.hp / actor.maxHp)) : 0;
+      const mpRatio = actor.maxMp > 0 ? Math.min(1, Math.max(0, actor.mp / actor.maxMp)) : 0;
+
+      // Dark pixel frame
+      batcher.drawRect(bx - 1, by - 1, barW + 2, 9, 0.05, 0.07, 0.14, 0.92);
+      // HP track
+      batcher.drawRect(bx, by, barW, 4, 0.16, 0.10, 0.18, 1.0);
+      const hpW = Math.round(barW * hpRatio);
+      if (hpW > 0) {
+        if (actor.isAlly) {
+          batcher.drawRect(bx, by, hpW, 4, 0.24, 0.86, 0.54, 1.0);
+          batcher.drawRect(bx, by, hpW, 1, 0.62, 1.0, 0.78, 1.0);
+        } else {
+          batcher.drawRect(bx, by, hpW, 4, 0.90, 0.26, 0.42, 1.0);
+          batcher.drawRect(bx, by, hpW, 1, 1.0, 0.58, 0.66, 1.0);
+        }
+      }
+      // MP track
+      batcher.drawRect(bx, by + 5, barW, 2, 0.08, 0.14, 0.28, 1.0);
+      const mpW = Math.round(barW * mpRatio);
+      if (mpW > 0 && actor.alive) {
+        batcher.drawRect(bx, by + 5, mpW, 2, 0.28, 0.66, 1.0, 1.0);
+      }
+      // Active cast progress bar below MP when casting
+      if (actor.alive && actor.castingAbilityName && actor.castProgress > 0.02) {
+        batcher.drawRect(bx, by + 8, barW, 2, 0.08, 0.16, 0.12, 0.9);
+        const castW = Math.round(barW * Math.min(1, actor.castProgress));
+        if (castW > 0) {
+          const isSkill = !isAutoAttackName(actor.castingAbilityName);
+          batcher.drawRect(
+            bx,
+            by + 8,
+            castW,
+            2,
+            isSkill ? 0.34 : 0.96,
+            isSkill ? 0.96 : 0.84,
+            isSkill ? 0.54 : 0.36,
+            1.0,
+          );
+        }
+      }
+      // Downed X marker for 0 HP units
+      if (!actor.alive) {
+        batcher.drawRect(slot.x - 4 + sx, slot.y - 16 + sy, 8, 2, 0.92, 0.34, 0.42, 0.85);
+      }
+    };
+
+    allies.forEach((a, i) => drawUnitBar(a, allySlots[Math.min(i, allySlots.length - 1)]));
+    enemies.forEach((e, i) => drawUnitBar(e, enemySlots[Math.min(i, enemySlots.length - 1)]));
+  }
+
+  private drawClassicDragon(
+    b: WebGL2SpriteBatcher,
+    bx: number,
+    by: number,
+    t: number,
+    aoeActive: boolean,
+    isDowned: boolean,
+  ): void {
+    const wingFrame = Math.floor(t * 3.4) % 2;
+    const bodyFrame = Math.floor(t * 2.2) % 2;
+    const bossBob = isDowned ? 6 : Math.round(Math.sin(t * 2.6) * 2);
+    const bossFlash = isDowned ? 0.45 : this.bossHurtTimer > 0 ? 1.38 : 1.0;
+    const alpha = isDowned ? 0.58 : 1.0;
+
+    b.drawSprite({
+      frame: wingFrame === 0 ? 'boss_wings_0' : 'boss_wings_1',
+      x: bx + 2,
+      y: by - 22 + bossBob,
+      r: bossFlash,
+      g: bossFlash,
+      b: bossFlash,
+      a: alpha,
+    });
+    b.drawSprite({
+      frame: bodyFrame === 0 ? 'boss_body_0' : 'boss_body_1',
+      x: bx,
+      y: by + bossBob,
+      r: bossFlash,
+      g: bossFlash,
+      b: bossFlash,
+      a: alpha,
+    });
+    const clawLift = this.bossRoarTimer > 0 && !isDowned ? -8 : 0;
+    b.drawSprite({
+      frame: 'boss_claw_l',
+      x: bx - 34,
+      y: by - 4 + clawLift,
+      r: bossFlash,
+      g: bossFlash,
+      b: bossFlash,
+      a: alpha,
+    });
+    b.drawSprite({
+      frame: 'boss_claw_r',
+      x: bx + 28,
+      y: by - 2 + Math.round(clawLift * 0.5),
+      r: bossFlash,
+      g: bossFlash,
+      b: bossFlash,
+      a: alpha,
+    });
+    const roaring = !isDowned && (this.bossRoarTimer > 0 || aoeActive);
+    b.drawSprite({
+      frame: roaring ? 'boss_head_roar' : 'boss_head_idle',
+      x: bx - 16,
+      y: by - 64 + bossBob + (roaring ? -2 : 0),
+      r: bossFlash,
+      g: bossFlash,
+      b: bossFlash,
+      a: alpha,
+    });
+  }
+
   private drawPixelHealthBars(
     batcher: WebGL2SpriteBatcher,
     state: MirrorState,
   ): void {
     const combat = state.combat;
-
-    // Boss HP Bar (centered near bottom of arena below cliff rim)
     const bossBarW = 192;
     const bossBarX = Math.floor((LOGICAL_WIDTH - bossBarW) / 2);
     const bossBarY = LOGICAL_HEIGHT - 20;
@@ -597,7 +1312,6 @@ export class BossArenaScene implements SceneInstance {
         ? Math.min(1, Math.max(0, combat.bossHp / combat.bossMaxHp))
         : 0.78;
 
-    // Frame border
     batcher.drawRect(bossBarX - 2, bossBarY - 2, bossBarW + 4, 10, 0.05, 0.06, 0.14, 0.92);
     batcher.drawRect(bossBarX - 1, bossBarY - 1, bossBarW + 2, 8, 0.42, 0.34, 0.66, 1.0);
     batcher.drawRect(bossBarX, bossBarY, bossBarW, 6, 0.12, 0.08, 0.22, 1.0);
@@ -607,7 +1321,6 @@ export class BossArenaScene implements SceneInstance {
       batcher.drawRect(bossBarX, bossBarY, bossFillW, 2, 1.0, 0.56, 0.68, 1.0);
     }
 
-    // Player mini HP Bar above hero feet / bottom-left
     const pBarW = 68;
     const pBarX = 24;
     const pBarY = LOGICAL_HEIGHT - 19;

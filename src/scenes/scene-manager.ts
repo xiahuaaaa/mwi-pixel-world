@@ -62,6 +62,9 @@ export class SceneManager implements PixelWorldEngine {
   private activeAtlas: LoadedAtlas | null = null;
   private activeTexture: WebGLTexture | null = null;
   private loadingAtlasId: string | null = null;
+  private secondaryAtlas: LoadedAtlas | null = null;
+  private secondaryTexture: WebGLTexture | null = null;
+  private loadingSecondaryId: string | null = null;
 
   private running = false;
   private rafId: number | null = null;
@@ -147,7 +150,10 @@ export class SceneManager implements PixelWorldEngine {
       rafTickCount: this.rafTickCount,
       avgFrameMs: Number(avg.toFixed(3)),
       maxFrameMs: Number(this.maxFrameMs.toFixed(3)),
-      atlasReady: this.activeAtlas !== null && this.activeAtlas.sceneId === desc.atlasId,
+      atlasReady:
+        this.activeAtlas !== null &&
+        this.activeAtlas.sceneId === desc.atlasId &&
+        (!desc.secondaryAtlasId || this.secondaryAtlas?.sceneId === desc.secondaryAtlasId),
       atlas: this.atlasCache.getDiagnostics(),
     });
   }
@@ -226,8 +232,11 @@ export class SceneManager implements PixelWorldEngine {
     const nextDesc = this.getDescriptor(targetZone);
     const sameZone = this.activeScene === targetZone;
     const atlasMatches = this.activeAtlas?.sceneId === nextDesc.atlasId;
+    const secondaryMatches =
+      !nextDesc.secondaryAtlasId ||
+      this.secondaryAtlas?.sceneId === nextDesc.secondaryAtlasId;
 
-    if (sameZone && atlasMatches) {
+    if (sameZone && atlasMatches && secondaryMatches) {
       this.sceneChangeHandler?.(this.activeScene, this.pinnedScene);
       return;
     }
@@ -240,10 +249,17 @@ export class SceneManager implements PixelWorldEngine {
 
     // Evict unused scene GPU textures immediately (calls gl.deleteTexture!)
     const gl = this.batcher.getWebGLContext();
-    this.atlasCache.evictExcept(gl, nextDesc.atlasId);
+    const keepIds = nextDesc.secondaryAtlasId
+      ? [nextDesc.atlasId, nextDesc.secondaryAtlasId]
+      : [nextDesc.atlasId];
+    this.atlasCache.evictExcept(gl, keepIds);
     if (!atlasMatches) {
       this.activeAtlas = null;
       this.activeTexture = null;
+    }
+    if (!nextDesc.secondaryAtlasId || !secondaryMatches) {
+      this.secondaryAtlas = null;
+      this.secondaryTexture = null;
     }
 
     const nextInst = this.getOrCreateScene(targetZone);
@@ -252,7 +268,7 @@ export class SceneManager implements PixelWorldEngine {
 
     this.sceneChangeHandler?.(this.activeScene, this.pinnedScene);
 
-    if (!atlasMatches) {
+    if (!atlasMatches || !secondaryMatches) {
       void this.ensureSceneAtlas(targetZone);
     } else if (this.running) {
       this.renderOnce(0);
@@ -277,36 +293,69 @@ export class SceneManager implements PixelWorldEngine {
     if (!this.canvas) return;
     const desc = this.getDescriptor(zone);
     const sceneId = desc.atlasId;
+    const secondaryId = desc.secondaryAtlasId ?? null;
 
-    if (
-      this.activeAtlas?.sceneId === sceneId &&
-      (this.batcher.getBackend() !== 'webgl2' || this.activeTexture)
-    ) {
-      return;
-    }
-    if (this.loadingAtlasId === sceneId) return;
-    this.loadingAtlasId = sceneId;
-
-    try {
-      const loaded = await this.atlasCache.loadAtlas(sceneId);
-      // Verify we didn't switch to a different atlas while loading
-      const currentNeededAtlas = this.getDescriptor(this.activeScene).atlasId;
-      if (currentNeededAtlas !== sceneId) {
-        this.atlasCache.evictScene(this.batcher.getWebGLContext(), sceneId);
+    const loadPrimary = async (): Promise<void> => {
+      if (
+        this.activeAtlas?.sceneId === sceneId &&
+        (this.batcher.getBackend() !== 'webgl2' || this.activeTexture)
+      ) {
         return;
       }
-      const gl = this.batcher.getWebGLContext();
-      this.activeAtlas = loaded;
-      this.activeTexture = gl ? this.atlasCache.getOrCreateWebGLTexture(gl, loaded) : null;
-      this.batcher.bindAtlas(loaded, this.activeTexture);
-      this.renderOnce(0);
-    } catch {
-      // Graceful fallback while offline / asset unavailable
-    } finally {
-      if (this.loadingAtlasId === sceneId) {
-        this.loadingAtlasId = null;
+      if (this.loadingAtlasId === sceneId) return;
+      this.loadingAtlasId = sceneId;
+      try {
+        const loaded = await this.atlasCache.loadAtlas(sceneId);
+        const currentNeededAtlas = this.getDescriptor(this.activeScene).atlasId;
+        if (currentNeededAtlas !== sceneId) {
+          this.atlasCache.evictScene(this.batcher.getWebGLContext(), sceneId);
+          return;
+        }
+        const gl = this.batcher.getWebGLContext();
+        this.activeAtlas = loaded;
+        this.activeTexture = gl ? this.atlasCache.getOrCreateWebGLTexture(gl, loaded) : null;
+        this.batcher.bindAtlas(loaded, this.activeTexture);
+        this.renderOnce(0);
+      } catch {
+        // Graceful fallback while offline / asset unavailable
+      } finally {
+        if (this.loadingAtlasId === sceneId) {
+          this.loadingAtlasId = null;
+        }
       }
-    }
+    };
+
+    const loadSecondary = async (): Promise<void> => {
+      if (!secondaryId) return;
+      if (
+        this.secondaryAtlas?.sceneId === secondaryId &&
+        (this.batcher.getBackend() !== 'webgl2' || this.secondaryTexture)
+      ) {
+        return;
+      }
+      if (this.loadingSecondaryId === secondaryId) return;
+      this.loadingSecondaryId = secondaryId;
+      try {
+        const loaded = await this.atlasCache.loadAtlas(secondaryId);
+        const currentNeededSecondary = this.getDescriptor(this.activeScene).secondaryAtlasId;
+        if (currentNeededSecondary !== secondaryId) {
+          this.atlasCache.evictScene(this.batcher.getWebGLContext(), secondaryId);
+          return;
+        }
+        const gl = this.batcher.getWebGLContext();
+        this.secondaryAtlas = loaded;
+        this.secondaryTexture = gl ? this.atlasCache.getOrCreateWebGLTexture(gl, loaded) : null;
+        this.renderOnce(0);
+      } catch {
+        // Graceful fallback if secondary atlas unavailable
+      } finally {
+        if (this.loadingSecondaryId === secondaryId) {
+          this.loadingSecondaryId = null;
+        }
+      }
+    };
+
+    await Promise.all([loadPrimary(), loadSecondary()]);
   }
 
   public start(): void {
@@ -398,7 +447,11 @@ export class SceneManager implements PixelWorldEngine {
 
     if (this.activeAtlas && this.activeAtlas.sceneId === desc.atlasId) {
       this.batcher.bindAtlas(this.activeAtlas, this.activeTexture);
-      inst.render(this.batcher, this.activeAtlas, this.state);
+      const secBinding =
+        desc.secondaryAtlasId && this.secondaryAtlas?.sceneId === desc.secondaryAtlasId
+          ? { atlas: this.secondaryAtlas, texture: this.secondaryTexture }
+          : null;
+      inst.render(this.batcher, this.activeAtlas, this.state, secBinding);
     } else {
       this.loadingTime += dtSec;
       const meta = ZONE_MAP[this.activeScene] ?? ZONE_MAP.idle;

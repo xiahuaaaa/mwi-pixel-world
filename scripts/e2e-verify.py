@@ -32,6 +32,7 @@ from playwright.sync_api import sync_playwright
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
+SCREENSHOT_GOLEM_3V3 = Path("/tmp/golem-cave-3v3.png")
 SCREENSHOT_ENHANCING = Path("/tmp/enhancing-altar.png")
 SCREENSHOT_ARENA = Path("/tmp/boss-arena-combat.png")
 SCREENSHOT_WILDS = Path("/tmp/wilds-woodcutting.png")
@@ -107,7 +108,175 @@ def main() -> None:
             )
             print(f"[e2e] Collapsed Zero-Idle check PASS (rafTickCount={diag_collapsed['rafTickCount']})")
 
-            # 2. Live-route to ENHANCING ALTAR (proves enhancing shows altar, NOT the dragon!)
+            # 1b. Phase 3 Flagship: Golem Cave (T3) 3v3 Party Battle!
+            # Verifies: 魔像洞穴 (T3) (队伍) · #19 auto-classifies as zone='combat', combatZoneId='golem_cave',
+            # loads BOTH boss-arena + monsters atlases, renders 3 players vs 3 golems with 0 HP downed Magnetic Golem
+            # and active 缠绕 (Entangle) emerald vine VFX!
+            page.evaluate(
+                """() => {
+                    const api = window.__MWI_PIXEL_WORLD__;
+                    api.setMockState({
+                        actionName: '魔像洞穴 (T3) (队伍) · #19',
+                        actionHrid: null,
+                        progress: 0.72,
+                        currentCount: 19,
+                        maxCount: 0,
+                        characterName: 'adiudiu',
+                        monsterName: '花岗岩魔像',
+                        combat: {
+                            mode: 'live',
+                            combatZoneId: 'golem_cave',
+                            allies: [
+                                {
+                                    id: 'ally_0_adiudiu',
+                                    name: 'adiudiu',
+                                    isAlly: true,
+                                    monsterId: null,
+                                    hp: 2540,
+                                    maxHp: 2680,
+                                    mp: 620,
+                                    maxMp: 840,
+                                    alive: true,
+                                    combatStyle: 'magic_nature',
+                                    weaponTier: 'celestial',
+                                    castingAbilityName: '缠绕',
+                                    castProgress: 0.78,
+                                    castSeq: 1,
+                                },
+                                {
+                                    id: 'ally_1_erdols',
+                                    name: 'erdols',
+                                    isAlly: true,
+                                    monsterId: null,
+                                    hp: 2310,
+                                    maxHp: 2500,
+                                    mp: 480,
+                                    maxMp: 720,
+                                    alive: true,
+                                    combatStyle: 'ranged',
+                                    weaponTier: 'radiant',
+                                    castingAbilityName: '箭雨',
+                                    castProgress: 0.56,
+                                    castSeq: 1,
+                                },
+                                {
+                                    id: 'ally_2_ShrimpPaste',
+                                    name: 'ShrimpPaste',
+                                    isAlly: true,
+                                    monsterId: null,
+                                    hp: 2890,
+                                    maxHp: 3100,
+                                    mp: 310,
+                                    maxMp: 450,
+                                    alive: true,
+                                    combatStyle: 'smash',
+                                    weaponTier: 'holy',
+                                    castingAbilityName: '盾击',
+                                    castProgress: 0.64,
+                                    castSeq: 1,
+                                },
+                            ],
+                            enemies: [
+                                {
+                                    id: 'enemy_0_magnetic_golem',
+                                    name: '磁力魔像',
+                                    isAlly: false,
+                                    monsterId: 'magnetic_golem',
+                                    hp: 0,
+                                    maxHp: 4850,
+                                    mp: 0,
+                                    maxMp: 300,
+                                    alive: false,
+                                    combatStyle: 'smash',
+                                    weaponTier: 'novice',
+                                    castingAbilityName: null,
+                                    castProgress: 0,
+                                    castSeq: 0,
+                                },
+                                {
+                                    id: 'enemy_1_granite_golem',
+                                    name: '花岗岩魔像',
+                                    isAlly: false,
+                                    monsterId: 'granite_golem',
+                                    hp: 3120,
+                                    maxHp: 4900,
+                                    mp: 180,
+                                    maxMp: 300,
+                                    alive: true,
+                                    combatStyle: 'smash',
+                                    weaponTier: 'novice',
+                                    castingAbilityName: '地震',
+                                    castProgress: 0.42,
+                                    castSeq: 0,
+                                },
+                                {
+                                    id: 'enemy_2_stalactite_golem',
+                                    name: '钟乳石魔像',
+                                    isAlly: false,
+                                    monsterId: 'stalactite_golem',
+                                    hp: 4280,
+                                    maxHp: 4800,
+                                    mp: 240,
+                                    maxMp: 300,
+                                    alive: true,
+                                    combatStyle: 'stab',
+                                    weaponTier: 'novice',
+                                    castingAbilityName: '自动攻击',
+                                    castProgress: 0.35,
+                                    castSeq: 0,
+                                },
+                            ],
+                            actionEvents: [
+                                {
+                                    id: 501,
+                                    actorId: 'ally_0_adiudiu',
+                                    targetId: 'enemy_1_granite_golem',
+                                    isAlly: true,
+                                    abilityName: '缠绕',
+                                    combatStyle: 'magic_nature',
+                                    amount: 985,
+                                    isCrit: true,
+                                    timestamp: Date.now(),
+                                },
+                            ],
+                            events: [],
+                            swingSeq: 1,
+                            bossSwingSeq: 0,
+                            playerHp: 2540,
+                            playerMaxHp: 2680,
+                            bossHp: 3120,
+                            bossMaxHp: 4900,
+                            equipment: {
+                                weaponTier: 'celestial',
+                                armorTier: 'celestial',
+                                weaponHrid: '/items/celestial_nature_staff',
+                                armorHrid: '/items/celestial_robe_top',
+                            },
+                            aoeTelegraph: null,
+                        },
+                    });
+                    api.openWorld();
+                }"""
+            )
+            page.wait_for_function(
+                "() => window.__MWI_PIXEL_WORLD__.getDiagnostics().activeAtlasId === 'boss-arena' && window.__MWI_PIXEL_WORLD__.getDiagnostics().atlasReady === true",
+                timeout=10000,
+            )
+            time.sleep(0.22)
+            page.screenshot(path=str(SCREENSHOT_GOLEM_3V3), full_page=False)
+            lit_golem = assert_not_black(SCREENSHOT_GOLEM_3V3)
+            diag_golem = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics()")
+            state_golem = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getState()")
+            assert state_golem["zone"] == "combat", f"Expected combat for 魔像洞穴 (T3) (队伍), got {state_golem['zone']}"
+            assert state_golem["combat"]["combatZoneId"] == "golem_cave"
+            assert diag_golem["activeScene"] == "combat"
+            assert diag_golem["avgFrameMs"] < 2.0, f"Golem 3v3 avgFrameMs too high: {diag_golem['avgFrameMs']}ms"
+            print(
+                f"[e2e] Golem Cave 3v3 PASS ({SCREENSHOT_GOLEM_3V3}, lit={lit_golem:.1%}, "
+                f"avgFrameMs={diag_golem['avgFrameMs']}ms, activeGpu={diag_golem['atlas']['activeGpuScenes']})"
+            )
+
+            # 2. Live-route combat -> ENHANCING ALTAR (proves BOTH boss-arena & monsters textures are evicted!)
             page.evaluate(
                 """() => {
                     const api = window.__MWI_PIXEL_WORLD__;
@@ -121,12 +290,19 @@ def main() -> None:
                         completionCount: 1,
                         characterName: 'StarlightHero',
                     });
-                    api.openWorld();
                 }"""
             )
             page.wait_for_function(
                 "() => window.__MWI_PIXEL_WORLD__.getDiagnostics().activeAtlasId === 'arcane-sanctuary' && window.__MWI_PIXEL_WORLD__.getDiagnostics().atlasReady === true",
                 timeout=10000,
+            )
+            diag_after_combat_exit = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics()")
+            assert diag_after_combat_exit["atlas"]["deletedTextureCount"] >= 2, (
+                f"Expected BOTH boss-arena & monsters textures evicted on combat -> enhancing, got {diag_after_combat_exit['atlas']}"
+            )
+            print(
+                f"[e2e] Dual texture eviction (combat -> enhancing) PASS "
+                f"(deletedTex={diag_after_combat_exit['atlas']['deletedTextureCount']})"
             )
             # Trigger completion burst for astral lightning sparks
             page.evaluate(
@@ -356,7 +532,7 @@ def main() -> None:
             assert len(console_errors) == 0, f"Console/page errors detected: {console_errors}"
             browser.close()
 
-        print("[e2e] ALL PHASE 2 PLAYWRIGHT E2E GATES PASSED!")
+        print("[e2e] ALL PHASE 3 PLAYWRIGHT E2E GATES PASSED!")
     finally:
         httpd.shutdown()
 
