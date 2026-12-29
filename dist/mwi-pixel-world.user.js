@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MWI · Pixel World
 // @namespace    mwi-pixel-world
-// @version      0.9.0
+// @version      0.9.1
 // @description  Milky Way Idle — State-Driven Multi-Scene Router & All 13 MWI Skill + Idle Hi-Bit WebGL2 Scenes
 // @match        https://www.milkywayidle.com/*
 // @match        https://test.milkywayidle.com/*
@@ -919,6 +919,46 @@
     }
     return 0;
   }
+  function readActorCastName(rec, extras) {
+    return typeof rec.castingAbilityName == "string" && rec.castingAbilityName.trim() || extractAbilitySlug(extras.preparingAbilityHrid) || (typeof rec.abilityHrid == "string" ? humanizeHridSegment(rec.abilityHrid) : null) || (extras.isPreparingAutoAttack ? "Auto Attack" : null);
+  }
+  function numPos(v, fb) {
+    return typeof v == "number" && v > 0 ? v : fb;
+  }
+  function numNonNeg(v, fb) {
+    return typeof v == "number" && Number.isFinite(v) ? Math.max(0, v) : fb;
+  }
+  function parsePlayerCombatActor(pRec, idx) {
+    let d = pRec.combatDetails, name = typeof d?.name == "string" && d.name.trim() || typeof pRec.name == "string" && pRec.name.trim() || `Hero ${idx + 1}`, maxHp = numPos(d?.maxHitpoints ?? pRec.maxHitpoints, 1e3), hp = numNonNeg(d?.currentHitpoints ?? pRec.currentHitpoints, maxHp), maxMp = numPos(d?.maxManapoints ?? pRec.maxManapoints, 300), mp = numNonNeg(d?.currentManapoints ?? pRec.currentManapoints, maxMp), extras = readActorFiberExtras(pRec), castName = readActorCastName(pRec, extras), weaponHint = typeof pRec.weaponHrid == "string" && pRec.weaponHrid || castName || "";
+    return {
+      id: `ally_${idx}_${name}`,
+      name,
+      isAlly: !0,
+      monsterId: null,
+      hp,
+      maxHp,
+      mp,
+      maxMp,
+      alive: hp > 0,
+      combatStyle: classifyCombatStyleFromStats(d?.combatStats ?? pRec.combatStats) ?? classifyCombatStyle(weaponHint),
+      weaponTier: classifyWeaponTier(weaponHint),
+      castingAbilityName: castName,
+      castProgress: typeof pRec.castProgress == "number" ? clampProgress(pRec.castProgress) : 0,
+      castSeq: typeof pRec.castSeq == "number" ? pRec.castSeq : 0,
+      ...extras
+    };
+  }
+  function extractBattleAllies(obj) {
+    let list = (Array.isArray(obj.labyrinthBattlePlayers) && obj.labyrinthBattlePlayers.length > 0 ? obj.labyrinthBattlePlayers : null) ?? (Array.isArray(obj.players) && obj.players.length > 0 ? obj.players : null);
+    if (list) {
+      let out = [];
+      for (let i = 0; i < Math.min(5, list.length); i++)
+        list[i] && typeof list[i] == "object" && out.push(parsePlayerCombatActor(list[i], i));
+      return out;
+    }
+    let single = (obj.combatPlayer && typeof obj.combatPlayer == "object" ? obj.combatPlayer : null) ?? (obj.combatUnit && typeof obj.combatUnit == "object" && obj.combatUnit.isPlayer === !0 ? obj.combatUnit : null);
+    return single ? [parsePlayerCombatActor(single, 0)] : [];
+  }
   function readActorFiberExtras(rec) {
     let out = {};
     return typeof rec.preparingAbilityHrid == "string" && rec.preparingAbilityHrid.trim() && (out.preparingAbilityHrid = rec.preparingAbilityHrid.trim()), typeof rec.isPreparingAutoAttack == "boolean" && (out.isPreparingAutoAttack = rec.isPreparingAutoAttack), typeof rec.attackAttemptCounter == "number" && (out.attackAttemptCounter = rec.attackAttemptCounter), typeof rec.damageSplatCounter == "number" && (out.damageSplatCounter = rec.damageSplatCounter), typeof rec.criticalDamageSplatCounter == "number" && (out.criticalDamageSplatCounter = rec.criticalDamageSplatCounter), out;
@@ -938,7 +978,7 @@
       for (let i = 0; i < Math.min(5, monsters.length); i++) {
         let m = monsters[i];
         if (!m || typeof m != "object") continue;
-        let mRec = m, details = mRec.combatDetails, rawName = typeof details?.name == "string" && details.name.trim() || typeof mRec.name == "string" && mRec.name.trim() || (typeof mRec.hrid == "string" ? humanizeHridSegment(mRec.hrid) : `Enemy ${i + 1}`), hpRaw = details?.currentHitpoints ?? mRec.currentHitpoints, maxHpRaw = details?.maxHitpoints ?? mRec.maxHitpoints, mpRaw = details?.currentManapoints ?? mRec.currentManapoints, maxMpRaw = details?.maxManapoints ?? mRec.maxManapoints, maxHp = typeof maxHpRaw == "number" && maxHpRaw > 0 ? maxHpRaw : 1e3, hp = typeof hpRaw == "number" && Number.isFinite(hpRaw) ? Math.max(0, hpRaw) : maxHp, maxMp = typeof maxMpRaw == "number" && maxMpRaw > 0 ? maxMpRaw : 200, mp = typeof mpRaw == "number" && Number.isFinite(mpRaw) ? Math.max(0, mpRaw) : maxMp, extras = readActorFiberExtras(mRec), castName = typeof mRec.castingAbilityName == "string" && mRec.castingAbilityName.trim() || extractAbilitySlug(extras.preparingAbilityHrid) || (typeof mRec.abilityHrid == "string" ? humanizeHridSegment(mRec.abilityHrid) : null) || (extras.isPreparingAutoAttack ? "Auto Attack" : null), mSlug = normalizeMonsterId(
+        let mRec = m, details = mRec.combatDetails, rawName = typeof details?.name == "string" && details.name.trim() || typeof mRec.name == "string" && mRec.name.trim() || (typeof mRec.hrid == "string" ? humanizeHridSegment(mRec.hrid) : `Enemy ${i + 1}`), hpRaw = details?.currentHitpoints ?? mRec.currentHitpoints, maxHpRaw = details?.maxHitpoints ?? mRec.maxHitpoints, mpRaw = details?.currentManapoints ?? mRec.currentManapoints, maxMpRaw = details?.maxManapoints ?? mRec.maxManapoints, maxHp = typeof maxHpRaw == "number" && maxHpRaw > 0 ? maxHpRaw : 1e3, hp = typeof hpRaw == "number" && Number.isFinite(hpRaw) ? Math.max(0, hpRaw) : maxHp, maxMp = typeof maxMpRaw == "number" && maxMpRaw > 0 ? maxMpRaw : 200, mp = typeof mpRaw == "number" && Number.isFinite(mpRaw) ? Math.max(0, mpRaw) : maxMp, extras = readActorFiberExtras(mRec), castName = readActorCastName(mRec, extras), mSlug = normalizeMonsterId(
           typeof mRec.hrid == "string" ? mRec.hrid : rawName,
           zoneHint
         );
@@ -971,36 +1011,8 @@
       let bHp = details?.currentHitpoints ?? target.currentHitpoints, bMaxHp = details?.maxHitpoints ?? target.maxHitpoints;
       typeof bHp == "number" && Number.isFinite(bHp) && (snapshot.bossHp = Math.max(0, bHp)), typeof bMaxHp == "number" && Number.isFinite(bMaxHp) && bMaxHp > 0 && (snapshot.bossMaxHp = bMaxHp);
     }
-    let players = Array.isArray(stateObj.players) ? stateObj.players : null;
-    if (players && players.length > 0) {
-      let parsedAllies = [];
-      for (let i = 0; i < Math.min(5, players.length); i++) {
-        let p = players[i];
-        if (!p || typeof p != "object") continue;
-        let pRec = p, pDetails = pRec.combatDetails, pName = typeof pDetails?.name == "string" && pDetails.name.trim() || typeof pRec.name == "string" && pRec.name.trim() || `Hero ${i + 1}`, hpRaw = pDetails?.currentHitpoints ?? pRec.currentHitpoints, maxHpRaw = pDetails?.maxHitpoints ?? pRec.maxHitpoints, mpRaw = pDetails?.currentManapoints ?? pRec.currentManapoints, maxMpRaw = pDetails?.maxManapoints ?? pRec.maxManapoints, maxHp = typeof maxHpRaw == "number" && maxHpRaw > 0 ? maxHpRaw : 1e3, hp = typeof hpRaw == "number" && Number.isFinite(hpRaw) ? Math.max(0, hpRaw) : maxHp, maxMp = typeof maxMpRaw == "number" && maxMpRaw > 0 ? maxMpRaw : 300, mp = typeof mpRaw == "number" && Number.isFinite(mpRaw) ? Math.max(0, mpRaw) : maxMp, extras = readActorFiberExtras(pRec), castName = typeof pRec.castingAbilityName == "string" && pRec.castingAbilityName.trim() || extractAbilitySlug(extras.preparingAbilityHrid) || (typeof pRec.abilityHrid == "string" ? humanizeHridSegment(pRec.abilityHrid) : null) || (extras.isPreparingAutoAttack ? "Auto Attack" : null), weaponHint = typeof pRec.weaponHrid == "string" && pRec.weaponHrid || castName || "", styleFromStats = classifyCombatStyleFromStats(pDetails?.combatStats ?? pRec.combatStats);
-        parsedAllies.push({
-          id: `ally_${i}_${pName}`,
-          name: pName,
-          isAlly: !0,
-          monsterId: null,
-          hp,
-          maxHp,
-          mp,
-          maxMp,
-          alive: hp > 0,
-          combatStyle: styleFromStats ?? classifyCombatStyle(weaponHint),
-          weaponTier: classifyWeaponTier(weaponHint),
-          castingAbilityName: castName,
-          castProgress: typeof pRec.castProgress == "number" ? clampProgress(pRec.castProgress) : 0,
-          castSeq: typeof pRec.castSeq == "number" ? pRec.castSeq : 0,
-          ...extras
-        });
-      }
-      parsedAllies.length > 0 && (snapshot.allies = parsedAllies, snapshot.playerHp = parsedAllies[0].hp, snapshot.playerMaxHp = parsedAllies[0].maxHp);
-    } else if (stateObj.combatPlayer && typeof stateObj.combatPlayer == "object") {
-      let playerRec = stateObj.combatPlayer, pDetails = playerRec.combatDetails, pHp = pDetails?.currentHitpoints ?? playerRec.currentHitpoints, pMaxHp = pDetails?.maxHitpoints ?? playerRec.maxHitpoints;
-      typeof pHp == "number" && Number.isFinite(pHp) && (snapshot.playerHp = Math.max(0, pHp)), typeof pMaxHp == "number" && Number.isFinite(pMaxHp) && pMaxHp > 0 && (snapshot.playerMaxHp = pMaxHp);
-    }
+    let parsedAllies = extractBattleAllies(stateObj);
+    parsedAllies.length > 0 && (snapshot.allies = parsedAllies, snapshot.playerHp = parsedAllies[0].hp, snapshot.playerMaxHp = parsedAllies[0].maxHp);
     let charItems = Array.isArray(stateObj.characterItems) ? stateObj.characterItems : null;
     if (charItems)
       for (let raw of charItems) {
@@ -1016,9 +1028,9 @@
   }
   function scoreBattleProps(p) {
     if (!p || typeof p != "object") return -1;
-    let r = p;
-    if (!Array.isArray(r.players) || !Array.isArray(r.monsters)) return -1;
-    let players = r.players, monsters = r.monsters;
+    let r = p, rawMonsters = Array.isArray(r.monsters) ? r.monsters : Array.isArray(r.labyrinthBattleMonsters) ? r.labyrinthBattleMonsters : null;
+    if (!Array.isArray(r.players) || !rawMonsters) return -1;
+    let players = r.players, monsters = rawMonsters;
     if (players.length === 0 && monsters.length === 0) return -1;
     let score = players.length + monsters.length;
     for (let list of [players, monsters])
@@ -1192,7 +1204,10 @@
     let out = [];
     return rawMonsters.forEach((raw, idx) => {
       if (!raw || typeof raw != "object") return;
-      let rec = raw, hrid = typeof rec.hrid == "string" && rec.hrid || typeof rec.monsterHrid == "string" && rec.monsterHrid || null, monsterId = normalizeLabyrinthMonsterSlug(hrid) ?? fallbackMonsterId, displayName = (typeof rec.name == "string" && rec.name.trim() ? rec.name.trim() : null) ?? (monsterId && LABYRINTH_MONSTER_NAMES[monsterId]) ?? (monsterId ? humanizeHridSegment(monsterId) : `Labyrinth Foe ${idx + 1}`), details = rec.combatDetails ?? {}, maxHp = (typeof details.maxHitpoints == "number" && details.maxHitpoints > 0 ? details.maxHitpoints : null) ?? (typeof rec.maxHitpoints == "number" && rec.maxHitpoints > 0 ? rec.maxHitpoints : null) ?? (typeof rec.maxHp == "number" && rec.maxHp > 0 ? rec.maxHp : null) ?? Math.max(1200, (fallbackLevel ?? 100) * 18), hp = (typeof details.currentHitpoints == "number" ? details.currentHitpoints : null) ?? (typeof rec.currentHitpoints == "number" ? rec.currentHitpoints : null) ?? (typeof rec.hp == "number" ? rec.hp : null) ?? maxHp, maxMp = (typeof details.maxManapoints == "number" && details.maxManapoints > 0 ? details.maxManapoints : null) ?? (typeof rec.maxManapoints == "number" && rec.maxManapoints > 0 ? rec.maxManapoints : null) ?? 300, mp = (typeof details.currentManapoints == "number" ? details.currentManapoints : null) ?? (typeof rec.currentManapoints == "number" ? rec.currentManapoints : null) ?? maxMp, extras = readActorFiberExtras(rec);
+      let rec = raw, hrid = typeof rec.hrid == "string" && rec.hrid || typeof rec.monsterHrid == "string" && rec.monsterHrid || null, monsterId = normalizeLabyrinthMonsterSlug(hrid) ?? fallbackMonsterId, displayName = (typeof rec.name == "string" && rec.name.trim() ? rec.name.trim() : null) ?? (monsterId && LABYRINTH_MONSTER_NAMES[monsterId]) ?? (monsterId ? humanizeHridSegment(monsterId) : `Labyrinth Foe ${idx + 1}`), details = rec.combatDetails ?? {}, maxHp = numPos(
+        details.maxHitpoints ?? rec.maxHitpoints ?? rec.maxHp,
+        Math.max(1200, (fallbackLevel ?? 100) * 18)
+      ), hp = numNonNeg(details.currentHitpoints ?? rec.currentHitpoints ?? rec.hp, maxHp), maxMp = numPos(details.maxManapoints ?? rec.maxManapoints, 300), mp = numNonNeg(details.currentManapoints ?? rec.currentManapoints, maxMp), extras = readActorFiberExtras(rec), castName = readActorCastName(rec, extras), combatStyle = monsterId && monsterId in LABYRINTH_MONSTER_STYLES ? LABYRINTH_MONSTER_STYLES[monsterId] : classifyCombatStyleFromStats(details.combatStats ?? rec.combatStats) ?? classifyCombatStyle(castName ?? monsterId ?? "");
       out.push({
         id: `labyrinth_enemy_${idx}_${monsterId ?? "foe"}`,
         name: displayName,
@@ -1203,11 +1218,11 @@
         mp: Math.max(0, Math.round(mp)),
         maxMp: Math.max(1, Math.round(maxMp)),
         alive: hp > 0,
-        combatStyle: getLabyrinthMonsterCombatStyle(monsterId),
+        combatStyle,
         weaponTier: "novice",
-        castingAbilityName: typeof extras.preparingAbilityHrid == "string" ? humanizeHridSegment(extras.preparingAbilityHrid) : null,
+        castingAbilityName: castName,
         castProgress: typeof rec.castProgress == "number" ? clampProgress(rec.castProgress) : 0,
-        castSeq: 0,
+        castSeq: typeof rec.castSeq == "number" ? rec.castSeq : 0,
         ...extras
       });
     }), out;
@@ -1220,7 +1235,7 @@
     roomType === "portal" && hasLbm && (roomType = "combat");
     let rawSkillHrid = typeof activeRoom?.skillHrid == "string" && activeRoom.skillHrid || typeof cl?.skillHrid == "string" && cl.skillHrid || null, skillZone = classifyLabyrinthSkillZone(rawSkillHrid);
     roomType === "portal" && skillZone && (roomType = "skilling");
-    let firstMonsterRec = hasLbm && lbm[0] && typeof lbm[0] == "object" ? lbm[0] : null, rawMonsterHrid = typeof activeRoom?.monsterHrid == "string" && activeRoom.monsterHrid || typeof firstMonsterRec?.hrid == "string" && firstMonsterRec.hrid || typeof firstMonsterRec?.monsterHrid == "string" && firstMonsterRec.monsterHrid || null, monsterId = normalizeLabyrinthMonsterSlug(rawMonsterHrid), rawLevel = activeRoom?.targetLevel ?? activeRoom?.monsterLevel ?? firstMonsterRec?.level ?? firstMonsterRec?.targetLevel, monsterLevel = typeof rawLevel == "number" && Number.isFinite(rawLevel) && rawLevel > 0 ? Math.round(rawLevel) : null, battleMonsters = parseLabyrinthBattleMonsters(lbm, monsterId, monsterLevel), monsterName = battleMonsters[0]?.name ?? (typeof firstMonsterRec?.name == "string" && firstMonsterRec.name.trim() ? firstMonsterRec.name.trim() : null) ?? (monsterId && LABYRINTH_MONSTER_NAMES[monsterId]) ?? (monsterId ? humanizeHridSegment(monsterId) : null), roomProgress = 0, remainingSec = null, doubleProgressCount = null, isDoubleProgress = !1;
+    let firstMonsterRec = hasLbm && lbm[0] && typeof lbm[0] == "object" ? lbm[0] : null, rawMonsterHrid = typeof activeRoom?.monsterHrid == "string" && activeRoom.monsterHrid || typeof firstMonsterRec?.hrid == "string" && firstMonsterRec.hrid || typeof firstMonsterRec?.monsterHrid == "string" && firstMonsterRec.monsterHrid || null, monsterId = normalizeLabyrinthMonsterSlug(rawMonsterHrid), rawLevel = activeRoom?.targetLevel ?? activeRoom?.monsterLevel ?? firstMonsterRec?.level ?? firstMonsterRec?.targetLevel, monsterLevel = typeof rawLevel == "number" && Number.isFinite(rawLevel) && rawLevel > 0 ? Math.round(rawLevel) : null, battleMonsters = parseLabyrinthBattleMonsters(lbm, monsterId, monsterLevel), battleAllies = extractBattleAllies(obj), monsterName = battleMonsters[0]?.name ?? (typeof firstMonsterRec?.name == "string" && firstMonsterRec.name.trim() ? firstMonsterRec.name.trim() : null) ?? (monsterId && LABYRINTH_MONSTER_NAMES[monsterId]) ?? (monsterId ? humanizeHridSegment(monsterId) : null), roomProgress = 0, remainingSec = null, doubleProgressCount = null, isDoubleProgress = !1;
     if (typeof lrp == "number" && Number.isFinite(lrp))
       roomProgress = clampProgress(lrp > 1 ? lrp / 100 : lrp);
     else if (lrp && typeof lrp == "object") {
@@ -1249,6 +1264,7 @@
         remainingSec,
         doubleProgressSeq: 0
       }),
+      battleAllies,
       battleMonsters,
       doubleProgressCount,
       isDoubleProgress
@@ -1628,8 +1644,8 @@
         derivedActionEvents.push(
           Object.freeze({ id: this.nextCombatEventId++, ...ev, timestamp: rawNext.updatedAt })
         );
-      };
-      if (rawNext.zone === "combat") {
+      }, isCombatActive = rawNext.zone === "combat" || labyrinth.active && labyrinth.roomType === "combat";
+      if (isCombatActive) {
         let prevById = new Map(
           [...prevCombat.allies, ...prevCombat.enemies].map((a) => [a.id, a])
         ), firstAliveEnemy = rawCombat.enemies.find((e) => e.alive) ?? rawCombat.enemies[0] ?? null, firstAliveAlly = rawCombat.allies.find((a) => a.alive) ?? rawCombat.allies[0] ?? null;
@@ -1697,7 +1713,7 @@
         }
       }
       let derivedEvents = [];
-      if (rawNext.zone === "combat" && !coveredPrimaryEnemyHit && prevCombat.bossHp !== null && rawCombat.bossHp !== null && rawCombat.bossHp < prevCombat.bossHp) {
+      if (isCombatActive && !coveredPrimaryEnemyHit && prevCombat.bossHp !== null && rawCombat.bossHp !== null && rawCombat.bossHp < prevCombat.bossHp) {
         let dmg = Math.round(prevCombat.bossHp - rawCombat.bossHp);
         dmg > 0 && (this.swingSeq += 1, derivedEvents.push(
           Object.freeze({
@@ -1710,7 +1726,7 @@
           })
         ));
       }
-      if (rawNext.zone === "combat" && !coveredPrimaryAllyHit && prevCombat.playerHp !== null && rawCombat.playerHp !== null && rawCombat.playerHp < prevCombat.playerHp) {
+      if (isCombatActive && !coveredPrimaryAllyHit && prevCombat.playerHp !== null && rawCombat.playerHp !== null && rawCombat.playerHp < prevCombat.playerHp) {
         let dmg = Math.round(prevCombat.playerHp - rawCombat.playerHp);
         dmg > 0 && (this.bossSwingSeq += 1, derivedEvents.push(
           Object.freeze({
@@ -1915,7 +1931,7 @@
       } else curCount !== null && this.localCycleLastCount !== null && curCount > this.localCycleLastCount ? (this.localCycleLastCount = curCount, this.localCycleStartMs = now) : curCount !== null && (this.localCycleLastCount = curCount);
       let progress = fiber?.progress ?? domProgress;
       if (fiber?.progress === void 0 && actionKey !== null && (domProgress <= 0 || domProgress >= 0.995)) {
-        let effectiveDurationSec = durationSec > 0 ? durationSec : domProgress >= 0.995 && zone !== "combat" && zone !== "market" ? 4 : 0;
+        let effectiveDurationSec = durationSec > 0 ? durationSec : domProgress >= 0.995 && zone !== "combat" && !isLabCombat && zone !== "market" ? 4 : 0;
         if (effectiveDurationSec > 0) {
           let durationMs = effectiveDurationSec * 1e3;
           progress = Math.max(0, now - this.localCycleStartMs) % durationMs / durationMs;
@@ -1926,7 +1942,7 @@
         armorTier: classifyArmorTier(armorHrid),
         weaponHrid,
         armorHrid
-      }, domSplats = /* @__PURE__ */ new Map(), domAllies = zone === "combat" ? readDomCombatActors(
+      }, domSplats = /* @__PURE__ */ new Map(), domAllies = zone === "combat" || isLabCombat ? readDomCombatActors(
         MWI_SELECTORS.battlePlayersArea,
         !0,
         combatZoneId,
@@ -1934,7 +1950,7 @@
         this.root,
         this.stickyActorStyles,
         domSplats
-      ) : [], domEnemies = zone === "combat" ? readDomCombatActors(
+      ) : [], domEnemies = zone === "combat" || isLabCombat ? readDomCombatActors(
         MWI_SELECTORS.battleMonstersArea,
         !1,
         combatZoneId,
@@ -1946,11 +1962,14 @@
         let d = domActors[idx];
         if (d) {
           let ms = domSplats.get(d.id);
-          if (ms && domSplats.set(a.id, ms), !a.castingAbilityName && d.castingAbilityName)
+          if (ms && domSplats.set(a.id, ms), (!a.castingAbilityName || isAutoAttackLabel(a.castingAbilityName)) && d.castingAbilityName)
             return { ...a, castingAbilityName: d.castingAbilityName, castProgress: d.castProgress };
         }
         return a;
-      }) : domActors, resolvedAllies = mergeDomCastAndSplats(fiber?.allies, domAllies), labBattleEnemies = liveLabHit?.data.battleMonsters ?? [], resolvedEnemies = labBattleEnemies.length ? [...labBattleEnemies] : mergeDomCastAndSplats(fiber?.enemies, domEnemies);
+      }) : domActors, labBattleAllies = liveLabHit?.data.battleAllies ?? [], resolvedAllies = mergeDomCastAndSplats(
+        fiber?.allies?.length ? fiber.allies : labBattleAllies,
+        domAllies
+      ), labBattleEnemies = liveLabHit?.data.battleMonsters ?? [], resolvedEnemies = labBattleEnemies.length ? mergeDomCastAndSplats(labBattleEnemies, domEnemies) : mergeDomCastAndSplats(fiber?.enemies, domEnemies);
       this.pendingDomSplats = domSplats;
       let fallback = (zone === "combat" || isLabCombat) && (!resolvedAllies.length || !resolvedEnemies.length) ? buildFallbackActors(
         combatZoneId,
@@ -2001,10 +2020,10 @@
           events: [],
           swingSeq: this.swingSeq,
           bossSwingSeq: this.bossSwingSeq,
-          playerHp: fiber?.playerHp ?? domPlayerHp.current,
-          playerMaxHp: fiber?.playerMaxHp ?? domPlayerHp.max,
-          bossHp: fiber?.bossHp ?? domBossHp.current,
-          bossMaxHp: fiber?.bossMaxHp ?? domBossHp.max,
+          playerHp: fiber?.playerHp ?? domPlayerHp.current ?? resolvedAllies[0]?.hp ?? null,
+          playerMaxHp: fiber?.playerMaxHp ?? domPlayerHp.max ?? resolvedAllies[0]?.maxHp ?? null,
+          bossHp: fiber?.bossHp ?? domBossHp.current ?? (resolvedEnemies.find((e) => e.alive) ?? resolvedEnemies[0])?.hp ?? null,
+          bossMaxHp: fiber?.bossMaxHp ?? domBossHp.max ?? (resolvedEnemies.find((e) => e.alive) ?? resolvedEnemies[0])?.maxHp ?? null,
           equipment,
           aoeTelegraph: null
         },
@@ -6410,7 +6429,7 @@ void main() {
     shell.mount(), mirror.subscribe((state) => {
       shell.updateState(state);
     }), mirror.start(), window.__MWI_PIXEL_WORLD__ = {
-      version: "0.9.0",
+      version: "0.9.1",
       openWorld: () => shell.openWorld(),
       closeWorld: () => shell.close(),
       toggleWorld: () => shell.toggleWorld(),
