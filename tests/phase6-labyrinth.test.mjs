@@ -218,6 +218,7 @@ test('Phase 6 Gate 2: React 18 Fiber extraction of characterLabyrinth + labyrint
   const treasure = extractLabyrinthState({
     characterLabyrinth: {
       currentFloor: 14,
+      isActive: true,
       roomData: [{ roomType: '/labyrinth_room_types/treasure', isCurrent: true }],
     },
   });
@@ -230,7 +231,7 @@ test('Phase 6 Gate 2: React 18 Fiber extraction of characterLabyrinth + labyrint
   const descend = extractLabyrinthState({
     characterLabyrinth: {
       currentFloor: 15,
-      roomData: { roomType: '/labyrinth_room_types/descend' },
+      roomData: { roomType: '/labyrinth_room_types/descend', inProgress: true },
     },
   });
   assert.ok(descend);
@@ -759,6 +760,260 @@ test('Hotfix v0.9.1 Gate 2: Labyrinth combat room reads & merges DOM ProgressBar
       dmgEv,
       'Expected DOM CombatUnit_damage splat to merge onto labyrinthBattleMonsters and emit damage actionEvent',
     );
+  } finally {
+    globalThis.document = prevDoc;
+  }
+});
+
+test('Hotfix v0.9.2 Gate 1: Archived characterLabyrinth on React Fiber never hijacks enhancing, skilling, normal combat, or idle into Labyrinth Portal', () => {
+  const prevDoc = globalThis.document;
+  try {
+    // 1a. Direct extractLabyrinthState with archived characterLabyrinth only (no live signals) -> active MUST be false
+    const archived = extractLabyrinthState({
+      characterLabyrinth: {
+        currentFloor: 1,
+        roomData: [{ roomType: '/labyrinth_room_types/empty' }],
+        pathData: [{ x: 0, y: 0 }],
+      },
+      labyrinthRoomProgress: null,
+      labyrinthBattleMonsters: null,
+    });
+    assert.ok(archived);
+    assert.equal(archived.telemetry.active, false);
+    assert.equal(archived.hasLiveBattleMonsters, false);
+    assert.equal(archived.hasLiveRoomProgress, false);
+
+    // 1b. Live React Fiber enhancing (/actions/enhancing/enhance) + persistent archived characterLabyrinth -> zone === 'enhancing', labyrinth.active === false
+    const buildEnhancingRoot = (extraLabProps = {}) => ({
+      _reactRootContainer: {
+        current: {
+          stateNode: null,
+          child: {
+            memoizedProps: {
+              characterLabyrinth: {
+                currentFloor: 1,
+                roomData: [{ roomType: '/labyrinth_room_types/empty' }],
+                pathData: [{ x: 0, y: 0 }],
+                ...extraLabProps,
+              },
+              labyrinthRoomProgress: null,
+              labyrinthBattleMonsters: null,
+            },
+            stateNode: {
+              state: {
+                characterActions: [
+                  {
+                    actionHrid: '/actions/enhancing/enhance',
+                    primaryItemHash: '/items/lumberjack_bottoms::+10',
+                    currentCount: 3,
+                    maxCount: 20,
+                  },
+                ],
+              },
+            },
+            sibling: null,
+            child: null,
+          },
+          sibling: null,
+        },
+      },
+    });
+
+    const enhancingRoot = buildEnhancingRoot();
+    globalThis.document = {
+      title: '强化 - 伐木工下装 - Milky Way Idle',
+      hidden: false,
+      getElementById(id) {
+        return id === 'root' ? enhancingRoot : null;
+      },
+      querySelector(sel) {
+        return sel === '#root' ? enhancingRoot : null;
+      },
+      querySelectorAll() {
+        return [];
+      },
+    };
+
+    const mirror = new MwiStateMirror({ root: globalThis.document });
+    const snap = mirror.pollOnce();
+    assert.equal(snap.zone, 'enhancing');
+    assert.equal(snap.labyrinth.active, false);
+    assert.equal(resolveEffectiveSceneZone(snap), 'enhancing');
+
+    // Even if a stale isActive: true lingers on characterLabyrinth with no live monsters/progress, explicit non-labyrinth action forces active = false
+    const staleActiveRoot = buildEnhancingRoot({ isActive: true });
+    globalThis.document = {
+      title: '强化 - 伐木工下装 - Milky Way Idle',
+      hidden: false,
+      getElementById(id) {
+        return id === 'root' ? staleActiveRoot : null;
+      },
+      querySelector(sel) {
+        return sel === '#root' ? staleActiveRoot : null;
+      },
+      querySelectorAll() {
+        return [];
+      },
+    };
+    const mirrorStale = new MwiStateMirror({ root: globalThis.document });
+    const snapStale = mirrorStale.pollOnce();
+    assert.equal(snapStale.zone, 'enhancing');
+    assert.equal(snapStale.labyrinth.active, false);
+    assert.equal(resolveEffectiveSceneZone(snapStale), 'enhancing');
+
+    // 1c. DOM-only Chinese enhancing label ('强化 - 伐木工下装') + archived characterLabyrinth -> zone === 'enhancing', labyrinth.active === false
+    const domEnhancingRoot = {
+      _reactRootContainer: {
+        current: {
+          stateNode: null,
+          child: {
+            memoizedProps: {
+              characterLabyrinth: {
+                currentFloor: 12,
+                roomData: [{ roomType: '/labyrinth_room_types/portal' }],
+              },
+              labyrinthRoomProgress: null,
+              labyrinthBattleMonsters: null,
+            },
+            sibling: null,
+            child: null,
+          },
+          sibling: null,
+        },
+      },
+    };
+    globalThis.document = {
+      title: '强化 - 伐木工下装 - Milky Way Idle',
+      hidden: false,
+      getElementById(id) {
+        return id === 'root' ? domEnhancingRoot : null;
+      },
+      querySelector(sel) {
+        return sel === '#root' ? domEnhancingRoot : null;
+      },
+      querySelectorAll() {
+        return [];
+      },
+    };
+    const mirrorDom = new MwiStateMirror({ root: globalThis.document });
+    const snapDom = mirrorDom.pollOnce();
+    assert.equal(snapDom.zone, 'enhancing');
+    assert.equal(snapDom.labyrinth.active, false);
+    assert.equal(resolveEffectiveSceneZone(snapDom), 'enhancing');
+  } finally {
+    globalThis.document = prevDoc;
+  }
+});
+
+test('Hotfix v0.9.2 Gate 2: Active /actions/labyrinth/... or live labyrinthBattleMonsters / labyrinthRoomProgress activates Labyrinth & routes Combat, Skilling, Treasure, and Descend', () => {
+  const prevDoc = globalThis.document;
+  try {
+    const pollFiber = (fiberProps, fiberState = {}, title = 'Milky Way Idle') => {
+      const rootNode = {
+        _reactRootContainer: {
+          current: {
+            stateNode: null,
+            child: {
+              memoizedProps: fiberProps,
+              stateNode: { state: fiberState },
+              sibling: null,
+              child: null,
+            },
+            sibling: null,
+          },
+        },
+      };
+      globalThis.document = {
+        title,
+        hidden: false,
+        getElementById(id) {
+          return id === 'root' ? rootNode : null;
+        },
+        querySelector(sel) {
+          return sel === '#root' ? rootNode : null;
+        },
+        querySelectorAll() {
+          return [];
+        },
+      };
+      return new MwiStateMirror({ root: globalThis.document }).pollOnce();
+    };
+
+    // 2a. /actions/labyrinth/explore in Treasure room (no progress/monsters needed) -> active === true, routes to 'labyrinth'
+    const treasureSnap = pollFiber(
+      {
+        characterLabyrinth: {
+          currentFloor: 14,
+          roomData: [{ roomType: '/labyrinth_room_types/treasure', isCurrent: true }],
+        },
+        labyrinthRoomProgress: null,
+        labyrinthBattleMonsters: null,
+      },
+      { characterActions: [{ actionHrid: '/actions/labyrinth/explore' }] },
+    );
+    assert.equal(treasureSnap.zone, 'labyrinth');
+    assert.equal(treasureSnap.labyrinth.active, true);
+    assert.equal(treasureSnap.labyrinth.roomType, 'treasure');
+    assert.equal(resolveEffectiveSceneZone(treasureSnap), 'labyrinth');
+
+    // 2b. /actions/labyrinth/descend in Descend room -> active === true, routes to 'labyrinth'
+    const descendSnap = pollFiber(
+      {
+        characterLabyrinth: {
+          currentFloor: 15,
+          roomData: { roomType: '/labyrinth_room_types/descend' },
+        },
+        labyrinthRoomProgress: null,
+        labyrinthBattleMonsters: null,
+      },
+      { characterActions: [{ actionHrid: '/actions/labyrinth/descend' }] },
+    );
+    assert.equal(descendSnap.zone, 'labyrinth');
+    assert.equal(descendSnap.labyrinth.active, true);
+    assert.equal(descendSnap.labyrinth.roomType, 'descend');
+    assert.equal(resolveEffectiveSceneZone(descendSnap), 'labyrinth');
+
+    // 2c. Live labyrinthBattleMonsters -> active === true, routes to 'combat' (labyrinth_chamber)
+    const combatSnap = pollFiber({
+      characterLabyrinth: {
+        currentFloor: 12,
+        roomData: {
+          roomType: '/labyrinth_room_types/combat',
+          monsterHrid: '/monsters/shadow_archer',
+          targetLevel: 349,
+        },
+      },
+      labyrinthRoomProgress: null,
+      labyrinthBattleMonsters: [
+        {
+          hrid: '/monsters/shadow_archer',
+          name: '暗影弓手',
+          level: 349,
+          combatDetails: { currentHitpoints: 5000, maxHitpoints: 6000 },
+        },
+      ],
+    });
+    assert.equal(combatSnap.labyrinth.active, true);
+    assert.equal(combatSnap.labyrinth.roomType, 'combat');
+    assert.equal(combatSnap.combat.combatZoneId, 'labyrinth_chamber');
+    assert.equal(resolveEffectiveSceneZone(combatSnap), 'combat');
+
+    // 2d. Live labyrinthRoomProgress in Skilling room -> active === true, routes to matching skillZone ('crafting')
+    const skillingSnap = pollFiber({
+      characterLabyrinth: {
+        currentFloor: 7,
+        roomData: {
+          roomType: '/labyrinth_room_types/skilling',
+          skillHrid: '/skills/crafting',
+        },
+      },
+      labyrinthRoomProgress: { progress: 0.55, remainingSec: 60 },
+      labyrinthBattleMonsters: null,
+    });
+    assert.equal(skillingSnap.labyrinth.active, true);
+    assert.equal(skillingSnap.labyrinth.roomType, 'skilling');
+    assert.equal(skillingSnap.labyrinth.skillZone, 'crafting');
+    assert.equal(resolveEffectiveSceneZone(skillingSnap), 'crafting');
   } finally {
     globalThis.document = prevDoc;
   }
