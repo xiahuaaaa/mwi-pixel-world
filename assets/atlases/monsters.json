@@ -1,12 +1,12 @@
 {
   "id": "monsters",
-  "version": 1,
+  "version": 2,
   "image": "monsters.webp",
   "width": 512,
   "height": 512,
   "logicalWidth": 480,
   "logicalHeight": 270,
-  "monsterCount": 105,
+  "monsterCount": 115,
   "svgProbed": true,
   "frames": {
     "fly": {
@@ -844,6 +844,86 @@
     "celestial_sovereign": {
       "x": 232,
       "y": 416,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "shadow_archer": {
+      "x": 278,
+      "y": 416,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "pyre_hunter": {
+      "x": 324,
+      "y": 416,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "frost_sniper": {
+      "x": 370,
+      "y": 416,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "siren": {
+      "x": 416,
+      "y": 416,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "salamander": {
+      "x": 462,
+      "y": 416,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "dryad": {
+      "x": 2,
+      "y": 462,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "giant_scorpion": {
+      "x": 48,
+      "y": 462,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "giant_mantis": {
+      "x": 94,
+      "y": 462,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "cyclops": {
+      "x": 140,
+      "y": 462,
+      "w": 44,
+      "h": 44,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "mimic": {
+      "x": 186,
+      "y": 462,
       "w": 44,
       "h": 44,
       "anchorX": 0.5,

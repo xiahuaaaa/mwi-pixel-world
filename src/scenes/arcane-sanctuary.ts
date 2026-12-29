@@ -18,6 +18,7 @@ import type { SceneInstance, SecondaryAtlasBinding } from './scene-registry.ts';
 import {
   SkillingJuiceController,
   computeActionCycle,
+  drawLabyrinthRoomOverlay,
   drawSkillingProgressBar,
   drawSkillingShaderFx,
   resolveSkillingPalette,
@@ -91,6 +92,7 @@ export class ArcaneSanctuaryScene implements SceneInstance {
 
   private elapsed = 0;
   private lastCompletionCount = 0;
+  private lastDoubleProgressSeq = 0;
   private ambientTimer = 0;
   private readonly juice = new SkillingJuiceController();
 
@@ -114,9 +116,23 @@ export class ArcaneSanctuaryScene implements SceneInstance {
     this.elapsed = 0;
     this.ambientTimer = 0;
     this.lastCompletionCount = state.completionCount;
+    this.lastDoubleProgressSeq = state.labyrinth?.doubleProgressSeq ?? 0;
     this.juice.reset();
     const active = state.zone !== 'idle' && (state.progress > 0.001 || Boolean(state.actionHrid));
     this.juice.syncProgress(state.progress, state.skilling?.durationSec ?? 0, active);
+    if (this.variant.zone === 'labyrinth' && state.labyrinth?.roomType === 'treasure') {
+      // Trigger golden celebration shower & burst on entering a Labyrinth Treasure room
+      this.juice.triggerCompletion({
+        anchorX: 240,
+        anchorY: 88,
+        yieldLabel: '+1!',
+        currentCount: 1,
+        maxCount: 1,
+        enhancingOutcome: 'success',
+        color: [1.0, 0.90, 0.34],
+      });
+      this.juice.spawnRadialParticles(240, 148, 28, 'spark_gold', 'spark_cyan', 48);
+    }
   }
 
   public exit(): void {
@@ -155,6 +171,12 @@ export class ArcaneSanctuaryScene implements SceneInstance {
       this.juice.spawnRadialParticles(240, 144, outcome === 'success' ? 20 : 16, this.variant.sparkFrame, this.variant.secondarySparkFrame, 48);
     } else if (state.completionCount < this.lastCompletionCount) {
       this.lastCompletionCount = state.completionCount;
+    }
+    const dblSeq = state.labyrinth?.doubleProgressSeq ?? 0;
+    if (dblSeq > this.lastDoubleProgressSeq) {
+      this.lastDoubleProgressSeq = dblSeq;
+      this.juice.triggerDoubleProgress(240, 82);
+      this.juice.spawnRadialParticles(240, 148, 24, 'spark_gold', this.variant.sparkFrame, 48);
     }
   }
 
@@ -243,16 +265,67 @@ export class ArcaneSanctuaryScene implements SceneInstance {
     batcher.drawSprite({ frame: 'hero_shadow', x: heroX + 2, y: heroY + 2 });
     batcher.drawSprite({ frame: 'hero_shadow', x: 240 + sx, y: 206 + sy, scaleX: 2, scaleY: 1 });
 
+    const isTreasureRoom = v.zone === 'labyrinth' && state.labyrinth?.roomType === 'treasure';
+    const isDescendRoom =
+      v.zone === 'labyrinth' &&
+      (state.labyrinth?.roomType === 'descend' || state.labyrinth?.roomType === 'portal');
+
     const propShakeX = this.juice.getPropShakeX(t);
     const flashBoost = this.juice.getPropFlashBoost();
-    batcher.drawSprite({
-      frame: v.centerProp,
-      x: 240 + sx + propShakeX,
-      y: v.centerPropY + sy,
-      r: flashBoost,
-      g: flashBoost,
-      b: flashBoost,
-    });
+    if (isTreasureRoom) {
+      // Ornate Labyrinth Treasure Chest on stepped obsidian stone dais
+      const cx = 240 + sx + propShakeX;
+      const cy = 200 + sy;
+      // Stepped stone dais
+      batcher.drawRect(cx - 44, cy - 8, 88, 12, 0.14, 0.14, 0.22, 0.96);
+      batcher.drawRect(cx - 36, cy - 14, 72, 7, 0.22, 0.22, 0.34, 0.96);
+      batcher.drawRect(cx - 36, cy - 14, 72, 2, 0.96, 0.80, 0.30, 0.85);
+      // Chest base (rich mahogany + bright gold trim)
+      batcher.drawRect(cx - 24, cy - 36, 48, 22, 0.42, 0.22, 0.10, 1.0);
+      batcher.drawRect(cx - 24, cy - 36, 48, 3, 0.98, 0.82, 0.28, 1.0);
+      batcher.drawRect(cx - 24, cy - 17, 48, 3, 0.98, 0.82, 0.28, 1.0);
+      batcher.drawRect(cx - 24, cy - 36, 3, 22, 0.98, 0.82, 0.28, 1.0);
+      batcher.drawRect(cx + 21, cy - 36, 3, 22, 0.98, 0.82, 0.28, 1.0);
+      // Open arched lid tilted back + golden treasure glow inside
+      batcher.drawRect(cx - 24, cy - 52, 48, 12, 0.34, 0.17, 0.08, 1.0);
+      batcher.drawRect(cx - 24, cy - 52, 48, 3, 0.98, 0.84, 0.34, 1.0);
+      batcher.drawRect(cx - 20, cy - 41, 40, 7, 1.0, 0.90, 0.40, 0.95);
+      // Center gold clasp & glowing emerald-cyan gem
+      batcher.drawRect(cx - 4, cy - 34, 8, 9, 1.0, 0.86, 0.32, 1.0);
+      batcher.drawRect(cx - 2, cy - 32, 4, 4, 0.34, 0.98, 0.92, 1.0);
+      // Golden celebration light pillar (vfx_heal_pillar-style vertical radiant beam)
+      const pillarPulse = 0.72 + 0.28 * Math.sin(t * 5.2);
+      batcher.drawRect(cx - 22, cy - 140, 44, 108, 1.0, 0.84, 0.26, 0.18 * pillarPulse, true);
+      batcher.drawRect(cx - 10, cy - 148, 20, 114, 1.0, 0.94, 0.54, 0.28 * pillarPulse, true);
+      // Falling golden loot coins/sparks shower
+      for (let i = 0; i < 8; i++) {
+        const lx = cx - 34 + ((i * 19 + Math.floor(t * 14)) % 68);
+        const ly = cy - 118 + ((i * 23 + Math.floor(t * 36)) % 88);
+        batcher.drawRect(lx, ly, 3, 3, 1.0, 0.92, 0.36, 0.92, true);
+      }
+    } else {
+      batcher.drawSprite({
+        frame: v.centerProp,
+        x: 240 + sx + propShakeX,
+        y: v.centerPropY + sy,
+        r: flashBoost,
+        g: flashBoost,
+        b: flashBoost,
+      });
+      if (isDescendRoom) {
+        // Swirling obsidian-cyan floor staircase & vortex leading to Floor N+1
+        const cx = 240 + sx;
+        const cy = 204 + sy;
+        for (let step = 0; step < 4; step++) {
+          const sw = 62 - step * 12;
+          const syStep = cy - 6 + step * 4;
+          batcher.drawRect(cx - Math.floor(sw / 2), syStep, sw, 3, 0.12 + step * 0.04, 0.20 + step * 0.08, 0.34 + step * 0.10, 0.92);
+        }
+        const swirl = 0.65 + 0.35 * Math.sin(t * 4.4);
+        batcher.drawRect(cx - 26, cy - 2, 52, 8, 0.20, 0.82, 1.0, 0.32 * swirl, true);
+        batcher.drawRect(cx - 14, cy, 28, 4, 0.68, 0.98, 1.0, 0.62 * swirl, true);
+      }
+    }
 
     const bobY = v.zone === 'enhancing' ? Math.round(Math.sin(t * 3.4) * 4 - progress * 8) : 0;
     if (v.zone === 'enhancing') {
@@ -279,6 +352,7 @@ export class ArcaneSanctuaryScene implements SceneInstance {
     batcher.drawSprite({ frame: bodyFrame, x: heroX + cycle.lungeX, y: heroY });
 
     drawSkillingProgressBar(batcher, progress, pal);
+    drawLabyrinthRoomOverlay(batcher, t, state.labyrinth, this.juice.doubleBurstTimer);
     this.juice.renderPopups(batcher);
     batcher.flushAlpha();
 

@@ -68,8 +68,8 @@ test('Phase 3 Bugfix: 魔像洞穴 (T3) (队伍) · #19 and tier/party/battle ma
   }
 });
 
-test('All 17 MWI combat zones (12 normal + 5 dungeons) classify 1:1 to combat & combatZoneId (EN, CN, HRID)', () => {
-  assert.equal(ALL_COMBAT_ZONES.length, 17);
+test('All 18 MWI combat zones (12 normal + 5 dungeons + labyrinth_chamber) classify 1:1 to combat & combatZoneId (EN, CN, HRID)', () => {
+  assert.equal(ALL_COMBAT_ZONES.length, 18);
 
   const zoneInputs = [
     ['smelly_planet', '/actions/combat/smelly_planet', 'Smelly Planet', '臭味星球'],
@@ -101,16 +101,16 @@ test('All 17 MWI combat zones (12 normal + 5 dungeons) classify 1:1 to combat & 
   }
 });
 
-test('105-monster pixel atlas: assets/atlases/monsters.json contains all 105 canonical monsters with grounded anchors', () => {
+test('115-monster pixel atlas: assets/atlases/monsters.json contains all 115 canonical monsters with grounded anchors', () => {
   const manifestPath = resolve(process.cwd(), 'assets/atlases/monsters.json');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   assert.equal(manifest.id, 'monsters');
   assert.equal(manifest.logicalWidth, 480);
   assert.equal(manifest.logicalHeight, 270);
-  assert.equal(manifest.monsterCount, 105);
+  assert.equal(manifest.monsterCount, 115);
 
   const monsterKeys = Object.keys(manifest.frames).filter((k) => k !== 'white_px');
-  assert.equal(monsterKeys.length, 105, `Expected 105 monster frames, got ${monsterKeys.length}`);
+  assert.equal(monsterKeys.length, 115, `Expected 115 monster frames, got ${monsterKeys.length}`);
 
   const spotChecks = [
     'magnetic_golem',

@@ -1061,8 +1061,8 @@ export class BossArenaScene implements SceneInstance {
       aoeCenterX: (aoe?.x ?? primaryAllyPos.x) + shakeX,
       aoeCenterY: (aoe?.y ?? primaryAllyPos.y) + shakeY,
       aoeRadius: aoe?.radius ?? 74,
-      runeIntensity: isAstral ? 1.0 : 0.0,
-      sconceIntensity: isAstral ? 1.0 : 0.0,
+      runeIntensity: isAstral ? 1.0 : biome.propStyle === 'labyrinth_sconces' ? 0.55 : 0.0,
+      sconceIntensity: isAstral ? 1.0 : biome.propStyle === 'labyrinth_sconces' ? 1.25 : 0.0,
       runeColor: biome.runeColor,
       primaryLightColor: biome.primaryLightColor,
       secondaryLightColor: biome.secondaryLightColor,
@@ -1551,6 +1551,45 @@ export class BossArenaScene implements SceneInstance {
       // Glowing emerald swamp pools
       batcher.drawRect(82 + sx, 226 + sy, 48, 5, 0.24, 0.78, 0.44, 0.65 * pulse);
       batcher.drawRect(344 + sx, 224 + sy, 50, 5, 0.34, 0.88, 0.48, 0.65 * pulse);
+    } else if (biome.propStyle === 'labyrinth_sconces') {
+      // Dark torchlit obsidian Labyrinth stone chamber: flagstones + obsidian pillars + flickering warm-orange/cyan wall sconces
+      batcher.drawRect(24 + sx, 166 + sy, 432, 68, 0.08, 0.08, 0.13, 0.52);
+      for (let gx = 48; gx <= 408; gx += 48) {
+        batcher.drawRect(gx + sx, 174 + sy, 38, 2, 0.16, 0.17, 0.26, 0.55);
+        batcher.drawRect(gx + 16 + sx, 204 + sy, 34, 2, 0.14, 0.15, 0.24, 0.5);
+      }
+      // Flanking obsidian stone arch columns
+      const pillars = [18, 444];
+      for (const px of pillars) {
+        batcher.drawRect(px + sx, 46 + sy, 18, 176, 0.07, 0.07, 0.12, 0.92);
+        batcher.drawRect(px + 2 + sx, 48 + sy, 4, 172, 0.16, 0.17, 0.25, 0.85);
+        batcher.drawRect(px + sx, 44 + sy, 18, 5, 0.22, 0.24, 0.34, 0.95);
+      }
+      // Flickering warm-orange & arcane-cyan wall sconces
+      const flickerA = 0.72 + 0.28 * Math.sin(t * 11.4);
+      const flickerB = 0.72 + 0.28 * Math.cos(t * 9.8 + 1.3);
+      const sconces: readonly [number, number, boolean, number][] = [
+        [38, 108, true, flickerA],
+        [132, 88, false, flickerB],
+        [348, 88, false, flickerA],
+        [442, 108, true, flickerB],
+      ];
+      for (const [tx, ty, isWarm, fl] of sconces) {
+        // Iron sconce bracket & torch shaft
+        batcher.drawRect(tx - 2 + sx, ty + sy, 4, 12, 0.18, 0.16, 0.22, 0.95);
+        batcher.drawRect(tx - 4 + sx, ty - 2 + sy, 8, 3, 0.34, 0.30, 0.40, 0.95);
+        // Flame core + outer glow halo
+        const flameH = Math.round(6 + fl * 4);
+        if (isWarm) {
+          batcher.drawRect(tx - 7 + sx, ty - 14 + sy, 14, 14, 1.0, 0.46, 0.12, 0.26 * fl, true);
+          batcher.drawRect(tx - 3 + sx, ty - flameH - 1 + sy, 6, flameH, 1.0, 0.56, 0.18, 0.95);
+          batcher.drawRect(tx - 1 + sx, ty - flameH + 1 + sy, 2, Math.max(2, flameH - 3), 1.0, 0.92, 0.48, 1.0);
+        } else {
+          batcher.drawRect(tx - 7 + sx, ty - 14 + sy, 14, 14, 0.18, 0.78, 1.0, 0.26 * fl, true);
+          batcher.drawRect(tx - 3 + sx, ty - flameH - 1 + sy, 6, flameH, 0.24, 0.84, 1.0, 0.95);
+          batcher.drawRect(tx - 1 + sx, ty - flameH + 1 + sy, 2, Math.max(2, flameH - 3), 0.78, 0.98, 1.0, 1.0);
+        }
+      }
     }
   }
 

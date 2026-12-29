@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MWI · Pixel World
 // @namespace    mwi-pixel-world
-// @version      0.8.5
+// @version      0.9.0
 // @description  Milky Way Idle — State-Driven Multi-Scene Router & All 13 MWI Skill + Idle Hi-Bit WebGL2 Scenes
 // @match        https://www.milkywayidle.com/*
 // @match        https://test.milkywayidle.com/*
@@ -136,6 +136,10 @@
     equippedArmor: [
       '[class*="EquipmentPanel_body"]',
       "[data-mwi-armor]"
+    ],
+    labyrinthPanel: [
+      '[class*="LabyrinthPanel_"]',
+      "[data-mwi-labyrinth]"
     ]
   };
   function queryFirst(selectors, root = document) {
@@ -166,7 +170,8 @@
     "sinister_circus",
     "enchanted_fortress",
     "pirate_cove",
-    "constellation_temple"
+    "constellation_temple",
+    "labyrinth_chamber"
   ]), COMBAT_BIOMES = Object.freeze({
     smelly_planet: {
       id: "smelly_planet",
@@ -456,6 +461,23 @@
       ambientColor: [1, 0.92, 0.58],
       propStyle: "stars",
       defaultMonsters: ["star_guardian", "solar_archon", "celestial_sovereign"]
+    },
+    labyrinth_chamber: {
+      id: "labyrinth_chamber",
+      nameEn: "Labyrinth Chamber",
+      nameCn: "\u8FF7\u5BAB\u77F3\u5BA4",
+      isDungeon: !0,
+      backdropArchetype: "cavern",
+      clearColor: [0.03, 0.03, 0.06],
+      skyTint: [0.56, 0.52, 0.68],
+      floorTint: [0.58, 0.56, 0.68],
+      pillarTint: [0.48, 0.46, 0.6],
+      runeColor: [0.28, 0.86, 1],
+      primaryLightColor: [1, 0.54, 0.18],
+      secondaryLightColor: [0.24, 0.86, 1],
+      ambientColor: [1, 0.72, 0.36],
+      propStyle: "labyrinth_sconces",
+      defaultMonsters: ["shadow_archer", "mimic", "cyclops"]
     }
   });
   function getCombatBiome(zoneId) {
@@ -463,7 +485,18 @@
   }
 
   // src/core/state-mirror.ts
-  var INITIAL_SKILLING_TELEMETRY = Object.freeze({
+  var INITIAL_LABYRINTH_TELEMETRY = Object.freeze({
+    active: !1,
+    floor: 1,
+    roomType: "portal",
+    skillZone: null,
+    monsterId: null,
+    monsterName: null,
+    monsterLevel: null,
+    roomProgress: 0,
+    remainingSec: null,
+    doubleProgressSeq: 0
+  }), INITIAL_SKILLING_TELEMETRY = Object.freeze({
     actionHrid: null,
     targetSlug: null,
     tierPalette: "standard",
@@ -510,6 +543,7 @@
     completionCount: 0,
     combat: INITIAL_COMBAT_TELEMETRY,
     skilling: INITIAL_SKILLING_TELEMETRY,
+    labyrinth: INITIAL_LABYRINTH_TELEMETRY,
     updatedAt: 0,
     source: "idle"
   }), HRID_RULES = [
@@ -1050,6 +1084,222 @@
   function findLiveSkillingFiberState(rootEl, cachedFiber, maxNodes = 300) {
     return bfsReactRootFiber(rootEl, cachedFiber, maxNodes, pickFreshestSkillingFiber);
   }
+  var LABYRINTH_MONSTER_STYLES = Object.freeze({
+    shadow_archer: "ranged",
+    pyre_hunter: "ranged",
+    frost_sniper: "ranged",
+    siren: "magic_water",
+    salamander: "magic_fire",
+    dryad: "magic_nature",
+    mimic: "stab",
+    giant_mantis: "slash",
+    cyclops: "smash",
+    giant_scorpion: "smash"
+  }), LABYRINTH_MONSTER_NAMES = Object.freeze({
+    shadow_archer: "\u6697\u5F71\u5F13\u624B",
+    pyre_hunter: "\u706B\u7130\u730E\u624B",
+    frost_sniper: "\u971C\u51BB\u72D9\u51FB\u624B",
+    siren: "\u6D77\u5996",
+    salamander: "\u706B\u8725\u8734",
+    dryad: "\u6811\u7CBE",
+    giant_scorpion: "\u5DE8\u874E",
+    giant_mantis: "\u5DE8\u87B3\u8782",
+    cyclops: "\u72EC\u773C\u5DE8\u4EBA",
+    mimic: "\u5B9D\u7BB1\u602A"
+  }), LABYRINTH_SKILLING_ZONES = Object.freeze([
+    "milking",
+    "foraging",
+    "woodcutting",
+    "cheesesmithing",
+    "crafting",
+    "tailoring",
+    "cooking",
+    "brewing",
+    "alchemy",
+    "enhancing"
+  ]);
+  function classifyLabyrinthSkillZone(input) {
+    if (!input) return null;
+    let lower = input.toLowerCase().trim(), hridMatch = lower.match(/\/(?:skills|actions)\/([a-z_]+)/);
+    if (hridMatch) {
+      let slug = hridMatch[1];
+      if (LABYRINTH_SKILLING_ZONES.includes(slug)) return slug;
+    }
+    let direct = lower;
+    if (LABYRINTH_SKILLING_ZONES.includes(direct)) return direct;
+    let classified = classifyActionCategory(input);
+    return LABYRINTH_SKILLING_ZONES.includes(classified) ? classified : null;
+  }
+  function normalizeLabyrinthRoomType(raw) {
+    let s = typeof raw == "string" ? raw.toLowerCase() : "";
+    return s.includes("combat") || s.includes("battle") || s.includes("fight") || s.includes("\u6218\u6597") ? "combat" : s.includes("skill") || s.includes("gather") || s.includes("craft") || s.includes("\u751F\u6D3B") || s.includes("\u6280\u80FD") ? "skilling" : s.includes("treasure") || s.includes("chest") || s.includes("loot") || s.includes("\u5B9D\u85CF") || s.includes("\u5B9D\u7BB1") ? "treasure" : s.includes("descend") || s.includes("stair") || s.includes("exit") || s.includes("\u4F20\u9001") || s.includes("\u4E0B\u5C42") ? "descend" : "portal";
+  }
+  function normalizeLabyrinthMonsterSlug(hridOrName) {
+    if (!hridOrName) return null;
+    let trimmed = hridOrName.trim();
+    if (!trimmed) return null;
+    let slug = trimmed.replace(/^\/monsters\//i, "").replace(/^.*\//, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+    if (slug && slug in LABYRINTH_MONSTER_STYLES) return slug;
+    for (let [k, cn] of Object.entries(LABYRINTH_MONSTER_NAMES))
+      if (trimmed.includes(cn) || trimmed.toLowerCase().includes(k.replace(/_/g, " ")))
+        return k;
+    return slug || null;
+  }
+  function getLabyrinthMonsterCombatStyle(monsterId) {
+    return monsterId && monsterId in LABYRINTH_MONSTER_STYLES ? LABYRINTH_MONSTER_STYLES[monsterId] : "smash";
+  }
+  function findActiveLabyrinthRoom(cl) {
+    let directCandidates = [cl.currentRoom, cl.activeRoom, cl.room];
+    for (let cand of directCandidates)
+      if (cand && typeof cand == "object" && !Array.isArray(cand)) {
+        let rec = cand;
+        if (rec.roomType || rec.monsterHrid || rec.skillHrid) return rec;
+      }
+    let rd = cl.roomData;
+    if (rd && typeof rd == "object" && !Array.isArray(rd)) {
+      let rec = rd;
+      if (rec.roomType || rec.monsterHrid || rec.skillHrid) return rec;
+      let vals = Object.values(rec).filter((v) => !!(v && typeof v == "object")), activeVal = vals.find((v) => v.isCurrent || v.active || v.inProgress || v.isActive);
+      if (activeVal) return activeVal;
+      let typedVal = vals.find((v) => typeof v.roomType == "string");
+      if (typedVal) return typedVal;
+    }
+    if (Array.isArray(rd)) {
+      let flat = [];
+      for (let item of rd)
+        if (Array.isArray(item))
+          for (let sub of item)
+            sub && typeof sub == "object" && flat.push(sub);
+        else item && typeof item == "object" && flat.push(item);
+      let pos = cl.currentPos ?? cl.currentPosition ?? cl.playerPos;
+      if (pos && typeof pos.x == "number" && typeof pos.y == "number") {
+        let row = rd[pos.y];
+        if (Array.isArray(row) && row[pos.x] && typeof row[pos.x] == "object")
+          return row[pos.x];
+      }
+      let activeRoom = flat.find((r) => r.isCurrent || r.active || r.inProgress || r.isActive);
+      if (activeRoom) return activeRoom;
+      let combatOrSkill = flat.find(
+        (r) => typeof r.roomType == "string" && !String(r.roomType).includes("empty") && !r.cleared
+      );
+      if (combatOrSkill) return combatOrSkill;
+      if (flat.length > 0) return flat[0];
+    }
+    return null;
+  }
+  function parseLabyrinthBattleMonsters(rawMonsters, fallbackMonsterId, fallbackLevel) {
+    if (!Array.isArray(rawMonsters)) return [];
+    let out = [];
+    return rawMonsters.forEach((raw, idx) => {
+      if (!raw || typeof raw != "object") return;
+      let rec = raw, hrid = typeof rec.hrid == "string" && rec.hrid || typeof rec.monsterHrid == "string" && rec.monsterHrid || null, monsterId = normalizeLabyrinthMonsterSlug(hrid) ?? fallbackMonsterId, displayName = (typeof rec.name == "string" && rec.name.trim() ? rec.name.trim() : null) ?? (monsterId && LABYRINTH_MONSTER_NAMES[monsterId]) ?? (monsterId ? humanizeHridSegment(monsterId) : `Labyrinth Foe ${idx + 1}`), details = rec.combatDetails ?? {}, maxHp = (typeof details.maxHitpoints == "number" && details.maxHitpoints > 0 ? details.maxHitpoints : null) ?? (typeof rec.maxHitpoints == "number" && rec.maxHitpoints > 0 ? rec.maxHitpoints : null) ?? (typeof rec.maxHp == "number" && rec.maxHp > 0 ? rec.maxHp : null) ?? Math.max(1200, (fallbackLevel ?? 100) * 18), hp = (typeof details.currentHitpoints == "number" ? details.currentHitpoints : null) ?? (typeof rec.currentHitpoints == "number" ? rec.currentHitpoints : null) ?? (typeof rec.hp == "number" ? rec.hp : null) ?? maxHp, maxMp = (typeof details.maxManapoints == "number" && details.maxManapoints > 0 ? details.maxManapoints : null) ?? (typeof rec.maxManapoints == "number" && rec.maxManapoints > 0 ? rec.maxManapoints : null) ?? 300, mp = (typeof details.currentManapoints == "number" ? details.currentManapoints : null) ?? (typeof rec.currentManapoints == "number" ? rec.currentManapoints : null) ?? maxMp, extras = readActorFiberExtras(rec);
+      out.push({
+        id: `labyrinth_enemy_${idx}_${monsterId ?? "foe"}`,
+        name: displayName,
+        isAlly: !1,
+        monsterId,
+        hp: Math.max(0, Math.round(hp)),
+        maxHp: Math.max(1, Math.round(maxHp)),
+        mp: Math.max(0, Math.round(mp)),
+        maxMp: Math.max(1, Math.round(maxMp)),
+        alive: hp > 0,
+        combatStyle: getLabyrinthMonsterCombatStyle(monsterId),
+        weaponTier: "novice",
+        castingAbilityName: typeof extras.preparingAbilityHrid == "string" ? humanizeHridSegment(extras.preparingAbilityHrid) : null,
+        castProgress: typeof rec.castProgress == "number" ? clampProgress(rec.castProgress) : 0,
+        castSeq: 0,
+        ...extras
+      });
+    }), out;
+  }
+  function extractLabyrinthState(candidate) {
+    if (!candidate || typeof candidate != "object") return null;
+    let root = candidate, obj = root.state && typeof root.state == "object" ? root.state : root, cl = obj.characterLabyrinth, lrp = obj.labyrinthRoomProgress, lbm = obj.labyrinthBattleMonsters, hasCl = !!(cl && typeof cl == "object"), hasLbm = Array.isArray(lbm) && lbm.length > 0, hasLrp = typeof lrp == "number" && Number.isFinite(lrp) || !!(lrp && typeof lrp == "object");
+    if (!hasCl && !hasLbm && !hasLrp) return null;
+    let floorRaw = cl?.currentFloor ?? cl?.floor, floor = typeof floorRaw == "number" && Number.isFinite(floorRaw) && floorRaw >= 1 ? Math.round(floorRaw) : 1, activeRoom = hasCl ? findActiveLabyrinthRoom(cl) : null, rawRoomType = activeRoom?.roomType ?? cl?.roomType ?? (hasLbm ? "/labyrinth_room_types/combat" : void 0), roomType = normalizeLabyrinthRoomType(rawRoomType);
+    roomType === "portal" && hasLbm && (roomType = "combat");
+    let rawSkillHrid = typeof activeRoom?.skillHrid == "string" && activeRoom.skillHrid || typeof cl?.skillHrid == "string" && cl.skillHrid || null, skillZone = classifyLabyrinthSkillZone(rawSkillHrid);
+    roomType === "portal" && skillZone && (roomType = "skilling");
+    let firstMonsterRec = hasLbm && lbm[0] && typeof lbm[0] == "object" ? lbm[0] : null, rawMonsterHrid = typeof activeRoom?.monsterHrid == "string" && activeRoom.monsterHrid || typeof firstMonsterRec?.hrid == "string" && firstMonsterRec.hrid || typeof firstMonsterRec?.monsterHrid == "string" && firstMonsterRec.monsterHrid || null, monsterId = normalizeLabyrinthMonsterSlug(rawMonsterHrid), rawLevel = activeRoom?.targetLevel ?? activeRoom?.monsterLevel ?? firstMonsterRec?.level ?? firstMonsterRec?.targetLevel, monsterLevel = typeof rawLevel == "number" && Number.isFinite(rawLevel) && rawLevel > 0 ? Math.round(rawLevel) : null, battleMonsters = parseLabyrinthBattleMonsters(lbm, monsterId, monsterLevel), monsterName = battleMonsters[0]?.name ?? (typeof firstMonsterRec?.name == "string" && firstMonsterRec.name.trim() ? firstMonsterRec.name.trim() : null) ?? (monsterId && LABYRINTH_MONSTER_NAMES[monsterId]) ?? (monsterId ? humanizeHridSegment(monsterId) : null), roomProgress = 0, remainingSec = null, doubleProgressCount = null, isDoubleProgress = !1;
+    if (typeof lrp == "number" && Number.isFinite(lrp))
+      roomProgress = clampProgress(lrp > 1 ? lrp / 100 : lrp);
+    else if (lrp && typeof lrp == "object") {
+      let pr = lrp;
+      typeof pr.progress == "number" && Number.isFinite(pr.progress) ? roomProgress = clampProgress(pr.progress > 1 ? pr.progress / 100 : pr.progress) : typeof pr.currentProgress == "number" && typeof pr.maxProgress == "number" && pr.maxProgress > 0 ? roomProgress = clampProgress(pr.currentProgress / pr.maxProgress) : typeof pr.current == "number" && typeof pr.target == "number" && pr.target > 0 && (roomProgress = clampProgress(pr.current / pr.target));
+      let rem = pr.remainingSec ?? pr.remainingSeconds ?? pr.remainingTime ?? pr.timeRemaining;
+      if (typeof rem == "number" && Number.isFinite(rem) && rem >= 0)
+        remainingSec = rem > 1e3 ? Math.round(rem / 1e3) : Math.round(rem);
+      else if (typeof pr.endTime == "string" || typeof pr.expiresAt == "string") {
+        let endMs = Date.parse(String(pr.endTime ?? pr.expiresAt));
+        Number.isFinite(endMs) && (remainingSec = Math.max(0, Math.round((endMs - Date.now()) / 1e3)));
+      }
+      typeof pr.doubleProgressCount == "number" && Number.isFinite(pr.doubleProgressCount) && (doubleProgressCount = pr.doubleProgressCount), (pr.isDoubleProgress === !0 || pr.doubleProgress === !0) && (isDoubleProgress = !0);
+    }
+    let active = !!(hasLbm || hasCl && cl.isActive !== !1 && (activeRoom !== null || typeof cl.currentFloor == "number" || cl.roomData || cl.pathData));
+    return {
+      telemetry: Object.freeze({
+        active,
+        floor,
+        roomType,
+        skillZone,
+        monsterId,
+        monsterName,
+        monsterLevel,
+        roomProgress,
+        remainingSec,
+        doubleProgressSeq: 0
+      }),
+      battleMonsters,
+      doubleProgressCount,
+      isDoubleProgress
+    };
+  }
+  function scoreLabyrinthCandidate(obj) {
+    if (!obj || typeof obj != "object") return -1;
+    let r = obj, score = -1;
+    if (r.characterLabyrinth && typeof r.characterLabyrinth == "object") {
+      score = Math.max(score, 20);
+      let cl = r.characterLabyrinth;
+      typeof cl.currentFloor == "number" && (score += 20), (cl.roomData || cl.currentRoom) && (score += 30);
+    }
+    return r.labyrinthRoomProgress !== void 0 && r.labyrinthRoomProgress !== null && (score = Math.max(score, 10) + 25), Array.isArray(r.labyrinthBattleMonsters) && r.labyrinthBattleMonsters.length > 0 && (score = Math.max(score, 10) + 40), score;
+  }
+  function pickFreshestLabyrinthFiber(fiber) {
+    let best = null, inspect = (f) => {
+      if (!(!f || typeof f != "object"))
+        for (let cand of [f.memoizedProps, f.stateNode?.state]) {
+          let s = scoreLabyrinthCandidate(cand);
+          if (s >= 0 && (!best || s > best.score)) {
+            let extracted = extractLabyrinthState(cand);
+            extracted && (best = { data: extracted, fiber: f, score: s });
+          }
+        }
+    };
+    return inspect(fiber), inspect(fiber.alternate), best ? {
+      data: best.data,
+      fiber: best.fiber
+    } : null;
+  }
+  function findLiveLabyrinthFiberState(rootEl, cachedFiber, maxNodes = 6e3) {
+    return bfsReactRootFiber(rootEl, cachedFiber, maxNodes, pickFreshestLabyrinthFiber);
+  }
+  function readDomLabyrinthFallback(root) {
+    let panel = queryFirst(MWI_SELECTORS.labyrinthPanel, root);
+    if (!panel || typeof panel.offsetParent < "u" && panel.offsetParent === null) return null;
+    let text = (panel.textContent ?? "").trim(), floorMatch = text.match(/(?:Floor|F|第)\s*(\d+)/i), floor = floorMatch ? Math.max(1, Number.parseInt(floorMatch[1], 10)) : 1, remMatch = text.match(/(\d+)\s*s\b/i), remainingSec = remMatch ? Number.parseInt(remMatch[1], 10) : null, pctMatch = text.match(/(\d+(?:\.\d+)?)\s*%/), roomProgress = pctMatch ? clampProgress(Number.parseFloat(pctMatch[1]) / 100) : 0, skillZone = classifyLabyrinthSkillZone(text), monsterId = normalizeLabyrinthMonsterSlug(text), roomType = monsterId ? "combat" : skillZone ? "skilling" : normalizeLabyrinthRoomType(text);
+    return Object.freeze({
+      active: !0,
+      floor,
+      roomType,
+      skillZone,
+      monsterId,
+      monsterName: monsterId ? LABYRINTH_MONSTER_NAMES[monsterId] ?? humanizeHridSegment(monsterId) : null,
+      monsterLevel: null,
+      roomProgress,
+      remainingSec,
+      doubleProgressSeq: 0
+    });
+  }
   function readFiberSnapshot(el, maxSteps = 45) {
     if (!el) return null;
     try {
@@ -1263,6 +1513,14 @@
     combatMode = "live";
     cachedBattleFiber = null;
     cachedSkillingFiber = null;
+    cachedLabyrinthFiber = null;
+    prevLabyrinthRoomKey = null;
+    prevLabyrinthProgress = 0;
+    prevLabyrinthStepDelta = 0;
+    prevDoubleProgressCount = null;
+    labyrinthDoubleProgressSeq = 0;
+    lastLabyrinthDoubleCount = null;
+    lastLabyrinthIsDouble = !1;
     prevRecentLootCounter = null;
     lastRecentLootCounter = null;
     prevEnhancingLevel = null;
@@ -1313,6 +1571,29 @@
     setOverrideState(override) {
       this.overrideState = override, this.pollOnce();
     }
+    setMockLabyrinthState(override) {
+      if (!override) {
+        this.setOverrideState(null);
+        return;
+      }
+      let mergedLab = {
+        ...INITIAL_LABYRINTH_TELEMETRY,
+        active: !0,
+        ...override
+      }, isCombat = mergedLab.active && mergedLab.roomType === "combat", monsterId = mergedLab.monsterId ?? (isCombat ? "shadow_archer" : null), monsterName = mergedLab.monsterName ?? (monsterId ? LABYRINTH_MONSTER_NAMES[monsterId] ?? humanizeHridSegment(monsterId) : null);
+      this.setOverrideState({
+        zone: "labyrinth",
+        actionName: isCombat ? `Labyrinth F${mergedLab.floor} \xB7 ${monsterName ?? "Combat"}` : mergedLab.roomType === "skilling" ? `Labyrinth F${mergedLab.floor} \xB7 ${mergedLab.skillZone ?? "Skilling"}` : `Labyrinth F${mergedLab.floor} \xB7 ${mergedLab.roomType}`,
+        actionHrid: mergedLab.roomType === "skilling" && mergedLab.skillZone ? `/actions/${mergedLab.skillZone}/labyrinth_challenge` : "/actions/labyrinth/explore",
+        progress: mergedLab.roomProgress,
+        monsterName,
+        labyrinth: {
+          ...mergedLab,
+          monsterId,
+          monsterName
+        }
+      });
+    }
     pollOnce() {
       let rawNext = this.readSnapshot(), lootCounterTicked = rawNext.zone !== "idle" && rawNext.zone === this.state.zone && (this.state.actionHrid && rawNext.actionHrid ? this.state.actionHrid === rawNext.actionHrid : this.state.actionName === rawNext.actionName) && this.lastRecentLootCounter !== null && this.prevRecentLootCounter !== null && this.lastRecentLootCounter > this.prevRecentLootCounter;
       this.prevRecentLootCounter = this.lastRecentLootCounter;
@@ -1328,6 +1609,21 @@
         ...rawNext.skilling,
         enhancingOutcome,
         recentYieldLabel
+      }), rawLab = rawNext.labyrinth, doubleProgressSeq = rawLab.doubleProgressSeq;
+      if (rawLab.active) {
+        let roomKey = `${rawLab.floor}:${rawLab.roomType}:${rawLab.skillZone ?? ""}:${rawLab.monsterId ?? ""}`;
+        if (this.prevLabyrinthRoomKey !== roomKey)
+          this.prevLabyrinthRoomKey = roomKey, this.prevLabyrinthProgress = rawLab.roomProgress, this.prevLabyrinthStepDelta = 0, this.prevDoubleProgressCount = this.lastLabyrinthDoubleCount, doubleProgressSeq > this.labyrinthDoubleProgressSeq && (this.labyrinthDoubleProgressSeq = doubleProgressSeq);
+        else {
+          let delta = rawLab.roomProgress - this.prevLabyrinthProgress, explicitCountUp = this.lastLabyrinthDoubleCount !== null && this.prevDoubleProgressCount !== null && this.lastLabyrinthDoubleCount > this.prevDoubleProgressCount, heuristicDoubleJump = delta >= 0.15 || this.prevLabyrinthStepDelta > 5e-3 && delta >= this.prevLabyrinthStepDelta * 1.75 && delta >= 0.04;
+          (explicitCountUp || this.lastLabyrinthIsDouble || heuristicDoubleJump) && (this.labyrinthDoubleProgressSeq += 1), delta > 5e-3 && !heuristicDoubleJump && (this.prevLabyrinthStepDelta = delta), this.prevLabyrinthProgress = rawLab.roomProgress, this.prevDoubleProgressCount = this.lastLabyrinthDoubleCount;
+        }
+        doubleProgressSeq = Math.max(doubleProgressSeq, this.labyrinthDoubleProgressSeq);
+      } else
+        this.prevLabyrinthRoomKey = null, this.prevLabyrinthProgress = 0, this.prevLabyrinthStepDelta = 0, this.prevDoubleProgressCount = null;
+      let labyrinth = Object.freeze({
+        ...rawLab,
+        doubleProgressSeq
       }), prevCombat = this.state.combat, rawCombat = rawNext.combat, derivedActionEvents = [], coveredPrimaryEnemyHit = !1, coveredPrimaryAllyHit = !1, pushActEv = (ev) => {
         derivedActionEvents.push(
           Object.freeze({ id: this.nextCombatEventId++, ...ev, timestamp: rawNext.updatedAt })
@@ -1456,8 +1752,9 @@
         recentXp: Object.freeze([...rawNext.recentXp]),
         completionCount,
         combat,
-        skilling
-      }), actorDiff = (a, p) => !p || a.id !== p.id || a.hp !== p.hp || a.combatStyle !== p.combatStyle || a.castingAbilityName !== p.castingAbilityName || a.attackAttemptCounter !== p.attackAttemptCounter || a.damageSplatCounter !== p.damageSplatCounter || a.criticalDamageSplatCounter !== p.criticalDamageSplatCounter, actorsChanged = next.combat.allies.some((a, i) => actorDiff(a, this.state.combat.allies[i])) || next.combat.enemies.some((e, i) => actorDiff(e, this.state.combat.enemies[i])), changed = completed || actorsChanged || next.zone !== this.state.zone || next.actionName !== this.state.actionName || next.actionHrid !== this.state.actionHrid || Math.abs(next.progress - this.state.progress) > 5e-3 || next.currentCount !== this.state.currentCount || next.maxCount !== this.state.maxCount || next.primaryItemHash !== this.state.primaryItemHash || next.monsterName !== this.state.monsterName || next.characterName !== this.state.characterName || next.recentLoot.length !== this.state.recentLoot.length || next.recentXp.length !== this.state.recentXp.length || next.combat.mode !== this.state.combat.mode || next.combat.combatZoneId !== this.state.combat.combatZoneId || next.combat.allies.length !== this.state.combat.allies.length || next.combat.enemies.length !== this.state.combat.enemies.length || next.combat.actionEvents.length > 0 || next.combat.swingSeq !== this.state.combat.swingSeq || next.combat.bossSwingSeq !== this.state.combat.bossSwingSeq || next.combat.bossHp !== this.state.combat.bossHp || next.combat.playerHp !== this.state.combat.playerHp || next.combat.equipment.weaponTier !== this.state.combat.equipment.weaponTier || next.combat.equipment.armorTier !== this.state.combat.equipment.armorTier || next.combat.aoeTelegraph?.active !== this.state.combat.aoeTelegraph?.active || (next.combat.aoeTelegraph?.progress ?? -1) !== (this.state.combat.aoeTelegraph?.progress ?? -1) || next.combat.events.length > 0 || next.skilling.tierPalette !== this.state.skilling.tierPalette || next.skilling.enhancingOutcome !== this.state.skilling.enhancingOutcome || next.skilling.enhancingLevel !== this.state.skilling.enhancingLevel || next.skilling.queueLength !== this.state.skilling.queueLength || next.skilling.alchemyMode !== this.state.skilling.alchemyMode;
+        skilling,
+        labyrinth
+      }), actorDiff = (a, p) => !p || a.id !== p.id || a.hp !== p.hp || a.combatStyle !== p.combatStyle || a.castingAbilityName !== p.castingAbilityName || a.attackAttemptCounter !== p.attackAttemptCounter || a.damageSplatCounter !== p.damageSplatCounter || a.criticalDamageSplatCounter !== p.criticalDamageSplatCounter, actorsChanged = next.combat.allies.some((a, i) => actorDiff(a, this.state.combat.allies[i])) || next.combat.enemies.some((e, i) => actorDiff(e, this.state.combat.enemies[i])), changed = completed || actorsChanged || next.zone !== this.state.zone || next.actionName !== this.state.actionName || next.actionHrid !== this.state.actionHrid || Math.abs(next.progress - this.state.progress) > 5e-3 || next.currentCount !== this.state.currentCount || next.maxCount !== this.state.maxCount || next.primaryItemHash !== this.state.primaryItemHash || next.monsterName !== this.state.monsterName || next.characterName !== this.state.characterName || next.recentLoot.length !== this.state.recentLoot.length || next.recentXp.length !== this.state.recentXp.length || next.combat.mode !== this.state.combat.mode || next.combat.combatZoneId !== this.state.combat.combatZoneId || next.combat.allies.length !== this.state.combat.allies.length || next.combat.enemies.length !== this.state.combat.enemies.length || next.combat.actionEvents.length > 0 || next.combat.swingSeq !== this.state.combat.swingSeq || next.combat.bossSwingSeq !== this.state.combat.bossSwingSeq || next.combat.bossHp !== this.state.combat.bossHp || next.combat.playerHp !== this.state.combat.playerHp || next.combat.equipment.weaponTier !== this.state.combat.equipment.weaponTier || next.combat.equipment.armorTier !== this.state.combat.equipment.armorTier || next.combat.aoeTelegraph?.active !== this.state.combat.aoeTelegraph?.active || (next.combat.aoeTelegraph?.progress ?? -1) !== (this.state.combat.aoeTelegraph?.progress ?? -1) || next.combat.events.length > 0 || next.skilling.tierPalette !== this.state.skilling.tierPalette || next.skilling.enhancingOutcome !== this.state.skilling.enhancingOutcome || next.skilling.enhancingLevel !== this.state.skilling.enhancingLevel || next.skilling.queueLength !== this.state.skilling.queueLength || next.skilling.alchemyMode !== this.state.skilling.alchemyMode || next.labyrinth.active !== this.state.labyrinth.active || next.labyrinth.floor !== this.state.labyrinth.floor || next.labyrinth.roomType !== this.state.labyrinth.roomType || next.labyrinth.skillZone !== this.state.labyrinth.skillZone || next.labyrinth.monsterId !== this.state.labyrinth.monsterId || Math.abs(next.labyrinth.roomProgress - this.state.labyrinth.roomProgress) > 5e-3 || next.labyrinth.remainingSec !== this.state.labyrinth.remainingSec || next.labyrinth.doubleProgressSeq !== this.state.labyrinth.doubleProgressSeq;
       if (this.state = next, changed)
         for (let listener of this.listeners)
           try {
@@ -1481,30 +1778,53 @@
     readSnapshot() {
       let now = Date.now();
       if (this.overrideState) {
-        let actionName2 = this.overrideState.actionName ?? this.state.actionName ?? "Idle", actionHrid2 = this.overrideState.actionHrid !== void 0 ? this.overrideState.actionHrid : null, zone2 = this.overrideState.zone ?? classifyActionCategory(actionHrid2 ?? actionName2), ovCombat = this.overrideState.combat, weaponHrid2 = ovCombat?.equipment?.weaponHrid ?? this.state.combat.equipment.weaponHrid, armorHrid2 = ovCombat?.equipment?.armorHrid ?? this.state.combat.equipment.armorHrid, equipment2 = {
+        this.lastLabyrinthDoubleCount = null, this.lastLabyrinthIsDouble = !1;
+        let actionName2 = this.overrideState.actionName ?? this.state.actionName ?? "Idle", actionHrid2 = this.overrideState.actionHrid !== void 0 ? this.overrideState.actionHrid : null, ovLab = this.overrideState.labyrinth, zone2 = this.overrideState.zone ?? (ovLab?.active ? "labyrinth" : classifyActionCategory(actionHrid2 ?? actionName2)), labyrinth2 = ovLab ? {
+          ...INITIAL_LABYRINTH_TELEMETRY,
+          ...ovLab,
+          active: ovLab.active ?? !0,
+          roomProgress: clampProgress(ovLab.roomProgress ?? this.overrideState.progress ?? 0)
+        } : zone2 === "labyrinth" ? { ...INITIAL_LABYRINTH_TELEMETRY, active: !0, roomType: "portal" } : INITIAL_LABYRINTH_TELEMETRY, isLabCombat2 = labyrinth2.active && labyrinth2.roomType === "combat", ovCombat = this.overrideState.combat, weaponHrid2 = ovCombat?.equipment?.weaponHrid ?? this.state.combat.equipment.weaponHrid, armorHrid2 = ovCombat?.equipment?.armorHrid ?? this.state.combat.equipment.armorHrid, equipment2 = {
           weaponTier: ovCombat?.equipment?.weaponTier ?? classifyWeaponTier(weaponHrid2),
           armorTier: ovCombat?.equipment?.armorTier ?? classifyArmorTier(armorHrid2),
           weaponHrid: weaponHrid2,
           armorHrid: armorHrid2
-        }, combatZoneId2 = ovCombat?.combatZoneId ?? classifyCombatZone(actionHrid2) ?? classifyCombatZone(actionName2) ?? "dragon_planet", fallbackActors = zone2 === "combat" && (!ovCombat?.allies?.length || !ovCombat?.enemies?.length) ? buildFallbackActors(
+        }, combatZoneId2 = ovCombat?.combatZoneId ?? (isLabCombat2 ? "labyrinth_chamber" : classifyCombatZone(actionHrid2) ?? classifyCombatZone(actionName2) ?? "dragon_planet"), labMonsterId = labyrinth2.monsterId ?? "shadow_archer", labMonsterName = labyrinth2.monsterName ?? LABYRINTH_MONSTER_NAMES[labMonsterId] ?? humanizeHridSegment(labMonsterId), fallbackActors = (zone2 === "combat" || isLabCombat2) && (!ovCombat?.allies?.length || !ovCombat?.enemies?.length) ? buildFallbackActors(
           combatZoneId2,
           this.overrideState.characterName ?? this.state.characterName,
-          this.overrideState.monsterName ?? null,
+          isLabCombat2 ? labMonsterName : this.overrideState.monsterName ?? null,
           ovCombat?.playerHp ?? null,
           ovCombat?.playerMaxHp ?? null,
           ovCombat?.bossHp ?? null,
           ovCombat?.bossMaxHp ?? null,
           equipment2
-        ) : null, ovSk = this.overrideState.skilling, ovSlug = ovSk?.targetSlug ?? extractTargetSlug(actionHrid2), ovCur = ovSk?.currentCount ?? this.overrideState.currentCount ?? 0, ovMax = ovSk?.maxCount ?? this.overrideState.maxCount ?? 0;
+        ) : null, resolvedLabEnemies = ovCombat?.enemies?.length ? ovCombat.enemies : isLabCombat2 ? [
+          {
+            id: `labyrinth_enemy_0_${labMonsterId}`,
+            name: labMonsterName,
+            isAlly: !1,
+            monsterId: labMonsterId,
+            hp: ovCombat?.bossHp ?? Math.max(1800, (labyrinth2.monsterLevel ?? 200) * 16),
+            maxHp: ovCombat?.bossMaxHp ?? Math.max(1800, (labyrinth2.monsterLevel ?? 200) * 16),
+            mp: 300,
+            maxMp: 300,
+            alive: !0,
+            combatStyle: getLabyrinthMonsterCombatStyle(labMonsterId),
+            weaponTier: "novice",
+            castingAbilityName: null,
+            castProgress: 0,
+            castSeq: 0
+          }
+        ] : fallbackActors?.enemies ?? [], ovSk = this.overrideState.skilling, ovSlug = ovSk?.targetSlug ?? extractTargetSlug(actionHrid2), ovCur = ovSk?.currentCount ?? this.overrideState.currentCount ?? 0, ovMax = ovSk?.maxCount ?? this.overrideState.maxCount ?? 0;
         return {
           zone: zone2,
           actionName: actionName2,
           actionHrid: actionHrid2,
-          progress: clampProgress(this.overrideState.progress ?? 0),
+          progress: clampProgress(this.overrideState.progress ?? (labyrinth2.active ? labyrinth2.roomProgress : 0)),
           currentCount: this.overrideState.currentCount ?? null,
           maxCount: this.overrideState.maxCount ?? null,
           primaryItemHash: this.overrideState.primaryItemHash ?? null,
-          monsterName: this.overrideState.monsterName ?? null,
+          monsterName: this.overrideState.monsterName ?? (isLabCombat2 ? labMonsterName : null),
           characterName: this.overrideState.characterName ?? this.state.characterName,
           recentLoot: this.overrideState.recentLoot ?? this.state.recentLoot,
           recentXp: this.overrideState.recentXp ?? this.state.recentXp,
@@ -1513,7 +1833,7 @@
             mode: ovCombat?.mode ?? this.combatMode,
             combatZoneId: combatZoneId2,
             allies: ovCombat?.allies?.length ? ovCombat.allies : fallbackActors?.allies ?? [],
-            enemies: ovCombat?.enemies?.length ? ovCombat.enemies : fallbackActors?.enemies ?? [],
+            enemies: resolvedLabEnemies,
             actionEvents: ovCombat?.actionEvents ?? [],
             events: ovCombat?.events ?? [],
             swingSeq: ovCombat?.swingSeq ?? this.swingSeq,
@@ -1538,6 +1858,7 @@
             alchemyMode: ovSk?.alchemyMode ?? classifyAlchemyMode(actionHrid2, actionName2),
             recentYieldLabel: ovSk?.recentYieldLabel ?? null
           },
+          labyrinth: labyrinth2,
           updatedAt: now,
           source: "override"
         };
@@ -1576,13 +1897,15 @@
       this.cachedSkillingFiber = liveSkillingHit ? liveSkillingHit.fiber : null;
       let liveSkillingSnap = liveSkillingHit ? extractGameCoreState(liveSkillingHit.state) : null, liveBattleHit = findLiveBattleFiberProps(reactRootEl, this.cachedBattleFiber);
       this.cachedBattleFiber = liveBattleHit ? liveBattleHit.fiber : null;
-      let liveBattleSnap = liveBattleHit ? extractGameCoreState(liveBattleHit.props) : null, fiber = legacyFiber || liveSkillingSnap || liveBattleSnap ? { ...legacyFiber ?? {}, ...liveBattleSnap ?? {}, ...liveSkillingSnap ?? {} } : null;
+      let liveBattleSnap = liveBattleHit ? extractGameCoreState(liveBattleHit.props) : null, liveLabHit = findLiveLabyrinthFiberState(reactRootEl, this.cachedLabyrinthFiber);
+      this.cachedLabyrinthFiber = liveLabHit ? liveLabHit.fiber : null, this.lastLabyrinthDoubleCount = liveLabHit ? liveLabHit.data.doubleProgressCount : null, this.lastLabyrinthIsDouble = liveLabHit ? liveLabHit.data.isDoubleProgress : !1;
+      let domLab = liveLabHit ? null : readDomLabyrinthFallback(this.root), labyrinth = liveLabHit ? liveLabHit.data.telemetry : domLab ?? INITIAL_LABYRINTH_TELEMETRY, fiber = legacyFiber || liveSkillingSnap || liveBattleSnap ? { ...legacyFiber ?? {}, ...liveBattleSnap ?? {}, ...liveSkillingSnap ?? {} } : null;
       this.lastRecentLootCounter = typeof fiber?.recentLootCounter == "number" ? fiber.recentLootCounter : null;
       let domActionHrid = actionNameEl?.getAttribute("data-action-hrid") ?? headerActionEl?.getAttribute("data-action-hrid") ?? null, actionHrid = fiber?.actionHrid ?? domActionHrid, domActionText = (actionNameEl?.textContent ?? "").trim(), domMonsterText = monsterNameEl?.getAttribute("data-mwi-monster") ?? (monsterNameEl?.textContent ?? "").trim(), monsterName = fiber?.monsterName ?? (domMonsterText || null), primaryItemHash = fiber?.primaryItemHash ?? null, actionName = fiber?.actionName ?? domActionText;
       !actionName && actionHrid && (actionName = (primaryItemHash ? humanizeHridSegment(primaryItemHash) : "") || monsterName || humanizeHridSegment(actionHrid) || "Idle"), actionName || (actionName = "Idle");
       let battlePanelEl = queryFirst(MWI_SELECTORS.battlePanel, this.root), hasVisibleBattlePanel = !!(battlePanelEl && (typeof battlePanelEl.offsetParent > "u" || battlePanelEl.offsetParent !== null)), zone = classifyActionCategory(actionHrid ?? actionName);
-      zone === "idle" && actionHrid && actionName && (zone = classifyActionCategory(actionName)), zone === "idle" && typeof document < "u" && document.title && (zone = classifyActionCategory(document.title)), zone === "idle" && (hasVisibleBattlePanel || (fiber?.allies?.length || fiber?.enemies?.length)) && (zone = "combat");
-      let combatZoneId = classifyCombatZone(actionHrid) ?? classifyCombatZone(actionName) ?? "dragon_planet", durationSec = parseDurationFromProgressElement(progressEl), domProgress = parseProgressFromElement(progressEl), actionKey = zone === "idle" ? null : actionHrid ?? actionName, curCount = fiber?.currentCount ?? null;
+      zone === "idle" && actionHrid && actionName && (zone = classifyActionCategory(actionName)), zone === "idle" && typeof document < "u" && document.title && (zone = classifyActionCategory(document.title)), zone === "idle" && labyrinth.active && (zone = "labyrinth"), zone === "idle" && (hasVisibleBattlePanel || (fiber?.allies?.length || fiber?.enemies?.length)) && (zone = "combat");
+      let isLabCombat = labyrinth.active && labyrinth.roomType === "combat", combatZoneId = isLabCombat ? "labyrinth_chamber" : classifyCombatZone(actionHrid) ?? classifyCombatZone(actionName) ?? "dragon_planet", durationSec = parseDurationFromProgressElement(progressEl), domProgress = parseProgressFromElement(progressEl), actionKey = zone === "idle" ? null : actionHrid ?? actionName, curCount = fiber?.currentCount ?? null;
       if (actionKey === null)
         this.localCycleActionKey = null, this.localCycleStartMs = 0, this.localCycleLastCount = null;
       else if (actionKey !== this.localCycleActionKey) {
@@ -1627,18 +1950,35 @@
             return { ...a, castingAbilityName: d.castingAbilityName, castProgress: d.castProgress };
         }
         return a;
-      }) : domActors, resolvedAllies = mergeDomCastAndSplats(fiber?.allies, domAllies), resolvedEnemies = mergeDomCastAndSplats(fiber?.enemies, domEnemies);
+      }) : domActors, resolvedAllies = mergeDomCastAndSplats(fiber?.allies, domAllies), labBattleEnemies = liveLabHit?.data.battleMonsters ?? [], resolvedEnemies = labBattleEnemies.length ? [...labBattleEnemies] : mergeDomCastAndSplats(fiber?.enemies, domEnemies);
       this.pendingDomSplats = domSplats;
-      let fallback = zone === "combat" && (!resolvedAllies.length || !resolvedEnemies.length) ? buildFallbackActors(
+      let fallback = (zone === "combat" || isLabCombat) && (!resolvedAllies.length || !resolvedEnemies.length) ? buildFallbackActors(
         combatZoneId,
         characterName,
-        monsterName,
+        isLabCombat ? labyrinth.monsterName ?? monsterName : monsterName,
         fiber?.playerHp ?? domPlayerHp.current,
         fiber?.playerMaxHp ?? domPlayerHp.max,
         fiber?.bossHp ?? domBossHp.current,
         fiber?.bossMaxHp ?? domBossHp.max,
         equipment
-      ) : null, recentLoot = readLootDeltas(this.root), recentXp = readXpDeltas(this.root), targetSlug = extractTargetSlug(actionHrid), firstLootItem = fiber?.recentLootItems?.[0], lootYield = firstLootItem && typeof firstLootItem == "object" && typeof firstLootItem.count == "number" ? `+${Math.max(1, Math.round(firstLootItem.count))}` : null;
+      ) : null, finalEnemies = resolvedEnemies.length ? resolvedEnemies : isLabCombat && labyrinth.monsterId ? [
+        {
+          id: `labyrinth_enemy_0_${labyrinth.monsterId}`,
+          name: labyrinth.monsterName ?? LABYRINTH_MONSTER_NAMES[labyrinth.monsterId] ?? humanizeHridSegment(labyrinth.monsterId),
+          isAlly: !1,
+          monsterId: labyrinth.monsterId,
+          hp: Math.max(1800, (labyrinth.monsterLevel ?? 200) * 16),
+          maxHp: Math.max(1800, (labyrinth.monsterLevel ?? 200) * 16),
+          mp: 300,
+          maxMp: 300,
+          alive: !0,
+          combatStyle: getLabyrinthMonsterCombatStyle(labyrinth.monsterId),
+          weaponTier: "novice",
+          castingAbilityName: null,
+          castProgress: 0,
+          castSeq: 0
+        }
+      ] : fallback?.enemies ?? [], recentLoot = readLootDeltas(this.root), recentXp = readXpDeltas(this.root), targetSlug = extractTargetSlug(actionHrid), firstLootItem = fiber?.recentLootItems?.[0], lootYield = firstLootItem && typeof firstLootItem == "object" && typeof firstLootItem.count == "number" ? `+${Math.max(1, Math.round(firstLootItem.count))}` : null;
       return {
         zone,
         actionName,
@@ -1656,7 +1996,7 @@
           mode: this.combatMode,
           combatZoneId,
           allies: resolvedAllies.length ? resolvedAllies : fallback?.allies ?? [],
-          enemies: resolvedEnemies.length ? resolvedEnemies : fallback?.enemies ?? [],
+          enemies: finalEnemies,
           actionEvents: [],
           events: [],
           swingSeq: this.swingSeq,
@@ -1681,8 +2021,9 @@
           alchemyMode: classifyAlchemyMode(actionHrid, actionName),
           recentYieldLabel: lootYield
         },
+        labyrinth,
         updatedAt: now,
-        source: fiber ? "fiber" : domActionText || hasVisibleBattlePanel ? "dom" : "idle"
+        source: fiber || liveLabHit ? "fiber" : domActionText || hasVisibleBattlePanel || domLab ? "dom" : "idle"
       };
     }
   };
@@ -1777,13 +2118,14 @@
   // src/assets/atlas-cache.ts
   var DEFAULT_ATLAS_BASE_URL = "https://raw.githubusercontent.com/xiahuaaaa/mwi-pixel-world/main/assets/atlases", ATLAS_SCHEMA_VERSIONS = Object.freeze({
     "boss-arena": 2,
-    monsters: 1,
+    monsters: 2,
     "vfx-flipbooks": 1,
     "arcane-sanctuary": 3,
     "indoor-workshop": 3,
     "wilds-town": 3
   }), ATLAS_REQUIRED_FRAMES = Object.freeze({
     "boss-arena": Object.freeze(["backdrop_cavern", "hero_magic_idle_0"]),
+    monsters: Object.freeze(["magnetic_golem", "shadow_archer", "mimic", "siren", "cyclops"]),
     "vfx-flipbooks": Object.freeze([
       "vfx_vine_eruption_0",
       "vfx_toxic_bloom_0",
@@ -2622,6 +2964,43 @@ void main() {
   }
 
   // src/scenes/skilling-choreography.ts
+  function drawLabyrinthRoomOverlay(batcher, elapsed, labyrinth, doubleBurstTimer = 0) {
+    if (!labyrinth?.active || labyrinth.roomType !== "skilling") return;
+    batcher.drawRect(0, 0, 480, 22, 0.04, 0.04, 0.08, 0.62), batcher.drawRect(0, 258, 480, 12, 0.04, 0.04, 0.08, 0.56), batcher.drawRect(0, 22, 18, 236, 0.05, 0.05, 0.09, 0.68), batcher.drawRect(462, 22, 18, 236, 0.05, 0.05, 0.09, 0.68);
+    for (let sy = 36; sy < 246; sy += 24)
+      batcher.drawRect(2, sy, 14, 2, 0.14, 0.14, 0.22, 0.52), batcher.drawRect(464, sy + 10, 14, 2, 0.14, 0.14, 0.22, 0.52);
+    let flL = 0.72 + 0.28 * Math.sin(elapsed * 11.2), flR = 0.72 + 0.28 * Math.cos(elapsed * 10.4 + 1.1), drawTorch = (tx, ty, fl, warm) => {
+      batcher.drawRect(tx - 2, ty, 4, 14, 0.2, 0.16, 0.24, 0.96), batcher.drawRect(tx - 4, ty - 2, 8, 3, 0.36, 0.3, 0.42, 0.96);
+      let fh = Math.round(6 + fl * 4);
+      warm ? (batcher.drawRect(tx - 8, ty - 14, 16, 15, 1, 0.48, 0.14, 0.28 * fl, !0), batcher.drawRect(tx - 3, ty - fh - 1, 6, fh, 1, 0.56, 0.18, 0.96), batcher.drawRect(tx - 1, ty - fh + 1, 2, Math.max(2, fh - 3), 1, 0.92, 0.52, 1)) : (batcher.drawRect(tx - 8, ty - 14, 16, 15, 0.22, 0.8, 1, 0.28 * fl, !0), batcher.drawRect(tx - 3, ty - fh - 1, 6, fh, 0.26, 0.86, 1, 0.96), batcher.drawRect(tx - 1, ty - fh + 1, 2, Math.max(2, fh - 3), 0.82, 0.98, 1, 1));
+    };
+    drawTorch(26, 112, flL, !0), drawTorch(454, 112, flR, !1);
+    let barW = 160, barX = Math.floor((480 - barW) / 2), barY = 30, pct = Math.min(1, Math.max(0, labyrinth.roomProgress)), boost = doubleBurstTimer > 0 ? 1 : 0;
+    batcher.drawRect(barX - 2, barY - 2, barW + 4, 9, 0.04, 0.04, 0.09, 0.92), batcher.drawRect(
+      barX - 1,
+      barY - 1,
+      barW + 2,
+      7,
+      0.42 + boost * 0.58,
+      0.58 + boost * 0.34,
+      0.86 - boost * 0.48,
+      1
+    ), batcher.drawRect(barX, barY, barW, 5, 0.1, 0.09, 0.16, 1);
+    let fillW = Math.round(barW * pct);
+    if (fillW > 0 && (batcher.drawRect(
+      barX,
+      barY,
+      fillW,
+      5,
+      boost > 0 ? 1 : 0.92,
+      boost > 0 ? 0.86 : 0.68,
+      boost > 0 ? 0.3 : 0.24,
+      1
+    ), batcher.drawRect(barX, barY, fillW, 2, 1, 0.95, 0.62, 1)), doubleBurstTimer > 0) {
+      let a = Math.min(1, doubleBurstTimer / 0.55);
+      batcher.drawRect(barX - 6, barY - 6, barW + 12, 17, 1, 0.86, 0.28, 0.28 * a, !0);
+    }
+  }
   function drawSkillingProgressBar(batcher, progress, pal) {
     let barX = Math.floor(296 / 2), barY = 248;
     batcher.drawRect(barX - 2, barY - 2, 188, 10, 0.05, 0.05, 0.1, 0.92), batcher.drawRect(barX - 1, barY - 1, 186, 8, pal.primary[0] * 0.7, pal.primary[1] * 0.7, pal.primary[2] * 0.7, 1), batcher.drawRect(barX, barY, 184, 6, 0.1, 0.09, 0.14, 1);
@@ -2722,6 +3101,7 @@ void main() {
     propFlashTimer = 0;
     shakeTimer = 0;
     shakeIntensity = 0;
+    doubleBurstTimer = 0;
     burstKind = "spark";
     burstTimer = 0;
     burstDuration = 0.42;
@@ -2734,7 +3114,7 @@ void main() {
     popups = [];
     particles = [];
     reset() {
-      this.completionTimer = this.propRecoilTimer = this.propFlashTimer = this.shakeTimer = this.shakeIntensity = this.burstTimer = 0, this.lastImpactBucket = -1, this.displayProgress = 0, this.targetProgress = 0, this.durationSec = 0, this.progressActive = !1, this.hasSyncedProgress = !1, this.popups.length = 0, this.particles.length = 0;
+      this.completionTimer = this.propRecoilTimer = this.propFlashTimer = this.shakeTimer = this.shakeIntensity = this.burstTimer = this.doubleBurstTimer = 0, this.lastImpactBucket = -1, this.displayProgress = 0, this.targetProgress = 0, this.durationSec = 0, this.progressActive = !1, this.hasSyncedProgress = !1, this.popups.length = 0, this.particles.length = 0;
     }
     syncProgress(targetProgress, durationSec, isActive) {
       let clamped = Math.min(0.999, Math.max(0, Number.isFinite(targetProgress) ? targetProgress : 0));
@@ -2775,7 +3155,7 @@ void main() {
       this.particles.length > cap && this.particles.splice(0, this.particles.length - cap);
     }
     update(dt, vyDamp = 1) {
-      if (this.completionTimer = Math.max(0, this.completionTimer - dt), this.propRecoilTimer = Math.max(0, this.propRecoilTimer - dt), this.propFlashTimer = Math.max(0, this.propFlashTimer - dt), this.shakeTimer = Math.max(0, this.shakeTimer - dt), this.burstTimer = Math.max(0, this.burstTimer - dt), this.progressActive)
+      if (this.completionTimer = Math.max(0, this.completionTimer - dt), this.propRecoilTimer = Math.max(0, this.propRecoilTimer - dt), this.propFlashTimer = Math.max(0, this.propFlashTimer - dt), this.shakeTimer = Math.max(0, this.shakeTimer - dt), this.burstTimer = Math.max(0, this.burstTimer - dt), this.doubleBurstTimer = Math.max(0, this.doubleBurstTimer - dt), this.progressActive)
         if (this.durationSec > 0) {
           this.displayProgress = (this.displayProgress + dt / this.durationSec) % 1;
           let delta = this.targetProgress - this.displayProgress;
@@ -2827,6 +3207,16 @@ void main() {
         life: 0,
         maxLife: 1.05,
         color
+      }), this.popups.length > 5 && this.popups.shift();
+    }
+    triggerDoubleProgress(anchorX, anchorY) {
+      this.doubleBurstTimer = 0.65, this.completionTimer = Math.max(this.completionTimer, 0.5), this.propFlashTimer = Math.max(this.propFlashTimer, 0.22), this.burstKind = "spark", this.burstDuration = this.burstTimer = 0.52, this.popups.push({
+        text: "+2!",
+        x: Math.max(76, Math.min(404, anchorX)),
+        y: Math.max(54, Math.min(112, anchorY)),
+        life: 0,
+        maxLife: 1.15,
+        color: [1, 0.9, 0.3]
       }), this.popups.length > 5 && this.popups.shift();
     }
     getPropShakeX(elapsed) {
@@ -2911,6 +3301,7 @@ void main() {
     variant;
     elapsed = 0;
     lastCompletionCount = 0;
+    lastDoubleProgressSeq = 0;
     ambientTimer = 0;
     juice = new SkillingJuiceController();
     constructor(zone) {
@@ -2926,9 +3317,17 @@ void main() {
       return this.juice.getPopupCount();
     }
     enter(state) {
-      this.elapsed = 0, this.ambientTimer = 0, this.lastCompletionCount = state.completionCount, this.juice.reset();
+      this.elapsed = 0, this.ambientTimer = 0, this.lastCompletionCount = state.completionCount, this.lastDoubleProgressSeq = state.labyrinth?.doubleProgressSeq ?? 0, this.juice.reset();
       let active = state.zone !== "idle" && (state.progress > 1e-3 || !!state.actionHrid);
-      this.juice.syncProgress(state.progress, state.skilling?.durationSec ?? 0, active);
+      this.juice.syncProgress(state.progress, state.skilling?.durationSec ?? 0, active), this.variant.zone === "labyrinth" && state.labyrinth?.roomType === "treasure" && (this.juice.triggerCompletion({
+        anchorX: 240,
+        anchorY: 88,
+        yieldLabel: "+1!",
+        currentCount: 1,
+        maxCount: 1,
+        enhancingOutcome: "success",
+        color: [1, 0.9, 0.34]
+      }), this.juice.spawnRadialParticles(240, 148, 28, "spark_gold", "spark_cyan", 48));
     }
     exit() {
       this.juice.reset();
@@ -2960,6 +3359,8 @@ void main() {
           color: pal.barHighlight
         }), this.juice.spawnRadialParticles(240, 144, outcome === "success" ? 20 : 16, this.variant.sparkFrame, this.variant.secondarySparkFrame, 48);
       } else state.completionCount < this.lastCompletionCount && (this.lastCompletionCount = state.completionCount);
+      let dblSeq = state.labyrinth?.doubleProgressSeq ?? 0;
+      dblSeq > this.lastDoubleProgressSeq && (this.lastDoubleProgressSeq = dblSeq, this.juice.triggerDoubleProgress(240, 82), this.juice.spawnRadialParticles(240, 148, 24, "spark_gold", this.variant.sparkFrame, 48));
     }
     update(dtSec) {
       let dt = Math.min(0.05, Math.max(0, dtSec));
@@ -3016,15 +3417,32 @@ void main() {
       );
       let torchFrame = Math.floor(t * 6) % 2 === 0 ? "torch_blue_0" : "torch_blue_1";
       v.zone === "alchemy" ? (batcher.drawSprite({ frame: "shelf_potions", x: 86 + sx, y: 184 + sy }), batcher.drawSprite({ frame: "shelf_potions", x: 394 + sx, y: 184 + sy, flipX: !0 })) : (batcher.drawSprite({ frame: torchFrame, x: 96 + sx, y: 192 + sy }), batcher.drawSprite({ frame: torchFrame, x: 384 + sx, y: 192 + sy, flipX: !0 })), batcher.drawSprite({ frame: "hero_shadow", x: heroX + 2, y: heroY + 2 }), batcher.drawSprite({ frame: "hero_shadow", x: 240 + sx, y: 206 + sy, scaleX: 2, scaleY: 1 });
-      let propShakeX = this.juice.getPropShakeX(t), flashBoost = this.juice.getPropFlashBoost();
-      batcher.drawSprite({
+      let isTreasureRoom = v.zone === "labyrinth" && state.labyrinth?.roomType === "treasure", isDescendRoom = v.zone === "labyrinth" && (state.labyrinth?.roomType === "descend" || state.labyrinth?.roomType === "portal"), propShakeX = this.juice.getPropShakeX(t), flashBoost = this.juice.getPropFlashBoost();
+      if (isTreasureRoom) {
+        let cx = 240 + sx + propShakeX, cy = 200 + sy;
+        batcher.drawRect(cx - 44, cy - 8, 88, 12, 0.14, 0.14, 0.22, 0.96), batcher.drawRect(cx - 36, cy - 14, 72, 7, 0.22, 0.22, 0.34, 0.96), batcher.drawRect(cx - 36, cy - 14, 72, 2, 0.96, 0.8, 0.3, 0.85), batcher.drawRect(cx - 24, cy - 36, 48, 22, 0.42, 0.22, 0.1, 1), batcher.drawRect(cx - 24, cy - 36, 48, 3, 0.98, 0.82, 0.28, 1), batcher.drawRect(cx - 24, cy - 17, 48, 3, 0.98, 0.82, 0.28, 1), batcher.drawRect(cx - 24, cy - 36, 3, 22, 0.98, 0.82, 0.28, 1), batcher.drawRect(cx + 21, cy - 36, 3, 22, 0.98, 0.82, 0.28, 1), batcher.drawRect(cx - 24, cy - 52, 48, 12, 0.34, 0.17, 0.08, 1), batcher.drawRect(cx - 24, cy - 52, 48, 3, 0.98, 0.84, 0.34, 1), batcher.drawRect(cx - 20, cy - 41, 40, 7, 1, 0.9, 0.4, 0.95), batcher.drawRect(cx - 4, cy - 34, 8, 9, 1, 0.86, 0.32, 1), batcher.drawRect(cx - 2, cy - 32, 4, 4, 0.34, 0.98, 0.92, 1);
+        let pillarPulse = 0.72 + 0.28 * Math.sin(t * 5.2);
+        batcher.drawRect(cx - 22, cy - 140, 44, 108, 1, 0.84, 0.26, 0.18 * pillarPulse, !0), batcher.drawRect(cx - 10, cy - 148, 20, 114, 1, 0.94, 0.54, 0.28 * pillarPulse, !0);
+        for (let i = 0; i < 8; i++) {
+          let lx = cx - 34 + (i * 19 + Math.floor(t * 14)) % 68, ly = cy - 118 + (i * 23 + Math.floor(t * 36)) % 88;
+          batcher.drawRect(lx, ly, 3, 3, 1, 0.92, 0.36, 0.92, !0);
+        }
+      } else if (batcher.drawSprite({
         frame: v.centerProp,
         x: 240 + sx + propShakeX,
         y: v.centerPropY + sy,
         r: flashBoost,
         g: flashBoost,
         b: flashBoost
-      });
+      }), isDescendRoom) {
+        let cx = 240 + sx, cy = 204 + sy;
+        for (let step = 0; step < 4; step++) {
+          let sw = 62 - step * 12, syStep = cy - 6 + step * 4;
+          batcher.drawRect(cx - Math.floor(sw / 2), syStep, sw, 3, 0.12 + step * 0.04, 0.2 + step * 0.08, 0.34 + step * 0.1, 0.92);
+        }
+        let swirl = 0.65 + 0.35 * Math.sin(t * 4.4);
+        batcher.drawRect(cx - 26, cy - 2, 52, 8, 0.2, 0.82, 1, 0.32 * swirl, !0), batcher.drawRect(cx - 14, cy, 28, 4, 0.68, 0.98, 1, 0.62 * swirl, !0);
+      }
       let bobY = v.zone === "enhancing" ? Math.round(Math.sin(t * 3.4) * 4 - progress * 8) : 0;
       if (v.zone === "enhancing") {
         let boost = this.juice.completionTimer > 0 ? 1.38 : 1 + progress * 0.2, mix = (state.skilling?.tierPalette ?? "standard") === "standard" ? 0 : 0.34;
@@ -3038,7 +3456,7 @@ void main() {
         });
       }
       let capeFrame = Math.floor(t * 5) % 2 === 0 ? "hero_cape_0" : "hero_cape_1", bodyFrame = channeling ? v.heroToolPrefix ? `${v.heroToolPrefix}_${cycle.frameIndex}` : Math.floor(t * 4) % 2 === 0 ? "hero_work_0" : "hero_work_1" : Math.floor(t * 2.2) % 2 === 0 ? "hero_idle_0" : "hero_idle_1";
-      if (batcher.drawSprite({ frame: capeFrame, x: heroX + cycle.lungeX, y: heroY }), batcher.drawSprite({ frame: bodyFrame, x: heroX + cycle.lungeX, y: heroY }), drawSkillingProgressBar(batcher, progress, pal), this.juice.renderPopups(batcher), batcher.flushAlpha(), channeling) {
+      if (batcher.drawSprite({ frame: capeFrame, x: heroX + cycle.lungeX, y: heroY }), batcher.drawSprite({ frame: bodyFrame, x: heroX + cycle.lungeX, y: heroY }), drawSkillingProgressBar(batcher, progress, pal), drawLabyrinthRoomOverlay(batcher, t, state.labyrinth, this.juice.doubleBurstTimer), this.juice.renderPopups(batcher), batcher.flushAlpha(), channeling) {
         let startX = heroX + 18 + cycle.lungeX, startY = heroY - 34, endX = 240 + sx + propShakeX, endY = v.zone === "enhancing" ? 124 + sy + bobY : v.zone === "alchemy" ? 162 + sy : 148 + sy, midX = (startX + endX) * 0.5, midY = Math.min(startY, endY) - 10 + Math.sin(t * 14) * 3, arcSteps = 9;
         for (let i = 0; i <= arcSteps; i++) {
           let u = i / arcSteps, inv = 1 - u, bx = inv * inv * startX + 2 * inv * u * midX + u * u * endX, by = inv * inv * startY + 2 * inv * u * midY + u * u * endY, jitter = i === 0 || i === arcSteps ? 0 : Math.sin(t * 28 + i * 1.9) * 3, s = 0.72 + Math.sin(u * Math.PI) * 0.45 + (cycle.isImpactFrame ? 0.22 : 0);
@@ -4077,8 +4495,8 @@ void main() {
         aoeCenterX: (aoe?.x ?? primaryAllyPos.x) + shakeX,
         aoeCenterY: (aoe?.y ?? primaryAllyPos.y) + shakeY,
         aoeRadius: aoe?.radius ?? 74,
-        runeIntensity: isAstral ? 1 : 0,
-        sconceIntensity: isAstral ? 1 : 0,
+        runeIntensity: isAstral ? 1 : biome.propStyle === "labyrinth_sconces" ? 0.55 : 0,
+        sconceIntensity: isAstral ? 1 : biome.propStyle === "labyrinth_sconces" ? 1.25 : 0,
         runeColor: biome.runeColor,
         primaryLightColor: biome.primaryLightColor,
         secondaryLightColor: biome.secondaryLightColor
@@ -4352,7 +4770,29 @@ void main() {
           let col = isCyan ? biome.primaryLightColor : biome.secondaryLightColor;
           batcher.drawRect(cx + sx, cy - ch + sy, cw, ch, col[0] * 0.45, col[1] * 0.45, col[2] * 0.52, 0.92), batcher.drawRect(cx + 2 + sx, cy - ch + 2 + sy, Math.max(2, cw - 4), ch - 4, col[0], col[1], col[2], 0.85 * pulse);
         }
-      } else biome.propStyle === "lava" ? (batcher.drawRect(78 + sx, 224 + sy, 44, 3, 1, 0.42, 0.14, 0.8 * pulse), batcher.drawRect(348 + sx, 222 + sy, 52, 3, 1, 0.56, 0.18, 0.8 * pulse)) : biome.propStyle === "bog" && (batcher.drawRect(82 + sx, 226 + sy, 48, 5, 0.24, 0.78, 0.44, 0.65 * pulse), batcher.drawRect(344 + sx, 224 + sy, 50, 5, 0.34, 0.88, 0.48, 0.65 * pulse));
+      } else if (biome.propStyle === "lava")
+        batcher.drawRect(78 + sx, 224 + sy, 44, 3, 1, 0.42, 0.14, 0.8 * pulse), batcher.drawRect(348 + sx, 222 + sy, 52, 3, 1, 0.56, 0.18, 0.8 * pulse);
+      else if (biome.propStyle === "bog")
+        batcher.drawRect(82 + sx, 226 + sy, 48, 5, 0.24, 0.78, 0.44, 0.65 * pulse), batcher.drawRect(344 + sx, 224 + sy, 50, 5, 0.34, 0.88, 0.48, 0.65 * pulse);
+      else if (biome.propStyle === "labyrinth_sconces") {
+        batcher.drawRect(24 + sx, 166 + sy, 432, 68, 0.08, 0.08, 0.13, 0.52);
+        for (let gx = 48; gx <= 408; gx += 48)
+          batcher.drawRect(gx + sx, 174 + sy, 38, 2, 0.16, 0.17, 0.26, 0.55), batcher.drawRect(gx + 16 + sx, 204 + sy, 34, 2, 0.14, 0.15, 0.24, 0.5);
+        let pillars = [18, 444];
+        for (let px of pillars)
+          batcher.drawRect(px + sx, 46 + sy, 18, 176, 0.07, 0.07, 0.12, 0.92), batcher.drawRect(px + 2 + sx, 48 + sy, 4, 172, 0.16, 0.17, 0.25, 0.85), batcher.drawRect(px + sx, 44 + sy, 18, 5, 0.22, 0.24, 0.34, 0.95);
+        let flickerA = 0.72 + 0.28 * Math.sin(t * 11.4), flickerB = 0.72 + 0.28 * Math.cos(t * 9.8 + 1.3), sconces = [
+          [38, 108, !0, flickerA],
+          [132, 88, !1, flickerB],
+          [348, 88, !1, flickerA],
+          [442, 108, !0, flickerB]
+        ];
+        for (let [tx, ty, isWarm, fl] of sconces) {
+          batcher.drawRect(tx - 2 + sx, ty + sy, 4, 12, 0.18, 0.16, 0.22, 0.95), batcher.drawRect(tx - 4 + sx, ty - 2 + sy, 8, 3, 0.34, 0.3, 0.4, 0.95);
+          let flameH = Math.round(6 + fl * 4);
+          isWarm ? (batcher.drawRect(tx - 7 + sx, ty - 14 + sy, 14, 14, 1, 0.46, 0.12, 0.26 * fl, !0), batcher.drawRect(tx - 3 + sx, ty - flameH - 1 + sy, 6, flameH, 1, 0.56, 0.18, 0.95), batcher.drawRect(tx - 1 + sx, ty - flameH + 1 + sy, 2, Math.max(2, flameH - 3), 1, 0.92, 0.48, 1)) : (batcher.drawRect(tx - 7 + sx, ty - 14 + sy, 14, 14, 0.18, 0.78, 1, 0.26 * fl, !0), batcher.drawRect(tx - 3 + sx, ty - flameH - 1 + sy, 6, flameH, 0.24, 0.84, 1, 0.95), batcher.drawRect(tx - 1 + sx, ty - flameH + 1 + sy, 2, Math.max(2, flameH - 3), 0.78, 0.98, 1, 1));
+        }
+      }
     }
     drawAmbientParticles(batcher, biome, t, sx, sy) {
       let [r, g, b] = biome.ambientColor;
@@ -4599,6 +5039,7 @@ void main() {
     variant;
     elapsed = 0;
     lastCompletionCount = 0;
+    lastDoubleProgressSeq = 0;
     ambientTimer = 0;
     isCheesePressActive = !1;
     juice = new SkillingJuiceController();
@@ -4609,7 +5050,7 @@ void main() {
       return this.variant.zone;
     }
     enter(state) {
-      this.elapsed = 0, this.ambientTimer = 0, this.lastCompletionCount = state.completionCount, this.isCheesePressActive = this.variant.zone === "cheesesmithing" && isCheeseCraftAction(state.skilling?.targetSlug, state.actionName), this.juice.reset();
+      this.elapsed = 0, this.ambientTimer = 0, this.lastCompletionCount = state.completionCount, this.lastDoubleProgressSeq = state.labyrinth?.doubleProgressSeq ?? 0, this.isCheesePressActive = this.variant.zone === "cheesesmithing" && isCheeseCraftAction(state.skilling?.targetSlug, state.actionName), this.juice.reset();
       let active = state.zone !== "idle" && (state.progress > 1e-3 || !!state.actionHrid);
       this.juice.syncProgress(state.progress, state.skilling?.durationSec ?? 0, active);
     }
@@ -4635,6 +5076,8 @@ void main() {
           color: pal.barHighlight
         }), this.juice.spawnRadialParticles(238, 174, 20, this.variant.sparkFrame, "spark_gold", 48);
       } else state.completionCount < this.lastCompletionCount && (this.lastCompletionCount = state.completionCount);
+      let dblSeq = state.labyrinth?.doubleProgressSeq ?? 0;
+      dblSeq > this.lastDoubleProgressSeq && (this.lastDoubleProgressSeq = dblSeq, this.juice.triggerDoubleProgress(240, 82), this.juice.spawnRadialParticles(240, 152, 24, "spark_gold", this.variant.sparkFrame, 48));
     }
     update(dtSec) {
       let dt = Math.min(0.05, Math.max(0, dtSec));
@@ -4681,7 +5124,7 @@ void main() {
         });
       }
       let capeFrame = Math.floor(t * 4.5) % 2 === 0 ? "hero_cape_0" : "hero_cape_1", toolPrefix = cheeseCraft ? "hero_cheesemaking" : v.heroToolPrefix, bodyFrame = working ? `${toolPrefix}_${cycle.frameIndex}` : Math.floor(t * 2.2) % 2 === 0 ? "hero_idle_0" : "hero_idle_1";
-      batcher.drawSprite({ frame: capeFrame, x: heroX + cycle.lungeX, y: heroY }), batcher.drawSprite({ frame: bodyFrame, x: heroX + cycle.lungeX, y: heroY }), drawSkillingProgressBar(batcher, progress, pal), this.juice.renderPopups(batcher), batcher.flushAlpha(), drawSkillingShaderFx(
+      batcher.drawSprite({ frame: capeFrame, x: heroX + cycle.lungeX, y: heroY }), batcher.drawSprite({ frame: bodyFrame, x: heroX + cycle.lungeX, y: heroY }), drawSkillingProgressBar(batcher, progress, pal), drawLabyrinthRoomOverlay(batcher, t, state.labyrinth, this.juice.doubleBurstTimer), this.juice.renderPopups(batcher), batcher.flushAlpha(), drawSkillingShaderFx(
         batcher,
         t,
         stationX,
@@ -4787,6 +5230,7 @@ void main() {
     variant;
     elapsed = 0;
     lastCompletionCount = 0;
+    lastDoubleProgressSeq = 0;
     ambientTimer = 0;
     juice = new SkillingJuiceController();
     constructor(zone) {
@@ -4796,7 +5240,7 @@ void main() {
       return this.variant.zone;
     }
     enter(state) {
-      this.elapsed = 0, this.ambientTimer = 0, this.lastCompletionCount = state.completionCount, this.juice.reset();
+      this.elapsed = 0, this.ambientTimer = 0, this.lastCompletionCount = state.completionCount, this.lastDoubleProgressSeq = state.labyrinth?.doubleProgressSeq ?? 0, this.juice.reset();
       let active = this.variant.showProgressBar && (state.progress > 1e-3 || state.zone !== "idle" && !!state.actionHrid);
       this.juice.syncProgress(state.progress, state.skilling?.durationSec ?? 0, active);
     }
@@ -4821,6 +5265,8 @@ void main() {
           color: pal.barHighlight
         }), this.juice.spawnRadialParticles(this.variant.propX - 16, this.variant.propY - 28, 16, this.variant.sparkFrame, "spark_gold", 48), this.variant.zone === "woodcutting" && this.juice.spawnRadialParticles(this.variant.propX - 4, this.variant.propY - 72, 10, "spark_leaf", "spark_gold", 48);
       } else state.completionCount < this.lastCompletionCount && (this.lastCompletionCount = state.completionCount);
+      let dblSeq = state.labyrinth?.doubleProgressSeq ?? 0;
+      dblSeq > this.lastDoubleProgressSeq && (this.lastDoubleProgressSeq = dblSeq, this.juice.triggerDoubleProgress(240, 82), this.juice.spawnRadialParticles(this.variant.propX - 16, this.variant.propY - 30, 24, "spark_gold", this.variant.sparkFrame, 48));
     }
     update(dtSec) {
       let dt = Math.min(0.05, Math.max(0, dtSec));
@@ -4855,7 +5301,7 @@ void main() {
         b: (1 - tierTintMix + pal.tint[2] * tierTintMix) * flashBoost
       });
       let capeFrame = Math.floor(t * (v.zone === "idle" ? 2.5 : 4.8)) % 2 === 0 ? "hero_cape_0" : "hero_cape_1", bodyFrame = isGathering && v.heroToolPrefix ? `${v.heroToolPrefix}_${cycle.frameIndex}` : Math.floor(t * 2) % 2 === 0 ? "hero_idle_0" : "hero_idle_1";
-      batcher.drawSprite({ frame: capeFrame, x: v.heroX + cycle.lungeX, y: v.heroY }), batcher.drawSprite({ frame: bodyFrame, x: v.heroX + cycle.lungeX, y: v.heroY }), v.showProgressBar && drawSkillingProgressBar(batcher, progress, pal), this.juice.renderPopups(batcher), batcher.flushAlpha(), drawSkillingShaderFx(
+      batcher.drawSprite({ frame: capeFrame, x: v.heroX + cycle.lungeX, y: v.heroY }), batcher.drawSprite({ frame: bodyFrame, x: v.heroX + cycle.lungeX, y: v.heroY }), v.showProgressBar && drawSkillingProgressBar(batcher, progress, pal), drawLabyrinthRoomOverlay(batcher, t, state.labyrinth, this.juice.doubleBurstTimer), this.juice.renderPopups(batcher), batcher.flushAlpha(), drawSkillingShaderFx(
         batcher,
         t,
         v.propX,
@@ -4887,7 +5333,26 @@ void main() {
     "woodcutting",
     "market",
     "idle"
+  ]), LABYRINTH_SKILLING_ROUTE_ZONES = /* @__PURE__ */ new Set([
+    "milking",
+    "foraging",
+    "woodcutting",
+    "cheesesmithing",
+    "crafting",
+    "tailoring",
+    "cooking",
+    "brewing",
+    "alchemy",
+    "enhancing"
   ]);
+  function resolveEffectiveSceneZone(state) {
+    let lab = state.labyrinth;
+    if (lab?.active || state.zone === "labyrinth") {
+      let roomType = lab?.roomType ?? "portal";
+      return roomType === "combat" ? "combat" : roomType === "skilling" && lab?.skillZone && LABYRINTH_SKILLING_ROUTE_ZONES.has(lab.skillZone) ? lab.skillZone : "labyrinth";
+    }
+    return state.zone;
+  }
   function createDefaultSceneRegistry() {
     let registry = /* @__PURE__ */ new Map(), register = (desc) => {
       registry.set(desc.zone, desc);
@@ -4898,7 +5363,7 @@ void main() {
       atlasVersion: 2,
       requiredFrames: ["backdrop_cavern", "hero_magic_idle_0"],
       secondaryAtlasId: "monsters",
-      secondaryAtlasVersion: 1,
+      secondaryAtlasVersion: 2,
       extraAtlasIds: ["vfx-flipbooks"],
       archetype: "boss-arena",
       create: () => new BossArenaScene()
@@ -4956,6 +5421,7 @@ void main() {
     activeScene = INITIAL_MIRROR_STATE.zone;
     pinnedScene = null;
     lastActionHrid = INITIAL_MIRROR_STATE.actionHrid;
+    lastLabyrinthRoomKey = "";
     activeAtlas = null;
     activeTexture = null;
     loadingAtlasId = null;
@@ -5029,19 +5495,23 @@ void main() {
      * across ALL 14 zones, resetting stale state on `zone` or `actionHrid` change.
      */
     setState(state) {
-      let prevActionHrid = this.lastActionHrid;
-      if (this.state = state, this.lastActionHrid = state.actionHrid, this.pinnedScene === null && state.zone !== this.activeScene) {
-        this.switchScene(state.zone, !1);
+      let prevActionHrid = this.lastActionHrid, prevLabKey = this.lastLabyrinthRoomKey, lab = state.labyrinth, nextLabKey = lab?.active ? `${lab.floor}:${lab.roomType}:${lab.skillZone ?? ""}:${lab.monsterId ?? ""}` : "";
+      this.state = state, this.lastActionHrid = state.actionHrid, this.lastLabyrinthRoomKey = nextLabKey;
+      let effectiveZone = resolveEffectiveSceneZone(state);
+      if (this.pinnedScene === null && effectiveZone !== this.activeScene) {
+        this.switchScene(effectiveZone, !1);
         return;
       }
-      let activeInst = this.getOrCreateScene(this.activeScene);
-      this.pinnedScene === null && prevActionHrid !== null && state.actionHrid !== null && prevActionHrid !== state.actionHrid && (activeInst.exit(), activeInst.enter(state)), activeInst.onStateUpdate(state);
+      let activeInst = this.getOrCreateScene(this.activeScene), labRoomChanged = nextLabKey !== prevLabKey && (nextLabKey !== "" || prevLabKey !== "");
+      this.pinnedScene === null && (labRoomChanged || prevActionHrid !== null && state.actionHrid !== null && prevActionHrid !== state.actionHrid) && (activeInst.exit(), activeInst.enter(state)), activeInst.onStateUpdate(state);
     }
     /**
      * Unpins any manual preview and snaps immediately back to live `state.zone`.
      */
     followLive() {
-      this.pinnedScene = null, this.activeScene !== this.state.zone ? this.switchScene(this.state.zone, !1) : this.sceneChangeHandler?.(this.activeScene, null);
+      this.pinnedScene = null;
+      let effectiveZone = resolveEffectiveSceneZone(this.state);
+      this.activeScene !== effectiveZone ? this.switchScene(effectiveZone, !1) : this.sceneChangeHandler?.(this.activeScene, null);
     }
     /**
      * Switches active full-screen scene.
@@ -5280,6 +5750,30 @@ void main() {
   };
 
   // src/world/shell.ts
+  var LABYRINTH_SKILL_ROOM_LABELS = Object.freeze({
+    milking: "\u6324\u5976\u623F",
+    foraging: "\u91C7\u6458\u623F",
+    woodcutting: "\u4F10\u6728\u623F",
+    cheesesmithing: "\u5976\u916A\u953B\u9020\u623F",
+    crafting: "\u5236\u4F5C\u623F",
+    tailoring: "\u7F1D\u7EAB\u623F",
+    cooking: "\u70F9\u996A\u623F",
+    brewing: "\u51B2\u6CE1\u623F",
+    alchemy: "\u70BC\u91D1\u623F",
+    enhancing: "\u5F3A\u5316\u623F"
+  });
+  function formatLabyrinthHudSummary(lab) {
+    let floorTag = `\u8FF7\u5BAB F${lab.floor}`;
+    if (lab.roomType === "combat") {
+      let foe = lab.monsterName ?? lab.monsterId ?? "\u8FF7\u5BAB\u602A\u7269", lvl = lab.monsterLevel != null ? ` Lv.${lab.monsterLevel}` : "", rem = lab.remainingSec != null ? ` \xB7 ${Math.max(0, Math.round(lab.remainingSec))}s` : "";
+      return `${floorTag} \xB7 ${foe}${lvl}${rem}`;
+    }
+    if (lab.roomType === "skilling") {
+      let roomLabel = (lab.skillZone && LABYRINTH_SKILL_ROOM_LABELS[lab.skillZone]) ?? "\u6280\u80FD\u623F", pct = Math.round(lab.roomProgress * 100), rem = lab.remainingSec != null ? ` \xB7 ${Math.max(0, Math.round(lab.remainingSec))}s` : "";
+      return `${floorTag} \xB7 ${roomLabel} (${pct}%${rem})`;
+    }
+    return lab.roomType === "treasure" ? `${floorTag} \xB7 \u5B9D\u85CF\u623F` : `${floorTag} \xB7 \u4F20\u9001\u5C42 (\u2192 F${lab.floor + 1})`;
+  }
   var SHELL_STYLE_ID = "mwi-pw-shell-style", TOGGLE_BTN_ID = "mwi-pw-toggle-btn", OVERLAY_ID = "mwi-pw-overlay", SHELL_CSS = (
     /* css */
     `
@@ -5798,8 +6292,13 @@ void main() {
     renderHud(state) {
       let activeScene = this.engine.getActiveScene?.() ?? state.zone, pinnedScene = this.engine.getPinnedScene?.() ?? null;
       if (this.overworldDrawer?.setZones(activeScene, state.zone, pinnedScene), this.syncFollowLiveButton(pinnedScene), !this.statusTextEl || !this.statusDotEl) return;
-      let meta = ZONE_MAP[state.zone] ?? ZONE_MAP.idle, pct = Math.round(state.progress * 100), countInfo = state.currentCount !== null ? state.maxCount !== null && state.maxCount > 0 ? ` [${state.currentCount}/${state.maxCount}]` : ` [\xD7${state.currentCount}]` : "", monsterInfo = state.zone === "combat" && state.monsterName && !state.actionName.includes(state.monsterName) ? ` \xB7 \u2694 ${state.monsterName}` : "", previewPrefix = pinnedScene !== null && pinnedScene !== state.zone ? `[PREVIEW: ${getZoneLabel(pinnedScene)}] \xB7 LIVE: ` : "";
-      this.statusDotEl.style.backgroundColor = meta.accent, this.statusTextEl.textContent = `${previewPrefix}${state.characterName} \xB7 ${getZoneLabel(state.zone)} \xB7 ${state.actionName}${monsterInfo}${countInfo} (${pct}%)`, this.syncCombatLabels(state, activeScene);
+      let meta = ZONE_MAP[state.zone] ?? ZONE_MAP.idle, pct = Math.round(state.progress * 100), countInfo = state.currentCount !== null ? state.maxCount !== null && state.maxCount > 0 ? ` [${state.currentCount}/${state.maxCount}]` : ` [\xD7${state.currentCount}]` : "", monsterInfo = state.zone === "combat" && state.monsterName && !state.actionName.includes(state.monsterName) ? ` \xB7 \u2694 ${state.monsterName}` : "", liveEffectiveZone = resolveEffectiveSceneZone(state), previewPrefix = pinnedScene !== null && pinnedScene !== liveEffectiveZone ? `[PREVIEW: ${getZoneLabel(pinnedScene)}] \xB7 LIVE: ` : "";
+      if (this.statusDotEl.style.backgroundColor = meta.accent, state.labyrinth?.active) {
+        let labSummary = formatLabyrinthHudSummary(state.labyrinth);
+        this.statusTextEl.textContent = `${previewPrefix}${state.characterName} \xB7 ${labSummary}`;
+      } else
+        this.statusTextEl.textContent = `${previewPrefix}${state.characterName} \xB7 ${getZoneLabel(state.zone)} \xB7 ${state.actionName}${monsterInfo}${countInfo} (${pct}%)`;
+      this.syncCombatLabels(state, activeScene);
     }
     syncCombatLabels(state, activeScene) {
       let layer = this.combatLabelsEl;
@@ -5827,7 +6326,12 @@ void main() {
         addTag(e.name, e.hp, e.maxHp, e.alive, !1, e.castingAbilityName, slot.x, slot.y);
       });
       let biome = getCombatBiome(state.combat.combatZoneId), banner = document.createElement("div");
-      banner.className = "mwi-pw-biome-banner", banner.textContent = `\u2694 ${biome.nameCn} \xB7 ${biome.nameEn} (${state.combat.allies.length}v${state.combat.enemies.length})`, frag.appendChild(banner), layer.textContent = "", layer.appendChild(frag);
+      if (banner.className = "mwi-pw-biome-banner", state.labyrinth?.active && state.labyrinth.roomType === "combat") {
+        let rem = state.labyrinth.remainingSec != null ? ` \xB7 ${Math.max(0, Math.round(state.labyrinth.remainingSec))}s` : "";
+        banner.textContent = `\u2694 \u8FF7\u5BAB F${state.labyrinth.floor} \xB7 ${biome.nameCn} \xB7 ${biome.nameEn} (${state.combat.allies.length}v${state.combat.enemies.length}${rem})`;
+      } else
+        banner.textContent = `\u2694 ${biome.nameCn} \xB7 ${biome.nameEn} (${state.combat.allies.length}v${state.combat.enemies.length})`;
+      frag.appendChild(banner), layer.textContent = "", layer.appendChild(frag);
     }
     syncFollowLiveButton(pinnedScene) {
       this.followLiveBtnEl && (this.followLiveBtnEl.style.display = pinnedScene !== null ? "inline-flex" : "none");
@@ -5906,7 +6410,7 @@ void main() {
     shell.mount(), mirror.subscribe((state) => {
       shell.updateState(state);
     }), mirror.start(), window.__MWI_PIXEL_WORLD__ = {
-      version: "0.8.5",
+      version: "0.9.0",
       openWorld: () => shell.openWorld(),
       closeWorld: () => shell.close(),
       toggleWorld: () => shell.toggleWorld(),
@@ -5923,6 +6427,7 @@ void main() {
       setMode: (mode) => shell.setMode(mode),
       getState: () => mirror.getState(),
       setMockState: (override) => mirror.setOverrideState(override),
+      setMockLabyrinthState: (override) => mirror.setMockLabyrinthState(override),
       setDemoMode: (enabled) => mirror.setDemoMode(enabled),
       pushCombatEvent: (event) => mirror.pushCombatEvent(event),
       getDiagnostics: () => engine.getDiagnostics()

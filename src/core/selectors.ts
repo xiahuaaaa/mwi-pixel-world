@@ -124,6 +124,10 @@ export const MWI_SELECTORS = {
     '[class*="EquipmentPanel_body"]',
     '[data-mwi-armor]',
   ],
+  labyrinthPanel: [
+    '[class*="LabyrinthPanel_"]',
+    '[data-mwi-labyrinth]',
+  ],
 } as const;
 
 /**

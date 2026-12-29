@@ -46,6 +46,33 @@ export type MaterialTier =
 export type EnhancingOutcome = 'none' | 'success' | 'fail';
 export type AlchemyMode = 'coinify' | 'decompose' | 'transmute' | null;
 export type CombatMode = 'live' | 'demo';
+export type LabyrinthRoomType = 'combat' | 'skilling' | 'treasure' | 'descend' | 'portal';
+
+export interface LabyrinthTelemetry {
+  readonly active: boolean;
+  readonly floor: number;
+  readonly roomType: LabyrinthRoomType;
+  readonly skillZone: IslandZone | null;
+  readonly monsterId: string | null;
+  readonly monsterName: string | null;
+  readonly monsterLevel: number | null;
+  readonly roomProgress: number;
+  readonly remainingSec: number | null;
+  readonly doubleProgressSeq: number;
+}
+
+export const INITIAL_LABYRINTH_TELEMETRY: Readonly<LabyrinthTelemetry> = Object.freeze({
+  active: false,
+  floor: 1,
+  roomType: 'portal',
+  skillZone: null,
+  monsterId: null,
+  monsterName: null,
+  monsterLevel: null,
+  roomProgress: 0,
+  remainingSec: null,
+  doubleProgressSeq: 0,
+});
 
 export interface SkillingTelemetry {
   readonly actionHrid: string | null;
@@ -211,6 +238,7 @@ export interface MirrorState {
   readonly completionCount: number;
   readonly combat: CombatTelemetry;
   readonly skilling: SkillingTelemetry;
+  readonly labyrinth: LabyrinthTelemetry;
   readonly updatedAt: number;
   readonly source: 'dom' | 'fiber' | 'override' | 'idle';
 }
@@ -230,6 +258,7 @@ export const INITIAL_MIRROR_STATE: Readonly<MirrorState> = Object.freeze({
   completionCount: 0,
   combat: INITIAL_COMBAT_TELEMETRY,
   skilling: INITIAL_SKILLING_TELEMETRY,
+  labyrinth: INITIAL_LABYRINTH_TELEMETRY,
   updatedAt: 0,
   source: 'idle',
 });
@@ -1205,6 +1234,446 @@ export function findLiveSkillingFiberState(
   return bfsReactRootFiber(rootEl, cachedFiber, maxNodes, pickFreshestSkillingFiber);
 }
 
+export const LABYRINTH_MONSTER_STYLES: Readonly<Record<string, CombatStyle>> = Object.freeze({
+  shadow_archer: 'ranged',
+  pyre_hunter: 'ranged',
+  frost_sniper: 'ranged',
+  siren: 'magic_water',
+  salamander: 'magic_fire',
+  dryad: 'magic_nature',
+  mimic: 'stab',
+  giant_mantis: 'slash',
+  cyclops: 'smash',
+  giant_scorpion: 'smash',
+});
+
+export const LABYRINTH_MONSTER_NAMES: Readonly<Record<string, string>> = Object.freeze({
+  shadow_archer: '暗影弓手',
+  pyre_hunter: '火焰猎手',
+  frost_sniper: '霜冻狙击手',
+  siren: '海妖',
+  salamander: '火蜥蜴',
+  dryad: '树精',
+  giant_scorpion: '巨蝎',
+  giant_mantis: '巨螳螂',
+  cyclops: '独眼巨人',
+  mimic: '宝箱怪',
+});
+
+const LABYRINTH_SKILLING_ZONES: readonly IslandZone[] = Object.freeze([
+  'milking',
+  'foraging',
+  'woodcutting',
+  'cheesesmithing',
+  'crafting',
+  'tailoring',
+  'cooking',
+  'brewing',
+  'alchemy',
+  'enhancing',
+]);
+
+export function classifyLabyrinthSkillZone(input: string | null | undefined): IslandZone | null {
+  if (!input) return null;
+  const lower = input.toLowerCase().trim();
+  const hridMatch = lower.match(/\/(?:skills|actions)\/([a-z_]+)/);
+  if (hridMatch) {
+    const slug = hridMatch[1] as IslandZone;
+    if (LABYRINTH_SKILLING_ZONES.includes(slug)) return slug;
+  }
+  const direct = lower as IslandZone;
+  if (LABYRINTH_SKILLING_ZONES.includes(direct)) return direct;
+  const classified = classifyActionCategory(input);
+  return LABYRINTH_SKILLING_ZONES.includes(classified) ? classified : null;
+}
+
+export function normalizeLabyrinthRoomType(raw: unknown): LabyrinthRoomType {
+  const s = typeof raw === 'string' ? raw.toLowerCase() : '';
+  if (s.includes('combat') || s.includes('battle') || s.includes('fight') || s.includes('战斗')) {
+    return 'combat';
+  }
+  if (s.includes('skill') || s.includes('gather') || s.includes('craft') || s.includes('生活') || s.includes('技能')) {
+    return 'skilling';
+  }
+  if (s.includes('treasure') || s.includes('chest') || s.includes('loot') || s.includes('宝藏') || s.includes('宝箱')) {
+    return 'treasure';
+  }
+  if (s.includes('descend') || s.includes('stair') || s.includes('exit') || s.includes('传送') || s.includes('下层')) {
+    return 'descend';
+  }
+  return 'portal';
+}
+
+export function normalizeLabyrinthMonsterSlug(hridOrName: string | null | undefined): string | null {
+  if (!hridOrName) return null;
+  const trimmed = hridOrName.trim();
+  if (!trimmed) return null;
+  const slug = trimmed
+    .replace(/^\/monsters\//i, '')
+    .replace(/^.*\//, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  if (slug && slug in LABYRINTH_MONSTER_STYLES) return slug;
+  for (const [k, cn] of Object.entries(LABYRINTH_MONSTER_NAMES)) {
+    if (trimmed.includes(cn) || trimmed.toLowerCase().includes(k.replace(/_/g, ' '))) {
+      return k;
+    }
+  }
+  return slug || null;
+}
+
+export function getLabyrinthMonsterCombatStyle(monsterId: string | null | undefined): CombatStyle {
+  if (monsterId && monsterId in LABYRINTH_MONSTER_STYLES) {
+    return LABYRINTH_MONSTER_STYLES[monsterId];
+  }
+  return 'smash';
+}
+
+export interface ExtractedLabyrinthData {
+  readonly telemetry: LabyrinthTelemetry;
+  readonly battleMonsters: readonly CombatActor[];
+  readonly doubleProgressCount: number | null;
+  readonly isDoubleProgress: boolean;
+}
+
+function findActiveLabyrinthRoom(cl: Record<string, unknown>): Record<string, unknown> | null {
+  const directCandidates = [cl.currentRoom, cl.activeRoom, cl.room];
+  for (const cand of directCandidates) {
+    if (cand && typeof cand === 'object' && !Array.isArray(cand)) {
+      const rec = cand as Record<string, unknown>;
+      if (rec.roomType || rec.monsterHrid || rec.skillHrid) return rec;
+    }
+  }
+  const rd = cl.roomData;
+  if (rd && typeof rd === 'object' && !Array.isArray(rd)) {
+    const rec = rd as Record<string, unknown>;
+    if (rec.roomType || rec.monsterHrid || rec.skillHrid) return rec;
+    // Keyed map of rooms (e.g. roomData["x,y"])
+    const vals = Object.values(rec).filter((v): v is Record<string, unknown> => Boolean(v && typeof v === 'object'));
+    const activeVal = vals.find((v) => v.isCurrent || v.active || v.inProgress || v.isActive);
+    if (activeVal) return activeVal;
+    const typedVal = vals.find((v) => typeof v.roomType === 'string');
+    if (typedVal) return typedVal;
+  }
+  if (Array.isArray(rd)) {
+    // Support 1D or 2D grid of rooms
+    const flat: Record<string, unknown>[] = [];
+    for (const item of rd) {
+      if (Array.isArray(item)) {
+        for (const sub of item) {
+          if (sub && typeof sub === 'object') flat.push(sub as Record<string, unknown>);
+        }
+      } else if (item && typeof item === 'object') {
+        flat.push(item as Record<string, unknown>);
+      }
+    }
+    const pos = (cl.currentPos ?? cl.currentPosition ?? cl.playerPos) as Record<string, unknown> | undefined;
+    if (pos && typeof pos.x === 'number' && typeof pos.y === 'number') {
+      const row = (rd as unknown[])[pos.y];
+      if (Array.isArray(row) && row[pos.x] && typeof row[pos.x] === 'object') {
+        return row[pos.x] as Record<string, unknown>;
+      }
+    }
+    const activeRoom = flat.find((r) => r.isCurrent || r.active || r.inProgress || r.isActive);
+    if (activeRoom) return activeRoom;
+    const combatOrSkill = flat.find(
+      (r) => typeof r.roomType === 'string' && !String(r.roomType).includes('empty') && !r.cleared,
+    );
+    if (combatOrSkill) return combatOrSkill;
+    if (flat.length > 0) return flat[0];
+  }
+  return null;
+}
+
+function parseLabyrinthBattleMonsters(
+  rawMonsters: unknown,
+  fallbackMonsterId: string | null,
+  fallbackLevel: number | null,
+): CombatActor[] {
+  if (!Array.isArray(rawMonsters)) return [];
+  const out: CombatActor[] = [];
+  rawMonsters.forEach((raw, idx) => {
+    if (!raw || typeof raw !== 'object') return;
+    const rec = raw as Record<string, unknown>;
+    const hrid =
+      (typeof rec.hrid === 'string' && rec.hrid) ||
+      (typeof rec.monsterHrid === 'string' && rec.monsterHrid) ||
+      null;
+    const monsterId = normalizeLabyrinthMonsterSlug(hrid) ?? fallbackMonsterId;
+    const rawName = typeof rec.name === 'string' && rec.name.trim() ? rec.name.trim() : null;
+    const displayName =
+      rawName ??
+      (monsterId && LABYRINTH_MONSTER_NAMES[monsterId]) ??
+      (monsterId ? humanizeHridSegment(monsterId) : `Labyrinth Foe ${idx + 1}`);
+    const details = (rec.combatDetails ?? {}) as Record<string, unknown>;
+    const maxHp =
+      (typeof details.maxHitpoints === 'number' && details.maxHitpoints > 0 ? details.maxHitpoints : null) ??
+      (typeof rec.maxHitpoints === 'number' && rec.maxHitpoints > 0 ? rec.maxHitpoints : null) ??
+      (typeof rec.maxHp === 'number' && rec.maxHp > 0 ? rec.maxHp : null) ??
+      Math.max(1200, (fallbackLevel ?? 100) * 18);
+    const hp =
+      (typeof details.currentHitpoints === 'number' ? details.currentHitpoints : null) ??
+      (typeof rec.currentHitpoints === 'number' ? rec.currentHitpoints : null) ??
+      (typeof rec.hp === 'number' ? rec.hp : null) ??
+      maxHp;
+    const maxMp =
+      (typeof details.maxManapoints === 'number' && details.maxManapoints > 0 ? details.maxManapoints : null) ??
+      (typeof rec.maxManapoints === 'number' && rec.maxManapoints > 0 ? rec.maxManapoints : null) ??
+      300;
+    const mp =
+      (typeof details.currentManapoints === 'number' ? details.currentManapoints : null) ??
+      (typeof rec.currentManapoints === 'number' ? rec.currentManapoints : null) ??
+      maxMp;
+    const extras = readActorFiberExtras(rec);
+    out.push({
+      id: `labyrinth_enemy_${idx}_${monsterId ?? 'foe'}`,
+      name: displayName,
+      isAlly: false,
+      monsterId,
+      hp: Math.max(0, Math.round(hp)),
+      maxHp: Math.max(1, Math.round(maxHp)),
+      mp: Math.max(0, Math.round(mp)),
+      maxMp: Math.max(1, Math.round(maxMp)),
+      alive: hp > 0,
+      combatStyle: getLabyrinthMonsterCombatStyle(monsterId),
+      weaponTier: 'novice',
+      castingAbilityName:
+        typeof extras.preparingAbilityHrid === 'string'
+          ? humanizeHridSegment(extras.preparingAbilityHrid)
+          : null,
+      castProgress: typeof rec.castProgress === 'number' ? clampProgress(rec.castProgress) : 0,
+      castSeq: 0,
+      ...extras,
+    });
+  });
+  return out;
+}
+
+export function extractLabyrinthState(candidate: unknown): ExtractedLabyrinthData | null {
+  if (!candidate || typeof candidate !== 'object') return null;
+  const root = candidate as Record<string, unknown>;
+  const obj =
+    root.state && typeof root.state === 'object' ? (root.state as Record<string, unknown>) : root;
+
+  const cl = obj.characterLabyrinth as Record<string, unknown> | null | undefined;
+  const lrp = obj.labyrinthRoomProgress;
+  const lbm = obj.labyrinthBattleMonsters;
+
+  const hasCl = Boolean(cl && typeof cl === 'object');
+  const hasLbm = Array.isArray(lbm) && lbm.length > 0;
+  const hasLrp =
+    (typeof lrp === 'number' && Number.isFinite(lrp)) ||
+    Boolean(lrp && typeof lrp === 'object');
+  if (!hasCl && !hasLbm && !hasLrp) return null;
+
+  const floorRaw = cl?.currentFloor ?? cl?.floor;
+  const floor =
+    typeof floorRaw === 'number' && Number.isFinite(floorRaw) && floorRaw >= 1
+      ? Math.round(floorRaw)
+      : 1;
+
+  const activeRoom = hasCl ? findActiveLabyrinthRoom(cl!) : null;
+  const rawRoomType =
+    activeRoom?.roomType ??
+    cl?.roomType ??
+    (hasLbm ? '/labyrinth_room_types/combat' : undefined);
+  let roomType = normalizeLabyrinthRoomType(rawRoomType);
+  if (roomType === 'portal' && hasLbm) {
+    roomType = 'combat';
+  }
+
+  const rawSkillHrid =
+    (typeof activeRoom?.skillHrid === 'string' && activeRoom.skillHrid) ||
+    (typeof cl?.skillHrid === 'string' && cl.skillHrid) ||
+    null;
+  const skillZone = classifyLabyrinthSkillZone(rawSkillHrid);
+  if (roomType === 'portal' && skillZone) {
+    roomType = 'skilling';
+  }
+
+  const firstMonsterRec =
+    hasLbm && lbm[0] && typeof lbm[0] === 'object' ? (lbm[0] as Record<string, unknown>) : null;
+  const rawMonsterHrid =
+    (typeof activeRoom?.monsterHrid === 'string' && activeRoom.monsterHrid) ||
+    (typeof firstMonsterRec?.hrid === 'string' && firstMonsterRec.hrid) ||
+    (typeof firstMonsterRec?.monsterHrid === 'string' && firstMonsterRec.monsterHrid) ||
+    null;
+  const monsterId = normalizeLabyrinthMonsterSlug(rawMonsterHrid);
+  const rawLevel =
+    activeRoom?.targetLevel ??
+    activeRoom?.monsterLevel ??
+    firstMonsterRec?.level ??
+    firstMonsterRec?.targetLevel;
+  const monsterLevel =
+    typeof rawLevel === 'number' && Number.isFinite(rawLevel) && rawLevel > 0
+      ? Math.round(rawLevel)
+      : null;
+
+  const battleMonsters = parseLabyrinthBattleMonsters(lbm, monsterId, monsterLevel);
+  const monsterName =
+    battleMonsters[0]?.name ??
+    (typeof firstMonsterRec?.name === 'string' && firstMonsterRec.name.trim()
+      ? firstMonsterRec.name.trim()
+      : null) ??
+    (monsterId && LABYRINTH_MONSTER_NAMES[monsterId]) ??
+    (monsterId ? humanizeHridSegment(monsterId) : null);
+
+  let roomProgress = 0;
+  let remainingSec: number | null = null;
+  let doubleProgressCount: number | null = null;
+  let isDoubleProgress = false;
+
+  if (typeof lrp === 'number' && Number.isFinite(lrp)) {
+    roomProgress = clampProgress(lrp > 1 ? lrp / 100 : lrp);
+  } else if (lrp && typeof lrp === 'object') {
+    const pr = lrp as Record<string, unknown>;
+    if (typeof pr.progress === 'number' && Number.isFinite(pr.progress)) {
+      roomProgress = clampProgress(pr.progress > 1 ? pr.progress / 100 : pr.progress);
+    } else if (
+      typeof pr.currentProgress === 'number' &&
+      typeof pr.maxProgress === 'number' &&
+      pr.maxProgress > 0
+    ) {
+      roomProgress = clampProgress(pr.currentProgress / pr.maxProgress);
+    } else if (
+      typeof pr.current === 'number' &&
+      typeof pr.target === 'number' &&
+      pr.target > 0
+    ) {
+      roomProgress = clampProgress(pr.current / pr.target);
+    }
+    const rem = pr.remainingSec ?? pr.remainingSeconds ?? pr.remainingTime ?? pr.timeRemaining;
+    if (typeof rem === 'number' && Number.isFinite(rem) && rem >= 0) {
+      remainingSec = rem > 1000 ? Math.round(rem / 1000) : Math.round(rem);
+    } else if (typeof pr.endTime === 'string' || typeof pr.expiresAt === 'string') {
+      const endMs = Date.parse(String(pr.endTime ?? pr.expiresAt));
+      if (Number.isFinite(endMs)) {
+        remainingSec = Math.max(0, Math.round((endMs - Date.now()) / 1000));
+      }
+    }
+    if (typeof pr.doubleProgressCount === 'number' && Number.isFinite(pr.doubleProgressCount)) {
+      doubleProgressCount = pr.doubleProgressCount;
+    }
+    if (pr.isDoubleProgress === true || pr.doubleProgress === true) {
+      isDoubleProgress = true;
+    }
+  }
+
+  const active = Boolean(
+    hasLbm ||
+      (hasCl &&
+        (cl!.isActive !== false &&
+          (activeRoom !== null ||
+            typeof cl!.currentFloor === 'number' ||
+            Boolean(cl!.roomData) ||
+            Boolean(cl!.pathData)))),
+  );
+
+  return {
+    telemetry: Object.freeze({
+      active,
+      floor,
+      roomType,
+      skillZone,
+      monsterId,
+      monsterName,
+      monsterLevel,
+      roomProgress,
+      remainingSec,
+      doubleProgressSeq: 0,
+    }),
+    battleMonsters,
+    doubleProgressCount,
+    isDoubleProgress,
+  };
+}
+
+function scoreLabyrinthCandidate(obj: unknown): number {
+  if (!obj || typeof obj !== 'object') return -1;
+  const r = obj as Record<string, unknown>;
+  let score = -1;
+  if (r.characterLabyrinth && typeof r.characterLabyrinth === 'object') {
+    score = Math.max(score, 20);
+    const cl = r.characterLabyrinth as Record<string, unknown>;
+    if (typeof cl.currentFloor === 'number') score += 20;
+    if (cl.roomData || cl.currentRoom) score += 30;
+  }
+  if (r.labyrinthRoomProgress !== undefined && r.labyrinthRoomProgress !== null) {
+    score = Math.max(score, 10) + 25;
+  }
+  if (Array.isArray(r.labyrinthBattleMonsters) && r.labyrinthBattleMonsters.length > 0) {
+    score = Math.max(score, 10) + 40;
+  }
+  return score;
+}
+
+function pickFreshestLabyrinthFiber(
+  fiber: Record<string, unknown>,
+): { data: ExtractedLabyrinthData; fiber: Record<string, unknown> } | null {
+  let best: { data: ExtractedLabyrinthData; fiber: Record<string, unknown>; score: number } | null = null;
+  const inspect = (f: Record<string, unknown> | undefined): void => {
+    if (!f || typeof f !== 'object') return;
+    for (const cand of [f.memoizedProps, (f.stateNode as Record<string, unknown> | undefined)?.state]) {
+      const s = scoreLabyrinthCandidate(cand);
+      if (s >= 0 && (!best || s > best.score)) {
+        const extracted = extractLabyrinthState(cand);
+        if (extracted) {
+          best = { data: extracted, fiber: f, score: s };
+        }
+      }
+    }
+  };
+  inspect(fiber);
+  inspect(fiber.alternate as Record<string, unknown> | undefined);
+  return best
+    ? {
+        data: (best as { data: ExtractedLabyrinthData; fiber: Record<string, unknown> }).data,
+        fiber: (best as { data: ExtractedLabyrinthData; fiber: Record<string, unknown> }).fiber,
+      }
+    : null;
+}
+
+export function findLiveLabyrinthFiberState(
+  rootEl: Element | null,
+  cachedFiber?: Record<string, unknown> | null,
+  maxNodes = 6000,
+): { data: ExtractedLabyrinthData; fiber: Record<string, unknown> } | null {
+  return bfsReactRootFiber(rootEl, cachedFiber, maxNodes, pickFreshestLabyrinthFiber);
+}
+
+function readDomLabyrinthFallback(root: ParentNode): LabyrinthTelemetry | null {
+  const panel = queryFirst<HTMLElement>(MWI_SELECTORS.labyrinthPanel, root);
+  if (!panel) return null;
+  if (typeof panel.offsetParent !== 'undefined' && panel.offsetParent === null) return null;
+  const text = (panel.textContent ?? '').trim();
+  const floorMatch = text.match(/(?:Floor|F|第)\s*(\d+)/i);
+  const floor = floorMatch ? Math.max(1, Number.parseInt(floorMatch[1], 10)) : 1;
+  const remMatch = text.match(/(\d+)\s*s\b/i);
+  const remainingSec = remMatch ? Number.parseInt(remMatch[1], 10) : null;
+  const pctMatch = text.match(/(\d+(?:\.\d+)?)\s*%/);
+  const roomProgress = pctMatch ? clampProgress(Number.parseFloat(pctMatch[1]) / 100) : 0;
+  const skillZone = classifyLabyrinthSkillZone(text);
+  const monsterId = normalizeLabyrinthMonsterSlug(text);
+  const roomType: LabyrinthRoomType = monsterId
+    ? 'combat'
+    : skillZone
+      ? 'skilling'
+      : normalizeLabyrinthRoomType(text);
+  return Object.freeze({
+    active: true,
+    floor,
+    roomType,
+    skillZone,
+    monsterId,
+    monsterName: monsterId ? LABYRINTH_MONSTER_NAMES[monsterId] ?? humanizeHridSegment(monsterId) : null,
+    monsterLevel: null,
+    roomProgress,
+    remainingSec,
+    doubleProgressSeq: 0,
+  });
+}
+
 /**
  * Safely walks React Fiber nodes on a DOM element in strictly read-only mode
  * to locate either `gameCore.state` or direct action props.
@@ -1621,6 +2090,14 @@ export class MwiStateMirror {
   private combatMode: CombatMode = 'live';
   private cachedBattleFiber: Record<string, unknown> | null = null;
   private cachedSkillingFiber: Record<string, unknown> | null = null;
+  private cachedLabyrinthFiber: Record<string, unknown> | null = null;
+  private prevLabyrinthRoomKey: string | null = null;
+  private prevLabyrinthProgress = 0;
+  private prevLabyrinthStepDelta = 0;
+  private prevDoubleProgressCount: number | null = null;
+  private labyrinthDoubleProgressSeq = 0;
+  private lastLabyrinthDoubleCount: number | null = null;
+  private lastLabyrinthIsDouble = false;
   private prevRecentLootCounter: number | null = null;
   private lastRecentLootCounter: number | null = null;
   private prevEnhancingLevel: number | null = null;
@@ -1714,6 +2191,43 @@ export class MwiStateMirror {
     this.pollOnce();
   }
 
+  public setMockLabyrinthState(override: Partial<LabyrinthTelemetry> | null): void {
+    if (!override) {
+      this.setOverrideState(null);
+      return;
+    }
+    const mergedLab: LabyrinthTelemetry = {
+      ...INITIAL_LABYRINTH_TELEMETRY,
+      active: true,
+      ...override,
+    };
+    const isCombat = mergedLab.active && mergedLab.roomType === 'combat';
+    const monsterId = mergedLab.monsterId ?? (isCombat ? 'shadow_archer' : null);
+    const monsterName =
+      mergedLab.monsterName ??
+      (monsterId ? LABYRINTH_MONSTER_NAMES[monsterId] ?? humanizeHridSegment(monsterId) : null);
+    this.setOverrideState({
+      zone: 'labyrinth',
+      actionName:
+        isCombat
+          ? `Labyrinth F${mergedLab.floor} · ${monsterName ?? 'Combat'}`
+          : mergedLab.roomType === 'skilling'
+            ? `Labyrinth F${mergedLab.floor} · ${mergedLab.skillZone ?? 'Skilling'}`
+            : `Labyrinth F${mergedLab.floor} · ${mergedLab.roomType}`,
+      actionHrid:
+        mergedLab.roomType === 'skilling' && mergedLab.skillZone
+          ? `/actions/${mergedLab.skillZone}/labyrinth_challenge`
+          : '/actions/labyrinth/explore',
+      progress: mergedLab.roomProgress,
+      monsterName,
+      labyrinth: {
+        ...mergedLab,
+        monsterId,
+        monsterName,
+      },
+    });
+  }
+
   public pollOnce(): MirrorState {
     const rawNext = this.readSnapshot();
     const sameNonIdleAction =
@@ -1769,6 +2283,51 @@ export class MwiStateMirror {
       ...rawNext.skilling,
       enhancingOutcome,
       recentYieldLabel,
+    });
+
+    // Track Labyrinth ×2 double-progress jumps
+    const rawLab = rawNext.labyrinth;
+    let doubleProgressSeq = rawLab.doubleProgressSeq;
+    if (rawLab.active) {
+      const roomKey = `${rawLab.floor}:${rawLab.roomType}:${rawLab.skillZone ?? ''}:${rawLab.monsterId ?? ''}`;
+      if (this.prevLabyrinthRoomKey !== roomKey) {
+        this.prevLabyrinthRoomKey = roomKey;
+        this.prevLabyrinthProgress = rawLab.roomProgress;
+        this.prevLabyrinthStepDelta = 0;
+        this.prevDoubleProgressCount = this.lastLabyrinthDoubleCount;
+        if (doubleProgressSeq > this.labyrinthDoubleProgressSeq) {
+          this.labyrinthDoubleProgressSeq = doubleProgressSeq;
+        }
+      } else {
+        const delta = rawLab.roomProgress - this.prevLabyrinthProgress;
+        const explicitCountUp =
+          this.lastLabyrinthDoubleCount !== null &&
+          this.prevDoubleProgressCount !== null &&
+          this.lastLabyrinthDoubleCount > this.prevDoubleProgressCount;
+        const heuristicDoubleJump =
+          delta >= 0.15 ||
+          (this.prevLabyrinthStepDelta > 0.005 &&
+            delta >= this.prevLabyrinthStepDelta * 1.75 &&
+            delta >= 0.04);
+        if (explicitCountUp || this.lastLabyrinthIsDouble || heuristicDoubleJump) {
+          this.labyrinthDoubleProgressSeq += 1;
+        }
+        if (delta > 0.005 && !heuristicDoubleJump) {
+          this.prevLabyrinthStepDelta = delta;
+        }
+        this.prevLabyrinthProgress = rawLab.roomProgress;
+        this.prevDoubleProgressCount = this.lastLabyrinthDoubleCount;
+      }
+      doubleProgressSeq = Math.max(doubleProgressSeq, this.labyrinthDoubleProgressSeq);
+    } else {
+      this.prevLabyrinthRoomKey = null;
+      this.prevLabyrinthProgress = 0;
+      this.prevLabyrinthStepDelta = 0;
+      this.prevDoubleProgressCount = null;
+    }
+    const labyrinth: LabyrinthTelemetry = Object.freeze({
+      ...rawLab,
+      doubleProgressSeq,
     });
 
     const prevCombat = this.state.combat;
@@ -1974,6 +2533,7 @@ export class MwiStateMirror {
       completionCount,
       combat,
       skilling,
+      labyrinth,
     });
 
     const actorDiff = (a: CombatActor, p?: CombatActor): boolean =>
@@ -2021,7 +2581,15 @@ export class MwiStateMirror {
       next.skilling.enhancingOutcome !== this.state.skilling.enhancingOutcome ||
       next.skilling.enhancingLevel !== this.state.skilling.enhancingLevel ||
       next.skilling.queueLength !== this.state.skilling.queueLength ||
-      next.skilling.alchemyMode !== this.state.skilling.alchemyMode;
+      next.skilling.alchemyMode !== this.state.skilling.alchemyMode ||
+      next.labyrinth.active !== this.state.labyrinth.active ||
+      next.labyrinth.floor !== this.state.labyrinth.floor ||
+      next.labyrinth.roomType !== this.state.labyrinth.roomType ||
+      next.labyrinth.skillZone !== this.state.labyrinth.skillZone ||
+      next.labyrinth.monsterId !== this.state.labyrinth.monsterId ||
+      Math.abs(next.labyrinth.roomProgress - this.state.labyrinth.roomProgress) > 0.005 ||
+      next.labyrinth.remainingSec !== this.state.labyrinth.remainingSec ||
+      next.labyrinth.doubleProgressSeq !== this.state.labyrinth.doubleProgressSeq;
 
     this.state = next;
     if (changed) {
@@ -2058,15 +2626,29 @@ export class MwiStateMirror {
     const now = Date.now();
 
     if (this.overrideState) {
+      this.lastLabyrinthDoubleCount = null;
+      this.lastLabyrinthIsDouble = false;
       const actionName =
         this.overrideState.actionName ?? this.state.actionName ?? 'Idle';
       const actionHrid =
         this.overrideState.actionHrid !== undefined
           ? this.overrideState.actionHrid
           : null;
+      const ovLab = this.overrideState.labyrinth;
       const zone =
         this.overrideState.zone ??
-        classifyActionCategory(actionHrid ?? actionName);
+        (ovLab?.active ? 'labyrinth' : classifyActionCategory(actionHrid ?? actionName));
+      const labyrinth: LabyrinthTelemetry = ovLab
+        ? {
+            ...INITIAL_LABYRINTH_TELEMETRY,
+            ...ovLab,
+            active: ovLab.active ?? true,
+            roomProgress: clampProgress(ovLab.roomProgress ?? this.overrideState.progress ?? 0),
+          }
+        : zone === 'labyrinth'
+          ? { ...INITIAL_LABYRINTH_TELEMETRY, active: true, roomType: 'portal' }
+          : INITIAL_LABYRINTH_TELEMETRY;
+      const isLabCombat = labyrinth.active && labyrinth.roomType === 'combat';
       const ovCombat = this.overrideState.combat;
       const weaponHrid = ovCombat?.equipment?.weaponHrid ?? this.state.combat.equipment.weaponHrid;
       const armorHrid = ovCombat?.equipment?.armorHrid ?? this.state.combat.equipment.armorHrid;
@@ -2078,15 +2660,22 @@ export class MwiStateMirror {
       };
       const combatZoneId: CombatZoneId =
         ovCombat?.combatZoneId ??
-        classifyCombatZone(actionHrid) ??
-        classifyCombatZone(actionName) ??
-        'dragon_planet';
+        (isLabCombat
+          ? 'labyrinth_chamber'
+          : classifyCombatZone(actionHrid) ??
+            classifyCombatZone(actionName) ??
+            'dragon_planet');
+      const labMonsterId = labyrinth.monsterId ?? 'shadow_archer';
+      const labMonsterName =
+        labyrinth.monsterName ??
+        LABYRINTH_MONSTER_NAMES[labMonsterId] ??
+        humanizeHridSegment(labMonsterId);
       const fallbackActors =
-        zone === 'combat' && (!ovCombat?.allies?.length || !ovCombat?.enemies?.length)
+        (zone === 'combat' || isLabCombat) && (!ovCombat?.allies?.length || !ovCombat?.enemies?.length)
           ? buildFallbackActors(
               combatZoneId,
               this.overrideState.characterName ?? this.state.characterName,
-              this.overrideState.monsterName ?? null,
+              isLabCombat ? labMonsterName : (this.overrideState.monsterName ?? null),
               ovCombat?.playerHp ?? null,
               ovCombat?.playerMaxHp ?? null,
               ovCombat?.bossHp ?? null,
@@ -2094,6 +2683,28 @@ export class MwiStateMirror {
               equipment,
             )
           : null;
+      const resolvedLabEnemies: readonly CombatActor[] = ovCombat?.enemies?.length
+        ? ovCombat.enemies
+        : isLabCombat
+          ? [
+              {
+                id: `labyrinth_enemy_0_${labMonsterId}`,
+                name: labMonsterName,
+                isAlly: false,
+                monsterId: labMonsterId,
+                hp: ovCombat?.bossHp ?? Math.max(1800, (labyrinth.monsterLevel ?? 200) * 16),
+                maxHp: ovCombat?.bossMaxHp ?? Math.max(1800, (labyrinth.monsterLevel ?? 200) * 16),
+                mp: 300,
+                maxMp: 300,
+                alive: true,
+                combatStyle: getLabyrinthMonsterCombatStyle(labMonsterId),
+                weaponTier: 'novice',
+                castingAbilityName: null,
+                castProgress: 0,
+                castSeq: 0,
+              },
+            ]
+          : (fallbackActors?.enemies ?? []);
       const ovSk = this.overrideState.skilling;
       const ovSlug = ovSk?.targetSlug ?? extractTargetSlug(actionHrid);
       const ovCur = ovSk?.currentCount ?? this.overrideState.currentCount ?? 0;
@@ -2102,11 +2713,11 @@ export class MwiStateMirror {
         zone,
         actionName,
         actionHrid,
-        progress: clampProgress(this.overrideState.progress ?? 0),
+        progress: clampProgress(this.overrideState.progress ?? (labyrinth.active ? labyrinth.roomProgress : 0)),
         currentCount: this.overrideState.currentCount ?? null,
         maxCount: this.overrideState.maxCount ?? null,
         primaryItemHash: this.overrideState.primaryItemHash ?? null,
-        monsterName: this.overrideState.monsterName ?? null,
+        monsterName: this.overrideState.monsterName ?? (isLabCombat ? labMonsterName : null),
         characterName:
           this.overrideState.characterName ?? this.state.characterName,
         recentLoot: this.overrideState.recentLoot ?? this.state.recentLoot,
@@ -2116,7 +2727,7 @@ export class MwiStateMirror {
           mode: ovCombat?.mode ?? this.combatMode,
           combatZoneId,
           allies: ovCombat?.allies?.length ? ovCombat.allies : (fallbackActors?.allies ?? []),
-          enemies: ovCombat?.enemies?.length ? ovCombat.enemies : (fallbackActors?.enemies ?? []),
+          enemies: resolvedLabEnemies,
           actionEvents: ovCombat?.actionEvents ?? [],
           events: ovCombat?.events ?? [],
           swingSeq: ovCombat?.swingSeq ?? this.swingSeq,
@@ -2144,6 +2755,7 @@ export class MwiStateMirror {
           alchemyMode: ovSk?.alchemyMode ?? classifyAlchemyMode(actionHrid, actionName),
           recentYieldLabel: ovSk?.recentYieldLabel ?? null,
         },
+        labyrinth,
         updatedAt: now,
         source: 'override',
       };
@@ -2200,6 +2812,14 @@ export class MwiStateMirror {
     const liveBattleHit = findLiveBattleFiberProps(reactRootEl, this.cachedBattleFiber);
     this.cachedBattleFiber = liveBattleHit ? liveBattleHit.fiber : null;
     const liveBattleSnap = liveBattleHit ? extractGameCoreState(liveBattleHit.props) : null;
+    const liveLabHit = findLiveLabyrinthFiberState(reactRootEl, this.cachedLabyrinthFiber);
+    this.cachedLabyrinthFiber = liveLabHit ? liveLabHit.fiber : null;
+    this.lastLabyrinthDoubleCount = liveLabHit ? liveLabHit.data.doubleProgressCount : null;
+    this.lastLabyrinthIsDouble = liveLabHit ? liveLabHit.data.isDoubleProgress : false;
+    const domLab = !liveLabHit ? readDomLabyrinthFallback(this.root) : null;
+    const labyrinth: LabyrinthTelemetry = liveLabHit
+      ? liveLabHit.data.telemetry
+      : (domLab ?? INITIAL_LABYRINTH_TELEMETRY);
     const fiber: FiberSnapshot | null =
       legacyFiber || liveSkillingSnap || liveBattleSnap
         ? { ...(legacyFiber ?? {}), ...(liveBattleSnap ?? {}), ...(liveSkillingSnap ?? {}) }
@@ -2247,14 +2867,22 @@ export class MwiStateMirror {
     }
     if (
       zone === 'idle' &&
+      labyrinth.active
+    ) {
+      zone = 'labyrinth';
+    }
+    if (
+      zone === 'idle' &&
       (hasVisibleBattlePanel || Boolean(fiber?.allies?.length || fiber?.enemies?.length))
     ) {
       zone = 'combat';
     }
-    const combatZoneId: CombatZoneId =
-      classifyCombatZone(actionHrid) ??
-      classifyCombatZone(actionName) ??
-      'dragon_planet';
+    const isLabCombat = labyrinth.active && labyrinth.roomType === 'combat';
+    const combatZoneId: CombatZoneId = isLabCombat
+      ? 'labyrinth_chamber'
+      : (classifyCombatZone(actionHrid) ??
+          classifyCombatZone(actionName) ??
+          'dragon_planet');
     const durationSec = parseDurationFromProgressElement(progressEl);
     const domProgress = parseProgressFromElement(progressEl);
     const actionKey = zone === 'idle' ? null : (actionHrid ?? actionName);
@@ -2359,14 +2987,17 @@ export class MwiStateMirror {
           })
         : domActors;
     const resolvedAllies = mergeDomCastAndSplats(fiber?.allies, domAllies);
-    const resolvedEnemies = mergeDomCastAndSplats(fiber?.enemies, domEnemies);
+    const labBattleEnemies = liveLabHit?.data.battleMonsters ?? [];
+    const resolvedEnemies = labBattleEnemies.length
+      ? [...labBattleEnemies]
+      : mergeDomCastAndSplats(fiber?.enemies, domEnemies);
     this.pendingDomSplats = domSplats;
     const fallback =
-      zone === 'combat' && (!resolvedAllies.length || !resolvedEnemies.length)
+      (zone === 'combat' || isLabCombat) && (!resolvedAllies.length || !resolvedEnemies.length)
         ? buildFallbackActors(
             combatZoneId,
             characterName,
-            monsterName,
+            isLabCombat ? (labyrinth.monsterName ?? monsterName) : monsterName,
             fiber?.playerHp ?? domPlayerHp.current,
             fiber?.playerMaxHp ?? domPlayerHp.max,
             fiber?.bossHp ?? domBossHp.current,
@@ -2374,6 +3005,31 @@ export class MwiStateMirror {
             equipment,
           )
         : null;
+    const finalEnemies: CombatActor[] = resolvedEnemies.length
+      ? resolvedEnemies
+      : isLabCombat && labyrinth.monsterId
+        ? [
+            {
+              id: `labyrinth_enemy_0_${labyrinth.monsterId}`,
+              name:
+                labyrinth.monsterName ??
+                LABYRINTH_MONSTER_NAMES[labyrinth.monsterId] ??
+                humanizeHridSegment(labyrinth.monsterId),
+              isAlly: false,
+              monsterId: labyrinth.monsterId,
+              hp: Math.max(1800, (labyrinth.monsterLevel ?? 200) * 16),
+              maxHp: Math.max(1800, (labyrinth.monsterLevel ?? 200) * 16),
+              mp: 300,
+              maxMp: 300,
+              alive: true,
+              combatStyle: getLabyrinthMonsterCombatStyle(labyrinth.monsterId),
+              weaponTier: 'novice',
+              castingAbilityName: null,
+              castProgress: 0,
+              castSeq: 0,
+            },
+          ]
+        : (fallback?.enemies ?? []);
 
     const recentLoot = readLootDeltas(this.root);
     const recentXp = readXpDeltas(this.root);
@@ -2402,7 +3058,7 @@ export class MwiStateMirror {
         mode: this.combatMode,
         combatZoneId,
         allies: resolvedAllies.length ? resolvedAllies : (fallback?.allies ?? []),
-        enemies: resolvedEnemies.length ? resolvedEnemies : (fallback?.enemies ?? []),
+        enemies: finalEnemies,
         actionEvents: [],
         events: [],
         swingSeq: this.swingSeq,
@@ -2427,8 +3083,9 @@ export class MwiStateMirror {
         alchemyMode: classifyAlchemyMode(actionHrid, actionName),
         recentYieldLabel: lootYield,
       },
+      labyrinth,
       updatedAt: now,
-      source: fiber ? 'fiber' : domActionText || hasVisibleBattlePanel ? 'dom' : 'idle',
+      source: fiber || liveLabHit ? 'fiber' : domActionText || hasVisibleBattlePanel || domLab ? 'dom' : 'idle',
     };
   }
 }

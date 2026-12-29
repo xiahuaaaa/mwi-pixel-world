@@ -1,6 +1,92 @@
-import type { AlchemyMode, EnhancingOutcome, MaterialTier } from '../core/state-mirror.ts';
+import type { AlchemyMode, EnhancingOutcome, LabyrinthTelemetry, MaterialTier } from '../core/state-mirror.ts';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH, type WebGL2SpriteBatcher } from '../render/webgl2-batcher.ts';
 import type { SecondaryAtlasBinding } from './scene-registry.ts';
+
+/**
+ * Renders the Torchlit Labyrinth Room Context Overlay over any flyweight-reused skilling scene:
+ * - Dark obsidian stone vignette borders
+ * - Flickering warm-orange & cyan labyrinth wall torches
+ * - Top-center Labyrinth room progress bar (`Floor N · 120s`)
+ * - Golden `×2!` double-progress burst aura when `doubleBurstTimer > 0`
+ */
+export function drawLabyrinthRoomOverlay(
+  batcher: WebGL2SpriteBatcher,
+  elapsed: number,
+  labyrinth: LabyrinthTelemetry | null | undefined,
+  doubleBurstTimer = 0,
+): void {
+  if (!labyrinth?.active || labyrinth.roomType !== 'skilling') return;
+
+  // 1. Dark torchlit obsidian stone vignette borders
+  batcher.drawRect(0, 0, LOGICAL_WIDTH, 22, 0.04, 0.04, 0.08, 0.62);
+  batcher.drawRect(0, LOGICAL_HEIGHT - 12, LOGICAL_WIDTH, 12, 0.04, 0.04, 0.08, 0.56);
+  batcher.drawRect(0, 22, 18, LOGICAL_HEIGHT - 34, 0.05, 0.05, 0.09, 0.68);
+  batcher.drawRect(LOGICAL_WIDTH - 18, 22, 18, LOGICAL_HEIGHT - 34, 0.05, 0.05, 0.09, 0.68);
+  // Subtle stone masonry seams along side walls
+  for (let sy = 36; sy < LOGICAL_HEIGHT - 24; sy += 24) {
+    batcher.drawRect(2, sy, 14, 2, 0.14, 0.14, 0.22, 0.52);
+    batcher.drawRect(LOGICAL_WIDTH - 16, sy + 10, 14, 2, 0.14, 0.14, 0.22, 0.52);
+  }
+
+  // 2. Flickering Labyrinth wall torches on left & right stone columns
+  const flL = 0.72 + 0.28 * Math.sin(elapsed * 11.2);
+  const flR = 0.72 + 0.28 * Math.cos(elapsed * 10.4 + 1.1);
+  const drawTorch = (tx: number, ty: number, fl: number, warm: boolean): void => {
+    batcher.drawRect(tx - 2, ty, 4, 14, 0.20, 0.16, 0.24, 0.96);
+    batcher.drawRect(tx - 4, ty - 2, 8, 3, 0.36, 0.30, 0.42, 0.96);
+    const fh = Math.round(6 + fl * 4);
+    if (warm) {
+      batcher.drawRect(tx - 8, ty - 14, 16, 15, 1.0, 0.48, 0.14, 0.28 * fl, true);
+      batcher.drawRect(tx - 3, ty - fh - 1, 6, fh, 1.0, 0.56, 0.18, 0.96);
+      batcher.drawRect(tx - 1, ty - fh + 1, 2, Math.max(2, fh - 3), 1.0, 0.92, 0.52, 1.0);
+    } else {
+      batcher.drawRect(tx - 8, ty - 14, 16, 15, 0.22, 0.80, 1.0, 0.28 * fl, true);
+      batcher.drawRect(tx - 3, ty - fh - 1, 6, fh, 0.26, 0.86, 1.0, 0.96);
+      batcher.drawRect(tx - 1, ty - fh + 1, 2, Math.max(2, fh - 3), 0.82, 0.98, 1.0, 1.0);
+    }
+  };
+  drawTorch(26, 112, flL, true);
+  drawTorch(LOGICAL_WIDTH - 26, 112, flR, false);
+
+  // 3. Top-center Labyrinth Room Progress Bar (Floor N · 120s)
+  const barW = 160;
+  const barX = Math.floor((LOGICAL_WIDTH - barW) / 2);
+  const barY = 30;
+  const pct = Math.min(1, Math.max(0, labyrinth.roomProgress));
+  const boost = doubleBurstTimer > 0 ? 1.0 : 0.0;
+  batcher.drawRect(barX - 2, barY - 2, barW + 4, 9, 0.04, 0.04, 0.09, 0.92);
+  batcher.drawRect(
+    barX - 1,
+    barY - 1,
+    barW + 2,
+    7,
+    0.42 + boost * 0.58,
+    0.58 + boost * 0.34,
+    0.86 - boost * 0.48,
+    1.0,
+  );
+  batcher.drawRect(barX, barY, barW, 5, 0.10, 0.09, 0.16, 1.0);
+  const fillW = Math.round(barW * pct);
+  if (fillW > 0) {
+    batcher.drawRect(
+      barX,
+      barY,
+      fillW,
+      5,
+      boost > 0 ? 1.0 : 0.92,
+      boost > 0 ? 0.86 : 0.68,
+      boost > 0 ? 0.30 : 0.24,
+      1.0,
+    );
+    batcher.drawRect(barX, barY, fillW, 2, 1.0, 0.95, 0.62, 1.0);
+  }
+
+  // 4. Golden ×2! double-progress burst flash ring
+  if (doubleBurstTimer > 0) {
+    const a = Math.min(1, doubleBurstTimer / 0.55);
+    batcher.drawRect(barX - 6, barY - 6, barW + 12, 17, 1.0, 0.86, 0.28, 0.28 * a, true);
+  }
+}
 
 export function drawSkillingProgressBar(batcher: WebGL2SpriteBatcher, progress: number, pal: SkillingPalette): void {
   const barW = 184;
@@ -191,6 +277,7 @@ export class SkillingJuiceController {
   public propFlashTimer = 0;
   public shakeTimer = 0;
   public shakeIntensity = 0;
+  public doubleBurstTimer = 0;
   private burstKind: 'spark' | 'celestial' | 'crack' = 'spark';
   private burstTimer = 0;
   private burstDuration = 0.42;
@@ -204,7 +291,7 @@ export class SkillingJuiceController {
   private readonly particles: SkillingParticle[] = [];
 
   public reset(): void {
-    this.completionTimer = this.propRecoilTimer = this.propFlashTimer = this.shakeTimer = this.shakeIntensity = this.burstTimer = 0;
+    this.completionTimer = this.propRecoilTimer = this.propFlashTimer = this.shakeTimer = this.shakeIntensity = this.burstTimer = this.doubleBurstTimer = 0;
     this.lastImpactBucket = -1;
     this.displayProgress = 0;
     this.targetProgress = 0;
@@ -276,6 +363,7 @@ export class SkillingJuiceController {
     this.propFlashTimer = Math.max(0, this.propFlashTimer - dt);
     this.shakeTimer = Math.max(0, this.shakeTimer - dt);
     this.burstTimer = Math.max(0, this.burstTimer - dt);
+    this.doubleBurstTimer = Math.max(0, this.doubleBurstTimer - dt);
     if (this.progressActive) {
       if (this.durationSec > 0) {
         this.displayProgress = (this.displayProgress + dt / this.durationSec) % 1.0;
@@ -382,6 +470,23 @@ export class SkillingJuiceController {
       life: 0,
       maxLife: 1.05,
       color,
+    });
+    if (this.popups.length > 5) this.popups.shift();
+  }
+
+  public triggerDoubleProgress(anchorX: number, anchorY: number): void {
+    this.doubleBurstTimer = 0.65;
+    this.completionTimer = Math.max(this.completionTimer, 0.5);
+    this.propFlashTimer = Math.max(this.propFlashTimer, 0.22);
+    this.burstKind = 'spark';
+    this.burstDuration = this.burstTimer = 0.52;
+    this.popups.push({
+      text: '+2!',
+      x: Math.max(76, Math.min(404, anchorX)),
+      y: Math.max(54, Math.min(112, anchorY)),
+      life: 0,
+      maxLife: 1.15,
+      color: [1.0, 0.90, 0.30],
     });
     if (this.popups.length > 5) this.popups.shift();
   }

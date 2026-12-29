@@ -1,5 +1,5 @@
 import { MwiStateMirror } from './core/state-mirror.ts';
-import type { CombatEvent, IslandZone, MirrorState } from './core/state-mirror.ts';
+import type { CombatEvent, IslandZone, LabyrinthTelemetry, MirrorState } from './core/state-mirror.ts';
 import {
   createStorageAdapter,
   loadPreferences,
@@ -25,6 +25,7 @@ export interface PixelWorldRuntimeApi {
   setMode: (mode: WorldMode) => void;
   getState: () => MirrorState;
   setMockState: (override: Partial<MirrorState> | null) => void;
+  setMockLabyrinthState: (override: Partial<LabyrinthTelemetry> | null) => void;
   setDemoMode: (enabled: boolean) => void;
   pushCombatEvent: (
     event: Omit<CombatEvent, 'id' | 'timestamp'> & { timestamp?: number },
@@ -61,7 +62,7 @@ function bootstrap(): void {
   mirror.start();
 
   window.__MWI_PIXEL_WORLD__ = {
-    version: typeof __MWI_PW_VERSION__ === 'string' ? __MWI_PW_VERSION__ : '0.8.5',
+    version: typeof __MWI_PW_VERSION__ === 'string' ? __MWI_PW_VERSION__ : '0.9.0',
     openWorld: () => shell.openWorld(),
     closeWorld: () => shell.close(),
     toggleWorld: () => shell.toggleWorld(),
@@ -80,6 +81,7 @@ function bootstrap(): void {
     setMode: (mode) => shell.setMode(mode),
     getState: () => mirror.getState(),
     setMockState: (override) => mirror.setOverrideState(override),
+    setMockLabyrinthState: (override) => mirror.setMockLabyrinthState(override),
     setDemoMode: (enabled) => mirror.setDemoMode(enabled),
     pushCombatEvent: (event) => mirror.pushCombatEvent(event),
     getDiagnostics: () => engine.getDiagnostics(),

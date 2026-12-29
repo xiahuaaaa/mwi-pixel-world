@@ -179,9 +179,21 @@ MONSTER_SPECS: list[tuple[str, str, str, str, str, int]] = [
     ("nebula_weaver", "celestial", "#66328a", "#c974f0", "#7efce0", 2),
     ("solar_archon", "celestial", "#b86b24", "#ffc247", "#fff6a8", 3),
     ("celestial_sovereign", "celestial", "#2e3570", "#d4b24c", "#7efce0", 4),
+
+    # --- 18. Shroud Labyrinth Exclusive Monsters (10) ---
+    ("shadow_archer", "archer", "#261b3a", "#563b82", "#c866ff", 0),
+    ("pyre_hunter", "archer", "#6e221a", "#d9572b", "#ffcf40", 1),
+    ("frost_sniper", "archer", "#2a527a", "#8cd4ff", "#d4ffff", 2),
+    ("siren", "siren", "#28668a", "#7a52cc", "#7efce0", 0),
+    ("salamander", "salamander", "#5e1e18", "#e65c29", "#ffdf59", 0),
+    ("dryad", "dryad", "#4a3828", "#3ea854", "#9eff6b", 0),
+    ("giant_scorpion", "scorpion", "#282233", "#a8293b", "#ff5e6c", 0),
+    ("giant_mantis", "mantis", "#2d7a42", "#6be078", "#d4ff66", 0),
+    ("cyclops", "cyclops", "#6e655c", "#a39686", "#ff6644", 0),
+    ("mimic", "mimic", "#6e4424", "#e6b83b", "#c852ff", 0),
 ]
 
-assert len(MONSTER_SPECS) == 105, f"Expected exactly 105 monsters, got {len(MONSTER_SPECS)}"
+assert len(MONSTER_SPECS) == 115, f"Expected exactly 115 monsters, got {len(MONSTER_SPECS)}"
 
 
 def hex_to_rgba(h: str, a: int = 255) -> tuple[int, int, int, int]:
@@ -604,6 +616,185 @@ def synthesize_monster(
         c.rect(cx + 6, 34, 3, 7, s)
         c.set(cx - 12, 19, outline)
 
+    elif archetype == "archer":
+        # Hooded Labyrinth ranger / pyre hunter / frost sniper with glowing bow or crossbow
+        # Cloak & boots
+        c.rect(cx - 5, 33, 4, 8, p_dark)
+        c.rect(cx + 2, 33, 4, 8, p_dark)
+        c.ellipse(cx + 1, 26, 8, 9, p)
+        c.rect(cx + 4, 18, 6, 15, s_dark)  # Flowing mantle/quiver
+        c.line(cx + 6, 15, cx + 10, 11, g)  # Arrow fletching in quiver
+        # Deep pointed hood & glowing eyes
+        c.ellipse(cx, 14, 7, 6, p)
+        c.rect(cx - 5, 12, 9, 5, outline)  # Shadowed hood interior
+        c.rect(cx - 4, 14, 2, 2, g)  # Left eye
+        c.rect(cx, 14, 2, 2, g)  # Right eye
+        c.line(cx + 4, 10, cx + 8, 12, s)  # Hood peak
+        if variant == 2:
+            # Frost Sniper: horizontal frost crossbow
+            c.rect(cx - 16, 22, 12, 3, s)
+            c.line(cx - 13, 17, cx - 13, 29, g)
+            c.line(cx - 13, 17, cx - 7, 23, (220, 245, 255, 255))
+            c.line(cx - 13, 29, cx - 7, 23, (220, 245, 255, 255))
+            c.rect(cx - 18, 22, 4, 2, g)  # Frost bolt tip
+        else:
+            # Shadow Archer / Pyre Hunter: tall recurve energy bow
+            c.line(cx - 12, 11, cx - 16, 22, s)
+            c.line(cx - 16, 22, cx - 12, 33, s)
+            c.line(cx - 12, 12, cx - 11, 32, (230, 235, 255, 255))  # Bowstring
+            c.line(cx - 17, 22, cx - 8, 22, g)  # Nocked glowing arrow
+            c.rect(cx - 18, 21, 3, 3, g)  # Glowing arrowhead
+            if variant == 1:
+                # Pyre Hunter flame crest
+                c.rect(cx - 2, 7, 4, 3, g)
+                c.rect(cx - 15, 19, 3, 2, g)
+
+    elif archetype == "siren":
+        # Aquatic cyan-violet siren with flowing hair, fin tail & water aura
+        # Swirling water aura base
+        c.ellipse(cx, 36, 13, 4, (56, 178, 224, 255))
+        c.ellipse(cx + 2, 34, 9, 5, p)
+        c.line(cx + 8, 35, cx + 15, 30, g)  # Tail fin
+        c.line(cx + 8, 36, cx + 15, 39, g)
+        # Torso & flowing violet-cyan hair
+        c.ellipse(cx, 25, 6, 8, p)
+        c.ellipse(cx + 5, 19, 6, 9, s)  # Swept hair
+        c.ellipse(cx - 4, 18, 4, 7, s)
+        # Head & luminous eyes
+        c.ellipse(cx, 14, 5, 5, (190, 236, 248, 255))
+        c.rect(cx - 3, 13, 2, 2, g)
+        c.rect(cx + 1, 13, 2, 2, g)
+        # Aquatic orb in hand
+        c.ellipse(cx - 11, 22, 4, 4, g)
+        c.set(cx - 12, 21, (255, 255, 255, 255))
+
+    elif archetype == "salamander":
+        # Magma-striped fiery salamander
+        # Curled flame tail
+        c.line(cx + 9, 32, cx + 17, 26, p)
+        c.line(cx + 17, 26, cx + 15, 19, s)
+        c.rect(cx + 14, 16, 4, 4, g)  # Tail flame
+        # Body & magma dorsal stripes
+        c.ellipse(cx + 1, 29, 12, 7, p)
+        c.rect(cx - 4, 24, 3, 4, s)
+        c.rect(cx + 2, 24, 3, 4, s)
+        c.rect(cx + 7, 25, 3, 3, g)
+        # Head & fiery crest
+        c.ellipse(cx - 10, 23, 7, 5, p)
+        c.rect(cx - 14, 21, 2, 2, g)
+        c.rect(cx - 9, 21, 2, 2, g)
+        c.line(cx - 10, 18, cx - 7, 14, g)
+        # Four clawed legs
+        c.rect(cx - 9, 34, 4, 6, p_dark)
+        c.rect(cx + 4, 34, 4, 6, p_dark)
+        c.rect(cx - 10, 39, 3, 2, s)
+        c.rect(cx + 3, 39, 3, 2, s)
+
+    elif archetype == "dryad":
+        # Emerald bark & glowing leaf nature spirit
+        # Rooted skirt & bark torso
+        c.ellipse(cx, 35, 10, 6, p_dark)
+        c.ellipse(cx, 25, 6, 9, p)
+        c.rect(cx - 2, 22, 4, 5, g)  # Glowing heartwood core
+        # Antler-like leafy crown
+        c.ellipse(cx, 12, 11, 7, s)
+        c.ellipse(cx - 7, 15, 5, 5, s)
+        c.ellipse(cx + 7, 15, 5, 5, s)
+        c.rect(cx - 8, 9, 3, 3, g)
+        c.rect(cx + 5, 10, 3, 3, g)
+        # Face inside bark hood
+        c.ellipse(cx, 15, 5, 4, p)
+        c.rect(cx - 3, 14, 2, 2, g)
+        c.rect(cx + 1, 14, 2, 2, g)
+        # Vine arms
+        c.line(cx - 6, 23, cx - 14, 28, s)
+        c.line(cx + 6, 23, cx + 13, 28, s)
+
+    elif archetype == "scorpion":
+        # Armored obsidian/crimson giant scorpion with raised stinger
+        # Segmented armored body
+        c.ellipse(cx, 30, 11, 6, p)
+        c.rect(cx - 6, 27, 12, 2, s)  # Crimson carapace bands
+        c.rect(cx - 4, 31, 8, 2, s)
+        # Legs
+        for lx in (-8, -3, 2, 7):
+            c.line(cx + lx, 34, cx + lx - 2, 40, p_dark)
+        # Raised segmented tail curving overhead with glowing stinger
+        c.ellipse(cx + 11, 26, 4, 4, p)
+        c.ellipse(cx + 12, 19, 4, 4, s)
+        c.ellipse(cx + 8, 12, 4, 3, p)
+        c.line(cx + 5, 11, cx - 2, 12, g)  # Venom stinger tip
+        c.rect(cx - 4, 11, 3, 3, g)
+        # Giant front pincers
+        c.line(cx - 9, 28, cx - 15, 22, s)
+        c.ellipse(cx - 16, 20, 4, 3, s)
+        c.rect(cx - 19, 19, 3, 2, g)
+        c.rect(cx - 9, 27, 2, 2, g)  # Glowing eye
+
+    elif archetype == "mantis":
+        # Emerald razor-scythe giant mantis
+        # Upright thorax & abdomen
+        c.ellipse(cx + 5, 31, 7, 6, p)
+        c.line(cx + 1, 28, cx - 3, 18, s)
+        c.ellipse(cx - 2, 22, 4, 7, p)
+        # Triangular mantis head & large glowing compound eyes
+        c.ellipse(cx - 5, 13, 5, 4, s)
+        c.rect(cx - 9, 11, 3, 3, g)
+        c.rect(cx - 4, 11, 3, 3, g)
+        c.line(cx - 6, 9, cx - 11, 5, s)  # Antennae
+        c.line(cx - 4, 9, cx - 1, 5, s)
+        # Twin razor-scythe forelegs
+        c.line(cx - 4, 19, cx - 13, 17, s)
+        c.line(cx - 13, 17, cx - 17, 27, g)  # Scythe blade 1
+        c.line(cx - 1, 20, cx - 9, 21, s)
+        c.line(cx - 9, 21, cx - 12, 31, g)  # Scythe blade 2
+        # Hind legs
+        c.line(cx + 3, 35, cx - 2, 41, p_dark)
+        c.line(cx + 8, 35, cx + 13, 41, p_dark)
+
+    elif archetype == "cyclops":
+        # Towering one-eyed stone-club giant
+        # Heavy legs & torso
+        c.rect(cx - 8, 32, 6, 9, p_dark)
+        c.rect(cx + 2, 32, 6, 9, p_dark)
+        c.ellipse(cx, 23, 11, 11, p)
+        c.rect(cx - 9, 29, 18, 4, (90, 58, 38, 255))  # Leather belt
+        # Broad head with single huge glowing cyclops eye
+        c.ellipse(cx, 11, 7, 6, s)
+        c.ellipse(cx - 1, 11, 4, 3, (245, 245, 250, 255))  # Sclera
+        c.rect(cx - 2, 10, 3, 3, g)  # Glowing single iris
+        # Massive stone club held on left
+        c.line(cx - 10, 24, cx - 16, 13, (96, 92, 104, 255))
+        c.ellipse(cx - 16, 11, 4, 5, (124, 118, 132, 255))
+        c.rect(cx - 18, 9, 2, 2, (200, 198, 212, 255))
+
+    elif archetype == "mimic":
+        # Toothed wooden & gold-trimmed monster chest with glowing eyes & purple tongue!
+        # Lower chest box
+        c.rect(cx - 13, 25, 26, 14, p)
+        c.rect(cx - 13, 25, 26, 2, s)  # Gold rim
+        c.rect(cx - 13, 37, 26, 2, s)
+        c.rect(cx - 13, 25, 2, 14, s)
+        c.rect(cx + 11, 25, 2, 14, s)
+        c.rect(cx - 2, 29, 4, 5, s)  # Gold lock plate
+        # Hinged open lid tilted back
+        c.rect(cx - 13, 11, 26, 8, p)
+        c.rect(cx - 13, 11, 26, 2, s)
+        c.rect(cx - 13, 11, 2, 8, s)
+        c.rect(cx + 11, 11, 2, 8, s)
+        # Dark gaping maw + glowing eyes inside
+        c.rect(cx - 11, 18, 22, 8, (24, 12, 32, 255))
+        c.rect(cx - 7, 14, 3, 3, (255, 220, 70, 255))  # Glowing mimic eyes
+        c.rect(cx + 4, 14, 3, 3, (255, 220, 70, 255))
+        # Sharp white teeth along upper & lower jaw
+        for tx in range(cx - 10, cx + 10, 4):
+            c.rect(tx, 19, 2, 3, (246, 244, 238, 255))
+            c.rect(tx + 1, 23, 2, 2, (246, 244, 238, 255))
+        # Lolling purple tongue!
+        c.ellipse(cx - 1, 26, 5, 3, g)
+        c.ellipse(cx - 4, 29, 4, 3, g)
+        c.line(cx - 2, 25, cx - 5, 30, (255, 160, 255, 255))
+
     else:  # beast
         c.ellipse(cx + 1, 27, 12, 8, p)
         c.ellipse(cx - 9, 20, 7, 6, s)
@@ -689,7 +880,7 @@ def build_monsters_atlas() -> None:
 
     manifest = {
         "id": "monsters",
-        "version": 1,
+        "version": 2,
         "image": "monsters.webp",
         "width": atlas_w,
         "height": atlas_h,

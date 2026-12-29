@@ -24,6 +24,7 @@ import {
 import { ZONE_MAP, type PixelWorldEngine } from '../world/types.ts';
 import {
   createDefaultSceneRegistry,
+  resolveEffectiveSceneZone,
   type SceneDescriptor,
   type SceneInstance,
   type SecondaryAtlasBinding,
@@ -59,6 +60,7 @@ export class SceneManager implements PixelWorldEngine {
   private activeScene: IslandZone = INITIAL_MIRROR_STATE.zone;
   private pinnedScene: IslandZone | null = null;
   private lastActionHrid: string | null = INITIAL_MIRROR_STATE.actionHrid;
+  private lastLabyrinthRoomKey = '';
 
   private activeAtlas: LoadedAtlas | null = null;
   private activeTexture: WebGLTexture | null = null;
@@ -189,22 +191,31 @@ export class SceneManager implements PixelWorldEngine {
    */
   public setState(state: MirrorState): void {
     const prevActionHrid = this.lastActionHrid;
+    const prevLabKey = this.lastLabyrinthRoomKey;
+    const lab = state.labyrinth;
+    const nextLabKey = lab?.active
+      ? `${lab.floor}:${lab.roomType}:${lab.skillZone ?? ''}:${lab.monsterId ?? ''}`
+      : '';
     this.state = state;
     this.lastActionHrid = state.actionHrid;
+    this.lastLabyrinthRoomKey = nextLabKey;
 
-    if (this.pinnedScene === null && state.zone !== this.activeScene) {
-      this.switchScene(state.zone, false);
+    const effectiveZone = resolveEffectiveSceneZone(state);
+    if (this.pinnedScene === null && effectiveZone !== this.activeScene) {
+      this.switchScene(effectiveZone, false);
       return;
     }
 
     const activeInst = this.getOrCreateScene(this.activeScene);
+    const labRoomChanged = nextLabKey !== prevLabKey && (nextLabKey !== '' || prevLabKey !== '');
     if (
       this.pinnedScene === null &&
-      prevActionHrid !== null &&
-      state.actionHrid !== null &&
-      prevActionHrid !== state.actionHrid
+      (labRoomChanged ||
+        (prevActionHrid !== null &&
+          state.actionHrid !== null &&
+          prevActionHrid !== state.actionHrid))
     ) {
-      // State Reset on actionHrid key change within the same zone
+      // State Reset on actionHrid or Labyrinth sub-room key change within the same zone
       activeInst.exit();
       activeInst.enter(state);
     }
@@ -216,8 +227,9 @@ export class SceneManager implements PixelWorldEngine {
    */
   public followLive(): void {
     this.pinnedScene = null;
-    if (this.activeScene !== this.state.zone) {
-      this.switchScene(this.state.zone, false);
+    const effectiveZone = resolveEffectiveSceneZone(this.state);
+    if (this.activeScene !== effectiveZone) {
+      this.switchScene(effectiveZone, false);
     } else {
       this.sceneChangeHandler?.(this.activeScene, null);
     }
