@@ -8,8 +8,12 @@ export interface PixelWorldEngine {
   mount(canvas: HTMLCanvasElement): void;
   setState(state: MirrorState): void;
   switchScene?(zone: IslandZone, pin?: boolean): void;
+  followLive?(): void;
   getActiveScene?(): IslandZone;
-  setSceneChangeHandler?(handler: ((zone: IslandZone) => void) | null): void;
+  getPinnedScene?(): IslandZone | null;
+  setSceneChangeHandler?(
+    handler: ((zone: IslandZone, pinned: IslandZone | null) => void) | null,
+  ): void;
   start(): void;
   stop(): void;
   destroy(): void;
@@ -150,8 +154,8 @@ export const ZONE_MAP: Readonly<Record<IslandZone, ZoneMeta>> = {
   market: ISLAND_ZONES[12],
   idle: {
     id: 'idle',
-    labelEn: 'Starlit Plaza',
-    labelCn: '星光广场',
+    labelEn: 'Idle Camp',
+    labelCn: '星光营地',
     accent: '#7ec8ff',
     nx: 314 / 640,
     ny: 198 / 360,

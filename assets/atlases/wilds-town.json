@@ -1,0 +1,363 @@
+{
+  "id": "wilds-town",
+  "version": 1,
+  "image": "wilds-town.webp",
+  "width": 1024,
+  "height": 1024,
+  "logicalWidth": 480,
+  "logicalHeight": 270,
+  "frames": {
+    "backdrop_market": {
+      "x": 2,
+      "y": 2,
+      "w": 480,
+      "h": 270,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "backdrop_night_camp": {
+      "x": 484,
+      "y": 2,
+      "w": 480,
+      "h": 270,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "backdrop_wilds_day": {
+      "x": 2,
+      "y": 274,
+      "w": 480,
+      "h": 270,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "prop_tree_ancient": {
+      "x": 484,
+      "y": 274,
+      "w": 132,
+      "h": 152,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "prop_market_stall": {
+      "x": 618,
+      "y": 274,
+      "w": 144,
+      "h": 114,
+      "anchorX": 0.5,
+      "anchorY": 0.9
+    },
+    "prop_tent": {
+      "x": 764,
+      "y": 274,
+      "w": 96,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9
+    },
+    "prop_herbs_0": {
+      "x": 862,
+      "y": 274,
+      "w": 84,
+      "h": 68,
+      "anchorX": 0.5,
+      "anchorY": 0.88
+    },
+    "prop_herbs_1": {
+      "x": 2,
+      "y": 546,
+      "w": 84,
+      "h": 68,
+      "anchorX": 0.5,
+      "anchorY": 0.88
+    },
+    "prop_cow_0": {
+      "x": 88,
+      "y": 546,
+      "w": 88,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.88
+    },
+    "prop_cow_1": {
+      "x": 178,
+      "y": 546,
+      "w": 88,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.88
+    },
+    "hero_cape_0": {
+      "x": 268,
+      "y": 546,
+      "w": 48,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "hero_cape_1": {
+      "x": 318,
+      "y": 546,
+      "w": 48,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "hero_idle_0": {
+      "x": 368,
+      "y": 546,
+      "w": 48,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "hero_idle_1": {
+      "x": 418,
+      "y": 546,
+      "w": 48,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "hero_work_0": {
+      "x": 468,
+      "y": 546,
+      "w": 48,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "hero_work_1": {
+      "x": 518,
+      "y": 546,
+      "w": 48,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "prop_campfire_0": {
+      "x": 568,
+      "y": 546,
+      "w": 64,
+      "h": 54,
+      "anchorX": 0.5,
+      "anchorY": 0.88
+    },
+    "prop_campfire_1": {
+      "x": 634,
+      "y": 546,
+      "w": 64,
+      "h": 54,
+      "anchorX": 0.5,
+      "anchorY": 0.88
+    },
+    "prop_stump": {
+      "x": 700,
+      "y": 546,
+      "w": 44,
+      "h": 28,
+      "anchorX": 0.5,
+      "anchorY": 0.85
+    },
+    "hero_shadow": {
+      "x": 746,
+      "y": 546,
+      "w": 36,
+      "h": 14,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "spark_cyan": {
+      "x": 784,
+      "y": 546,
+      "w": 12,
+      "h": 12,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "spark_ember": {
+      "x": 798,
+      "y": 546,
+      "w": 12,
+      "h": 12,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "spark_gold": {
+      "x": 812,
+      "y": 546,
+      "w": 12,
+      "h": 12,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "spark_leaf": {
+      "x": 826,
+      "y": 546,
+      "w": 12,
+      "h": 12,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "glyph_!": {
+      "x": 840,
+      "y": 546,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_+": {
+      "x": 849,
+      "y": 546,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_-": {
+      "x": 858,
+      "y": 546,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_0": {
+      "x": 867,
+      "y": 546,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_1": {
+      "x": 876,
+      "y": 546,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_2": {
+      "x": 885,
+      "y": 546,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_3": {
+      "x": 894,
+      "y": 546,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_4": {
+      "x": 903,
+      "y": 546,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_5": {
+      "x": 912,
+      "y": 546,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_6": {
+      "x": 921,
+      "y": 546,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_7": {
+      "x": 930,
+      "y": 546,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_8": {
+      "x": 939,
+      "y": 546,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_9": {
+      "x": 948,
+      "y": 546,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_C": {
+      "x": 957,
+      "y": 546,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_I": {
+      "x": 966,
+      "y": 546,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_K": {
+      "x": 975,
+      "y": 546,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_M": {
+      "x": 984,
+      "y": 546,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_R": {
+      "x": 993,
+      "y": 546,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_T": {
+      "x": 1002,
+      "y": 546,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "white_px": {
+      "x": 1011,
+      "y": 546,
+      "w": 4,
+      "h": 4,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    }
+  }
+}

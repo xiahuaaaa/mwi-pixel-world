@@ -186,11 +186,10 @@ test('BossArenaScene: Y-sorting, weapon tier mapping, hitstop, and zero fake dam
   assert.ok(scene.getSparks().length > 0);
 });
 
-test('Mini-Overworld regions: Boss Arena active + 12 upcoming skill scenes', () => {
+test('Mini-Overworld regions: all 13 MWI skill scenes active (0 upcoming)', () => {
   assert.equal(OVERWORLD_REGIONS.length, 13);
   const active = OVERWORLD_REGIONS.filter((r) => r.status === 'active');
   const upcoming = OVERWORLD_REGIONS.filter((r) => r.status === 'upcoming');
-  assert.equal(active.length, 1);
-  assert.equal(active[0].zone, 'combat');
-  assert.equal(upcoming.length, 12);
+  assert.equal(active.length, 13);
+  assert.equal(upcoming.length, 0);
 });

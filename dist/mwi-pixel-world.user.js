@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         MWI · Pixel World
 // @namespace    mwi-pixel-world
-// @version      0.4.0
-// @description  Milky Way Idle — Native WebGL2 Hi-Bit Boss Arena, WebP Atlas/IndexedDB Cache & Mini-Overworld Entry
+// @version      0.5.0
+// @description  Milky Way Idle — State-Driven Multi-Scene Router & All 13 MWI Skill + Idle Hi-Bit WebGL2 Scenes
 // @match        https://www.milkywayidle.com/*
 // @match        https://test.milkywayidle.com/*
 // @grant        GM_addStyle
@@ -10,7 +10,7 @@
 // @grant        GM_setValue
 // @grant        GM_xmlhttpRequest
 // @connect      raw.githubusercontent.com
-// @connect      *
+// @connect      cdn.jsdelivr.net
 // @run-at       document-idle
 // ==/UserScript==
 
@@ -1467,6 +1467,11 @@ uniform float u_aoeProgress;
 uniform float u_aoeKind;
 uniform vec2 u_aoeCenter;
 uniform float u_aoeRadius;
+uniform float u_runeIntensity;
+uniform float u_sconceIntensity;
+uniform vec3 u_runeColor;
+uniform vec3 u_primaryLightColor;
+uniform vec3 u_secondaryLightColor;
 
 in vec2 v_uv;
 out vec4 outColor;
@@ -1477,40 +1482,44 @@ void main() {
   vec3 col = vec3(0.0);
 
   // 1. Rotating arcane rune circle & emissive floor cracks (isometric plane)
-  vec2 dArena = px - u_arenaCenter;
-  vec2 iso = vec2(dArena.x, dArena.y * 2.45);
-  float r = length(iso);
-  float ang = atan(iso.y, iso.x);
+  if (u_runeIntensity > 0.01) {
+    vec2 dArena = px - u_arenaCenter;
+    vec2 iso = vec2(dArena.x, dArena.y * 2.45);
+    float r = length(iso);
+    float ang = atan(iso.y, iso.x);
 
-  float rot1 = ang + u_time * 0.55;
-  float rot2 = ang - u_time * 0.38;
+    float rot1 = ang + u_time * 0.55;
+    float rot2 = ang - u_time * 0.38;
 
-  // Outer rotating rune ring
-  float ring1 = exp(-pow((r - 78.0) * 0.38, 2.0)) * (0.45 + 0.55 * step(0.15, sin(rot1 * 12.0)));
-  // Inner counter-rotating celestial ring
-  float ring2 = exp(-pow((r - 48.0) * 0.42, 2.0)) * (0.55 + 0.45 * sin(rot2 * 6.0));
-  // Subtle emissive cracks radiating from seal across stone tiles
-  float crackAngle = abs(sin(ang * 4.0 + 0.35 + sin(r * 0.08) * 0.35));
-  float cracks = smoothstep(0.09, 0.0, crackAngle) * smoothstep(168.0, 72.0, r) * smoothstep(32.0, 56.0, r);
-  float pulse = 0.65 + 0.35 * sin(u_time * 2.4 - r * 0.04);
+    // Outer rotating rune ring
+    float ring1 = exp(-pow((r - 78.0) * 0.38, 2.0)) * (0.45 + 0.55 * step(0.15, sin(rot1 * 12.0)));
+    // Inner counter-rotating celestial ring
+    float ring2 = exp(-pow((r - 48.0) * 0.42, 2.0)) * (0.55 + 0.45 * sin(rot2 * 6.0));
+    // Subtle emissive cracks radiating from seal across stone tiles
+    float crackAngle = abs(sin(ang * 4.0 + 0.35 + sin(r * 0.08) * 0.35));
+    float cracks = smoothstep(0.09, 0.0, crackAngle) * smoothstep(168.0, 72.0, r) * smoothstep(32.0, 56.0, r);
+    float pulse = 0.65 + 0.35 * sin(u_time * 2.4 - r * 0.04);
 
-  col += vec3(0.22, 0.72, 1.0) * (ring1 * 0.34 + ring2 * 0.30) * pulse;
-  col += vec3(0.32, 0.68, 0.98) * cracks * 0.28 * pulse;
+    col += u_runeColor * (ring1 * 0.34 + ring2 * 0.30) * pulse * u_runeIntensity;
+    col += u_runeColor * cracks * 0.28 * pulse * u_runeIntensity;
+  }
 
-  // 2. 2D Point Lights (Boss astral core, Player weapon, Pillar crystal sconces)
+  // 2. 2D Point Lights (Primary focal light, Player/Secondary light, Pillar crystal sconces)
   float dBoss = length(px - u_bossPos);
   float bossGlow = exp(-dBoss * 0.017) * (0.38 + 0.14 * sin(u_time * 3.1)) * u_bossAura;
-  col += vec3(0.56, 0.24, 0.95) * bossGlow;
-  col += vec3(0.18, 0.75, 1.0) * exp(-dBoss * 0.045) * 0.32 * u_bossAura;
+  col += u_primaryLightColor * bossGlow;
+  col += u_secondaryLightColor * exp(-dBoss * 0.045) * 0.32 * u_bossAura;
 
   float dPlayer = length(px - u_playerPos);
   col += u_weaponGlow * exp(-dPlayer * 0.036) * 0.34;
 
   // Left & Right crystal pillar sconces
-  float dPillarL = length(px - vec2(84.0, 118.0));
-  float dPillarR = length(px - vec2(396.0, 118.0));
-  float sconcePulse = 0.78 + 0.22 * sin(u_time * 3.8);
-  col += vec3(0.24, 0.78, 1.0) * (exp(-dPillarL * 0.045) + exp(-dPillarR * 0.045)) * 0.28 * sconcePulse;
+  if (u_sconceIntensity > 0.01) {
+    float dPillarL = length(px - vec2(84.0, 118.0));
+    float dPillarR = length(px - vec2(396.0, 118.0));
+    float sconcePulse = 0.78 + 0.22 * sin(u_time * 3.8);
+    col += u_runeColor * (exp(-dPillarL * 0.045) + exp(-dPillarR * 0.045)) * 0.28 * sconcePulse * u_sconceIntensity;
+  }
 
   // 3. Golden / Violet AoE Telegraph Zone (Ring or Directional Sector)
   if (u_aoeActive > 0.5) {
@@ -1687,7 +1696,12 @@ void main() {
         "u_aoeProgress",
         "u_aoeKind",
         "u_aoeCenter",
-        "u_aoeRadius"
+        "u_aoeRadius",
+        "u_runeIntensity",
+        "u_sconceIntensity",
+        "u_runeColor",
+        "u_primaryLightColor",
+        "u_secondaryLightColor"
       ]) {
         this.fxUniforms[name] = gl.getUniformLocation(fxProg, name);
       }
@@ -1860,6 +1874,14 @@ void main() {
         gl.uniform1f(this.fxUniforms.u_aoeKind, params.aoeKind === "sector" ? 1 : 0);
         gl.uniform2f(this.fxUniforms.u_aoeCenter, params.aoeCenterX, params.aoeCenterY);
         gl.uniform1f(this.fxUniforms.u_aoeRadius, params.aoeRadius);
+        gl.uniform1f(this.fxUniforms.u_runeIntensity, params.runeIntensity ?? 1);
+        gl.uniform1f(this.fxUniforms.u_sconceIntensity, params.sconceIntensity ?? 1);
+        const rc = params.runeColor ?? [0.24, 0.74, 1];
+        const pc = params.primaryLightColor ?? [0.56, 0.24, 0.95];
+        const sc = params.secondaryLightColor ?? [0.18, 0.75, 1];
+        gl.uniform3f(this.fxUniforms.u_runeColor, rc[0], rc[1], rc[2]);
+        gl.uniform3f(this.fxUniforms.u_primaryLightColor, pc[0], pc[1], pc[2]);
+        gl.uniform3f(this.fxUniforms.u_secondaryLightColor, sc[0], sc[1], sc[2]);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         gl.bindVertexArray(null);
         return;
@@ -2150,8 +2172,8 @@ void main() {
     market: ISLAND_ZONES[12],
     idle: {
       id: "idle",
-      labelEn: "Starlit Plaza",
-      labelCn: "\u661F\u5149\u5E7F\u573A",
+      labelEn: "Idle Camp",
+      labelCn: "\u661F\u5149\u8425\u5730",
       accent: "#7ec8ff",
       nx: 314 / 640,
       ny: 198 / 360
@@ -2161,6 +2183,248 @@ void main() {
     const meta = ZONE_MAP[zone] ?? ZONE_MAP.idle;
     return `${meta.labelCn} \xB7 ${meta.labelEn}`;
   }
+
+  // src/scenes/arcane-sanctuary.ts
+  var ARCANE_VARIANTS = Object.freeze({
+    enhancing: {
+      zone: "enhancing",
+      centerProp: "altar_enhancing",
+      centerPropY: 204,
+      runeColor: [0.76, 0.44, 1],
+      primaryLight: [0.98, 0.76, 0.28],
+      secondaryLight: [0.68, 0.36, 1],
+      sparkFrame: "spark_gold",
+      secondarySparkFrame: "spark_violet",
+      barColor: [0.66, 0.38, 0.96],
+      barHighlight: [1, 0.84, 0.36],
+      completionGlyph: "1"
+    },
+    alchemy: {
+      zone: "alchemy",
+      centerProp: "cauldron_alchemy",
+      centerPropY: 204,
+      runeColor: [0.24, 0.88, 0.58],
+      primaryLight: [0.22, 0.92, 0.56],
+      secondaryLight: [0.96, 0.62, 0.24],
+      sparkFrame: "spark_emerald",
+      secondarySparkFrame: "bubble_emerald",
+      barColor: [0.18, 0.76, 0.48],
+      barHighlight: [0.62, 1, 0.78],
+      completionGlyph: "1"
+    },
+    labyrinth: {
+      zone: "labyrinth",
+      centerProp: "portal_labyrinth",
+      centerPropY: 198,
+      runeColor: [0.28, 0.74, 1],
+      primaryLight: [0.46, 0.32, 0.98],
+      secondaryLight: [0.24, 0.84, 1],
+      sparkFrame: "spark_cyan",
+      secondarySparkFrame: "spark_violet",
+      barColor: [0.34, 0.62, 0.98],
+      barHighlight: [0.74, 0.92, 1],
+      completionGlyph: "1"
+    }
+  });
+  var ArcaneSanctuaryScene = class {
+    atlasId = "arcane-sanctuary";
+    variant;
+    elapsed = 0;
+    completionBurstTimer = 0;
+    lastCompletionCount = 0;
+    ambientTimer = 0;
+    particles = [];
+    constructor(zone) {
+      this.variant = ARCANE_VARIANTS[zone];
+    }
+    getZone() {
+      return this.variant.zone;
+    }
+    getParticleCount() {
+      return this.particles.length;
+    }
+    enter(state) {
+      this.elapsed = 0;
+      this.completionBurstTimer = 0;
+      this.ambientTimer = 0;
+      this.lastCompletionCount = state.completionCount;
+      this.particles.length = 0;
+    }
+    exit() {
+      this.completionBurstTimer = 0;
+      this.particles.length = 0;
+    }
+    onStateUpdate(state) {
+      if (state.completionCount > this.lastCompletionCount) {
+        this.lastCompletionCount = state.completionCount;
+        this.completionBurstTimer = 0.55;
+        this.spawnBurst(240, 144, 16);
+      } else if (state.completionCount < this.lastCompletionCount) {
+        this.lastCompletionCount = state.completionCount;
+      }
+    }
+    spawnBurst(cx, cy, count) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.PI * 2 * i / count + i * 5 % 4 * 0.12;
+        const spd = 24 + i * 19 % 44;
+        this.particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 22,
+          life: 0,
+          maxLife: 0.45 + i % 4 * 0.12,
+          frame: i % 2 === 0 ? this.variant.sparkFrame : this.variant.secondarySparkFrame
+        });
+      }
+      if (this.particles.length > 48) {
+        this.particles.splice(0, this.particles.length - 48);
+      }
+    }
+    update(dtSec) {
+      const dt = Math.min(0.05, Math.max(0, dtSec));
+      this.elapsed += dt;
+      this.completionBurstTimer = Math.max(0, this.completionBurstTimer - dt);
+      this.ambientTimer += dt;
+      if (this.ambientTimer >= 0.24) {
+        this.ambientTimer = 0;
+        const seed = Math.floor(this.elapsed * 13);
+        const offset = seed * 37 % 44 - 22;
+        this.particles.push({
+          x: 240 + offset,
+          y: this.variant.zone === "alchemy" ? 166 : 156,
+          vx: (seed % 7 - 3) * 3,
+          vy: -18 - seed % 14,
+          life: 0,
+          maxLife: 0.95,
+          frame: this.variant.zone === "alchemy" ? "bubble_emerald" : this.variant.sparkFrame
+        });
+        if (this.particles.length > 48) {
+          this.particles.shift();
+        }
+      }
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const p = this.particles[i];
+        p.life += dt;
+        if (p.life >= p.maxLife) {
+          this.particles.splice(i, 1);
+          continue;
+        }
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy *= 0.98;
+      }
+    }
+    render(batcher, _atlas, state) {
+      const t = this.elapsed;
+      const v = this.variant;
+      const progress = Math.min(1, Math.max(0, state.progress));
+      const pulse = 0.65 + 0.35 * Math.sin(t * 3.2);
+      batcher.drawSprite({ frame: "backdrop_sanctum", x: 0, y: 0 });
+      batcher.drawSprite({ frame: "sanctum_floor", x: 240, y: 202 });
+      batcher.flushAlpha();
+      batcher.drawSprite({
+        frame: "sanctum_rune_ring",
+        x: 240,
+        y: 200,
+        r: v.runeColor[0],
+        g: v.runeColor[1],
+        b: v.runeColor[2],
+        a: 0.45 + 0.25 * Math.sin(t * 2.6) + this.completionBurstTimer * 0.4,
+        additive: true
+      });
+      batcher.flushAdditive();
+      const heroX = 148;
+      const heroY = 208;
+      batcher.drawArenaShaderFx({
+        time: t,
+        arenaCenterX: 240,
+        arenaCenterY: 202,
+        bossX: 240,
+        bossY: 148,
+        playerX: heroX + 12,
+        playerY: heroY - 26,
+        weaponGlowR: v.secondaryLight[0],
+        weaponGlowG: v.secondaryLight[1],
+        weaponGlowB: v.secondaryLight[2],
+        bossAuraIntensity: 1.05 + progress * 0.45 + this.completionBurstTimer * 0.8,
+        hitFlash: this.completionBurstTimer > 0.25 ? (this.completionBurstTimer - 0.25) * 1.4 : 0,
+        aoeActive: false,
+        aoeProgress: 0,
+        aoeKind: "ring",
+        aoeCenterX: 240,
+        aoeCenterY: 202,
+        aoeRadius: 60,
+        runeIntensity: 1,
+        sconceIntensity: v.zone === "labyrinth" ? 1.15 : 0.75,
+        runeColor: v.runeColor,
+        primaryLightColor: v.primaryLight,
+        secondaryLightColor: v.secondaryLight
+      });
+      const torchFrame = Math.floor(t * 6) % 2 === 0 ? "torch_blue_0" : "torch_blue_1";
+      if (v.zone === "alchemy") {
+        batcher.drawSprite({ frame: "shelf_potions", x: 86, y: 184 });
+        batcher.drawSprite({ frame: "shelf_potions", x: 394, y: 184, flipX: true });
+      } else {
+        batcher.drawSprite({ frame: torchFrame, x: 96, y: 192 });
+        batcher.drawSprite({ frame: torchFrame, x: 384, y: 192, flipX: true });
+      }
+      batcher.drawSprite({ frame: "hero_shadow", x: heroX + 2, y: heroY + 2 });
+      batcher.drawSprite({ frame: "hero_shadow", x: 240, y: 206, scaleX: 2, scaleY: 1 });
+      batcher.drawSprite({ frame: v.centerProp, x: 240, y: v.centerPropY });
+      if (v.zone === "enhancing") {
+        const bobY = Math.round(Math.sin(t * 3.4) * 4 - progress * 8);
+        const itemFrame = Math.floor(t * 4.5) % 2 === 0 ? "item_levitate_0" : "item_levitate_1";
+        const boost = this.completionBurstTimer > 0 ? 1.35 : 1 + progress * 0.18;
+        batcher.drawSprite({
+          frame: itemFrame,
+          x: 240,
+          y: 122 + bobY,
+          r: boost,
+          g: boost,
+          b: boost
+        });
+      }
+      const capeFrame = Math.floor(t * 5) % 2 === 0 ? "hero_cape_0" : "hero_cape_1";
+      const channeling = progress > 0.02 || this.completionBurstTimer > 0;
+      const bodyFrame = channeling ? Math.floor(t * 4) % 2 === 0 ? "hero_work_0" : "hero_work_1" : Math.floor(t * 2.2) % 2 === 0 ? "hero_idle_0" : "hero_idle_1";
+      batcher.drawSprite({ frame: capeFrame, x: heroX, y: heroY });
+      batcher.drawSprite({ frame: bodyFrame, x: heroX, y: heroY });
+      const barW = 184;
+      const barX = Math.floor((LOGICAL_WIDTH - barW) / 2);
+      const barY = LOGICAL_HEIGHT - 22;
+      batcher.drawRect(barX - 2, barY - 2, barW + 4, 10, 0.05, 0.05, 0.12, 0.92);
+      batcher.drawRect(barX - 1, barY - 1, barW + 2, 8, v.runeColor[0] * 0.65, v.runeColor[1] * 0.65, v.runeColor[2] * 0.65, 1);
+      batcher.drawRect(barX, barY, barW, 6, 0.1, 0.08, 0.18, 1);
+      const fillW = Math.round(barW * progress);
+      if (fillW > 0) {
+        batcher.drawRect(barX, barY, fillW, 6, v.barColor[0], v.barColor[1], v.barColor[2], 1);
+        batcher.drawRect(barX, barY, fillW, 2, v.barHighlight[0], v.barHighlight[1], v.barHighlight[2], 1);
+      }
+      batcher.flushAlpha();
+      if (v.zone === "enhancing" && (this.completionBurstTimer > 0 || progress > 0.72)) {
+        const arcFrame = Math.floor(t * 14) % 2 === 0 ? "lightning_arc_0" : "lightning_arc_1";
+        batcher.drawSprite({
+          frame: arcFrame,
+          x: 240,
+          y: 122,
+          a: this.completionBurstTimer > 0 ? 0.95 : 0.45 * pulse,
+          additive: true
+        });
+      }
+      for (const p of this.particles) {
+        const alpha = Math.max(0, 1 - p.life / p.maxLife);
+        batcher.drawSprite({
+          frame: p.frame,
+          x: Math.round(p.x),
+          y: Math.round(p.y),
+          a: alpha,
+          additive: true
+        });
+      }
+      batcher.flushAdditive();
+    }
+  };
 
   // src/scenes/boss-arena.ts
   function sortEntitiesByY(entities) {
@@ -2234,6 +2498,16 @@ void main() {
       this.playerHurtTimer = 0;
       this.sparks.length = 0;
       this.floatingNumbers.length = 0;
+    }
+    enter(state) {
+      this.reset();
+      this.lastSwingSeq = state.combat.swingSeq;
+      this.lastBossSwingSeq = state.combat.bossSwingSeq;
+      const events = state.combat.events;
+      this.lastProcessedEventId = events.length > 0 ? events[events.length - 1].id : 0;
+    }
+    exit() {
+      this.reset();
     }
     getHitstopFrames() {
       return this.hitstopFrames;
@@ -2385,7 +2659,8 @@ void main() {
         f.vy *= 0.94;
       }
     }
-    render(batcher, state) {
+    render(batcher, atlasOrState, maybeState) {
+      const state = maybeState ?? atlasOrState;
       const t = this.elapsed;
       let shakeX = 0;
       let shakeY = 0;
@@ -2643,24 +2918,535 @@ void main() {
     }
   };
 
+  // src/scenes/indoor-workshop.ts
+  var WORKSHOP_VARIANTS = Object.freeze({
+    cheesesmithing: {
+      zone: "cheesesmithing",
+      stationFrame: "station_cheesesmithing",
+      primaryLight: [1, 0.58, 0.22],
+      secondaryLight: [1, 0.84, 0.36],
+      sparkFrame: "spark_orange",
+      usesSteam: false,
+      barColor: [0.92, 0.52, 0.18],
+      barHighlight: [1, 0.82, 0.42]
+    },
+    crafting: {
+      zone: "crafting",
+      stationFrame: "station_crafting",
+      primaryLight: [0.96, 0.74, 0.32],
+      secondaryLight: [0.86, 0.64, 0.28],
+      sparkFrame: "spark_gold",
+      usesSteam: false,
+      barColor: [0.84, 0.64, 0.28],
+      barHighlight: [1, 0.88, 0.56]
+    },
+    tailoring: {
+      zone: "tailoring",
+      stationFrame: "station_tailoring",
+      primaryLight: [0.58, 0.42, 0.98],
+      secondaryLight: [0.92, 0.64, 1],
+      sparkFrame: "spark_indigo",
+      usesSteam: false,
+      barColor: [0.54, 0.42, 0.88],
+      barHighlight: [0.84, 0.72, 1]
+    },
+    cooking: {
+      zone: "cooking",
+      stationFrame: "station_cooking",
+      primaryLight: [1, 0.46, 0.2],
+      secondaryLight: [1, 0.76, 0.32],
+      sparkFrame: "spark_orange",
+      usesSteam: true,
+      barColor: [0.92, 0.42, 0.22],
+      barHighlight: [1, 0.76, 0.46]
+    },
+    brewing: {
+      zone: "brewing",
+      stationFrame: "station_brewing",
+      primaryLight: [0.24, 0.86, 0.74],
+      secondaryLight: [0.64, 0.96, 0.84],
+      sparkFrame: "spark_jade",
+      usesSteam: true,
+      barColor: [0.22, 0.76, 0.66],
+      barHighlight: [0.64, 0.98, 0.88]
+    }
+  });
+  var IndoorWorkshopScene = class {
+    atlasId = "indoor-workshop";
+    variant;
+    elapsed = 0;
+    completionBurstTimer = 0;
+    lastCompletionCount = 0;
+    ambientTimer = 0;
+    particles = [];
+    constructor(zone) {
+      this.variant = WORKSHOP_VARIANTS[zone];
+    }
+    getZone() {
+      return this.variant.zone;
+    }
+    enter(state) {
+      this.elapsed = 0;
+      this.completionBurstTimer = 0;
+      this.ambientTimer = 0;
+      this.lastCompletionCount = state.completionCount;
+      this.particles.length = 0;
+    }
+    exit() {
+      this.completionBurstTimer = 0;
+      this.particles.length = 0;
+    }
+    onStateUpdate(state) {
+      if (state.completionCount > this.lastCompletionCount) {
+        this.lastCompletionCount = state.completionCount;
+        this.completionBurstTimer = 0.48;
+        this.spawnBurst(256, 174, 12);
+      } else if (state.completionCount < this.lastCompletionCount) {
+        this.lastCompletionCount = state.completionCount;
+      }
+    }
+    spawnBurst(cx, cy, count) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.PI * 2 * i / count;
+        const spd = 20 + i * 17 % 36;
+        this.particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 20,
+          life: 0,
+          maxLife: 0.45 + i % 3 * 0.14,
+          frame: i % 3 === 0 ? "spark_gold" : this.variant.sparkFrame
+        });
+      }
+      if (this.particles.length > 40) {
+        this.particles.splice(0, this.particles.length - 40);
+      }
+    }
+    update(dtSec) {
+      const dt = Math.min(0.05, Math.max(0, dtSec));
+      this.elapsed += dt;
+      this.completionBurstTimer = Math.max(0, this.completionBurstTimer - dt);
+      this.ambientTimer += dt;
+      if (this.ambientTimer >= 0.28) {
+        this.ambientTimer = 0;
+        const seed = Math.floor(this.elapsed * 11);
+        this.particles.push({
+          x: 254 + seed * 19 % 28 - 14,
+          y: 162,
+          vx: (seed % 5 - 2) * 3,
+          vy: -16 - seed % 10,
+          life: 0,
+          maxLife: 0.9,
+          frame: this.variant.usesSteam ? "steam_puff" : this.variant.sparkFrame
+        });
+        if (this.particles.length > 40) {
+          this.particles.shift();
+        }
+      }
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const p = this.particles[i];
+        p.life += dt;
+        if (p.life >= p.maxLife) {
+          this.particles.splice(i, 1);
+          continue;
+        }
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+      }
+    }
+    render(batcher, _atlas, state) {
+      const t = this.elapsed;
+      const v = this.variant;
+      const progress = Math.min(1, Math.max(0, state.progress));
+      batcher.drawSprite({ frame: "backdrop_workshop", x: 0, y: 0 });
+      const fireFrame = Math.floor(t * 7) % 2 === 0 ? "hearth_fire_0" : "hearth_fire_1";
+      batcher.drawSprite({ frame: fireFrame, x: 85, y: 158 });
+      batcher.drawSprite({ frame: "prop_rack", x: 406, y: 184 });
+      const heroX = 176;
+      const heroY = 212;
+      const stationX = 264;
+      const stationY = 212;
+      batcher.drawSprite({ frame: "hero_shadow", x: heroX + 2, y: heroY + 2 });
+      batcher.drawSprite({ frame: "hero_shadow", x: stationX, y: stationY + 2, scaleX: 2, scaleY: 1 });
+      batcher.drawSprite({ frame: v.stationFrame, x: stationX, y: stationY });
+      const capeFrame = Math.floor(t * 4.5) % 2 === 0 ? "hero_cape_0" : "hero_cape_1";
+      const working = progress > 0.02 || this.completionBurstTimer > 0;
+      const workStep = Math.floor(t * 5) % 2;
+      const bodyFrame = working ? workStep === 0 ? "hero_work_0" : "hero_work_1" : workStep === 0 ? "hero_idle_0" : "hero_idle_1";
+      const workLunge = working && workStep === 1 ? 3 : 0;
+      batcher.drawSprite({ frame: capeFrame, x: heroX + workLunge, y: heroY });
+      batcher.drawSprite({ frame: bodyFrame, x: heroX + workLunge, y: heroY });
+      const barW = 184;
+      const barX = Math.floor((LOGICAL_WIDTH - barW) / 2);
+      const barY = LOGICAL_HEIGHT - 22;
+      batcher.drawRect(barX - 2, barY - 2, barW + 4, 10, 0.06, 0.05, 0.08, 0.92);
+      batcher.drawRect(barX - 1, barY - 1, barW + 2, 8, v.primaryLight[0] * 0.7, v.primaryLight[1] * 0.7, v.primaryLight[2] * 0.7, 1);
+      batcher.drawRect(barX, barY, barW, 6, 0.12, 0.09, 0.1, 1);
+      const fillW = Math.round(barW * progress);
+      if (fillW > 0) {
+        batcher.drawRect(barX, barY, fillW, 6, v.barColor[0], v.barColor[1], v.barColor[2], 1);
+        batcher.drawRect(barX, barY, fillW, 2, v.barHighlight[0], v.barHighlight[1], v.barHighlight[2], 1);
+      }
+      batcher.flushAlpha();
+      batcher.drawArenaShaderFx({
+        time: t,
+        arenaCenterX: stationX,
+        arenaCenterY: stationY,
+        bossX: stationX,
+        bossY: stationY - 34,
+        playerX: 85,
+        playerY: 140,
+        weaponGlowR: 1,
+        weaponGlowG: 0.54,
+        weaponGlowB: 0.2,
+        bossAuraIntensity: 0.95 + progress * 0.35 + this.completionBurstTimer * 0.6,
+        hitFlash: this.completionBurstTimer > 0.25 ? (this.completionBurstTimer - 0.25) * 0.9 : 0,
+        aoeActive: false,
+        aoeProgress: 0,
+        aoeKind: "ring",
+        aoeCenterX: stationX,
+        aoeCenterY: stationY,
+        aoeRadius: 48,
+        runeIntensity: 0,
+        sconceIntensity: 0,
+        runeColor: v.primaryLight,
+        primaryLightColor: v.primaryLight,
+        secondaryLightColor: v.secondaryLight
+      });
+      for (const p of this.particles) {
+        const alpha = Math.max(0, 1 - p.life / p.maxLife);
+        batcher.drawSprite({
+          frame: p.frame,
+          x: Math.round(p.x),
+          y: Math.round(p.y),
+          a: alpha,
+          additive: p.frame !== "steam_puff"
+        });
+      }
+      batcher.flushAlpha();
+      batcher.flushAdditive();
+    }
+  };
+
+  // src/scenes/wilds-town.ts
+  var WILDS_VARIANTS = Object.freeze({
+    milking: {
+      zone: "milking",
+      backdropFrame: "backdrop_wilds_day",
+      propFrames: ["prop_cow_0", "prop_cow_1"],
+      propX: 288,
+      propY: 214,
+      heroX: 184,
+      heroY: 214,
+      primaryLight: [0.54, 0.84, 1],
+      secondaryLight: [0.92, 0.96, 1],
+      sparkFrame: "spark_cyan",
+      showProgressBar: true,
+      barColor: [0.36, 0.76, 0.96],
+      barHighlight: [0.78, 0.94, 1]
+    },
+    foraging: {
+      zone: "foraging",
+      backdropFrame: "backdrop_wilds_day",
+      propFrames: ["prop_herbs_0", "prop_herbs_1"],
+      propX: 286,
+      propY: 212,
+      heroX: 188,
+      heroY: 214,
+      primaryLight: [0.46, 0.94, 0.56],
+      secondaryLight: [0.36, 0.86, 1],
+      sparkFrame: "spark_leaf",
+      showProgressBar: true,
+      barColor: [0.32, 0.82, 0.48],
+      barHighlight: [0.74, 1, 0.78]
+    },
+    woodcutting: {
+      zone: "woodcutting",
+      backdropFrame: "backdrop_wilds_day",
+      propFrames: ["prop_tree_ancient", "prop_tree_ancient"],
+      propX: 294,
+      propY: 216,
+      secondaryProp: { frame: "prop_stump", x: 382, y: 222 },
+      heroX: 196,
+      heroY: 216,
+      primaryLight: [0.36, 0.88, 0.58],
+      secondaryLight: [0.34, 0.84, 1],
+      sparkFrame: "spark_leaf",
+      showProgressBar: true,
+      barColor: [0.26, 0.78, 0.48],
+      barHighlight: [0.68, 0.98, 0.74]
+    },
+    market: {
+      zone: "market",
+      backdropFrame: "backdrop_market",
+      propFrames: ["prop_market_stall", "prop_market_stall"],
+      propX: 280,
+      propY: 214,
+      heroX: 162,
+      heroY: 216,
+      primaryLight: [1, 0.78, 0.32],
+      secondaryLight: [1, 0.62, 0.24],
+      sparkFrame: "spark_gold",
+      showProgressBar: false,
+      barColor: [0.92, 0.72, 0.26],
+      barHighlight: [1, 0.92, 0.56]
+    },
+    idle: {
+      zone: "idle",
+      backdropFrame: "backdrop_night_camp",
+      propFrames: ["prop_campfire_0", "prop_campfire_1"],
+      propX: 244,
+      propY: 214,
+      secondaryProp: { frame: "prop_tent", x: 356, y: 204 },
+      heroX: 174,
+      heroY: 214,
+      primaryLight: [1, 0.56, 0.22],
+      secondaryLight: [1, 0.82, 0.36],
+      sparkFrame: "spark_ember",
+      showProgressBar: false,
+      barColor: [0.46, 0.78, 1],
+      barHighlight: [0.78, 0.92, 1]
+    }
+  });
+  var WildsTownScene = class {
+    atlasId = "wilds-town";
+    variant;
+    elapsed = 0;
+    completionBurstTimer = 0;
+    lastCompletionCount = 0;
+    ambientTimer = 0;
+    particles = [];
+    constructor(zone) {
+      this.variant = WILDS_VARIANTS[zone];
+    }
+    getZone() {
+      return this.variant.zone;
+    }
+    enter(state) {
+      this.elapsed = 0;
+      this.completionBurstTimer = 0;
+      this.ambientTimer = 0;
+      this.lastCompletionCount = state.completionCount;
+      this.particles.length = 0;
+    }
+    exit() {
+      this.completionBurstTimer = 0;
+      this.particles.length = 0;
+    }
+    onStateUpdate(state) {
+      if (state.completionCount > this.lastCompletionCount) {
+        this.lastCompletionCount = state.completionCount;
+        this.completionBurstTimer = 0.5;
+        this.spawnBurst(this.variant.propX - 18, this.variant.propY - 42, 12);
+      } else if (state.completionCount < this.lastCompletionCount) {
+        this.lastCompletionCount = state.completionCount;
+      }
+    }
+    spawnBurst(cx, cy, count) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.PI * 2 * i / count;
+        const spd = 22 + i * 17 % 34;
+        this.particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 18,
+          life: 0,
+          maxLife: 0.5 + i % 3 * 0.14,
+          frame: i % 2 === 0 ? this.variant.sparkFrame : "spark_gold"
+        });
+      }
+      if (this.particles.length > 40) {
+        this.particles.splice(0, this.particles.length - 40);
+      }
+    }
+    update(dtSec) {
+      const dt = Math.min(0.05, Math.max(0, dtSec));
+      this.elapsed += dt;
+      this.completionBurstTimer = Math.max(0, this.completionBurstTimer - dt);
+      this.ambientTimer += dt;
+      if (this.ambientTimer >= 0.3) {
+        this.ambientTimer = 0;
+        const seed = Math.floor(this.elapsed * 13);
+        const cx = this.variant.propX + seed * 23 % 36 - 18;
+        const cy = this.variant.zone === "woodcutting" ? 148 : this.variant.propY - 30;
+        this.particles.push({
+          x: cx,
+          y: cy,
+          vx: (seed % 5 - 2) * 4,
+          vy: this.variant.zone === "woodcutting" ? 12 + seed % 8 : -14 - seed % 10,
+          life: 0,
+          maxLife: 1,
+          frame: this.variant.sparkFrame
+        });
+        if (this.particles.length > 40) {
+          this.particles.shift();
+        }
+      }
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const p = this.particles[i];
+        p.life += dt;
+        if (p.life >= p.maxLife) {
+          this.particles.splice(i, 1);
+          continue;
+        }
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+      }
+    }
+    render(batcher, _atlas, state) {
+      const t = this.elapsed;
+      const v = this.variant;
+      const progress = Math.min(1, Math.max(0, state.progress));
+      const parallaxX = v.zone === "market" ? 0 : Math.round(Math.sin(t * 0.22) * 1.5);
+      batcher.drawSprite({ frame: v.backdropFrame, x: parallaxX, y: 0 });
+      if (v.secondaryProp) {
+        batcher.drawSprite({
+          frame: v.secondaryProp.frame,
+          x: v.secondaryProp.x,
+          y: v.secondaryProp.y
+        });
+      }
+      batcher.drawSprite({ frame: "hero_shadow", x: v.heroX + 2, y: v.heroY + 2 });
+      batcher.drawSprite({ frame: "hero_shadow", x: v.propX, y: v.propY + 2, scaleX: 2, scaleY: 1 });
+      const propShakeX = v.zone === "woodcutting" && this.completionBurstTimer > 0.2 ? Math.round(Math.sin(t * 60) * 2) : 0;
+      const propFrame = Math.floor(t * (v.zone === "idle" ? 6 : 2.4)) % 2 === 0 ? v.propFrames[0] : v.propFrames[1];
+      batcher.drawSprite({ frame: propFrame, x: v.propX + propShakeX, y: v.propY });
+      const capeFrame = Math.floor(t * (v.zone === "idle" ? 2.5 : 4.8)) % 2 === 0 ? "hero_cape_0" : "hero_cape_1";
+      const isGathering = v.showProgressBar && (progress > 0.02 || this.completionBurstTimer > 0);
+      const swingStep = Math.floor(t * 4.5) % 2;
+      const bodyFrame = isGathering ? swingStep === 0 ? "hero_work_0" : "hero_work_1" : Math.floor(t * 2) % 2 === 0 ? "hero_idle_0" : "hero_idle_1";
+      const swingLunge = isGathering && swingStep === 1 ? 4 : 0;
+      batcher.drawSprite({ frame: capeFrame, x: v.heroX + swingLunge, y: v.heroY });
+      batcher.drawSprite({ frame: bodyFrame, x: v.heroX + swingLunge, y: v.heroY });
+      if (v.showProgressBar) {
+        const barW = 184;
+        const barX = Math.floor((LOGICAL_WIDTH - barW) / 2);
+        const barY = LOGICAL_HEIGHT - 22;
+        batcher.drawRect(barX - 2, barY - 2, barW + 4, 10, 0.04, 0.06, 0.09, 0.9);
+        batcher.drawRect(barX - 1, barY - 1, barW + 2, 8, v.primaryLight[0] * 0.65, v.primaryLight[1] * 0.65, v.primaryLight[2] * 0.65, 1);
+        batcher.drawRect(barX, barY, barW, 6, 0.08, 0.12, 0.14, 1);
+        const fillW = Math.round(barW * progress);
+        if (fillW > 0) {
+          batcher.drawRect(barX, barY, fillW, 6, v.barColor[0], v.barColor[1], v.barColor[2], 1);
+          batcher.drawRect(barX, barY, fillW, 2, v.barHighlight[0], v.barHighlight[1], v.barHighlight[2], 1);
+        }
+      }
+      batcher.flushAlpha();
+      batcher.drawArenaShaderFx({
+        time: t,
+        arenaCenterX: v.propX,
+        arenaCenterY: v.propY,
+        bossX: v.propX,
+        bossY: v.zone === "woodcutting" ? v.propY - 64 : v.propY - 26,
+        playerX: v.heroX + 8,
+        playerY: v.heroY - 24,
+        weaponGlowR: v.secondaryLight[0],
+        weaponGlowG: v.secondaryLight[1],
+        weaponGlowB: v.secondaryLight[2],
+        bossAuraIntensity: v.zone === "idle" ? 1.15 + 0.18 * Math.sin(t * 7.5) : 0.72 + progress * 0.25,
+        hitFlash: 0,
+        aoeActive: false,
+        aoeProgress: 0,
+        aoeKind: "ring",
+        aoeCenterX: v.propX,
+        aoeCenterY: v.propY,
+        aoeRadius: 48,
+        runeIntensity: 0,
+        sconceIntensity: 0,
+        runeColor: v.primaryLight,
+        primaryLightColor: v.primaryLight,
+        secondaryLightColor: v.secondaryLight
+      });
+      for (const p of this.particles) {
+        const alpha = Math.max(0, 1 - p.life / p.maxLife);
+        batcher.drawSprite({
+          frame: p.frame,
+          x: Math.round(p.x),
+          y: Math.round(p.y),
+          a: alpha,
+          additive: true
+        });
+      }
+      batcher.flushAdditive();
+    }
+  };
+
+  // src/scenes/scene-registry.ts
+  var ALL_ISLAND_ZONES = Object.freeze([
+    "combat",
+    "enhancing",
+    "alchemy",
+    "labyrinth",
+    "cheesesmithing",
+    "crafting",
+    "tailoring",
+    "cooking",
+    "brewing",
+    "milking",
+    "foraging",
+    "woodcutting",
+    "market",
+    "idle"
+  ]);
+  function createDefaultSceneRegistry() {
+    const registry = /* @__PURE__ */ new Map();
+    const register = (desc) => {
+      registry.set(desc.zone, desc);
+    };
+    register({
+      zone: "combat",
+      atlasId: "boss-arena",
+      archetype: "boss-arena",
+      create: () => new BossArenaScene()
+    });
+    for (const zone of ["enhancing", "alchemy", "labyrinth"]) {
+      register({
+        zone,
+        atlasId: "arcane-sanctuary",
+        archetype: "arcane-sanctuary",
+        create: () => new ArcaneSanctuaryScene(zone)
+      });
+    }
+    for (const zone of ["cheesesmithing", "crafting", "tailoring", "cooking", "brewing"]) {
+      register({
+        zone,
+        atlasId: "indoor-workshop",
+        archetype: "indoor-workshop",
+        create: () => new IndoorWorkshopScene(zone)
+      });
+    }
+    for (const zone of ["milking", "foraging", "woodcutting", "market", "idle"]) {
+      register({
+        zone,
+        atlasId: "wilds-town",
+        archetype: "wilds-town",
+        create: () => new WildsTownScene(zone)
+      });
+    }
+    return registry;
+  }
+
   // src/scenes/scene-manager.ts
   var SceneManager = class {
     atlasCache;
     batcher = new WebGL2SpriteBatcher();
-    bossArena = new BossArenaScene();
+    registry;
+    instances = /* @__PURE__ */ new Map();
     canvas = null;
     resizeObserver = null;
-    placeholderBannerEl = null;
     state = INITIAL_MIRROR_STATE;
-    activeScene = "combat";
+    activeScene = INITIAL_MIRROR_STATE.zone;
     pinnedScene = null;
+    lastActionHrid = INITIAL_MIRROR_STATE.actionHrid;
     activeAtlas = null;
     activeTexture = null;
     loadingAtlasId = null;
     running = false;
     rafId = null;
     lastRafTime = 0;
-    placeholderTime = 0;
+    loadingTime = 0;
     // Performance telemetry
     rafTickCount = 0;
     frameSamples = [];
@@ -2683,6 +3469,11 @@ void main() {
     };
     constructor(options) {
       this.atlasCache = new AtlasCache({ baseUrl: options?.atlasBaseUrl });
+      this.registry = options?.registry ?? createDefaultSceneRegistry();
+      this.getOrCreateScene(this.activeScene).enter(this.state);
+    }
+    getRegistry() {
+      return this.registry;
     }
     getAtlasCache() {
       return this.atlasCache;
@@ -2690,15 +3481,25 @@ void main() {
     getActiveScene() {
       return this.activeScene;
     }
+    getActiveSceneInstance() {
+      return this.getOrCreateScene(this.activeScene);
+    }
+    getPinnedScene() {
+      return this.pinnedScene;
+    }
     setSceneChangeHandler(handler) {
       this.sceneChangeHandler = handler;
     }
     getDiagnostics() {
       const layout = this.batcher.getLayout();
       const avg = this.frameSamples.length > 0 ? this.frameSamples.reduce((acc, v) => acc + v, 0) / this.frameSamples.length : 0;
+      const desc = this.getDescriptor(this.activeScene);
       return Object.freeze({
         backend: this.batcher.getBackend(),
         activeScene: this.activeScene,
+        liveZone: this.state.zone,
+        pinnedScene: this.pinnedScene,
+        activeAtlasId: this.activeAtlas?.sceneId ?? null,
         logicalWidth: LOGICAL_WIDTH,
         logicalHeight: LOGICAL_HEIGHT,
         integerScale: layout.scale,
@@ -2706,7 +3507,7 @@ void main() {
         rafTickCount: this.rafTickCount,
         avgFrameMs: Number(avg.toFixed(3)),
         maxFrameMs: Number(this.maxFrameMs.toFixed(3)),
-        atlasReady: this.activeAtlas !== null,
+        atlasReady: this.activeAtlas !== null && this.activeAtlas.sceneId === desc.atlasId,
         atlas: this.atlasCache.getDiagnostics()
       });
     }
@@ -2724,56 +3525,93 @@ void main() {
       if (typeof document !== "undefined") {
         document.addEventListener("visibilitychange", this.handleVisibilityChange);
       }
-      if (canvas.parentElement && !this.placeholderBannerEl) {
-        const card = document.createElement("div");
-        card.className = "mwi-pw-upcoming-card";
-        card.style.display = "none";
-        canvas.parentElement.appendChild(card);
-        this.placeholderBannerEl = card;
-      }
       void this.ensureSceneAtlas(this.activeScene);
     }
+    /**
+     * 1:1 Real-Time Auto-Routing:
+     * Whenever `pinnedScene === null`, immediately routes `activeScene` to `state.zone`
+     * across ALL 14 zones, resetting stale state on `zone` or `actionHrid` change.
+     */
     setState(state) {
+      const prevActionHrid = this.lastActionHrid;
       this.state = state;
-      this.bossArena.onStateUpdate(state);
-      if (this.pinnedScene === null) {
-        const target = state.zone === "combat" ? "combat" : this.activeScene;
-        if (target !== this.activeScene) {
-          this.switchScene(target, false);
-        }
+      this.lastActionHrid = state.actionHrid;
+      if (this.pinnedScene === null && state.zone !== this.activeScene) {
+        this.switchScene(state.zone, false);
+        return;
+      }
+      const activeInst = this.getOrCreateScene(this.activeScene);
+      if (this.pinnedScene === null && prevActionHrid !== null && state.actionHrid !== null && prevActionHrid !== state.actionHrid) {
+        activeInst.exit();
+        activeInst.enter(state);
+      }
+      activeInst.onStateUpdate(state);
+    }
+    /**
+     * Unpins any manual preview and snaps immediately back to live `state.zone`.
+     */
+    followLive() {
+      this.pinnedScene = null;
+      if (this.activeScene !== this.state.zone) {
+        this.switchScene(this.state.zone, false);
+      } else {
+        this.sceneChangeHandler?.(this.activeScene, null);
       }
     }
     /**
      * Switches active full-screen scene.
-     * Explicitly evicts & deletes previous scene GPU textures (`gl.deleteTexture`).
+     * Calls `exit()` on previous scene, evicts unused GPU textures (`gl.deleteTexture`)
+     * via `AtlasCache.evictExcept()`, and calls `enter(state)` on the new scene.
      */
     switchScene(zone, pin = true) {
+      const targetZone = this.registry.has(zone) ? zone : "idle";
       if (pin) {
-        this.pinnedScene = zone;
+        this.pinnedScene = targetZone;
       }
-      if (this.activeScene === zone && (zone !== "combat" || this.activeAtlas !== null)) {
-        this.syncPlaceholderBanner();
+      const nextDesc = this.getDescriptor(targetZone);
+      const sameZone = this.activeScene === targetZone;
+      const atlasMatches = this.activeAtlas?.sceneId === nextDesc.atlasId;
+      if (sameZone && atlasMatches) {
+        this.sceneChangeHandler?.(this.activeScene, this.pinnedScene);
         return;
       }
-      this.activeScene = zone;
-      const neededAtlasId = zone === "combat" ? this.bossArena.atlasId : null;
+      if (!sameZone) {
+        const prevInst = this.instances.get(this.activeScene);
+        prevInst?.exit();
+        this.activeScene = targetZone;
+      }
       const gl = this.batcher.getWebGLContext();
-      this.atlasCache.evictExcept(gl, neededAtlasId);
-      if (neededAtlasId === null) {
+      this.atlasCache.evictExcept(gl, nextDesc.atlasId);
+      if (!atlasMatches) {
         this.activeAtlas = null;
         this.activeTexture = null;
       }
-      this.syncPlaceholderBanner();
-      this.sceneChangeHandler?.(zone);
-      if (neededAtlasId) {
-        void this.ensureSceneAtlas(zone);
+      const nextInst = this.getOrCreateScene(targetZone);
+      nextInst.enter(this.state);
+      nextInst.onStateUpdate(this.state);
+      this.sceneChangeHandler?.(this.activeScene, this.pinnedScene);
+      if (!atlasMatches) {
+        void this.ensureSceneAtlas(targetZone);
       } else if (this.running) {
         this.renderOnce(0);
       }
     }
+    getDescriptor(zone) {
+      return this.registry.get(zone) ?? this.registry.get("idle");
+    }
+    getOrCreateScene(zone) {
+      const desc = this.getDescriptor(zone);
+      let inst = this.instances.get(desc.zone);
+      if (!inst) {
+        inst = desc.create();
+        this.instances.set(desc.zone, inst);
+      }
+      return inst;
+    }
     async ensureSceneAtlas(zone) {
-      if (zone !== "combat") return;
-      const sceneId = this.bossArena.atlasId;
+      if (!this.canvas) return;
+      const desc = this.getDescriptor(zone);
+      const sceneId = desc.atlasId;
       if (this.activeAtlas?.sceneId === sceneId && (this.batcher.getBackend() !== "webgl2" || this.activeTexture)) {
         return;
       }
@@ -2781,7 +3619,8 @@ void main() {
       this.loadingAtlasId = sceneId;
       try {
         const loaded = await this.atlasCache.loadAtlas(sceneId);
-        if (this.activeScene !== "combat") {
+        const currentNeededAtlas = this.getDescriptor(this.activeScene).atlasId;
+        if (currentNeededAtlas !== sceneId) {
           this.atlasCache.evictScene(this.batcher.getWebGLContext(), sceneId);
           return;
         }
@@ -2802,7 +3641,6 @@ void main() {
       this.running = true;
       this.lastRafTime = 0;
       this.syncLayout();
-      this.syncPlaceholderBanner();
       void this.ensureSceneAtlas(this.activeScene);
       if (typeof document === "undefined" || document.visibilityState !== "hidden") {
         this.scheduleRaf();
@@ -2814,6 +3652,9 @@ void main() {
     }
     destroy() {
       this.stop();
+      const activeInst = this.instances.get(this.activeScene);
+      activeInst?.exit();
+      this.instances.clear();
       if (this.resizeObserver) {
         this.resizeObserver.disconnect();
         this.resizeObserver = null;
@@ -2826,8 +3667,6 @@ void main() {
       }
       this.atlasCache.disposeAll(this.batcher.getWebGLContext());
       this.batcher.destroy();
-      this.placeholderBannerEl?.remove();
-      this.placeholderBannerEl = null;
       this.canvas = null;
     }
     scheduleRaf() {
@@ -2868,18 +3707,16 @@ void main() {
     renderOnce(dtSec) {
       if (!this.canvas) return;
       this.batcher.beginFrame(0.028, 0.032, 0.078);
-      if (this.activeScene === "combat") {
-        this.bossArena.update(dtSec);
-        if (this.activeAtlas) {
-          this.batcher.bindAtlas(this.activeAtlas, this.activeTexture);
-          this.bossArena.render(this.batcher, this.state);
-        } else {
-          this.batcher.drawPlaceholderBackdrop(this.placeholderTime, "#7ec8ff");
-        }
+      const desc = this.getDescriptor(this.activeScene);
+      const inst = this.getOrCreateScene(this.activeScene);
+      inst.update(dtSec);
+      if (this.activeAtlas && this.activeAtlas.sceneId === desc.atlasId) {
+        this.batcher.bindAtlas(this.activeAtlas, this.activeTexture);
+        inst.render(this.batcher, this.activeAtlas, this.state);
       } else {
-        this.placeholderTime += dtSec;
+        this.loadingTime += dtSec;
         const meta = ZONE_MAP[this.activeScene] ?? ZONE_MAP.idle;
-        this.batcher.drawPlaceholderBackdrop(this.placeholderTime, meta.accent);
+        this.batcher.drawPlaceholderBackdrop(this.loadingTime, meta.accent);
       }
     }
     syncLayout() {
@@ -2891,63 +3728,33 @@ void main() {
         this.batcher.resizeToContainer(w, h);
       }
     }
-    syncPlaceholderBanner() {
-      const el = this.placeholderBannerEl;
-      if (!el) return;
-      if (this.activeScene === "combat") {
-        el.style.display = "none";
-        return;
-      }
-      const meta = ZONE_MAP[this.activeScene] ?? ZONE_MAP.idle;
-      el.style.display = "flex";
-      el.innerHTML = "";
-      const badge = document.createElement("div");
-      badge.className = "mwi-pw-upcoming-badge";
-      badge.textContent = "PHASE 2+ UPCOMING SCENE";
-      const title = document.createElement("div");
-      title.className = "mwi-pw-upcoming-title";
-      title.textContent = `${meta.labelCn} \xB7 ${meta.labelEn}`;
-      const desc = document.createElement("div");
-      desc.className = "mwi-pw-upcoming-desc";
-      desc.textContent = "Previous Boss Arena GPU texture evicted (gl.deleteTexture). Dedicated Hi-Bit art atlas for this skill scene is scheduled for upcoming phases.";
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "mwi-pw-hud-btn";
-      btn.textContent = "\u2694 \u8FD4\u56DE Boss \u6218\u9635 / Return to Boss Arena";
-      btn.addEventListener("click", () => this.switchScene("combat", true));
-      el.append(badge, title, desc, btn);
-    }
   };
 
   // src/scenes/mini-overworld.ts
   var OVERWORLD_REGIONS = Object.freeze([
-    {
-      zone: "combat",
-      category: "flagship",
-      status: "active",
-      icon: "\u2694",
-      subtitle: "Phase 1 Flagship \xB7 Hi-Bit WebGL2 Arena"
-    },
-    { zone: "milking", category: "gathering", status: "upcoming", icon: "\u{1F95B}", subtitle: "Upcoming \xB7 Sacred Pasture" },
-    { zone: "foraging", category: "gathering", status: "upcoming", icon: "\u{1F33F}", subtitle: "Upcoming \xB7 Starlit Garden" },
-    { zone: "woodcutting", category: "gathering", status: "upcoming", icon: "\u{1FA93}", subtitle: "Upcoming \xB7 Ancient Grove" },
-    { zone: "cheesesmithing", category: "production", status: "upcoming", icon: "\u{1F528}", subtitle: "Upcoming \xB7 Cheese Forge" },
-    { zone: "crafting", category: "production", status: "upcoming", icon: "\u{1F3F9}", subtitle: "Upcoming \xB7 Artisan Bench" },
-    { zone: "tailoring", category: "production", status: "upcoming", icon: "\u{1F9F5}", subtitle: "Upcoming \xB7 Astral Loom" },
-    { zone: "cooking", category: "production", status: "upcoming", icon: "\u{1F373}", subtitle: "Upcoming \xB7 Hearth Kitchen" },
-    { zone: "brewing", category: "production", status: "upcoming", icon: "\u{1F375}", subtitle: "Upcoming \xB7 Tea Kiln" },
-    { zone: "alchemy", category: "arcane", status: "upcoming", icon: "\u2697", subtitle: "Upcoming \xB7 Alchemy Lab" },
-    { zone: "enhancing", category: "arcane", status: "upcoming", icon: "\u2726", subtitle: "Upcoming \xB7 Enhancement Altar" },
-    { zone: "labyrinth", category: "arcane", status: "upcoming", icon: "\u{1F3DB}", subtitle: "Upcoming \xB7 Shroud Labyrinth" },
-    { zone: "market", category: "arcane", status: "upcoming", icon: "\u2696", subtitle: "Upcoming \xB7 Galactic Market" }
+    { zone: "combat", category: "flagship", status: "active", icon: "\u2694", subtitle: "Boss Arena \xB7 Hi-Bit WebGL2 Combat" },
+    { zone: "enhancing", category: "arcane", status: "active", icon: "\u2726", subtitle: "Arcane Sanctuary \xB7 Enhancement Altar" },
+    { zone: "alchemy", category: "arcane", status: "active", icon: "\u2697", subtitle: "Arcane Sanctuary \xB7 Emerald Cauldron" },
+    { zone: "labyrinth", category: "arcane", status: "active", icon: "\u{1F3DB}", subtitle: "Arcane Sanctuary \xB7 Shroud Labyrinth" },
+    { zone: "cheesesmithing", category: "production", status: "active", icon: "\u{1F528}", subtitle: "Indoor Workshop \xB7 Cheese Forge Anvil" },
+    { zone: "crafting", category: "production", status: "active", icon: "\u{1F3F9}", subtitle: "Indoor Workshop \xB7 Artisan Workbench" },
+    { zone: "tailoring", category: "production", status: "active", icon: "\u{1F9F5}", subtitle: "Indoor Workshop \xB7 Astral Spinning Loom" },
+    { zone: "cooking", category: "production", status: "active", icon: "\u{1F373}", subtitle: "Indoor Workshop \xB7 Pixel Hearth Stove" },
+    { zone: "brewing", category: "production", status: "active", icon: "\u{1F375}", subtitle: "Indoor Workshop \xB7 Jade Tea Kiln" },
+    { zone: "milking", category: "gathering", status: "active", icon: "\u{1F95B}", subtitle: "Wilds & Town \xB7 Sacred Pasture" },
+    { zone: "foraging", category: "gathering", status: "active", icon: "\u{1F33F}", subtitle: "Wilds & Town \xB7 Starlit Garden" },
+    { zone: "woodcutting", category: "gathering", status: "active", icon: "\u{1FA93}", subtitle: "Wilds & Town \xB7 Ancient Starlight Grove" },
+    { zone: "market", category: "arcane", status: "active", icon: "\u2696", subtitle: "Wilds & Town \xB7 Galactic Market Plaza" }
   ]);
   var MiniOverworldDrawer = class {
     callbacks;
     rootEl = null;
     open = false;
-    activeZone = "combat";
-    liveZone = "combat";
+    activeZone = "idle";
+    liveZone = "idle";
+    pinnedZone = null;
     cardButtons = /* @__PURE__ */ new Map();
+    cardBadges = /* @__PURE__ */ new Map();
     constructor(callbacks) {
       this.callbacks = callbacks;
     }
@@ -2974,7 +3781,7 @@ void main() {
       title.textContent = "\u{1F5FA} \u94F6\u6CB3\u50CF\u7D20\u754C \xB7 MINI-OVERWORLD";
       const sub = document.createElement("div");
       sub.className = "mwi-pw-overworld-sub";
-      sub.textContent = "Phase 1 Flagship: Boss Arena Active \xB7 12 Skill Scenes Queued";
+      sub.textContent = "All 13 MWI Skill Scenes Active \xB7 1:1 Auto-Synced with Live Activity";
       titleWrap.append(title, sub);
       const closeBtn = document.createElement("button");
       closeBtn.type = "button";
@@ -2997,8 +3804,8 @@ void main() {
         iconName.className = "mwi-pw-region-name";
         iconName.textContent = `${region.icon} ${meta.labelCn} \xB7 ${meta.labelEn}`;
         const badge = document.createElement("span");
-        badge.className = `mwi-pw-region-badge mwi-pw-badge-${region.status}`;
-        badge.textContent = region.status === "active" ? "ACTIVE" : "UPCOMING";
+        badge.className = "mwi-pw-region-badge mwi-pw-badge-active";
+        badge.textContent = "ACTIVE";
         topRow.append(iconName, badge);
         const desc = document.createElement("div");
         desc.className = "mwi-pw-region-desc";
@@ -3009,6 +3816,7 @@ void main() {
           this.close();
         });
         this.cardButtons.set(region.zone, btn);
+        this.cardBadges.set(region.zone, badge);
         grid.appendChild(btn);
       }
       panel.append(header, grid);
@@ -3041,19 +3849,37 @@ void main() {
       }
       return this.open;
     }
-    setZones(activeSceneZone, liveMirrorZone) {
+    setZones(activeSceneZone, liveMirrorZone, pinnedSceneZone = null) {
       this.activeZone = activeSceneZone;
       this.liveZone = liveMirrorZone;
+      this.pinnedZone = pinnedSceneZone;
       this.syncCards();
     }
     syncCards() {
       for (const [zone, btn] of this.cardButtons) {
+        const isLive = zone === this.liveZone;
+        const isPreview = this.pinnedZone !== null && zone === this.activeZone && !isLive;
         btn.classList.toggle("mwi-pw-region-selected", zone === this.activeZone);
-        btn.classList.toggle("mwi-pw-region-live", zone === this.liveZone);
+        btn.classList.toggle("mwi-pw-region-live", isLive);
+        btn.classList.toggle("mwi-pw-region-preview", isPreview);
+        const badge = this.cardBadges.get(zone);
+        if (badge) {
+          if (isLive) {
+            badge.className = "mwi-pw-region-badge mwi-pw-badge-live";
+            badge.textContent = "LIVE";
+          } else if (isPreview) {
+            badge.className = "mwi-pw-region-badge mwi-pw-badge-preview";
+            badge.textContent = "PREVIEW";
+          } else {
+            badge.className = "mwi-pw-region-badge mwi-pw-badge-active";
+            badge.textContent = "ACTIVE";
+          }
+        }
       }
     }
     destroy() {
       this.cardButtons.clear();
+      this.cardBadges.clear();
       this.rootEl?.remove();
       this.rootEl = null;
     }
@@ -3211,6 +4037,17 @@ void main() {
   border-color: #7ec8ff;
 }
 
+.mwi-pw-hud-btn-live {
+  border-color: #46d991;
+  color: #d6ffea;
+  background: #143628;
+}
+
+.mwi-pw-hud-btn-live:hover {
+  border-color: #7effbe;
+  background: #1e4d3a;
+}
+
 .mwi-pw-hud-btn-close {
   border-color: #8f3d58;
   color: #ffd6e0;
@@ -3353,9 +4190,20 @@ void main() {
 }
 
 .mwi-pw-region-card.mwi-pw-region-active {
-  background: linear-gradient(180deg, #271b4a 0%, #171834 100%);
-  border-color: #e8a848;
-  box-shadow: 0 0 12px rgba(232, 168, 72, 0.28);
+  background: linear-gradient(180deg, #1b2242 0%, #12172e 100%);
+  border-color: #36477a;
+}
+
+.mwi-pw-region-card.mwi-pw-region-live {
+  background: linear-gradient(180deg, #15382c 0%, #102026 100%);
+  border-color: #46d991;
+  box-shadow: 0 0 12px rgba(70, 217, 145, 0.28);
+}
+
+.mwi-pw-region-card.mwi-pw-region-preview {
+  background: linear-gradient(180deg, #2b1d4e 0%, #171734 100%);
+  border-color: #c792ff;
+  box-shadow: 0 0 12px rgba(199, 146, 255, 0.28);
 }
 
 .mwi-pw-region-card.mwi-pw-region-selected {
@@ -3384,14 +4232,19 @@ void main() {
 }
 
 .mwi-pw-badge-active {
-  color: #161124;
-  background: #ffd166;
+  color: #dbe6ff;
+  background: #253363;
+  border: 1px solid #4860a8;
 }
 
-.mwi-pw-badge-upcoming {
-  color: #9aa8d4;
-  background: #1e274a;
-  border: 1px solid #354375;
+.mwi-pw-badge-live {
+  color: #0b2418;
+  background: #52e89d;
+}
+
+.mwi-pw-badge-preview {
+  color: #1a102e;
+  background: #cfa2ff;
 }
 
 .mwi-pw-region-desc {
@@ -3424,6 +4277,7 @@ void main() {
     overlayEl = null;
     statusDotEl = null;
     statusTextEl = null;
+    followLiveBtnEl = null;
     modeBtnEl = null;
     overworldDrawer = null;
     mountObserver = null;
@@ -3526,17 +4380,22 @@ void main() {
     updateState(state) {
       this.lastMirrorZone = state.zone;
       this.engine.setState(state);
-      this.overworldDrawer?.setZones(
-        this.engine.getActiveScene?.() ?? "combat",
-        state.zone
-      );
+      const activeScene = this.engine.getActiveScene?.() ?? state.zone;
+      const pinnedScene = this.engine.getPinnedScene?.() ?? null;
+      this.overworldDrawer?.setZones(activeScene, state.zone, pinnedScene);
+      this.syncFollowLiveButton(pinnedScene);
       if (!this.statusTextEl || !this.statusDotEl) return;
       const meta = ZONE_MAP[state.zone] ?? ZONE_MAP.idle;
       const pct = Math.round(state.progress * 100);
       const countInfo = state.currentCount !== null ? state.maxCount !== null && state.maxCount > 0 ? ` [${state.currentCount}/${state.maxCount}]` : ` [\xD7${state.currentCount}]` : "";
       const monsterInfo = state.zone === "combat" && state.monsterName && !state.actionName.includes(state.monsterName) ? ` \xB7 \u2694 ${state.monsterName}` : "";
+      const previewPrefix = pinnedScene !== null && pinnedScene !== state.zone ? `[PREVIEW: ${getZoneLabel(pinnedScene)}] \xB7 LIVE: ` : "";
       this.statusDotEl.style.backgroundColor = meta.accent;
-      this.statusTextEl.textContent = `${state.characterName} \xB7 ${getZoneLabel(state.zone)} \xB7 ${state.actionName}${monsterInfo}${countInfo} (${pct}%)`;
+      this.statusTextEl.textContent = `${previewPrefix}${state.characterName} \xB7 ${getZoneLabel(state.zone)} \xB7 ${state.actionName}${monsterInfo}${countInfo} (${pct}%)`;
+    }
+    syncFollowLiveButton(pinnedScene) {
+      if (!this.followLiveBtnEl) return;
+      this.followLiveBtnEl.style.display = pinnedScene !== null ? "inline-flex" : "none";
     }
     syncHudControls() {
       if (this.modeBtnEl) {
@@ -3611,6 +4470,17 @@ void main() {
       leftGroup.append(brand, statusChip);
       const rightGroup = document.createElement("div");
       rightGroup.className = "mwi-pw-hud-group";
+      const followLiveBtn = document.createElement("button");
+      followLiveBtn.type = "button";
+      followLiveBtn.id = "mwi-pw-follow-live-btn";
+      followLiveBtn.className = "mwi-pw-hud-btn mwi-pw-hud-btn-live";
+      followLiveBtn.textContent = "\u21A9 \u56DE\u5230\u5F53\u524D\u6D3B\u52A8 / Follow Live";
+      followLiveBtn.title = "Snap back to your live MWI activity scene";
+      followLiveBtn.style.display = "none";
+      followLiveBtn.addEventListener("click", () => {
+        this.engine.followLive?.();
+        this.syncFollowLiveButton(this.engine.getPinnedScene?.() ?? null);
+      });
       const overworldBtn = document.createElement("button");
       overworldBtn.type = "button";
       overworldBtn.id = "mwi-pw-overworld-btn";
@@ -3630,7 +4500,7 @@ void main() {
       closeBtn.textContent = "\u2715 \u5173\u95ED";
       closeBtn.title = "Close Pixel World (ESC)";
       closeBtn.addEventListener("click", () => this.close());
-      rightGroup.append(overworldBtn, modeBtn, closeBtn);
+      rightGroup.append(followLiveBtn, overworldBtn, modeBtn, closeBtn);
       hud.append(leftGroup, rightGroup);
       const stage = document.createElement("div");
       stage.className = "mwi-pw-stage";
@@ -3642,7 +4512,9 @@ void main() {
       const drawer = new MiniOverworldDrawer({
         onSelectZone: (zone) => {
           this.engine.switchScene?.(zone, true);
-          drawer.setZones(zone, this.lastMirrorZone);
+          const pinned = this.engine.getPinnedScene?.() ?? zone;
+          drawer.setZones(zone, this.lastMirrorZone, pinned);
+          this.syncFollowLiveButton(pinned);
         },
         onClose: () => {
         }
@@ -3651,10 +4523,12 @@ void main() {
       this.overlayEl = overlay;
       this.statusDotEl = statusDot;
       this.statusTextEl = statusText;
+      this.followLiveBtnEl = followLiveBtn;
       this.modeBtnEl = modeBtn;
       this.overworldDrawer = drawer;
-      this.engine.setSceneChangeHandler?.((zone) => {
-        this.overworldDrawer?.setZones(zone, this.lastMirrorZone);
+      this.engine.setSceneChangeHandler?.((zone, pinned) => {
+        this.overworldDrawer?.setZones(zone, this.lastMirrorZone, pinned);
+        this.syncFollowLiveButton(pinned);
       });
       this.engine.mount(canvas);
     }
@@ -3679,7 +4553,7 @@ void main() {
     });
     mirror.start();
     window.__MWI_PIXEL_WORLD__ = {
-      version: true ? "0.4.0" : "0.4.0",
+      version: true ? "0.5.0" : "0.5.0",
       openWorld: () => shell.openWorld(),
       closeWorld: () => shell.close(),
       toggleWorld: () => shell.toggleWorld(),
@@ -3687,6 +4561,8 @@ void main() {
       closeOverworld: () => shell.closeOverworld(),
       toggleOverworld: () => shell.toggleOverworld(),
       switchScene: (zone) => engine.switchScene(zone, true),
+      followLive: () => engine.followLive(),
+      getPinnedScene: () => engine.getPinnedScene(),
       setMode: (mode) => shell.setMode(mode),
       getState: () => mirror.getState(),
       setMockState: (override) => mirror.setOverrideState(override),

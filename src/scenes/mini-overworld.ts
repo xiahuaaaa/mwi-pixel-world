@@ -1,11 +1,9 @@
 /**
  * Layer 4b: Compact Mini-Overworld Entry Drawer.
  *
- * Replaces the cramped 13-building floating island with a clean,
- * compact world-region drawer/modal accessible from the HUD map button.
- * - Highlights Phase 1 Flagship: Boss Arena (Boss 战阵 · Combat) as ACTIVE.
- * - Organizes the remaining 12 MWI skill scenes cleanly as Upcoming/Preview
- *   placeholders, allowing instant scene switching (exercising GPU texture eviction).
+ * Phase 2: All 13 MWI skill regions are ACTIVE with dedicated Hi-Bit WebP atlases.
+ * - Highlights the player's real `liveZone` badge (`LIVE`) separately from any
+ *   manually pinned preview (`PREVIEW`).
  */
 
 import type { IslandZone } from '../core/state-mirror.ts';
@@ -20,25 +18,19 @@ export interface OverworldRegion {
 }
 
 export const OVERWORLD_REGIONS: readonly OverworldRegion[] = Object.freeze([
-  {
-    zone: 'combat',
-    category: 'flagship',
-    status: 'active',
-    icon: '⚔',
-    subtitle: 'Phase 1 Flagship · Hi-Bit WebGL2 Arena',
-  },
-  { zone: 'milking', category: 'gathering', status: 'upcoming', icon: '🥛', subtitle: 'Upcoming · Sacred Pasture' },
-  { zone: 'foraging', category: 'gathering', status: 'upcoming', icon: '🌿', subtitle: 'Upcoming · Starlit Garden' },
-  { zone: 'woodcutting', category: 'gathering', status: 'upcoming', icon: '🪓', subtitle: 'Upcoming · Ancient Grove' },
-  { zone: 'cheesesmithing', category: 'production', status: 'upcoming', icon: '🔨', subtitle: 'Upcoming · Cheese Forge' },
-  { zone: 'crafting', category: 'production', status: 'upcoming', icon: '🏹', subtitle: 'Upcoming · Artisan Bench' },
-  { zone: 'tailoring', category: 'production', status: 'upcoming', icon: '🧵', subtitle: 'Upcoming · Astral Loom' },
-  { zone: 'cooking', category: 'production', status: 'upcoming', icon: '🍳', subtitle: 'Upcoming · Hearth Kitchen' },
-  { zone: 'brewing', category: 'production', status: 'upcoming', icon: '🍵', subtitle: 'Upcoming · Tea Kiln' },
-  { zone: 'alchemy', category: 'arcane', status: 'upcoming', icon: '⚗', subtitle: 'Upcoming · Alchemy Lab' },
-  { zone: 'enhancing', category: 'arcane', status: 'upcoming', icon: '✦', subtitle: 'Upcoming · Enhancement Altar' },
-  { zone: 'labyrinth', category: 'arcane', status: 'upcoming', icon: '🏛', subtitle: 'Upcoming · Shroud Labyrinth' },
-  { zone: 'market', category: 'arcane', status: 'upcoming', icon: '⚖', subtitle: 'Upcoming · Galactic Market' },
+  { zone: 'combat', category: 'flagship', status: 'active', icon: '⚔', subtitle: 'Boss Arena · Hi-Bit WebGL2 Combat' },
+  { zone: 'enhancing', category: 'arcane', status: 'active', icon: '✦', subtitle: 'Arcane Sanctuary · Enhancement Altar' },
+  { zone: 'alchemy', category: 'arcane', status: 'active', icon: '⚗', subtitle: 'Arcane Sanctuary · Emerald Cauldron' },
+  { zone: 'labyrinth', category: 'arcane', status: 'active', icon: '🏛', subtitle: 'Arcane Sanctuary · Shroud Labyrinth' },
+  { zone: 'cheesesmithing', category: 'production', status: 'active', icon: '🔨', subtitle: 'Indoor Workshop · Cheese Forge Anvil' },
+  { zone: 'crafting', category: 'production', status: 'active', icon: '🏹', subtitle: 'Indoor Workshop · Artisan Workbench' },
+  { zone: 'tailoring', category: 'production', status: 'active', icon: '🧵', subtitle: 'Indoor Workshop · Astral Spinning Loom' },
+  { zone: 'cooking', category: 'production', status: 'active', icon: '🍳', subtitle: 'Indoor Workshop · Pixel Hearth Stove' },
+  { zone: 'brewing', category: 'production', status: 'active', icon: '🍵', subtitle: 'Indoor Workshop · Jade Tea Kiln' },
+  { zone: 'milking', category: 'gathering', status: 'active', icon: '🥛', subtitle: 'Wilds & Town · Sacred Pasture' },
+  { zone: 'foraging', category: 'gathering', status: 'active', icon: '🌿', subtitle: 'Wilds & Town · Starlit Garden' },
+  { zone: 'woodcutting', category: 'gathering', status: 'active', icon: '🪓', subtitle: 'Wilds & Town · Ancient Starlight Grove' },
+  { zone: 'market', category: 'arcane', status: 'active', icon: '⚖', subtitle: 'Wilds & Town · Galactic Market Plaza' },
 ]);
 
 export interface MiniOverworldCallbacks {
@@ -50,9 +42,11 @@ export class MiniOverworldDrawer {
   private readonly callbacks: MiniOverworldCallbacks;
   private rootEl: HTMLDivElement | null = null;
   private open = false;
-  private activeZone: IslandZone = 'combat';
-  private liveZone: IslandZone = 'combat';
+  private activeZone: IslandZone = 'idle';
+  private liveZone: IslandZone = 'idle';
+  private pinnedZone: IslandZone | null = null;
   private cardButtons = new Map<IslandZone, HTMLButtonElement>();
+  private cardBadges = new Map<IslandZone, HTMLSpanElement>();
 
   constructor(callbacks: MiniOverworldCallbacks) {
     this.callbacks = callbacks;
@@ -85,7 +79,7 @@ export class MiniOverworldDrawer {
     title.textContent = '🗺 银河像素界 · MINI-OVERWORLD';
     const sub = document.createElement('div');
     sub.className = 'mwi-pw-overworld-sub';
-    sub.textContent = 'Phase 1 Flagship: Boss Arena Active · 12 Skill Scenes Queued';
+    sub.textContent = 'All 13 MWI Skill Scenes Active · 1:1 Auto-Synced with Live Activity';
     titleWrap.append(title, sub);
 
     const closeBtn = document.createElement('button');
@@ -115,8 +109,8 @@ export class MiniOverworldDrawer {
       iconName.textContent = `${region.icon} ${meta.labelCn} · ${meta.labelEn}`;
 
       const badge = document.createElement('span');
-      badge.className = `mwi-pw-region-badge mwi-pw-badge-${region.status}`;
-      badge.textContent = region.status === 'active' ? 'ACTIVE' : 'UPCOMING';
+      badge.className = 'mwi-pw-region-badge mwi-pw-badge-active';
+      badge.textContent = 'ACTIVE';
 
       topRow.append(iconName, badge);
 
@@ -131,6 +125,7 @@ export class MiniOverworldDrawer {
       });
 
       this.cardButtons.set(region.zone, btn);
+      this.cardBadges.set(region.zone, badge);
       grid.appendChild(btn);
     }
 
@@ -170,21 +165,45 @@ export class MiniOverworldDrawer {
     return this.open;
   }
 
-  public setZones(activeSceneZone: IslandZone, liveMirrorZone: IslandZone): void {
+  public setZones(
+    activeSceneZone: IslandZone,
+    liveMirrorZone: IslandZone,
+    pinnedSceneZone: IslandZone | null = null,
+  ): void {
     this.activeZone = activeSceneZone;
     this.liveZone = liveMirrorZone;
+    this.pinnedZone = pinnedSceneZone;
     this.syncCards();
   }
 
   private syncCards(): void {
     for (const [zone, btn] of this.cardButtons) {
+      const isLive = zone === this.liveZone;
+      const isPreview = this.pinnedZone !== null && zone === this.activeZone && !isLive;
+
       btn.classList.toggle('mwi-pw-region-selected', zone === this.activeZone);
-      btn.classList.toggle('mwi-pw-region-live', zone === this.liveZone);
+      btn.classList.toggle('mwi-pw-region-live', isLive);
+      btn.classList.toggle('mwi-pw-region-preview', isPreview);
+
+      const badge = this.cardBadges.get(zone);
+      if (badge) {
+        if (isLive) {
+          badge.className = 'mwi-pw-region-badge mwi-pw-badge-live';
+          badge.textContent = 'LIVE';
+        } else if (isPreview) {
+          badge.className = 'mwi-pw-region-badge mwi-pw-badge-preview';
+          badge.textContent = 'PREVIEW';
+        } else {
+          badge.className = 'mwi-pw-region-badge mwi-pw-badge-active';
+          badge.textContent = 'ACTIVE';
+        }
+      }
     }
   }
 
   public destroy(): void {
     this.cardButtons.clear();
+    this.cardBadges.clear();
     this.rootEl?.remove();
     this.rootEl = null;
   }

@@ -1,0 +1,371 @@
+{
+  "id": "arcane-sanctuary",
+  "version": 1,
+  "image": "arcane-sanctuary.webp",
+  "width": 1024,
+  "height": 512,
+  "logicalWidth": 480,
+  "logicalHeight": 270,
+  "frames": {
+    "backdrop_sanctum": {
+      "x": 2,
+      "y": 2,
+      "w": 480,
+      "h": 270,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "portal_labyrinth": {
+      "x": 484,
+      "y": 2,
+      "w": 118,
+      "h": 124,
+      "anchorX": 0.5,
+      "anchorY": 0.9
+    },
+    "sanctum_floor": {
+      "x": 604,
+      "y": 2,
+      "w": 340,
+      "h": 108,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "shelf_potions": {
+      "x": 946,
+      "y": 2,
+      "w": 58,
+      "h": 92,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "altar_enhancing": {
+      "x": 2,
+      "y": 274,
+      "w": 96,
+      "h": 88,
+      "anchorX": 0.5,
+      "anchorY": 0.88
+    },
+    "sanctum_rune_ring": {
+      "x": 100,
+      "y": 274,
+      "w": 192,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "cauldron_alchemy": {
+      "x": 294,
+      "y": 274,
+      "w": 88,
+      "h": 80,
+      "anchorX": 0.5,
+      "anchorY": 0.88
+    },
+    "lightning_arc_0": {
+      "x": 384,
+      "y": 274,
+      "w": 44,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "lightning_arc_1": {
+      "x": 430,
+      "y": 274,
+      "w": 44,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "hero_cape_0": {
+      "x": 476,
+      "y": 274,
+      "w": 48,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "hero_cape_1": {
+      "x": 526,
+      "y": 274,
+      "w": 48,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "hero_idle_0": {
+      "x": 576,
+      "y": 274,
+      "w": 48,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "hero_idle_1": {
+      "x": 626,
+      "y": 274,
+      "w": 48,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "hero_work_0": {
+      "x": 676,
+      "y": 274,
+      "w": 48,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "hero_work_1": {
+      "x": 726,
+      "y": 274,
+      "w": 48,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "torch_blue_0": {
+      "x": 776,
+      "y": 274,
+      "w": 24,
+      "h": 54,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "torch_blue_1": {
+      "x": 802,
+      "y": 274,
+      "w": 24,
+      "h": 54,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "item_levitate_0": {
+      "x": 828,
+      "y": 274,
+      "w": 48,
+      "h": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "item_levitate_1": {
+      "x": 878,
+      "y": 274,
+      "w": 48,
+      "h": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "hero_shadow": {
+      "x": 928,
+      "y": 274,
+      "w": 36,
+      "h": 14,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "bubble_emerald": {
+      "x": 966,
+      "y": 274,
+      "w": 12,
+      "h": 12,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "spark_cyan": {
+      "x": 980,
+      "y": 274,
+      "w": 12,
+      "h": 12,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "spark_emerald": {
+      "x": 994,
+      "y": 274,
+      "w": 12,
+      "h": 12,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "spark_gold": {
+      "x": 1008,
+      "y": 274,
+      "w": 12,
+      "h": 12,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "spark_violet": {
+      "x": 2,
+      "y": 364,
+      "w": 12,
+      "h": 12,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "glyph_!": {
+      "x": 16,
+      "y": 364,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_+": {
+      "x": 25,
+      "y": 364,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_-": {
+      "x": 34,
+      "y": 364,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_0": {
+      "x": 43,
+      "y": 364,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_1": {
+      "x": 52,
+      "y": 364,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_2": {
+      "x": 61,
+      "y": 364,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_3": {
+      "x": 70,
+      "y": 364,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_4": {
+      "x": 79,
+      "y": 364,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_5": {
+      "x": 88,
+      "y": 364,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_6": {
+      "x": 97,
+      "y": 364,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_7": {
+      "x": 106,
+      "y": 364,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_8": {
+      "x": 115,
+      "y": 364,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_9": {
+      "x": 124,
+      "y": 364,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_C": {
+      "x": 133,
+      "y": 364,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_I": {
+      "x": 142,
+      "y": 364,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_K": {
+      "x": 151,
+      "y": 364,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_M": {
+      "x": 160,
+      "y": 364,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_R": {
+      "x": 169,
+      "y": 364,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "glyph_T": {
+      "x": 178,
+      "y": 364,
+      "w": 7,
+      "h": 9,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    },
+    "white_px": {
+      "x": 187,
+      "y": 364,
+      "w": 4,
+      "h": 4,
+      "anchorX": 0.0,
+      "anchorY": 0.0
+    }
+  }
+}

@@ -1,8 +1,12 @@
 /**
- * Layer 4c: Extensible Scene Registry & Zero-Idle Render Loop Coordinator.
+ * Layer 4c: Single Source of Truth Multi-Scene Router & Zero-Idle Render Loop Coordinator.
  *
- * - Routes active MWI skill/scene to its full-screen scene (Phase 1 Flagship: Boss Arena).
- * - Explicitly evicts/deletes previous scene GPU textures (`gl.deleteTexture`) on scene switch.
+ * - Routes active MWI skill/scene 1:1 across ALL 14 zones via `SceneRegistry`
+ *   (`combat`, `enhancing`, `alchemy`, `cheesesmithing`, `crafting`, `tailoring`,
+ *   `cooking`, `brewing`, `milking`, `foraging`, `woodcutting`, `labyrinth`, `market`, `idle`).
+ * - Resets stale animations, combat hitstop, screen shake, sparks, and floating text
+ *   on `zone` or `actionHrid` change (`State Reset on Key Change`).
+ * - Explicitly evicts/deletes unused GPU textures (`gl.deleteTexture`) via `AtlasCache.evictExcept()`.
  * - Strict Zero-Idle CPU/GPU: immediately cancels `requestAnimationFrame` when collapsed
  *   or when `document.visibilityState === 'hidden'`.
  * - Tracks rolling JS frame time (targeting < 2ms) & rAF tick counters for diagnostics.
@@ -18,11 +22,18 @@ import {
   type RenderBackend,
 } from '../render/webgl2-batcher.ts';
 import { ZONE_MAP, type PixelWorldEngine } from '../world/types.ts';
-import { BossArenaScene } from './boss-arena.ts';
+import {
+  createDefaultSceneRegistry,
+  type SceneDescriptor,
+  type SceneInstance,
+} from './scene-registry.ts';
 
 export interface EngineDiagnostics {
   readonly backend: RenderBackend;
   readonly activeScene: IslandZone;
+  readonly liveZone: IslandZone;
+  readonly pinnedScene: IslandZone | null;
+  readonly activeAtlasId: string | null;
   readonly logicalWidth: number;
   readonly logicalHeight: number;
   readonly integerScale: number;
@@ -37,15 +48,17 @@ export interface EngineDiagnostics {
 export class SceneManager implements PixelWorldEngine {
   private readonly atlasCache: AtlasCache;
   private readonly batcher = new WebGL2SpriteBatcher();
-  private readonly bossArena = new BossArenaScene();
+  private readonly registry: Map<IslandZone, SceneDescriptor>;
+  private readonly instances = new Map<IslandZone, SceneInstance>();
 
   private canvas: HTMLCanvasElement | null = null;
   private resizeObserver: ResizeObserver | null = null;
-  private placeholderBannerEl: HTMLDivElement | null = null;
 
   private state: MirrorState = INITIAL_MIRROR_STATE;
-  private activeScene: IslandZone = 'combat';
+  private activeScene: IslandZone = INITIAL_MIRROR_STATE.zone;
   private pinnedScene: IslandZone | null = null;
+  private lastActionHrid: string | null = INITIAL_MIRROR_STATE.actionHrid;
+
   private activeAtlas: LoadedAtlas | null = null;
   private activeTexture: WebGLTexture | null = null;
   private loadingAtlasId: string | null = null;
@@ -53,14 +66,14 @@ export class SceneManager implements PixelWorldEngine {
   private running = false;
   private rafId: number | null = null;
   private lastRafTime = 0;
-  private placeholderTime = 0;
+  private loadingTime = 0;
 
   // Performance telemetry
   private rafTickCount = 0;
   private readonly frameSamples: number[] = [];
   private maxFrameMs = 0;
 
-  private sceneChangeHandler: ((zone: IslandZone) => void) | null = null;
+  private sceneChangeHandler: ((zone: IslandZone, pinned: IslandZone | null) => void) | null = null;
 
   private readonly handleVisibilityChange = (): void => {
     if (!this.running) return;
@@ -79,8 +92,17 @@ export class SceneManager implements PixelWorldEngine {
     }
   };
 
-  constructor(options?: { atlasBaseUrl?: string }) {
+  constructor(options?: {
+    atlasBaseUrl?: string;
+    registry?: Map<IslandZone, SceneDescriptor>;
+  }) {
     this.atlasCache = new AtlasCache({ baseUrl: options?.atlasBaseUrl });
+    this.registry = options?.registry ?? createDefaultSceneRegistry();
+    this.getOrCreateScene(this.activeScene).enter(this.state);
+  }
+
+  public getRegistry(): ReadonlyMap<IslandZone, SceneDescriptor> {
+    return this.registry;
   }
 
   public getAtlasCache(): AtlasCache {
@@ -91,7 +113,17 @@ export class SceneManager implements PixelWorldEngine {
     return this.activeScene;
   }
 
-  public setSceneChangeHandler(handler: ((zone: IslandZone) => void) | null): void {
+  public getActiveSceneInstance(): SceneInstance {
+    return this.getOrCreateScene(this.activeScene);
+  }
+
+  public getPinnedScene(): IslandZone | null {
+    return this.pinnedScene;
+  }
+
+  public setSceneChangeHandler(
+    handler: ((zone: IslandZone, pinned: IslandZone | null) => void) | null,
+  ): void {
     this.sceneChangeHandler = handler;
   }
 
@@ -101,9 +133,13 @@ export class SceneManager implements PixelWorldEngine {
       this.frameSamples.length > 0
         ? this.frameSamples.reduce((acc, v) => acc + v, 0) / this.frameSamples.length
         : 0;
+    const desc = this.getDescriptor(this.activeScene);
     return Object.freeze({
       backend: this.batcher.getBackend(),
       activeScene: this.activeScene,
+      liveZone: this.state.zone,
+      pinnedScene: this.pinnedScene,
+      activeAtlasId: this.activeAtlas?.sceneId ?? null,
       logicalWidth: LOGICAL_WIDTH,
       logicalHeight: LOGICAL_HEIGHT,
       integerScale: layout.scale,
@@ -111,7 +147,7 @@ export class SceneManager implements PixelWorldEngine {
       rafTickCount: this.rafTickCount,
       avgFrameMs: Number(avg.toFixed(3)),
       maxFrameMs: Number(this.maxFrameMs.toFixed(3)),
-      atlasReady: this.activeAtlas !== null,
+      atlasReady: this.activeAtlas !== null && this.activeAtlas.sceneId === desc.atlasId,
       atlas: this.atlasCache.getDiagnostics(),
     });
   }
@@ -132,69 +168,120 @@ export class SceneManager implements PixelWorldEngine {
       document.addEventListener('visibilitychange', this.handleVisibilityChange);
     }
 
-    // Mount lightweight placeholder card element inside stage (hidden when in Boss Arena)
-    if (canvas.parentElement && !this.placeholderBannerEl) {
-      const card = document.createElement('div');
-      card.className = 'mwi-pw-upcoming-card';
-      card.style.display = 'none';
-      canvas.parentElement.appendChild(card);
-      this.placeholderBannerEl = card;
-    }
-
     void this.ensureSceneAtlas(this.activeScene);
   }
 
+  /**
+   * 1:1 Real-Time Auto-Routing:
+   * Whenever `pinnedScene === null`, immediately routes `activeScene` to `state.zone`
+   * across ALL 14 zones, resetting stale state on `zone` or `actionHrid` change.
+   */
   public setState(state: MirrorState): void {
+    const prevActionHrid = this.lastActionHrid;
     this.state = state;
-    this.bossArena.onStateUpdate(state);
+    this.lastActionHrid = state.actionHrid;
 
-    // Auto-route to combat Boss Arena when live state enters combat and user hasn't pinned another preview
-    if (this.pinnedScene === null) {
-      const target: IslandZone = state.zone === 'combat' ? 'combat' : this.activeScene;
-      if (target !== this.activeScene) {
-        this.switchScene(target, false);
-      }
+    if (this.pinnedScene === null && state.zone !== this.activeScene) {
+      this.switchScene(state.zone, false);
+      return;
+    }
+
+    const activeInst = this.getOrCreateScene(this.activeScene);
+    if (
+      this.pinnedScene === null &&
+      prevActionHrid !== null &&
+      state.actionHrid !== null &&
+      prevActionHrid !== state.actionHrid
+    ) {
+      // State Reset on actionHrid key change within the same zone
+      activeInst.exit();
+      activeInst.enter(state);
+    }
+    activeInst.onStateUpdate(state);
+  }
+
+  /**
+   * Unpins any manual preview and snaps immediately back to live `state.zone`.
+   */
+  public followLive(): void {
+    this.pinnedScene = null;
+    if (this.activeScene !== this.state.zone) {
+      this.switchScene(this.state.zone, false);
+    } else {
+      this.sceneChangeHandler?.(this.activeScene, null);
     }
   }
 
   /**
    * Switches active full-screen scene.
-   * Explicitly evicts & deletes previous scene GPU textures (`gl.deleteTexture`).
+   * Calls `exit()` on previous scene, evicts unused GPU textures (`gl.deleteTexture`)
+   * via `AtlasCache.evictExcept()`, and calls `enter(state)` on the new scene.
    */
   public switchScene(zone: IslandZone, pin = true): void {
+    const targetZone: IslandZone = this.registry.has(zone) ? zone : 'idle';
     if (pin) {
-      this.pinnedScene = zone;
+      this.pinnedScene = targetZone;
     }
-    if (this.activeScene === zone && (zone !== 'combat' || this.activeAtlas !== null)) {
-      this.syncPlaceholderBanner();
+
+    const nextDesc = this.getDescriptor(targetZone);
+    const sameZone = this.activeScene === targetZone;
+    const atlasMatches = this.activeAtlas?.sceneId === nextDesc.atlasId;
+
+    if (sameZone && atlasMatches) {
+      this.sceneChangeHandler?.(this.activeScene, this.pinnedScene);
       return;
     }
 
-    this.activeScene = zone;
-    const neededAtlasId = zone === 'combat' ? this.bossArena.atlasId : null;
+    if (!sameZone) {
+      const prevInst = this.instances.get(this.activeScene);
+      prevInst?.exit();
+      this.activeScene = targetZone;
+    }
 
-    // Evict previous scene GPU texture immediately (calls gl.deleteTexture!)
+    // Evict unused scene GPU textures immediately (calls gl.deleteTexture!)
     const gl = this.batcher.getWebGLContext();
-    this.atlasCache.evictExcept(gl, neededAtlasId);
-    if (neededAtlasId === null) {
+    this.atlasCache.evictExcept(gl, nextDesc.atlasId);
+    if (!atlasMatches) {
       this.activeAtlas = null;
       this.activeTexture = null;
     }
 
-    this.syncPlaceholderBanner();
-    this.sceneChangeHandler?.(zone);
+    const nextInst = this.getOrCreateScene(targetZone);
+    nextInst.enter(this.state);
+    nextInst.onStateUpdate(this.state);
 
-    if (neededAtlasId) {
-      void this.ensureSceneAtlas(zone);
+    this.sceneChangeHandler?.(this.activeScene, this.pinnedScene);
+
+    if (!atlasMatches) {
+      void this.ensureSceneAtlas(targetZone);
     } else if (this.running) {
       this.renderOnce(0);
     }
   }
 
+  private getDescriptor(zone: IslandZone): SceneDescriptor {
+    return this.registry.get(zone) ?? this.registry.get('idle')!;
+  }
+
+  private getOrCreateScene(zone: IslandZone): SceneInstance {
+    const desc = this.getDescriptor(zone);
+    let inst = this.instances.get(desc.zone);
+    if (!inst) {
+      inst = desc.create();
+      this.instances.set(desc.zone, inst);
+    }
+    return inst;
+  }
+
   private async ensureSceneAtlas(zone: IslandZone): Promise<void> {
-    if (zone !== 'combat') return;
-    const sceneId = this.bossArena.atlasId;
-    if (this.activeAtlas?.sceneId === sceneId && (this.batcher.getBackend() !== 'webgl2' || this.activeTexture)) {
+    if (!this.canvas) return;
+    const desc = this.getDescriptor(zone);
+    const sceneId = desc.atlasId;
+
+    if (
+      this.activeAtlas?.sceneId === sceneId &&
+      (this.batcher.getBackend() !== 'webgl2' || this.activeTexture)
+    ) {
       return;
     }
     if (this.loadingAtlasId === sceneId) return;
@@ -202,8 +289,9 @@ export class SceneManager implements PixelWorldEngine {
 
     try {
       const loaded = await this.atlasCache.loadAtlas(sceneId);
-      // Verify we didn't switch away while loading
-      if (this.activeScene !== 'combat') {
+      // Verify we didn't switch to a different atlas while loading
+      const currentNeededAtlas = this.getDescriptor(this.activeScene).atlasId;
+      if (currentNeededAtlas !== sceneId) {
         this.atlasCache.evictScene(this.batcher.getWebGLContext(), sceneId);
         return;
       }
@@ -213,7 +301,7 @@ export class SceneManager implements PixelWorldEngine {
       this.batcher.bindAtlas(loaded, this.activeTexture);
       this.renderOnce(0);
     } catch {
-      // Keep graceful fallback without throwing
+      // Graceful fallback while offline / asset unavailable
     } finally {
       if (this.loadingAtlasId === sceneId) {
         this.loadingAtlasId = null;
@@ -226,7 +314,6 @@ export class SceneManager implements PixelWorldEngine {
     this.running = true;
     this.lastRafTime = 0;
     this.syncLayout();
-    this.syncPlaceholderBanner();
     void this.ensureSceneAtlas(this.activeScene);
 
     if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
@@ -241,6 +328,9 @@ export class SceneManager implements PixelWorldEngine {
 
   public destroy(): void {
     this.stop();
+    const activeInst = this.instances.get(this.activeScene);
+    activeInst?.exit();
+    this.instances.clear();
     if (this.resizeObserver) {
       this.resizeObserver.disconnect();
       this.resizeObserver = null;
@@ -253,8 +343,6 @@ export class SceneManager implements PixelWorldEngine {
     }
     this.atlasCache.disposeAll(this.batcher.getWebGLContext());
     this.batcher.destroy();
-    this.placeholderBannerEl?.remove();
-    this.placeholderBannerEl = null;
     this.canvas = null;
   }
 
@@ -304,19 +392,17 @@ export class SceneManager implements PixelWorldEngine {
     if (!this.canvas) return;
     this.batcher.beginFrame(0.028, 0.032, 0.078);
 
-    if (this.activeScene === 'combat') {
-      this.bossArena.update(dtSec);
-      if (this.activeAtlas) {
-        this.batcher.bindAtlas(this.activeAtlas, this.activeTexture);
-        this.bossArena.render(this.batcher, this.state);
-      } else {
-        // Lightweight shader glow while WebP atlas downloads
-        this.batcher.drawPlaceholderBackdrop(this.placeholderTime, '#7ec8ff');
-      }
+    const desc = this.getDescriptor(this.activeScene);
+    const inst = this.getOrCreateScene(this.activeScene);
+    inst.update(dtSec);
+
+    if (this.activeAtlas && this.activeAtlas.sceneId === desc.atlasId) {
+      this.batcher.bindAtlas(this.activeAtlas, this.activeTexture);
+      inst.render(this.batcher, this.activeAtlas, this.state);
     } else {
-      this.placeholderTime += dtSec;
+      this.loadingTime += dtSec;
       const meta = ZONE_MAP[this.activeScene] ?? ZONE_MAP.idle;
-      this.batcher.drawPlaceholderBackdrop(this.placeholderTime, meta.accent);
+      this.batcher.drawPlaceholderBackdrop(this.loadingTime, meta.accent);
     }
   }
 
@@ -328,38 +414,5 @@ export class SceneManager implements PixelWorldEngine {
     if (w > 0 && h > 0) {
       this.batcher.resizeToContainer(w, h);
     }
-  }
-
-  private syncPlaceholderBanner(): void {
-    const el = this.placeholderBannerEl;
-    if (!el) return;
-    if (this.activeScene === 'combat') {
-      el.style.display = 'none';
-      return;
-    }
-    const meta = ZONE_MAP[this.activeScene] ?? ZONE_MAP.idle;
-    el.style.display = 'flex';
-    el.innerHTML = '';
-
-    const badge = document.createElement('div');
-    badge.className = 'mwi-pw-upcoming-badge';
-    badge.textContent = 'PHASE 2+ UPCOMING SCENE';
-
-    const title = document.createElement('div');
-    title.className = 'mwi-pw-upcoming-title';
-    title.textContent = `${meta.labelCn} · ${meta.labelEn}`;
-
-    const desc = document.createElement('div');
-    desc.className = 'mwi-pw-upcoming-desc';
-    desc.textContent =
-      'Previous Boss Arena GPU texture evicted (gl.deleteTexture). Dedicated Hi-Bit art atlas for this skill scene is scheduled for upcoming phases.';
-
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'mwi-pw-hud-btn';
-    btn.textContent = '⚔ 返回 Boss 战阵 / Return to Boss Arena';
-    btn.addEventListener('click', () => this.switchScene('combat', true));
-
-    el.append(badge, title, desc, btn);
   }
 }

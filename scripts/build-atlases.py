@@ -1075,6 +1075,32 @@ def main() -> None:
         f"{len(manifest['frames'])} frames) + {OUT_JSON}"
     )
 
+    # Phase 2 Atlases: Arcane Sanctuary, Indoor Workshop, Wilds & Town
+    from build_phase2_atlases import build_all_phase2_atlases
+
+    build_all_phase2_atlases(
+        {
+            "PixelCanvas": PixelCanvas,
+            "pick_ramp": pick_ramp,
+            "lerp_rgba": lerp_rgba,
+            "hash2": hash2,
+            "clamp": clamp,
+            "STONE_RAMP": STONE_RAMP,
+            "GOLD_RAMP": GOLD_RAMP,
+            "CYAN_RUNE_RAMP": CYAN_RUNE_RAMP,
+            "VIOLET_DRAGON_RAMP": VIOLET_DRAGON_RAMP,
+            "STEEL_RAMP": STEEL_RAMP,
+            "FONT_5X7": FONT_5X7,
+            "build_glyph": build_glyph,
+            "build_white_pixel": build_white_pixel,
+            "build_shadow": build_shadow,
+            "build_player_cape": build_player_cape,
+            "build_player_body": build_player_body,
+            "build_spark": build_spark,
+        },
+        OUT_DIR,
+    )
+
 
 if __name__ == "__main__":
     main()

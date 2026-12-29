@@ -84,6 +84,11 @@ export interface ArenaShaderParams {
   readonly aoeCenterX: number;
   readonly aoeCenterY: number;
   readonly aoeRadius: number;
+  readonly runeIntensity?: number;
+  readonly sconceIntensity?: number;
+  readonly runeColor?: readonly [number, number, number];
+  readonly primaryLightColor?: readonly [number, number, number];
+  readonly secondaryLightColor?: readonly [number, number, number];
 }
 
 export type RenderBackend = 'webgl2' | 'canvas2d';
@@ -170,6 +175,11 @@ uniform float u_aoeProgress;
 uniform float u_aoeKind;
 uniform vec2 u_aoeCenter;
 uniform float u_aoeRadius;
+uniform float u_runeIntensity;
+uniform float u_sconceIntensity;
+uniform vec3 u_runeColor;
+uniform vec3 u_primaryLightColor;
+uniform vec3 u_secondaryLightColor;
 
 in vec2 v_uv;
 out vec4 outColor;
@@ -180,40 +190,44 @@ void main() {
   vec3 col = vec3(0.0);
 
   // 1. Rotating arcane rune circle & emissive floor cracks (isometric plane)
-  vec2 dArena = px - u_arenaCenter;
-  vec2 iso = vec2(dArena.x, dArena.y * 2.45);
-  float r = length(iso);
-  float ang = atan(iso.y, iso.x);
+  if (u_runeIntensity > 0.01) {
+    vec2 dArena = px - u_arenaCenter;
+    vec2 iso = vec2(dArena.x, dArena.y * 2.45);
+    float r = length(iso);
+    float ang = atan(iso.y, iso.x);
 
-  float rot1 = ang + u_time * 0.55;
-  float rot2 = ang - u_time * 0.38;
+    float rot1 = ang + u_time * 0.55;
+    float rot2 = ang - u_time * 0.38;
 
-  // Outer rotating rune ring
-  float ring1 = exp(-pow((r - 78.0) * 0.38, 2.0)) * (0.45 + 0.55 * step(0.15, sin(rot1 * 12.0)));
-  // Inner counter-rotating celestial ring
-  float ring2 = exp(-pow((r - 48.0) * 0.42, 2.0)) * (0.55 + 0.45 * sin(rot2 * 6.0));
-  // Subtle emissive cracks radiating from seal across stone tiles
-  float crackAngle = abs(sin(ang * 4.0 + 0.35 + sin(r * 0.08) * 0.35));
-  float cracks = smoothstep(0.09, 0.0, crackAngle) * smoothstep(168.0, 72.0, r) * smoothstep(32.0, 56.0, r);
-  float pulse = 0.65 + 0.35 * sin(u_time * 2.4 - r * 0.04);
+    // Outer rotating rune ring
+    float ring1 = exp(-pow((r - 78.0) * 0.38, 2.0)) * (0.45 + 0.55 * step(0.15, sin(rot1 * 12.0)));
+    // Inner counter-rotating celestial ring
+    float ring2 = exp(-pow((r - 48.0) * 0.42, 2.0)) * (0.55 + 0.45 * sin(rot2 * 6.0));
+    // Subtle emissive cracks radiating from seal across stone tiles
+    float crackAngle = abs(sin(ang * 4.0 + 0.35 + sin(r * 0.08) * 0.35));
+    float cracks = smoothstep(0.09, 0.0, crackAngle) * smoothstep(168.0, 72.0, r) * smoothstep(32.0, 56.0, r);
+    float pulse = 0.65 + 0.35 * sin(u_time * 2.4 - r * 0.04);
 
-  col += vec3(0.22, 0.72, 1.0) * (ring1 * 0.34 + ring2 * 0.30) * pulse;
-  col += vec3(0.32, 0.68, 0.98) * cracks * 0.28 * pulse;
+    col += u_runeColor * (ring1 * 0.34 + ring2 * 0.30) * pulse * u_runeIntensity;
+    col += u_runeColor * cracks * 0.28 * pulse * u_runeIntensity;
+  }
 
-  // 2. 2D Point Lights (Boss astral core, Player weapon, Pillar crystal sconces)
+  // 2. 2D Point Lights (Primary focal light, Player/Secondary light, Pillar crystal sconces)
   float dBoss = length(px - u_bossPos);
   float bossGlow = exp(-dBoss * 0.017) * (0.38 + 0.14 * sin(u_time * 3.1)) * u_bossAura;
-  col += vec3(0.56, 0.24, 0.95) * bossGlow;
-  col += vec3(0.18, 0.75, 1.0) * exp(-dBoss * 0.045) * 0.32 * u_bossAura;
+  col += u_primaryLightColor * bossGlow;
+  col += u_secondaryLightColor * exp(-dBoss * 0.045) * 0.32 * u_bossAura;
 
   float dPlayer = length(px - u_playerPos);
   col += u_weaponGlow * exp(-dPlayer * 0.036) * 0.34;
 
   // Left & Right crystal pillar sconces
-  float dPillarL = length(px - vec2(84.0, 118.0));
-  float dPillarR = length(px - vec2(396.0, 118.0));
-  float sconcePulse = 0.78 + 0.22 * sin(u_time * 3.8);
-  col += vec3(0.24, 0.78, 1.0) * (exp(-dPillarL * 0.045) + exp(-dPillarR * 0.045)) * 0.28 * sconcePulse;
+  if (u_sconceIntensity > 0.01) {
+    float dPillarL = length(px - vec2(84.0, 118.0));
+    float dPillarR = length(px - vec2(396.0, 118.0));
+    float sconcePulse = 0.78 + 0.22 * sin(u_time * 3.8);
+    col += u_runeColor * (exp(-dPillarL * 0.045) + exp(-dPillarR * 0.045)) * 0.28 * sconcePulse * u_sconceIntensity;
+  }
 
   // 3. Golden / Violet AoE Telegraph Zone (Ring or Directional Sector)
   if (u_aoeActive > 0.5) {
@@ -418,6 +432,11 @@ export class WebGL2SpriteBatcher {
       'u_aoeKind',
       'u_aoeCenter',
       'u_aoeRadius',
+      'u_runeIntensity',
+      'u_sconceIntensity',
+      'u_runeColor',
+      'u_primaryLightColor',
+      'u_secondaryLightColor',
     ]) {
       this.fxUniforms[name] = gl.getUniformLocation(fxProg, name);
     }
@@ -629,6 +648,14 @@ export class WebGL2SpriteBatcher {
       gl.uniform1f(this.fxUniforms.u_aoeKind, params.aoeKind === 'sector' ? 1.0 : 0.0);
       gl.uniform2f(this.fxUniforms.u_aoeCenter, params.aoeCenterX, params.aoeCenterY);
       gl.uniform1f(this.fxUniforms.u_aoeRadius, params.aoeRadius);
+      gl.uniform1f(this.fxUniforms.u_runeIntensity, params.runeIntensity ?? 1.0);
+      gl.uniform1f(this.fxUniforms.u_sconceIntensity, params.sconceIntensity ?? 1.0);
+      const rc = params.runeColor ?? [0.24, 0.74, 1.0];
+      const pc = params.primaryLightColor ?? [0.56, 0.24, 0.95];
+      const sc = params.secondaryLightColor ?? [0.18, 0.75, 1.0];
+      gl.uniform3f(this.fxUniforms.u_runeColor, rc[0], rc[1], rc[2]);
+      gl.uniform3f(this.fxUniforms.u_primaryLightColor, pc[0], pc[1], pc[2]);
+      gl.uniform3f(this.fxUniforms.u_secondaryLightColor, sc[0], sc[1], sc[2]);
 
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.bindVertexArray(null);
