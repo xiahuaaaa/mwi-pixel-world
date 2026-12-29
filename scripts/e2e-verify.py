@@ -37,6 +37,7 @@ SCREENSHOT_ENHANCING = Path("/tmp/enhancing-altar.png")
 SCREENSHOT_ARENA = Path("/tmp/boss-arena-combat.png")
 SCREENSHOT_WILDS = Path("/tmp/wilds-woodcutting.png")
 SCREENSHOT_WORKSHOP = Path("/tmp/indoor-workshop.png")
+SCREENSHOT_CRAFTING_ARCANE = Path("/tmp/crafting-arcane-lumber.png")
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -332,18 +333,31 @@ def main() -> None:
                 f"[e2e] Triple texture eviction (combat -> enhancing) PASS "
                 f"(deletedTex={diag_after_combat_exit['atlas']['deletedTextureCount']})"
             )
-            # Trigger completion burst for astral lightning sparks
+            # Trigger completion burst for celestial enhancing +8! success choreography
             page.evaluate(
                 """() => {
                     window.__MWI_PIXEL_WORLD__.setMockState({
                         zone: 'enhancing',
-                        actionName: '强化 · 伐木工上衣 +7',
+                        actionName: '强化 · 伐木工上衣 +8',
                         actionHrid: '/actions/enhancing/enhance',
                         progress: 0.82,
                         currentCount: 15,
                         maxCount: 0,
                         completionCount: 2,
                         characterName: 'StarlightHero',
+                        skilling: {
+                            actionHrid: '/actions/enhancing/enhance',
+                            targetSlug: 'enhance',
+                            tierPalette: 'arcane',
+                            currentCount: 15,
+                            maxCount: 0,
+                            queueLength: 1,
+                            durationSec: 4.5,
+                            enhancingLevel: 8,
+                            enhancingOutcome: 'success',
+                            alchemyMode: null,
+                            recentYieldLabel: '+8!',
+                        },
                     });
                 }"""
             )
@@ -442,13 +456,26 @@ def main() -> None:
                 """() => {
                     window.__MWI_PIXEL_WORLD__.setMockState({
                         zone: 'woodcutting',
-                        actionName: '伐木 · 远古星辰树',
-                        actionHrid: '/actions/woodcutting/starlight_tree',
+                        actionName: '伐木 · 翡翠古树',
+                        actionHrid: '/actions/woodcutting/verdant_tree',
                         progress: 0.65,
                         currentCount: 42,
-                        maxCount: 0,
+                        maxCount: 100,
                         completionCount: 3,
                         characterName: 'StarlightHero',
+                        skilling: {
+                            actionHrid: '/actions/woodcutting/verdant_tree',
+                            targetSlug: 'verdant_tree',
+                            tierPalette: 'verdant',
+                            currentCount: 42,
+                            maxCount: 100,
+                            queueLength: 2,
+                            durationSec: 6.2,
+                            enhancingLevel: null,
+                            enhancingOutcome: 'none',
+                            alchemyMode: null,
+                            recentYieldLabel: '+2',
+                        },
                     });
                 }"""
             )
@@ -456,7 +483,34 @@ def main() -> None:
                 "() => window.__MWI_PIXEL_WORLD__.getDiagnostics().activeAtlasId === 'wilds-town' && window.__MWI_PIXEL_WORLD__.getDiagnostics().atlasReady === true",
                 timeout=10000,
             )
-            time.sleep(0.22)
+            page.evaluate(
+                """() => {
+                    window.__MWI_PIXEL_WORLD__.setMockState({
+                        zone: 'woodcutting',
+                        actionName: '伐木 · 翡翠古树',
+                        actionHrid: '/actions/woodcutting/verdant_tree',
+                        progress: 0.94,
+                        currentCount: 43,
+                        maxCount: 100,
+                        completionCount: 4,
+                        characterName: 'StarlightHero',
+                        skilling: {
+                            actionHrid: '/actions/woodcutting/verdant_tree',
+                            targetSlug: 'verdant_tree',
+                            tierPalette: 'verdant',
+                            currentCount: 43,
+                            maxCount: 100,
+                            queueLength: 2,
+                            durationSec: 6.2,
+                            enhancingLevel: null,
+                            enhancingOutcome: 'none',
+                            alchemyMode: null,
+                            recentYieldLabel: '+2',
+                        },
+                    });
+                }"""
+            )
+            time.sleep(0.18)
             page.screenshot(path=str(SCREENSHOT_WILDS), full_page=False)
             lit_wilds = assert_not_black(SCREENSHOT_WILDS)
             diag_wilds = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics()")
@@ -499,6 +553,73 @@ def main() -> None:
                 f"deletedTex={diag_shop['atlas']['deletedTextureCount']})"
             )
 
+            # 5b. Phase 5: Crafting Arcane Lumber (神秘木板 (948)) with arcane tier tinting & completion burst
+            page.evaluate(
+                """() => {
+                    window.__MWI_PIXEL_WORLD__.setMockState({
+                        zone: 'crafting',
+                        actionName: '神秘木板 (948)',
+                        actionHrid: '/actions/crafting/arcane_lumber',
+                        progress: 0.56,
+                        currentCount: 342,
+                        maxCount: 1290,
+                        completionCount: 5,
+                        characterName: 'StarlightHero',
+                        skilling: {
+                            actionHrid: '/actions/crafting/arcane_lumber',
+                            targetSlug: 'arcane_lumber',
+                            tierPalette: 'arcane',
+                            currentCount: 342,
+                            maxCount: 1290,
+                            queueLength: 4,
+                            durationSec: 10.29,
+                            enhancingLevel: null,
+                            enhancingOutcome: 'none',
+                            alchemyMode: null,
+                            recentYieldLabel: '+2',
+                        },
+                    });
+                }"""
+            )
+            time.sleep(0.10)
+            page.evaluate(
+                """() => {
+                    window.__MWI_PIXEL_WORLD__.setMockState({
+                        zone: 'crafting',
+                        actionName: '神秘木板 (947)',
+                        actionHrid: '/actions/crafting/arcane_lumber',
+                        progress: 0.94,
+                        currentCount: 343,
+                        maxCount: 1290,
+                        completionCount: 6,
+                        characterName: 'StarlightHero',
+                        skilling: {
+                            actionHrid: '/actions/crafting/arcane_lumber',
+                            targetSlug: 'arcane_lumber',
+                            tierPalette: 'arcane',
+                            currentCount: 343,
+                            maxCount: 1290,
+                            queueLength: 4,
+                            durationSec: 10.29,
+                            enhancingLevel: null,
+                            enhancingOutcome: 'none',
+                            alchemyMode: null,
+                            recentYieldLabel: '+2',
+                        },
+                    });
+                }"""
+            )
+            time.sleep(0.16)
+            page.screenshot(path=str(SCREENSHOT_CRAFTING_ARCANE), full_page=False)
+            lit_craft = assert_not_black(SCREENSHOT_CRAFTING_ARCANE)
+            diag_craft = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics()")
+            assert diag_craft["activeScene"] == "crafting"
+            assert diag_craft["activeAtlasId"] == "indoor-workshop"
+            print(
+                f"[e2e] Phase 5 Crafting Arcane Lumber PASS ({SCREENSHOT_CRAFTING_ARCANE}, lit={lit_craft:.1%}, "
+                f"avgFrameMs={diag_craft['avgFrameMs']}ms)"
+            )
+
             # 6. Manual pin via Mini-Overworld -> Follow Live button appears -> 1-click snaps back
             page.click("#mwi-pw-overworld-btn")
             page.wait_for_selector("#mwi-pw-overworld-drawer.mwi-pw-overworld-open")
@@ -512,8 +633,28 @@ def main() -> None:
             time.sleep(0.1)
             diag_unpinned = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics()")
             assert diag_unpinned["pinnedScene"] is None
-            assert diag_unpinned["activeScene"] == "cooking"
-            print("[e2e] Mini-Overworld Pin & Follow Live snap-back PASS")
+            assert diag_unpinned["activeScene"] == "crafting"
+
+            # Verify immediate HUD label refresh on programmatic switchScene() and followLive()
+            hud_after_switch = page.evaluate(
+                """() => {
+                    window.__MWI_PIXEL_WORLD__.switchScene('enhancing');
+                    return document.querySelector('.mwi-pw-status-chip')?.textContent ?? '';
+                }"""
+            )
+            assert "[PREVIEW:" in hud_after_switch and "强化" in hud_after_switch, (
+                f"Expected immediate HUD preview label for enhancing after switchScene(), got: {hud_after_switch!r}"
+            )
+            hud_after_follow = page.evaluate(
+                """() => {
+                    window.__MWI_PIXEL_WORLD__.followLive();
+                    return document.querySelector('.mwi-pw-status-chip')?.textContent ?? '';
+                }"""
+            )
+            assert "[PREVIEW:" not in hud_after_follow, (
+                f"Expected [PREVIEW: prefix cleared immediately after followLive(), got: {hud_after_follow!r}"
+            )
+            print("[e2e] Mini-Overworld Pin, switchScene() immediate HUD refresh & Follow Live snap-back PASS")
 
             # 7. Zero-Idle check when collapsed
             page.evaluate("() => window.__MWI_PIXEL_WORLD__.closeWorld()")

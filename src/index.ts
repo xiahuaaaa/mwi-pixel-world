@@ -61,15 +61,21 @@ function bootstrap(): void {
   mirror.start();
 
   window.__MWI_PIXEL_WORLD__ = {
-    version: typeof __MWI_PW_VERSION__ === 'string' ? __MWI_PW_VERSION__ : '0.7.0',
+    version: typeof __MWI_PW_VERSION__ === 'string' ? __MWI_PW_VERSION__ : '0.8.0',
     openWorld: () => shell.openWorld(),
     closeWorld: () => shell.close(),
     toggleWorld: () => shell.toggleWorld(),
     openOverworld: () => shell.openOverworld(),
     closeOverworld: () => shell.closeOverworld(),
     toggleOverworld: () => shell.toggleOverworld(),
-    switchScene: (zone) => engine.switchScene(zone, true),
-    followLive: () => engine.followLive(),
+    switchScene: (zone) => {
+      engine.switchScene(zone, true);
+      shell.refreshHud();
+    },
+    followLive: () => {
+      engine.followLive();
+      shell.refreshHud();
+    },
     getPinnedScene: () => engine.getPinnedScene(),
     setMode: (mode) => shell.setMode(mode),
     getState: () => mirror.getState(),

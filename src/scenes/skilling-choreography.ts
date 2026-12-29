@@ -1,0 +1,439 @@
+import type { AlchemyMode, EnhancingOutcome, MaterialTier } from '../core/state-mirror.ts';
+import { LOGICAL_HEIGHT, LOGICAL_WIDTH, type WebGL2SpriteBatcher } from '../render/webgl2-batcher.ts';
+import type { SecondaryAtlasBinding } from './scene-registry.ts';
+
+export function drawSkillingProgressBar(batcher: WebGL2SpriteBatcher, progress: number, pal: SkillingPalette): void {
+  const barW = 184;
+  const barX = Math.floor((LOGICAL_WIDTH - barW) / 2);
+  const barY = LOGICAL_HEIGHT - 22;
+  batcher.drawRect(barX - 2, barY - 2, barW + 4, 10, 0.05, 0.05, 0.1, 0.92);
+  batcher.drawRect(barX - 1, barY - 1, barW + 2, 8, pal.primary[0] * 0.7, pal.primary[1] * 0.7, pal.primary[2] * 0.7, 1);
+  batcher.drawRect(barX, barY, barW, 6, 0.1, 0.09, 0.14, 1);
+  const fillW = Math.round(barW * progress);
+  if (fillW > 0) {
+    batcher.drawRect(barX, barY, fillW, 6, pal.bar[0], pal.bar[1], pal.bar[2], 1);
+    batcher.drawRect(barX, barY, fillW, 2, pal.barHighlight[0], pal.barHighlight[1], pal.barHighlight[2], 1);
+  }
+}
+
+export function drawSkillingShaderFx(
+  batcher: WebGL2SpriteBatcher,
+  time: number,
+  cx: number,
+  cy: number,
+  bx: number,
+  by: number,
+  px: number,
+  py: number,
+  aura: number,
+  hitFlash: number,
+  pal: SkillingPalette,
+  runeIntensity = 0,
+  sconceIntensity = 0,
+  weaponGlow: RGB = pal.secondary,
+): void {
+  batcher.drawArenaShaderFx({
+    time,
+    arenaCenterX: cx,
+    arenaCenterY: cy,
+    bossX: bx,
+    bossY: by,
+    playerX: px,
+    playerY: py,
+    weaponGlowR: weaponGlow[0],
+    weaponGlowG: weaponGlow[1],
+    weaponGlowB: weaponGlow[2],
+    bossAuraIntensity: aura,
+    hitFlash,
+    aoeActive: false,
+    aoeProgress: 0,
+    aoeKind: 'ring',
+    aoeCenterX: cx,
+    aoeCenterY: cy,
+    aoeRadius: 48,
+    runeIntensity,
+    sconceIntensity,
+    runeColor: pal.primary,
+    primaryLightColor: pal.primary,
+    secondaryLightColor: pal.secondary,
+  });
+}
+
+export type RGB = readonly [number, number, number];
+export interface SkillingPalette {
+  readonly primary: RGB;
+  readonly secondary: RGB;
+  readonly bar: RGB;
+  readonly barHighlight: RGB;
+  readonly tint: RGB;
+}
+
+const mkPal = (p: RGB, s: RGB, b: RGB, bh: RGB, t: RGB): SkillingPalette =>
+  Object.freeze({ primary: p, secondary: s, bar: b, barHighlight: bh, tint: t });
+
+export const MATERIAL_TIER_PALETTES: Readonly<Record<MaterialTier, SkillingPalette>> = Object.freeze({
+  standard: mkPal([0.92, 0.76, 0.42], [0.82, 0.68, 0.44], [0.8, 0.62, 0.3], [1, 0.9, 0.62], [1, 0.96, 0.88]),
+  verdant: mkPal([0.28, 0.92, 0.56], [0.64, 1, 0.72], [0.22, 0.8, 0.48], [0.72, 1, 0.8], [0.58, 1, 0.72]),
+  azure: mkPal([0.28, 0.76, 1], [0.72, 0.94, 1], [0.24, 0.68, 0.96], [0.76, 0.96, 1], [0.62, 0.9, 1]),
+  crimson: mkPal([1, 0.34, 0.28], [1, 0.72, 0.34], [0.92, 0.28, 0.24], [1, 0.74, 0.52], [1, 0.54, 0.46]),
+  arcane: mkPal([0.68, 0.42, 1], [0.3, 0.92, 1], [0.56, 0.36, 0.96], [0.62, 0.96, 1], [0.78, 0.64, 1]),
+  rainbow: mkPal([1, 0.56, 0.9], [0.46, 0.96, 0.84], [0.84, 0.48, 0.96], [1, 0.94, 0.68], [1, 0.84, 1]),
+  holy: mkPal([1, 0.88, 0.44], [1, 0.98, 0.82], [0.96, 0.82, 0.32], [1, 0.98, 0.84], [1, 0.95, 0.72]),
+});
+
+const ALCHEMY_COINIFY = mkPal([1, 0.84, 0.26], [1, 0.96, 0.64], [0.94, 0.74, 0.22], [1, 0.96, 0.68], [1, 0.9, 0.48]);
+const ALCHEMY_DECOMPOSE = mkPal([0.74, 0.36, 1], [0.94, 0.66, 1], [0.64, 0.3, 0.94], [0.92, 0.76, 1], [0.84, 0.58, 1]);
+
+export function resolveSkillingPalette(
+  tier: MaterialTier,
+  elapsed: number,
+  fallback: SkillingPalette,
+  alchemyMode?: AlchemyMode,
+): SkillingPalette {
+  if (alchemyMode === 'coinify') return ALCHEMY_COINIFY;
+  if (alchemyMode === 'decompose') return ALCHEMY_DECOMPOSE;
+  if (alchemyMode === 'transmute') return MATERIAL_TIER_PALETTES.verdant;
+  if (tier === 'standard') return fallback;
+  if (tier === 'rainbow') {
+    const r = 0.62 + 0.38 * Math.sin(elapsed * 3.4);
+    const g = 0.62 + 0.38 * Math.sin(elapsed * 3.4 + 2.094);
+    const b = 0.62 + 0.38 * Math.sin(elapsed * 3.4 + 4.188);
+    return {
+      primary: [r, g, b],
+      secondary: [Math.min(1, r + 0.25), Math.min(1, g + 0.25), Math.min(1, b + 0.25)],
+      bar: [r * 0.92, g * 0.92, b * 0.92],
+      barHighlight: [1, 0.96, 0.84],
+      tint: [Math.min(1, r + 0.2), Math.min(1, g + 0.2), Math.min(1, b + 0.2)],
+    };
+  }
+  return MATERIAL_TIER_PALETTES[tier];
+}
+
+export type ActionStage = 'idle' | 'windup' | 'work' | 'impact' | 'collect';
+export interface ActionCycleSample {
+  readonly stage: ActionStage;
+  readonly frameIndex: 0 | 1 | 2 | 3;
+  readonly lungeX: number;
+  readonly isImpactFrame: boolean;
+  readonly impactBucket: number;
+}
+
+export function computeActionCycle(
+  progress: number,
+  elapsed: number,
+  completionTimer: number,
+  isActive: boolean,
+): ActionCycleSample {
+  if (!isActive) return { stage: 'idle', frameIndex: 0, lungeX: 0, isImpactFrame: false, impactBucket: -1 };
+  if (completionTimer > 0.24) return { stage: 'impact', frameIndex: 2, lungeX: 4, isImpactFrame: true, impactBucket: 99 };
+  if (completionTimer > 0) return { stage: 'collect', frameIndex: 3, lungeX: 1, isImpactFrame: false, impactBucket: -1 };
+  const p = Math.min(1, Math.max(0, progress));
+  // Continuous 1.8 Hz rhythmic tool work-swing loop driven by `elapsed`
+  const phase = elapsed * 1.8;
+  const bucket = Math.floor(phase);
+  const frac = phase - bucket;
+  const rhythmicFrame: 0 | 1 | 2 | 3 = frac < 0.24 ? 0 : frac < 0.48 ? 1 : frac < 0.74 ? 2 : 3;
+  const rhythmicLunge = rhythmicFrame === 2 ? 3 : rhythmicFrame === 1 ? -1 : 0;
+
+  if (p < 0.2) {
+    const f: 0 | 1 | 2 | 3 = elapsed > 0 ? rhythmicFrame : (p < 0.1 ? 0 : 1);
+    return {
+      stage: 'windup',
+      frameIndex: f,
+      lungeX: elapsed > 0 ? rhythmicLunge : (f === 1 ? -1 : 0),
+      isImpactFrame: elapsed > 0 && f === 2,
+      impactBucket: elapsed > 0 && f === 2 ? bucket : -1,
+    };
+  }
+  if (p >= 0.92) {
+    const f: 0 | 1 | 2 | 3 = elapsed > 0 ? rhythmicFrame : 2;
+    return {
+      stage: 'impact',
+      frameIndex: f,
+      lungeX: elapsed > 0 ? rhythmicLunge : 3,
+      isImpactFrame: f === 2,
+      impactBucket: f === 2 ? (elapsed > 0 ? bucket : 98) : -1,
+    };
+  }
+  return {
+    stage: 'work',
+    frameIndex: rhythmicFrame,
+    lungeX: rhythmicLunge,
+    isImpactFrame: rhythmicFrame === 2,
+    impactBucket: rhythmicFrame === 2 ? bucket : -1,
+  };
+}
+
+interface FloatingYieldPopup {
+  text: string;
+  x: number;
+  y: number;
+  life: number;
+  maxLife: number;
+  color: RGB;
+}
+
+export interface SkillingParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  frame: string;
+}
+
+export class SkillingJuiceController {
+  public completionTimer = 0;
+  public propRecoilTimer = 0;
+  public propFlashTimer = 0;
+  public shakeTimer = 0;
+  public shakeIntensity = 0;
+  private burstKind: 'spark' | 'celestial' | 'crack' = 'spark';
+  private burstTimer = 0;
+  private burstDuration = 0.42;
+  private lastImpactBucket = -1;
+  private displayProgress = 0;
+  private targetProgress = 0;
+  private durationSec = 0;
+  private progressActive = false;
+  private hasSyncedProgress = false;
+  private readonly popups: FloatingYieldPopup[] = [];
+  private readonly particles: SkillingParticle[] = [];
+
+  public reset(): void {
+    this.completionTimer = this.propRecoilTimer = this.propFlashTimer = this.shakeTimer = this.shakeIntensity = this.burstTimer = 0;
+    this.lastImpactBucket = -1;
+    this.displayProgress = 0;
+    this.targetProgress = 0;
+    this.durationSec = 0;
+    this.progressActive = false;
+    this.hasSyncedProgress = false;
+    this.popups.length = 0;
+    this.particles.length = 0;
+  }
+
+  public syncProgress(targetProgress: number, durationSec: number, isActive: boolean): void {
+    const clamped = Math.min(0.999, Math.max(0, Number.isFinite(targetProgress) ? targetProgress : 0));
+    this.progressActive = isActive;
+    this.durationSec = Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 0;
+    if (!isActive) {
+      this.displayProgress = 0;
+      this.targetProgress = 0;
+      this.hasSyncedProgress = false;
+      return;
+    }
+    if (!this.hasSyncedProgress || clamped < this.targetProgress - 0.35 || Math.abs(clamped - this.displayProgress) > 0.45) {
+      this.displayProgress = clamped;
+      this.hasSyncedProgress = true;
+    }
+    this.targetProgress = clamped;
+  }
+
+  public getDisplayProgress(): number {
+    return this.displayProgress;
+  }
+
+  public getPopupCount(): number {
+    return this.popups.length;
+  }
+
+  public getParticleCount(): number {
+    return this.particles.length;
+  }
+
+  public getPopups(): readonly FloatingYieldPopup[] {
+    return this.popups;
+  }
+
+  public addParticle(p: SkillingParticle, cap = 44): void {
+    this.particles.push(p);
+    if (this.particles.length > cap) this.particles.splice(0, this.particles.length - cap);
+  }
+
+  public spawnRadialParticles(cx: number, cy: number, count: number, primaryFrame: string, altFrame: string, cap = 44): void {
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count;
+      const spd = 22 + ((i * 17) % 36);
+      this.particles.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 20,
+        life: 0,
+        maxLife: 0.45 + (i % 3) * 0.14,
+        frame: i % 2 === 0 ? primaryFrame : altFrame,
+      });
+    }
+    if (this.particles.length > cap) this.particles.splice(0, this.particles.length - cap);
+  }
+
+  public update(dt: number, vyDamp = 1): void {
+    this.completionTimer = Math.max(0, this.completionTimer - dt);
+    this.propRecoilTimer = Math.max(0, this.propRecoilTimer - dt);
+    this.propFlashTimer = Math.max(0, this.propFlashTimer - dt);
+    this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+    this.burstTimer = Math.max(0, this.burstTimer - dt);
+    if (this.progressActive) {
+      if (this.durationSec > 0) {
+        this.displayProgress = (this.displayProgress + dt / this.durationSec) % 1.0;
+        const delta = this.targetProgress - this.displayProgress;
+        if (Math.abs(delta) < 0.35) {
+          this.displayProgress = Math.min(0.999, Math.max(0, this.displayProgress + delta * Math.min(1, dt * 4)));
+        }
+      } else {
+        this.displayProgress += (this.targetProgress - this.displayProgress) * Math.min(1, dt * 10);
+      }
+    } else {
+      this.displayProgress = 0;
+    }
+    for (let i = this.popups.length - 1; i >= 0; i--) {
+      const p = this.popups[i];
+      p.life += dt;
+      p.y -= 16 * dt;
+      if (p.life >= p.maxLife) this.popups.splice(i, 1);
+    }
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.life += dt;
+      if (p.life >= p.maxLife) {
+        this.particles.splice(i, 1);
+      } else {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (vyDamp !== 1) p.vy *= vyDamp;
+      }
+    }
+  }
+
+  public renderParticles(batcher: WebGL2SpriteBatcher, tint: RGB, sx = 0, sy = 0): void {
+    for (const p of this.particles) {
+      const alpha = Math.max(0, 1 - p.life / p.maxLife);
+      const isSteam = p.frame === 'steam_puff';
+      const scale = isSteam ? 1.1 : 1.45;
+      batcher.drawSprite({
+        frame: p.frame,
+        x: Math.round(p.x + sx),
+        y: Math.round(p.y + sy),
+        scaleX: scale,
+        scaleY: scale,
+        r: isSteam ? 1 : Math.min(1, tint[0] * 1.15),
+        g: isSteam ? 1 : Math.min(1, tint[1] * 1.15),
+        b: isSteam ? 1 : Math.min(1, tint[2] * 1.15),
+        a: isSteam ? alpha : Math.min(1, alpha * 1.15),
+        additive: !isSteam,
+      });
+    }
+  }
+
+  public observeCycleImpact(cycle: ActionCycleSample): boolean {
+    if (cycle.isImpactFrame && cycle.impactBucket >= 0 && cycle.impactBucket !== this.lastImpactBucket) {
+      this.lastImpactBucket = cycle.impactBucket;
+      this.propRecoilTimer = Math.max(this.propRecoilTimer, 0.14);
+      this.propFlashTimer = Math.max(this.propFlashTimer, 0.1);
+      return true;
+    }
+    if (!cycle.isImpactFrame && cycle.stage === 'windup') this.lastImpactBucket = -1;
+    return false;
+  }
+
+  public triggerCompletion(opts: {
+    anchorX: number;
+    anchorY: number;
+    yieldLabel: string | null;
+    currentCount: number;
+    maxCount: number;
+    enhancingOutcome?: EnhancingOutcome;
+    enhancingLevel?: number | null;
+    color: RGB;
+  }): void {
+    this.completionTimer = 0.56;
+    this.propRecoilTimer = 0.22;
+    this.propFlashTimer = 0.18;
+    let label = opts.yieldLabel;
+    let color = opts.color;
+    if (opts.enhancingOutcome === 'success') {
+      this.burstKind = 'celestial';
+      this.burstDuration = this.burstTimer = 0.58;
+      label = opts.enhancingLevel != null ? `+${opts.enhancingLevel}!` : '+1!';
+      color = [1, 0.9, 0.34];
+    } else if (opts.enhancingOutcome === 'fail') {
+      this.burstKind = 'crack';
+      this.burstDuration = this.burstTimer = 0.52;
+      this.shakeTimer = 0.28;
+      this.shakeIntensity = 2;
+      label = 'FAIL';
+      color = [0.94, 0.42, 0.98];
+    } else {
+      this.burstKind = 'spark';
+      this.burstDuration = this.burstTimer = 0.44;
+      label ||= opts.maxCount > 0 && opts.currentCount > 0 ? `${opts.currentCount}/${opts.maxCount}` : '+1';
+    }
+    let safeY = Math.max(66, Math.min(118, opts.anchorY));
+    for (const e of this.popups) {
+      if (Math.abs(e.y - safeY) < 12) safeY = Math.max(62, e.y - 12);
+    }
+    this.popups.push({
+      text: label.toUpperCase(),
+      x: Math.max(76, Math.min(404, opts.anchorX)),
+      y: safeY,
+      life: 0,
+      maxLife: 1.05,
+      color,
+    });
+    if (this.popups.length > 5) this.popups.shift();
+  }
+
+  public getPropShakeX(elapsed: number): number {
+    return this.propRecoilTimer > 0 ? Math.round(Math.sin(elapsed * 64) * 2) : 0;
+  }
+
+  public getPropFlashBoost(): number {
+    return this.propFlashTimer > 0 ? 1 + (this.propFlashTimer / 0.18) * 0.38 : 1;
+  }
+
+  public getScreenShake(elapsed: number): readonly [number, number] {
+    return this.shakeTimer > 0 && this.shakeIntensity > 0
+      ? [Math.round(Math.sin(elapsed * 78) * this.shakeIntensity), Math.round(Math.cos(elapsed * 62) * this.shakeIntensity * 0.5)]
+      : [0, 0];
+  }
+
+  public renderBurst(
+    batcher: WebGL2SpriteBatcher,
+    cx: number,
+    cy: number,
+    tint: RGB,
+    extras?: ReadonlyMap<string, SecondaryAtlasBinding> | null,
+  ): void {
+    if (this.burstTimer <= 0) return;
+    const idx = Math.floor(Math.min(0.999, Math.max(0, 1 - this.burstTimer / this.burstDuration)) * 4);
+    const isSpark = this.burstKind === 'spark';
+    const s = this.burstKind === 'celestial' ? 1.9 : 1.8;
+    batcher.drawSprite({
+      frame: `burst_${this.burstKind}_${idx}`,
+      x: Math.round(cx),
+      y: Math.round(cy),
+      scaleX: s,
+      scaleY: s,
+      r: isSpark ? Math.min(1, tint[0] * 1.15) : 1,
+      g: isSpark ? Math.min(1, tint[1] * 1.15) : 1,
+      b: isSpark ? Math.min(1, tint[2] * 1.15) : 1,
+      a: 1.0,
+      additive: true,
+    });
+    void extras;
+  }
+
+  public renderPopups(batcher: WebGL2SpriteBatcher): void {
+    for (const p of this.popups) {
+      const alpha = Math.min(1, Math.max(0, 1 - Math.max(0, p.life - 0.55) / (p.maxLife - 0.55)));
+      const glyphs = [...p.text].filter((ch) => /[0-9+\-!/CRITKMFAL]/.test(ch));
+      let gx = Math.round(p.x - (glyphs.length * 7) / 2);
+      const gy = Math.round(p.y);
+      for (const ch of glyphs) {
+        batcher.drawSprite({ frame: `glyph_${ch}`, x: gx, y: gy, r: p.color[0], g: p.color[1], b: p.color[2], a: alpha });
+        gx += 7;
+      }
+    }
+  }
+}

@@ -131,7 +131,7 @@ def pack_named_atlas(
 
     manifest = {
         "id": atlas_id,
-        "version": 1,
+        "version": 2,
         "image": f"{atlas_id}.webp",
         "width": atlas_w,
         "height": atlas_h,
@@ -180,6 +180,229 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
     build_player_body = helpers["build_player_body"]
     build_spark = helpers["build_spark"]
 
+    def build_burst_spark(frame: int) -> Image.Image:
+        """44x44 tintable 4-frame radiant starburst for skilling completions."""
+        c = PixelCanvas(44, 44)
+        cx, cy = 22.0, 22.0
+        radii = (7.0, 14.0, 19.0, 12.0)
+        inner = (0.0, 4.0, 11.0, 8.0)
+        r_out = radii[frame]
+        r_in = inner[frame]
+        alpha_scale = (0.85, 1.0, 0.92, 0.55)[frame]
+        for y in range(44):
+            for x in range(44):
+                dx = x - cx
+                dy = y - cy
+                d = math.hypot(dx, dy)
+                ang = math.atan2(dy, dx)
+                ray = abs(math.cos(ang * 4.0 + frame * 0.35))
+                if d <= r_out * (0.65 + 0.38 * ray) and d >= r_in * 0.65:
+                    core = d < r_out * 0.48
+                    v = 255 if core else 224
+                    a = int(clamp((1.0 - (d / (r_out + 2.0)) * 0.55) * alpha_scale) * 245)
+                    c.set(x, y, (v, v, v, a))
+        return c.img
+
+    def build_burst_celestial(frame: int) -> Image.Image:
+        """48x64 golden celestial pillar burst for Enhancing Success."""
+        c = PixelCanvas(48, 64)
+        widths = (6, 13, 18, 9)
+        hw = widths[frame]
+        alpha_s = (0.8, 1.0, 0.9, 0.5)[frame]
+        for y in range(4, 60):
+            ty = (y - 4) / 56.0
+            flare = int(hw * (0.65 + 0.55 * math.sin(ty * math.pi)))
+            for x in range(24 - flare, 24 + flare + 1):
+                dx = abs(x - 24) / max(1.0, float(flare))
+                shade = clamp(1.0 - dx * 0.72)
+                col = pick_ramp(GOLD_RAMP, shade, x, y, 0.12)
+                a = int(clamp((1.0 - dx * 0.6) * alpha_s) * 245)
+                c.set(x, y, (col[0], col[1], col[2], a))
+        # Radiant horizontal cross flare
+        cy = 34 - frame * 3
+        for x in range(max(2, 24 - hw - 4), min(46, 24 + hw + 5)):
+            c.set(x, cy, (255, 252, 224, int(235 * alpha_s)))
+            c.set(x, cy + 1, (255, 224, 128, int(190 * alpha_s)))
+        return c.img
+
+    def build_burst_crack(frame: int) -> Image.Image:
+        """48x48 dark violet-black lightning fracture crack for Enhancing Fail."""
+        c = PixelCanvas(48, 48)
+        scale = (0.65, 1.0, 1.15, 0.85)[frame]
+        alpha_s = (0.9, 1.0, 0.85, 0.45)[frame]
+        branches = [
+            [(24, 24), (16, 14), (8, 8)],
+            [(24, 24), (33, 15), (41, 9)],
+            [(24, 24), (14, 31), (7, 40)],
+            [(24, 24), (34, 33), (42, 41)],
+            [(24, 24), (22, 10), (26, 3)],
+        ]
+        outer_c = (48, 16, 86, int(235 * alpha_s))
+        mid_c = (158, 66, 240, int(245 * alpha_s))
+        core_c = (236, 206, 255, int(240 * alpha_s))
+        for pts in branches:
+            scaled = [(int(24 + (px - 24) * scale), int(24 + (py - 24) * scale)) for px, py in pts]
+            for i in range(len(scaled) - 1):
+                c.fill_line(scaled[i][0], scaled[i][1], scaled[i + 1][0], scaled[i + 1][1], outer_c, 3)
+                c.fill_line(scaled[i][0], scaled[i][1], scaled[i + 1][0], scaled[i + 1][1], mid_c, 2)
+                if frame <= 2:
+                    c.fill_line(scaled[i][0], scaled[i][1], scaled[i + 1][0], scaled[i + 1][1], core_c, 1)
+        return c.img
+
+    def build_skilling_hero(skill: str, frame: int) -> Image.Image:
+        """
+        48x56 unified Hi-Bit 4-frame tool-bound hero sprite (zero Mixels, Sel-out).
+        frame 0: ready/windup, frame 1: peak raise, frame 2: strike/action impact, frame 3: follow-through.
+        """
+        c = PixelCanvas(48, 56)
+        skin = (232, 192, 164, 255)
+        skin_hi = (250, 218, 190, 255)
+        tunic_map = {
+            "woodcutting": LEAF_RAMP,
+            "foraging": GRASS_RAMP,
+            "milking": CYAN_RUNE_RAMP,
+            "smithing": FIRE_RAMP,
+            "crafting": WOOD_RAMP,
+            "tailoring": INDIGO_CLOTH_RAMP,
+            "cooking": FIRE_RAMP,
+            "brewing": JADE_RAMP,
+            "enhancing": VIOLET_DRAGON_RAMP,
+            "alchemy": EMERALD_RAMP,
+        }
+        tunic = tunic_map.get(skill, STEEL_RAMP)
+        bob = (0, -1, 1, 0)[frame]
+        lean = (-1, -2, 3, 1)[frame]
+        stride = (0, 0, 2, 1)[frame]
+
+        # Legs & boots
+        for y in range(38 + bob, 51):
+            for x in range(15 - stride + lean // 2, 20 - stride + lean // 2):
+                c.set(x, y, STONE_RAMP[1 if y < 45 else 2])
+            for x in range(23 + stride + lean // 2, 28 + stride + lean // 2):
+                c.set(x, y, STONE_RAMP[2 if y < 45 else 3])
+        for bx in (15 - stride + lean // 2, 23 + stride + lean // 2):
+            for x in range(bx, bx + 6):
+                c.set(x, 50, WOOD_RAMP[1])
+                c.set(x, 51, WOOD_RAMP[0])
+
+        # Artisan tunic / apron torso
+        for y in range(22 + bob, 39 + bob):
+            for x in range(15 + lean, 28 + lean):
+                shade = clamp(0.62 - (x - (21 + lean)) * 0.045 - (y - 22) * 0.014)
+                col = pick_ramp(tunic, shade, x, y, 0.14)
+                if y in (34 + bob, 35 + bob):
+                    col = GOLD_RAMP[3] if abs(x - (22 + lean)) <= 1 else WOOD_RAMP[1]
+                c.set(x, y, col)
+
+        # Head + hair / artisan headband (facing right)
+        hx, hy = 21 + lean, 15 + bob
+        c.fill_ellipse(hx, hy, 5.5, 5.5, [WOOD_RAMP[1], WOOD_RAMP[2], WOOD_RAMP[3]])
+        for y in range(hy - 2, hy + 4):
+            for x in range(hx + 1, hx + 6):
+                c.set(x, y, skin_hi if y < hy else skin)
+        c.set(hx + 4, hy, (26, 22, 36, 255))
+        # Colored artisan headband / hood trim
+        for x in range(hx - 4, hx + 5):
+            c.set(x, hy - 3, tunic[min(len(tunic) - 1, 3)])
+
+        # Tool hand anchor shifts across 4 frames (windup -> raise -> strike -> recover)
+        hand_offsets = [(28, 28), (24, 18), (33, 30), (30, 32)]
+        ax, ay = hand_offsets[frame]
+        ax += lean
+        ay += bob
+        # Arm sleeve + hand
+        c.fill_line(24 + lean, 25 + bob, ax, ay, tunic[min(len(tunic) - 1, 2)], 2)
+        c.fill_ellipse(ax, ay, 2.2, 2.2, [skin, skin_hi])
+
+        # Skill-specific Tool Silhouette & Action Trail
+        if skill == "woodcutting":
+            # Lumber axe: raised overhead on f1, chopping forward on f2
+            tip = [(ax + 8, ay - 12), (ax - 6, ay - 14), (ax + 12, ay + 4), (ax + 10, ay + 7)][frame]
+            c.fill_line(ax - 2, ay + 2, tip[0], tip[1], WOOD_RAMP[3], 2)
+            c.fill_ellipse(tip[0], tip[1], 4.5, 3.5, STEEL_RAMP)
+            if frame == 2:
+                c.fill_line(tip[0] - 2, tip[1] - 9, tip[0] + 2, tip[1] + 2, (235, 252, 255, 220), 1)
+        elif skill == "foraging":
+            # Curved silver sickle + woven basket on hip
+            c.fill_ellipse(16 + lean, 34 + bob, 4.5, 4.0, WOOD_RAMP)
+            c.fill_ellipse(16 + lean, 31 + bob, 3.5, 2.0, LEAF_RAMP)
+            tip = [(ax + 9, ay - 6), (ax + 4, ay - 11), (ax + 12, ay + 3), (ax + 8, ay + 6)][frame]
+            c.fill_line(ax, ay, tip[0], tip[1], STEEL_RAMP[4], 2)
+            c.fill_line(tip[0], tip[1], tip[0] - 4, tip[1] + 5, STEEL_RAMP[5], 1)
+        elif skill == "milking":
+            # Gleaming steel milk pail held forward, filling with luminous milk
+            px_p = ax + (2 if frame < 2 else 5)
+            py_p = ay + (4 if frame != 1 else 1)
+            for y in range(py_p - 4, py_p + 6):
+                for x in range(px_p - 4, px_p + 5):
+                    c.set(x, y, STEEL_RAMP[3 if x < px_p else 2])
+            for x in range(px_p - 3, px_p + 4):
+                c.set(x, py_p - 4, (245, 250, 255, 255))
+            if frame == 2:
+                c.fill_line(px_p + 1, py_p - 11, px_p, py_p - 4, (240, 248, 255, 240), 2)
+        elif skill == "smithing":
+            # Heavy forge hammer raised high -> striking down with ember flash
+            tip = [(ax + 6, ay - 12), (ax - 5, ay - 15), (ax + 12, ay + 2), (ax + 9, ay + 5)][frame]
+            c.fill_line(ax - 1, ay + 2, tip[0], tip[1], WOOD_RAMP[3], 2)
+            c.fill_ellipse(tip[0], tip[1], 5.0, 3.5, STEEL_RAMP)
+            c.set(tip[0] + 2, tip[1], GOLD_RAMP[4])
+            if frame == 2:
+                c.fill_ellipse(tip[0] + 2, tip[1] + 4, 3.0, 2.0, FIRE_RAMP)
+        elif skill == "crafting":
+            # Artisan hand saw / carving chisel sliding back & forth
+            sx_e = ax + (11 if frame in (0, 2) else 6)
+            sy_e = ay + (1 if frame == 2 else -2)
+            c.fill_line(ax, ay, sx_e, sy_e, STEEL_RAMP[4], 2)
+            for tx in range(ax + 3, sx_e, 2):
+                c.set(tx, sy_e + 2, STEEL_RAMP[5])
+            if frame == 2:
+                c.set(sx_e, sy_e - 3, GOLD_RAMP[4])
+                c.set(sx_e - 2, sy_e - 4, WOOD_RAMP[5])
+        elif skill == "tailoring":
+            # Luminous golden weaving shuttle & trailing astral thread
+            tx = ax + (8 if frame == 2 else (4 if frame == 1 else 6))
+            ty = ay + (-4 if frame == 1 else (2 if frame == 2 else 0))
+            c.fill_line(ax - 2, ay, tx + 3, ty, GOLD_RAMP[4], 2)
+            c.fill_line(tx, ty, tx + 6, ty - 6 + frame * 2, INDIGO_CLOTH_RAMP[4], 1)
+            c.set(tx + 3, ty, (255, 252, 224, 255))
+        elif skill == "cooking":
+            # Glowing iron skillet tossing flames/ingredients
+            px_s = ax + 7
+            py_s = ay + (-3 if frame == 1 else (1 if frame == 2 else 0))
+            c.fill_line(ax, ay, px_s + 5, py_s, STEEL_RAMP[2], 2)
+            c.fill_ellipse(px_s + 3, py_s, 5.5, 2.5, STEEL_RAMP)
+            if frame in (1, 2):
+                c.fill_ellipse(px_s + 3, py_s - 5, 3.0, 3.0, FIRE_RAMP)
+        elif skill == "brewing":
+            # Stirring jade tea ladle with rising emerald/cyan wisps
+            lx = ax + (8 if frame == 2 else 5)
+            ly = ay + (-2 if frame == 1 else 4)
+            c.fill_line(ax, ay - 2, lx, ly, GOLD_RAMP[3], 2)
+            c.fill_ellipse(lx, ly, 3.2, 2.2, JADE_RAMP)
+            if frame in (1, 2):
+                c.set(lx, ly - 5, JADE_RAMP[4])
+                c.set(lx + 2, ly - 8, (226, 255, 248, 220))
+        elif skill == "enhancing":
+            # Celestial rune-hammer / staff channeling lightning
+            tip = [(ax + 6, ay - 13), (ax + 2, ay - 16), (ax + 11, ay - 4), (ax + 8, ay - 1)][frame]
+            c.fill_line(ax - 1, ay + 4, tip[0], tip[1], GOLD_RAMP[3], 2)
+            c.fill_ellipse(tip[0], tip[1], 4.5, 4.5, VIOLET_DRAGON_RAMP)
+            c.fill_ellipse(tip[0], tip[1], 2.5, 2.5, CYAN_RUNE_RAMP)
+            if frame in (1, 2):
+                c.fill_line(tip[0], tip[1], min(46, tip[0] + 7), max(2, tip[1] - 5), GOLD_RAMP[4], 1)
+        elif skill == "alchemy":
+            # Tilting glowing alchemy flask pouring emerald/gold elixir
+            fx = ax + 5
+            fy = ay + (-3 if frame == 1 else (1 if frame == 2 else -1))
+            c.fill_ellipse(fx, fy, 4.2, 4.5, EMERALD_RAMP)
+            c.fill_line(fx + 2, fy - 3, fx + 5, fy - 5, STEEL_RAMP[4], 2)
+            if frame == 2:
+                c.fill_line(fx + 5, fy - 2, fx + 8, fy + 10, EMERALD_RAMP[4], 2)
+                c.set(fx + 7, fy + 6, GOLD_RAMP[4])
+
+        c.apply_selout((16, 14, 28, 255))
+        return c.img
+
     def shared_hero_and_ui_sprites() -> List[Tuple[str, Image.Image, Tuple[float, float]]]:
         items: List[Tuple[str, Image.Image, Tuple[float, float]]] = [
             ("hero_shadow", build_shadow(36, 14), (0.5, 0.5)),
@@ -191,6 +414,8 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
             ("hero_work_1", build_player_body("attack", 1), (0.5, 0.92)),
             ("white_px", build_white_pixel(), (0.0, 0.0)),
         ]
+        for i in range(4):
+            items.append((f"burst_spark_{i}", build_burst_spark(i), (0.5, 0.5)))
         for ch in FONT_5X7:
             items.append((f"glyph_{ch}", build_glyph(ch), (0.0, 0.0)))
         return items
@@ -452,6 +677,13 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
         return c.img
 
     arcane_sprites = shared_hero_and_ui_sprites() + [
+        *(
+            (f"hero_{sk}_{i}", build_skilling_hero(sk, i), (0.5, 0.92))
+            for sk in ("enhancing", "alchemy")
+            for i in range(4)
+        ),
+        *((f"burst_celestial_{i}", build_burst_celestial(i), (0.5, 0.85)) for i in range(4)),
+        *((f"burst_crack_{i}", build_burst_crack(i), (0.5, 0.5)) for i in range(4)),
         ("backdrop_sanctum", build_sanctum_backdrop(), (0.0, 0.0)),
         ("sanctum_floor", build_sanctum_floor_dais(), (0.5, 0.5)),
         ("sanctum_rune_ring", build_sanctum_rune_ring(), (0.5, 0.5)),
@@ -683,6 +915,11 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
         return c.img
 
     workshop_sprites = shared_hero_and_ui_sprites() + [
+        *(
+            (f"hero_{sk}_{i}", build_skilling_hero(sk, i), (0.5, 0.92))
+            for sk in ("smithing", "crafting", "tailoring", "cooking", "brewing")
+            for i in range(4)
+        ),
         ("backdrop_workshop", build_workshop_backdrop(), (0.0, 0.0)),
         ("hearth_fire_0", build_hearth_fire(0), (0.5, 0.90)),
         ("hearth_fire_1", build_hearth_fire(1), (0.5, 0.90)),
@@ -931,6 +1168,11 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
         return c.img
 
     wilds_sprites = shared_hero_and_ui_sprites() + [
+        *(
+            (f"hero_{sk}_{i}", build_skilling_hero(sk, i), (0.5, 0.92))
+            for sk in ("woodcutting", "foraging", "milking")
+            for i in range(4)
+        ),
         ("backdrop_wilds_day", build_wilds_backdrop(), (0.0, 0.0)),
         ("backdrop_night_camp", build_night_camp_backdrop(), (0.0, 0.0)),
         ("backdrop_market", build_market_backdrop(), (0.0, 0.0)),

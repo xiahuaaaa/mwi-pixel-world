@@ -33,7 +33,45 @@ export interface XpDelta {
 
 export type WeaponTier = 'novice' | 'holy' | 'celestial' | 'radiant';
 export type ArmorTier = 'cloth' | 'leather' | 'plate' | 'celestial';
+export type MaterialTier =
+  | 'standard'
+  | 'verdant'
+  | 'azure'
+  | 'crimson'
+  | 'arcane'
+  | 'rainbow'
+  | 'holy';
+export type EnhancingOutcome = 'none' | 'success' | 'fail';
+export type AlchemyMode = 'coinify' | 'decompose' | 'transmute' | null;
 export type CombatMode = 'live' | 'demo';
+
+export interface SkillingTelemetry {
+  readonly actionHrid: string | null;
+  readonly targetSlug: string | null;
+  readonly tierPalette: MaterialTier;
+  readonly currentCount: number;
+  readonly maxCount: number;
+  readonly queueLength: number;
+  readonly durationSec: number;
+  readonly enhancingLevel: number | null;
+  readonly enhancingOutcome: EnhancingOutcome;
+  readonly alchemyMode: AlchemyMode;
+  readonly recentYieldLabel: string | null;
+}
+
+export const INITIAL_SKILLING_TELEMETRY: Readonly<SkillingTelemetry> = Object.freeze({
+  actionHrid: null,
+  targetSlug: null,
+  tierPalette: 'standard',
+  currentCount: 0,
+  maxCount: 0,
+  queueLength: 0,
+  durationSec: 0,
+  enhancingLevel: null,
+  enhancingOutcome: 'none',
+  alchemyMode: null,
+  recentYieldLabel: null,
+});
 export type CombatStyle =
   | 'stab'
   | 'slash'
@@ -170,6 +208,7 @@ export interface MirrorState {
   readonly recentXp: readonly XpDelta[];
   readonly completionCount: number;
   readonly combat: CombatTelemetry;
+  readonly skilling: SkillingTelemetry;
   readonly updatedAt: number;
   readonly source: 'dom' | 'fiber' | 'override' | 'idle';
 }
@@ -188,6 +227,7 @@ export const INITIAL_MIRROR_STATE: Readonly<MirrorState> = Object.freeze({
   recentXp: Object.freeze([]),
   completionCount: 0,
   combat: INITIAL_COMBAT_TELEMETRY,
+  skilling: INITIAL_SKILLING_TELEMETRY,
   updatedAt: 0,
   source: 'idle',
 });
@@ -603,10 +643,35 @@ function parseProgressFromElement(el: HTMLElement | null): number {
   }
 
   const fill = queryFirst<HTMLElement>(MWI_SELECTORS.progressFill, el) ?? el;
-  const widthStyle = fill.style.width;
+
+  // Check CSS transform scaleX on live MWI ProgressBar_innerBar (e.g. matrix(0.42, 0, 0, 1, 0, 0))
+  if (typeof getComputedStyle === 'function') {
+    try {
+      const cs = getComputedStyle(fill);
+      const tf = cs?.transform;
+      if (tf && tf !== 'none') {
+        const m = tf.match(/^matrix\(\s*([0-9.eE+-]+)\s*,\s*([0-9.eE+-]+)/);
+        if (m) {
+          const scaleX = Number.parseFloat(m[1]);
+          const skewY = Number.parseFloat(m[2]);
+          if (Number.isFinite(scaleX) && Math.abs(skewY) < 1e-4 && scaleX >= 0 && scaleX < 0.999) {
+            return clampProgress(scaleX);
+          }
+        }
+      }
+    } catch {
+      // Ignore computed style error in non-DOM test harnesses
+    }
+  }
+
+  const widthStyle = fill.style?.width;
+  let inlineWidthPct: number | null = null;
   if (widthStyle && widthStyle.endsWith('%')) {
     const pct = Number.parseFloat(widthStyle);
-    if (Number.isFinite(pct)) return clampProgress(pct / 100);
+    if (Number.isFinite(pct)) {
+      if (pct > 0 && pct < 99.9) return clampProgress(pct / 100);
+      inlineWidthPct = pct;
+    }
   }
 
   // Fallback: compute rendered pixel width ratio when CSS transform/width is computed
@@ -620,6 +685,10 @@ function parseProgressFromElement(el: HTMLElement | null): number {
     if (outerRect.width > 0 && innerRect.width >= 0) {
       return clampProgress(innerRect.width / outerRect.width);
     }
+  }
+
+  if (inlineWidthPct !== null) {
+    return clampProgress(inlineWidthPct / 100);
   }
 
   const textMatch = (el.textContent ?? '').match(/(\d+(?:\.\d+)?)\s*%/);
@@ -654,12 +723,100 @@ export function classifyArmorTier(hridOrName: string | null | undefined): ArmorT
   return 'cloth';
 }
 
+export function extractTargetSlug(actionHrid: string | null | undefined): string | null {
+  if (!actionHrid) return null;
+  const parts = actionHrid.split('::')[0].split('/').filter(Boolean);
+  const tail = parts[parts.length - 1]?.trim();
+  return tail ? tail.toLowerCase() : null;
+}
+
+export function classifyMaterialTier(
+  actionHrid?: string | null,
+  targetSlug?: string | null,
+  actionName?: string | null,
+): MaterialTier {
+  const s = `${actionHrid ?? ''} ${targetSlug ?? ''} ${actionName ?? ''}`.toLowerCase();
+  if (/(holy|radiant|celestial|starlight|star_|cosmic|astral|eternal|mythic|solar|sun|神圣|光辉|天界|星辰|星光|永恒)/.test(s)) {
+    return 'holy';
+  }
+  if (/(rainbow|prismatic|彩虹|棱镜)/.test(s)) return 'rainbow';
+  if (/(arcane|void|abyssal|purpleheart|ginkgo|mystic|sorcerer|obsidian|奥术|神秘|虚空|深渊|紫心)/.test(s)) {
+    return 'arcane';
+  }
+  if (/(crimson|redwood|infernal|lava|ruby|volcanic|flame|fire|猩红|红木|熔岩|烈焰)/.test(s)) {
+    return 'crimson';
+  }
+  if (/(azure|burble|frost|ice|aqua|sapphire|crystal|cobalt|birch|cedar|蔚蓝|冰霜|水晶|天蓝|白桦)/.test(s)) {
+    return 'azure';
+  }
+  if (/(verdant|emerald|jade|nature|bamboo|moss|forest|翡翠|翠绿|自然|竹)/.test(s)) {
+    return 'verdant';
+  }
+  return 'standard';
+}
+
+export function parseEnhancingLevel(
+  primaryItemHash?: string | null,
+  actionName?: string | null,
+): number | null {
+  if (primaryItemHash) {
+    const m = primaryItemHash.match(/::\+?(\d+)\s*$/);
+    if (m) return Number.parseInt(m[1], 10);
+    // Item hash present without ::+N suffix represents base +0 item
+    if (primaryItemHash.includes('/items/')) return 0;
+  }
+  if (actionName) {
+    const m = actionName.match(/\+(\d+)\b/);
+    if (m) return Number.parseInt(m[1], 10);
+  }
+  return null;
+}
+
+export function classifyAlchemyMode(
+  actionHrid?: string | null,
+  actionName?: string | null,
+): AlchemyMode {
+  const s = `${actionHrid ?? ''} ${actionName ?? ''}`.toLowerCase();
+  if (/(coinify|点金)/.test(s)) return 'coinify';
+  if (/(decompose|分解)/.test(s)) return 'decompose';
+  if (/(transmute|转化)/.test(s)) return 'transmute';
+  return null;
+}
+
+export function parseDurationFromProgressElement(el: HTMLElement | null): number {
+  if (!el) return 0;
+  const fill = queryFirst<HTMLElement>(MWI_SELECTORS.progressFill, el);
+  for (const node of fill && fill !== el ? [el, fill] : [el]) {
+    const cssVar = node.style?.getPropertyValue?.('--duration')?.trim() ?? '';
+    if (cssVar) {
+      const parsed = Number.parseFloat(cssVar);
+      if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    }
+    const styleAttr = node.getAttribute?.('style') ?? '';
+    const styleMatch = styleAttr.match(/--duration\s*:\s*([0-9]+(?:\.[0-9]+)?)/);
+    if (styleMatch) {
+      const parsed = Number.parseFloat(styleMatch[1]);
+      if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    }
+  }
+  const textMatch = (el.textContent ?? '').match(/(\d+(?:\.\d+)?)\s*s\b/i);
+  if (textMatch) {
+    const parsed = Number.parseFloat(textMatch[1]);
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  return 0;
+}
+
 export interface FiberSnapshot {
   actionHrid?: string;
   actionName?: string;
   progress?: number;
   currentCount?: number | null;
   maxCount?: number | null;
+  queueLength?: number;
+  actionUpdatedAt?: string | null;
+  recentLootCounter?: number | null;
+  recentLootItems?: readonly unknown[];
   primaryItemHash?: string | null;
   monsterName?: string | null;
   characterName?: string;
@@ -702,9 +859,10 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
 
   const snapshot: FiberSnapshot = {};
 
-  // 1. characterActions[0]
+  // 1. characterActions[0] + queueLength + recentLootCounter
   const actions = stateObj.characterActions;
   if (Array.isArray(actions) && actions.length > 0) {
+    snapshot.queueLength = actions.length;
     const first = actions[0] as Record<string, unknown> | null | undefined;
     if (first && typeof first === 'object') {
       if (typeof first.actionHrid === 'string' && first.actionHrid.trim()) {
@@ -719,10 +877,19 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
       if (typeof first.primaryItemHash === 'string' && first.primaryItemHash.trim()) {
         snapshot.primaryItemHash = first.primaryItemHash.trim();
       }
+      if (typeof first.updatedAt === 'string' && first.updatedAt.trim()) {
+        snapshot.actionUpdatedAt = first.updatedAt.trim();
+      }
       if (typeof first.progress === 'number' && Number.isFinite(first.progress)) {
         snapshot.progress = clampProgress(first.progress);
       }
     }
+  }
+  if (typeof stateObj.recentLootCounter === 'number' && Number.isFinite(stateObj.recentLootCounter)) {
+    snapshot.recentLootCounter = stateObj.recentLootCounter;
+  }
+  if (Array.isArray(stateObj.recentLootItems)) {
+    snapshot.recentLootItems = stateObj.recentLootItems;
   }
 
   // 2. Active monsters[] (multi-actor roster + primary boss summary)
@@ -939,14 +1106,15 @@ function pickFreshestBattleFiber(
       : null;
 }
 
-export function findLiveBattleFiberProps(
+function bfsReactRootFiber<T>(
   rootEl: Element | null,
-  cachedFiber?: Record<string, unknown> | null,
-  maxNodes = 6000,
-): { props: Record<string, unknown>; fiber: Record<string, unknown> } | null {
+  cachedFiber: Record<string, unknown> | null | undefined,
+  maxNodes: number,
+  picker: (fiber: Record<string, unknown>) => T | null,
+): T | null {
   try {
     if (cachedFiber && typeof cachedFiber === 'object') {
-      const hit = pickFreshestBattleFiber(cachedFiber);
+      const hit = picker(cachedFiber);
       if (hit) return hit;
     }
     if (!rootEl) return null;
@@ -965,7 +1133,7 @@ export function findLiveBattleFiberProps(
       const node = queue[head];
       if (!node || visited.has(node)) continue;
       visited.add(node);
-      const hit = pickFreshestBattleFiber(node);
+      const hit = picker(node);
       if (hit) return hit;
       for (const next of [node.child, node.sibling]) {
         if (next && typeof next === 'object' && !visited.has(next as Record<string, unknown>)) {
@@ -977,6 +1145,56 @@ export function findLiveBattleFiberProps(
   } catch {
     return null;
   }
+}
+
+export function findLiveBattleFiberProps(
+  rootEl: Element | null,
+  cachedFiber?: Record<string, unknown> | null,
+  maxNodes = 6000,
+): { props: Record<string, unknown>; fiber: Record<string, unknown> } | null {
+  return bfsReactRootFiber(rootEl, cachedFiber, maxNodes, pickFreshestBattleFiber);
+}
+
+function scoreSkillingState(obj: unknown): number {
+  if (!obj || typeof obj !== 'object') return -1;
+  const r = obj as Record<string, unknown>;
+  if (!Array.isArray(r.characterActions)) return -1;
+  const first = (r.characterActions as unknown[])[0] as Record<string, unknown> | undefined;
+  let score = r.characterActions.length > 0 ? 10 : 1;
+  if (first && typeof first === 'object') {
+    if (typeof first.actionHrid === 'string' && first.actionHrid.trim()) score += 100;
+    if (typeof first.currentCount === 'number' && Number.isFinite(first.currentCount)) score += first.currentCount;
+    if (typeof first.updatedAt === 'string') {
+      const ts = Date.parse(first.updatedAt);
+      if (Number.isFinite(ts)) score += (ts % 1e9) * 1e-6;
+    }
+  }
+  if (typeof r.recentLootCounter === 'number' && Number.isFinite(r.recentLootCounter)) score += r.recentLootCounter * 0.5;
+  return score;
+}
+
+function pickFreshestSkillingFiber(
+  fiber: Record<string, unknown>,
+): { state: Record<string, unknown>; fiber: Record<string, unknown> } | null {
+  let best: { state: Record<string, unknown>; fiber: Record<string, unknown>; score: number } | null = null;
+  const inspect = (f: Record<string, unknown> | undefined): void => {
+    if (!f || typeof f !== 'object') return;
+    for (const cand of [(f.stateNode as Record<string, unknown> | undefined)?.state, f.memoizedProps]) {
+      const s = scoreSkillingState(cand);
+      if (s >= 0 && (!best || s > best.score)) best = { state: cand as Record<string, unknown>, fiber: f, score: s };
+    }
+  };
+  inspect(fiber);
+  inspect(fiber.alternate as Record<string, unknown> | undefined);
+  return best ? { state: (best as { state: Record<string, unknown>; fiber: Record<string, unknown> }).state, fiber: (best as { state: Record<string, unknown>; fiber: Record<string, unknown> }).fiber } : null;
+}
+
+export function findLiveSkillingFiberState(
+  rootEl: Element | null,
+  cachedFiber?: Record<string, unknown> | null,
+  maxNodes = 300,
+): { state: Record<string, unknown>; fiber: Record<string, unknown> } | null {
+  return bfsReactRootFiber(rootEl, cachedFiber, maxNodes, pickFreshestSkillingFiber);
 }
 
 /**
@@ -1394,6 +1612,14 @@ export class MwiStateMirror {
   private bossSwingSeq = 0;
   private combatMode: CombatMode = 'live';
   private cachedBattleFiber: Record<string, unknown> | null = null;
+  private cachedSkillingFiber: Record<string, unknown> | null = null;
+  private prevRecentLootCounter: number | null = null;
+  private lastRecentLootCounter: number | null = null;
+  private prevEnhancingLevel: number | null = null;
+  private prevEnhancingItemBase: string | null = null;
+  private localCycleActionKey: string | null = null;
+  private localCycleStartMs = 0;
+  private localCycleLastCount: number | null = null;
   private readonly stickyActorStyles = new Map<string, CombatStyle>();
   private readonly prevDomSplatSigs = new Map<string, string>();
   private pendingDomSplats = new Map<string, DomCombatSplat[]>();
@@ -1482,12 +1708,60 @@ export class MwiStateMirror {
 
   public pollOnce(): MirrorState {
     const rawNext = this.readSnapshot();
-    const completed = detectActionCompletion(this.state, rawNext);
+    const sameNonIdleAction =
+      rawNext.zone !== 'idle' &&
+      rawNext.zone === this.state.zone &&
+      (this.state.actionHrid && rawNext.actionHrid
+        ? this.state.actionHrid === rawNext.actionHrid
+        : this.state.actionName === rawNext.actionName);
+    const lootCounterTicked =
+      sameNonIdleAction &&
+      this.lastRecentLootCounter !== null &&
+      this.prevRecentLootCounter !== null &&
+      this.lastRecentLootCounter > this.prevRecentLootCounter;
+    this.prevRecentLootCounter = this.lastRecentLootCounter;
+
+    const completed = detectActionCompletion(this.state, rawNext) || lootCounterTicked;
     const completionCount = completed
       ? this.state.completionCount + 1
       : rawNext.zone !== this.state.zone
         ? 0
         : this.state.completionCount;
+
+    // Derive enhancing success / fail outcome from primaryItemHash ::+N level delta
+    let enhancingOutcome: EnhancingOutcome = rawNext.skilling.enhancingOutcome;
+    const enhLevel = rawNext.skilling.enhancingLevel;
+    if (rawNext.zone === 'enhancing') {
+      const itemBase = rawNext.primaryItemHash ? rawNext.primaryItemHash.split('::')[0] : rawNext.actionHrid;
+      if (
+        enhancingOutcome === 'none' &&
+        enhLevel !== null &&
+        this.prevEnhancingLevel !== null &&
+        itemBase === this.prevEnhancingItemBase
+      ) {
+        if (enhLevel > this.prevEnhancingLevel) enhancingOutcome = 'success';
+        else if (enhLevel < this.prevEnhancingLevel) enhancingOutcome = 'fail';
+      }
+      this.prevEnhancingLevel = enhLevel;
+      this.prevEnhancingItemBase = itemBase ?? null;
+    } else {
+      this.prevEnhancingLevel = null;
+      this.prevEnhancingItemBase = null;
+    }
+
+    let recentYieldLabel = rawNext.skilling.recentYieldLabel;
+    if (!recentYieldLabel && completed) {
+      if (rawNext.skilling.maxCount > 0 && rawNext.skilling.currentCount > 0) {
+        recentYieldLabel = `${rawNext.skilling.currentCount}/${rawNext.skilling.maxCount}`;
+      } else {
+        recentYieldLabel = '+1';
+      }
+    }
+    const skilling: SkillingTelemetry = Object.freeze({
+      ...rawNext.skilling,
+      enhancingOutcome,
+      recentYieldLabel,
+    });
 
     const prevCombat = this.state.combat;
     const rawCombat = rawNext.combat;
@@ -1691,6 +1965,7 @@ export class MwiStateMirror {
       recentXp: Object.freeze([...rawNext.recentXp]),
       completionCount,
       combat,
+      skilling,
     });
 
     const actorDiff = (a: CombatActor, p?: CombatActor): boolean =>
@@ -1733,7 +2008,12 @@ export class MwiStateMirror {
       next.combat.equipment.armorTier !== this.state.combat.equipment.armorTier ||
       next.combat.aoeTelegraph?.active !== this.state.combat.aoeTelegraph?.active ||
       (next.combat.aoeTelegraph?.progress ?? -1) !== (this.state.combat.aoeTelegraph?.progress ?? -1) ||
-      next.combat.events.length > 0;
+      next.combat.events.length > 0 ||
+      next.skilling.tierPalette !== this.state.skilling.tierPalette ||
+      next.skilling.enhancingOutcome !== this.state.skilling.enhancingOutcome ||
+      next.skilling.enhancingLevel !== this.state.skilling.enhancingLevel ||
+      next.skilling.queueLength !== this.state.skilling.queueLength ||
+      next.skilling.alchemyMode !== this.state.skilling.alchemyMode;
 
     this.state = next;
     if (changed) {
@@ -1806,6 +2086,10 @@ export class MwiStateMirror {
               equipment,
             )
           : null;
+      const ovSk = this.overrideState.skilling;
+      const ovSlug = ovSk?.targetSlug ?? extractTargetSlug(actionHrid);
+      const ovCur = ovSk?.currentCount ?? this.overrideState.currentCount ?? 0;
+      const ovMax = ovSk?.maxCount ?? this.overrideState.maxCount ?? 0;
       return {
         zone,
         actionName,
@@ -1835,6 +2119,22 @@ export class MwiStateMirror {
           bossMaxHp: ovCombat?.bossMaxHp ?? null,
           equipment,
           aoeTelegraph: ovCombat?.aoeTelegraph ?? null,
+        },
+        skilling: {
+          actionHrid: ovSk?.actionHrid ?? actionHrid,
+          targetSlug: ovSlug,
+          tierPalette: ovSk?.tierPalette ?? classifyMaterialTier(actionHrid, ovSlug, actionName),
+          currentCount: ovCur,
+          maxCount: ovMax,
+          queueLength: ovSk?.queueLength ?? (zone === 'idle' ? 0 : 1),
+          durationSec: ovSk?.durationSec ?? 0,
+          enhancingLevel:
+            ovSk?.enhancingLevel !== undefined
+              ? ovSk.enhancingLevel
+              : parseEnhancingLevel(this.overrideState.primaryItemHash ?? null, actionName),
+          enhancingOutcome: ovSk?.enhancingOutcome ?? 'none',
+          alchemyMode: ovSk?.alchemyMode ?? classifyAlchemyMode(actionHrid, actionName),
+          recentYieldLabel: ovSk?.recentYieldLabel ?? null,
         },
         updatedAt: now,
         source: 'override',
@@ -1882,21 +2182,22 @@ export class MwiStateMirror {
       this.root,
     );
 
-    // Priority 1: React 18 Fiber battle mirror (#root._reactRootContainer.current) + gameCore.state
+    // Priority 1: React 18 Fiber live skilling + battle mirrors (#root._reactRootContainer.current)
     const legacyFiber =
       readFiberSnapshot(headerActionEl ?? actionNameEl) ??
       readFiberSnapshot(reactRootEl);
+    const liveSkillingHit = findLiveSkillingFiberState(reactRootEl, this.cachedSkillingFiber);
+    this.cachedSkillingFiber = liveSkillingHit ? liveSkillingHit.fiber : null;
+    const liveSkillingSnap = liveSkillingHit ? extractGameCoreState(liveSkillingHit.state) : null;
     const liveBattleHit = findLiveBattleFiberProps(reactRootEl, this.cachedBattleFiber);
-    if (liveBattleHit) {
-      this.cachedBattleFiber = liveBattleHit.fiber;
-    } else {
-      this.cachedBattleFiber = null;
-    }
+    this.cachedBattleFiber = liveBattleHit ? liveBattleHit.fiber : null;
     const liveBattleSnap = liveBattleHit ? extractGameCoreState(liveBattleHit.props) : null;
     const fiber: FiberSnapshot | null =
-      legacyFiber || liveBattleSnap
-        ? { ...(legacyFiber ?? {}), ...(liveBattleSnap ?? {}) }
+      legacyFiber || liveSkillingSnap || liveBattleSnap
+        ? { ...(legacyFiber ?? {}), ...(liveBattleSnap ?? {}), ...(liveSkillingSnap ?? {}) }
         : null;
+    this.lastRecentLootCounter =
+      typeof fiber?.recentLootCounter === 'number' ? fiber.recentLootCounter : null;
 
     // Priority 2: DOM action bar text & attributes
     const domActionHrid =
@@ -1933,6 +2234,9 @@ export class MwiStateMirror {
     if (zone === 'idle' && actionHrid && actionName) {
       zone = classifyActionCategory(actionName);
     }
+    if (zone === 'idle' && typeof document !== 'undefined' && document.title) {
+      zone = classifyActionCategory(document.title);
+    }
     if (
       zone === 'idle' &&
       (hasVisibleBattlePanel || Boolean(fiber?.allies?.length || fiber?.enemies?.length))
@@ -1943,8 +2247,46 @@ export class MwiStateMirror {
       classifyCombatZone(actionHrid) ??
       classifyCombatZone(actionName) ??
       'dragon_planet';
-    const progress =
-      fiber?.progress ?? parseProgressFromElement(progressEl);
+    const durationSec = parseDurationFromProgressElement(progressEl);
+    const domProgress = parseProgressFromElement(progressEl);
+    const actionKey = zone === 'idle' ? null : (actionHrid ?? actionName);
+    const curCount = fiber?.currentCount ?? null;
+    if (actionKey === null) {
+      this.localCycleActionKey = null;
+      this.localCycleStartMs = 0;
+      this.localCycleLastCount = null;
+    } else if (actionKey !== this.localCycleActionKey) {
+      this.localCycleActionKey = actionKey;
+      this.localCycleLastCount = curCount;
+      const parsedUpdatedMs = fiber?.actionUpdatedAt ? Date.parse(fiber.actionUpdatedAt) : NaN;
+      this.localCycleStartMs =
+        Number.isFinite(parsedUpdatedMs) && parsedUpdatedMs <= now ? parsedUpdatedMs : now;
+    } else if (
+      curCount !== null &&
+      this.localCycleLastCount !== null &&
+      curCount > this.localCycleLastCount
+    ) {
+      this.localCycleLastCount = curCount;
+      this.localCycleStartMs = now;
+    } else if (curCount !== null) {
+      this.localCycleLastCount = curCount;
+    }
+
+    let progress = fiber?.progress ?? domProgress;
+    // Never clamp permanently to 1.0 when updatedAt lags/exceeds durationSec or DOM bar stalls at 0%/100%
+    if (fiber?.progress === undefined && actionKey !== null && (domProgress <= 0 || domProgress >= 0.995)) {
+      const effectiveDurationSec =
+        durationSec > 0
+          ? durationSec
+          : domProgress >= 0.995 && zone !== 'combat' && zone !== 'market'
+            ? 4.0
+            : 0;
+      if (effectiveDurationSec > 0) {
+        const durationMs = effectiveDurationSec * 1000;
+        const elapsedMs = Math.max(0, now - this.localCycleStartMs);
+        progress = (elapsedMs % durationMs) / durationMs;
+      }
+    }
     const characterName =
       fiber?.characterName ??
       ((characterNameEl?.textContent ?? '').trim() || 'Adventurer');
@@ -2028,6 +2370,13 @@ export class MwiStateMirror {
     const recentLoot = readLootDeltas(this.root);
     const recentXp = readXpDeltas(this.root);
 
+    const targetSlug = extractTargetSlug(actionHrid);
+    const firstLootItem = fiber?.recentLootItems?.[0] as Record<string, unknown> | undefined;
+    const lootYield =
+      firstLootItem && typeof firstLootItem === 'object' && typeof firstLootItem.count === 'number'
+        ? `+${Math.max(1, Math.round(firstLootItem.count))}`
+        : null;
+
     return {
       zone,
       actionName,
@@ -2056,6 +2405,19 @@ export class MwiStateMirror {
         bossMaxHp: fiber?.bossMaxHp ?? domBossHp.max,
         equipment,
         aoeTelegraph: null,
+      },
+      skilling: {
+        actionHrid,
+        targetSlug,
+        tierPalette: classifyMaterialTier(actionHrid, targetSlug, actionName),
+        currentCount: fiber?.currentCount ?? 0,
+        maxCount: fiber?.maxCount ?? 0,
+        queueLength: fiber?.queueLength ?? (actionHrid ? 1 : 0),
+        durationSec,
+        enhancingLevel: parseEnhancingLevel(primaryItemHash, actionName),
+        enhancingOutcome: 'none',
+        alchemyMode: classifyAlchemyMode(actionHrid, actionName),
+        recentYieldLabel: lootYield,
       },
       updatedAt: now,
       source: fiber ? 'fiber' : domActionText || hasVisibleBattlePanel ? 'dom' : 'idle',

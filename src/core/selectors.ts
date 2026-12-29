@@ -90,6 +90,7 @@ export const MWI_SELECTORS = {
     '[class*="ProgressBar_"]',
   ],
   progressFill: [
+    '[class*="ProgressBar_innerBar"]',
     '[class*="ProgressBar_fill"]',
     '[class*="ProgressBar_bar"]',
     '[class*="ProgressBar_inner"]',

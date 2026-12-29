@@ -35,6 +35,8 @@ await esbuild.build({
   format: 'iife',
   target: ['es2022'],
   minify: false,
+  minifySyntax: true,
+  legalComments: 'none',
   sourcemap: false,
   outfile: outFile,
   banner: {
