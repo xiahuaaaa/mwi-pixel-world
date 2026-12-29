@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MWI · Pixel World
 // @namespace    mwi-pixel-world
-// @version      0.6.1
+// @version      0.7.0
 // @description  Milky Way Idle — State-Driven Multi-Scene Router & All 13 MWI Skill + Idle Hi-Bit WebGL2 Scenes
 // @match        https://www.milkywayidle.com/*
 // @match        https://test.milkywayidle.com/*
@@ -2050,12 +2050,20 @@
   var ATLAS_SCHEMA_VERSIONS = Object.freeze({
     "boss-arena": 2,
     monsters: 1,
+    "vfx-flipbooks": 1,
     "arcane-sanctuary": 1,
     "indoor-workshop": 1,
     "wilds-town": 1
   });
   var ATLAS_REQUIRED_FRAMES = Object.freeze({
-    "boss-arena": Object.freeze(["backdrop_cavern", "hero_magic_idle_0"])
+    "boss-arena": Object.freeze(["backdrop_cavern", "hero_magic_idle_0"]),
+    "vfx-flipbooks": Object.freeze([
+      "vfx_vine_eruption_0",
+      "vfx_toxic_bloom_0",
+      "vfx_crescent_slash_0",
+      "vfx_heal_pillar_0",
+      "vfx_hit_spark_0"
+    ])
   });
   function getExpectedAtlasVersion(sceneId, options) {
     return options?.expectedVersion ?? ATLAS_SCHEMA_VERSIONS[sceneId] ?? 1;
@@ -3458,131 +3466,164 @@ void main() {
     "heal_aura",
     "curse_mark"
   ]);
+  var ALL_VFX_FLIPBOOKS = Object.freeze([
+    "vfx_vine_eruption",
+    "vfx_toxic_bloom",
+    "vfx_crescent_slash",
+    "vfx_lightning_rift",
+    "vfx_void_vortex",
+    "vfx_fire_blast",
+    "vfx_frost_nova",
+    "vfx_heal_pillar",
+    "vfx_meteor_impact",
+    "vfx_dragon_beam",
+    "vfx_arrow_barrage",
+    "vfx_hit_spark"
+  ]);
+  var DOMAIN_DIM_COOLDOWN_SEC = 3;
+  var DOMAIN_DIM_DURATION_SEC = 0.12;
+  var IMPACT_FLASH_DURATION_SEC = 0.03;
+  var VFX_FLIPBOOK_META = Object.freeze({
+    vfx_vine_eruption: { frameCount: 8, fps: 12 },
+    vfx_toxic_bloom: { frameCount: 8, fps: 12 },
+    vfx_crescent_slash: { frameCount: 8, fps: 16 },
+    vfx_lightning_rift: { frameCount: 8, fps: 15 },
+    vfx_void_vortex: { frameCount: 10, fps: 14 },
+    vfx_fire_blast: { frameCount: 8, fps: 14 },
+    vfx_frost_nova: { frameCount: 8, fps: 14 },
+    vfx_heal_pillar: { frameCount: 8, fps: 12 },
+    vfx_meteor_impact: { frameCount: 8, fps: 12 },
+    vfx_dragon_beam: { frameCount: 8, fps: 14 },
+    vfx_arrow_barrage: { frameCount: 8, fps: 14 },
+    vfx_hit_spark: { frameCount: 6, fps: 16 }
+  });
+  function makeSpec(archetype, flipbook, tier, primary, secondary, duration, selfTarget = false) {
+    const meta = VFX_FLIPBOOK_META[flipbook];
+    return {
+      archetype,
+      flipbook,
+      frameCount: meta.frameCount,
+      fps: meta.fps,
+      tier,
+      selfTarget,
+      primary,
+      secondary,
+      duration
+    };
+  }
   var ABILITY_VFX_RULES = [
-    // 1. vine_snare (Nature root / snare / thorns)
+    // 1. vfx_vine_eruption (Nature Entangle / Nature's Veil / Thorns)
     {
-      pattern: /(?:entangle|vine|root|thorn|nature[_ ]?veil|缠绕|荆棘|藤蔓|根须|自然之幕)/i,
-      spec: {
-        archetype: "vine_snare",
-        primary: [0.18, 0.88, 0.42],
-        secondary: [0.64, 1, 0.48],
-        duration: 0.95
-      }
+      pattern: /(?:entangle|vine|root|thorn|natures?[_ ]?veil|缠绕|荆棘|藤蔓|根须|自然之幕)/i,
+      spec: makeSpec("vine_snare", "vfx_vine_eruption", 2, [0.18, 0.88, 0.42], [0.64, 1, 0.48], 0.92)
     },
-    // 4. sky_fall (Meteor / Smite / Blizzard / Starfall)
+    // 2. vfx_toxic_bloom (Toxic Pollen / Poison / Venom)
     {
-      pattern: /(?:meteor|smite|starfall|blizzard|lightning|thunder|流星雨|流星|雷击|天罚|暴风雪|落雷)/i,
-      spec: {
-        archetype: "sky_fall",
-        primary: [1, 0.62, 0.22],
-        secondary: [1, 0.94, 0.56],
-        duration: 0.85
-      }
+      pattern: /(?:toxic[_ ]?pollen|toxic|poison|venom|spore|毒粉|中毒|剧毒|毒孢)/i,
+      spec: makeSpec("curse_mark", "vfx_toxic_bloom", 2, [0.64, 0.24, 0.92], [0.56, 1, 0.24], 0.88)
     },
-    // 5. breath_beam (Dragonbreath / Beam / Laser)
+    // 3. vfx_heal_pillar (Quick Aid / Heal / Group Heal / Shield / Speed Aura / Buffs)
     {
-      pattern: /(?:breath|beam|laser|ray|龙息|吐息|射线|激光)/i,
-      spec: {
-        archetype: "breath_beam",
-        primary: [0.98, 0.38, 0.24],
-        secondary: [1, 0.86, 0.42],
-        duration: 0.9
-      }
+      pattern: /(?:quick[_ ]?aid|快速治疗术|heal|mend|revive|shield(?![_ ]*bash)|speed[_ ]?aura|速度光环|aura|toughness|frenzy|precision|berserk|elusiveness|spike[_ ]?shell|elemental[_ ]?affinity|arcane[_ ]?reflection|治疗|群体治疗|复苏|复活|护盾|光环|增益|坚韧|狂暴|精准)/i,
+      spec: makeSpec("heal_aura", "vfx_heal_pillar", 2, [0.24, 0.94, 0.62], [1, 0.92, 0.56], 0.88, true)
     },
-    // 6. shockwave_aoe (Earthquake / Stomp / Frost Nova / Tremor)
+    // 4. vfx_meteor_impact (Meteor Shower / Earthquake / Stomp)
     {
-      pattern: /(?:earthquake|stomp|nova|shockwave|tremor|slam|地震|践踏|冰霜新星|新星|震荡|重踏)/i,
-      spec: {
-        archetype: "shockwave_aoe",
-        primary: [0.42, 0.86, 1],
-        secondary: [0.88, 0.96, 1],
-        duration: 0.78
-      }
+      pattern: /(?:meteor[_ ]?shower|meteor|流星雨|流星)/i,
+      spec: makeSpec("sky_fall", "vfx_meteor_impact", 3, [1, 0.52, 0.16], [1, 0.92, 0.44], 0.94)
     },
-    // 7. heal_aura (Heal / Group Heal / Shield / Buffs / Auras)
     {
-      pattern: /(?:heal|mend|revive|shield(?!\s*bash)|aura|toughness|frenzy|precision|berserk|elusiveness|spike[_ ]?shell|elemental[_ ]?affinity|arcane[_ ]?reflection|治疗|群体治疗|复苏|复活|护盾|光环|增益|坚韧|狂暴|精准)/i,
-      spec: {
-        archetype: "heal_aura",
-        primary: [0.34, 0.96, 0.64],
-        secondary: [1, 0.92, 0.52],
-        duration: 0.85
-      }
+      pattern: /(?:earthquake|地震)/i,
+      spec: makeSpec("shockwave_aoe", "vfx_meteor_impact", 3, [0.96, 0.48, 0.18], [1, 0.86, 0.42], 0.92)
     },
-    // 8. curse_mark (Poison / Bleed / Stun / Silence / Weaken / Hex)
     {
-      pattern: /(?:poison|toxic|bleed|stun|silence|weaken|curse|crippling|puncture|smoke[_ ]?bomb|penetrating|中毒|剧毒|流血|眩晕|沉默|虚弱|诅咒|致残|破甲)/i,
-      spec: {
-        archetype: "curse_mark",
-        primary: [0.78, 0.28, 0.96],
-        secondary: [0.98, 0.34, 0.52],
-        duration: 0.82
-      }
+      pattern: /(?:stomp|tremor|slam|践踏|震荡|重踏)/i,
+      spec: makeSpec("shockwave_aoe", "vfx_meteor_impact", 2, [0.96, 0.56, 0.22], [1, 0.88, 0.52], 0.8)
     },
-    // 3. projectile_volley (Fireball / Water Strike / Ice Spear / Rain of Arrows / Magic Bolts)
+    // 5. vfx_lightning_rift (Smite / Lightning / Thunder)
     {
-      pattern: /(?:fireball|flame|firestorm|water[_ ]?strike|aqua|ice[_ ]?spear|frost|arrow|volley|quick[_ ]?shot|steady[_ ]?shot|bolt|火球|烈焰|火雨|水击|水流|冰箭|冰枪|箭雨|齐射|速射|魔弹)/i,
-      spec: {
-        archetype: "projectile_volley",
-        primary: [1, 0.52, 0.22],
-        secondary: [1, 0.92, 0.46],
-        duration: 0.72
-      }
+      pattern: /(?:smite|lightning|thunder|雷击|闪电|天罚|落雷)/i,
+      spec: makeSpec("sky_fall", "vfx_lightning_rift", 2, [0.28, 0.78, 1], [0.94, 0.98, 1], 0.78)
     },
-    // 2. slash_flurry (Cleave / Whirlwind / Shield Bash / Scratch / Poke / Impale / Maim / Sweep)
+    // 6. vfx_dragon_beam (Dragonbreath / Beam / Laser)
+    {
+      pattern: /(?:dragon[_ ]?breath|龙息)/i,
+      spec: makeSpec("breath_beam", "vfx_dragon_beam", 3, [0.98, 0.36, 0.2], [1, 0.92, 0.52], 0.92)
+    },
+    {
+      pattern: /(?:breath|beam|laser|ray|吐息|射线|激光)/i,
+      spec: makeSpec("breath_beam", "vfx_dragon_beam", 2, [0.96, 0.44, 0.24], [1, 0.9, 0.54], 0.84)
+    },
+    // 7. vfx_frost_nova (Blizzard / Frost Nova / Water Strike / Ice Spear)
+    {
+      pattern: /(?:blizzard|暴风雪)/i,
+      spec: makeSpec("sky_fall", "vfx_frost_nova", 3, [0.26, 0.76, 1], [0.84, 0.98, 1], 0.9)
+    },
+    {
+      pattern: /(?:frost[_ ]?nova|nova|冰霜新星|新星)/i,
+      spec: makeSpec("shockwave_aoe", "vfx_frost_nova", 2, [0.26, 0.78, 1], [0.86, 0.98, 1], 0.82)
+    },
+    {
+      pattern: /(?:water[_ ]?strike|aqua|ice[_ ]?spear|frost|水击|水流|冰箭|冰枪)/i,
+      spec: makeSpec("projectile_volley", "vfx_frost_nova", 2, [0.24, 0.78, 1], [0.8, 0.98, 1], 0.78)
+    },
+    // 8. vfx_fire_blast (Firestorm / Fireball / Flame)
+    {
+      pattern: /(?:firestorm|火焰风暴|火雨)/i,
+      spec: makeSpec("projectile_volley", "vfx_fire_blast", 3, [1, 0.44, 0.14], [1, 0.92, 0.42], 0.88)
+    },
+    {
+      pattern: /(?:fireball|flame|火球|烈焰)/i,
+      spec: makeSpec("projectile_volley", "vfx_fire_blast", 2, [1, 0.48, 0.16], [1, 0.9, 0.44], 0.78)
+    },
+    // 9. vfx_arrow_barrage (Rain of Arrows / Quick Shot / Volley)
+    {
+      pattern: /(?:rain[_ ]?of[_ ]?arrows|arrow|volley|quick[_ ]?shot|steady[_ ]?shot|bolt|箭雨|齐射|速射|魔弹)/i,
+      spec: makeSpec("projectile_volley", "vfx_arrow_barrage", 2, [0.36, 0.78, 1], [1, 0.9, 0.42], 0.78)
+    },
+    // 10. vfx_void_vortex (Starfall / Void / Shadow / Boss Ultimates & Curse/Stun)
+    {
+      pattern: /(?:starfall|void|shadow|abyss|singularity|星陨|虚空|暗影|深渊)/i,
+      spec: makeSpec("curse_mark", "vfx_void_vortex", 3, [0.76, 0.22, 0.92], [0.22, 0.86, 0.96], 0.96)
+    },
+    {
+      pattern: /(?:bleed|stun|silence|weaken|curse|crippling|puncture|smoke[_ ]?bomb|penetrating|流血|眩晕|沉默|虚弱|诅咒|致残|破甲)/i,
+      spec: makeSpec("curse_mark", "vfx_void_vortex", 2, [0.76, 0.26, 0.92], [0.28, 0.84, 0.96], 0.86)
+    },
+    // 11. vfx_crescent_slash (Cleave / Whirlwind / Shield Bash / Melee)
     {
       pattern: /(?:cleave|whirlwind|shield[_ ]?bash|bash|scratch|poke|impale|maim|sweep|taunt|provoke|revenge|重击|顺劈|旋风斩|盾击|突刺|横扫|挑衅|复仇|劈砍)/i,
-      spec: {
-        archetype: "slash_flurry",
-        primary: [0.98, 0.84, 0.38],
-        secondary: [0.56, 0.92, 1],
-        duration: 0.64
-      }
+      spec: makeSpec("slash_flurry", "vfx_crescent_slash", 2, [0.22, 0.76, 1], [0.92, 0.98, 1], 0.68)
+    },
+    // 12. vfx_hit_spark (Auto-attack / Impact spark)
+    {
+      pattern: /(?:hit[_ ]?spark|auto[_ ]?attack|impact|自动攻击|普通攻击)/i,
+      spec: makeSpec("slash_flurry", "vfx_hit_spark", 1, [1, 0.84, 0.28], [1, 0.98, 0.84], 0.36)
     }
   ];
   function classifyAbilityVfx(abilityNameOrHrid) {
     const raw = (abilityNameOrHrid ?? "").trim();
     if (!raw) {
-      return {
-        archetype: "slash_flurry",
-        primary: [0.92, 0.92, 1],
-        secondary: [0.62, 0.88, 1],
-        duration: 0.56
-      };
+      return makeSpec("slash_flurry", "vfx_crescent_slash", 2, [0.22, 0.76, 1], [0.92, 0.98, 1], 0.64);
     }
     for (const rule of ABILITY_VFX_RULES) {
       if (rule.pattern.test(raw)) {
-        if (rule.spec.archetype === "projectile_volley" && /(?:water|aqua|ice|frost|水|冰)/i.test(raw)) {
-          return {
-            archetype: "projectile_volley",
-            primary: [0.24, 0.78, 1],
-            secondary: [0.76, 0.98, 1],
-            duration: 0.72
-          };
-        }
-        if (rule.spec.archetype === "sky_fall" && /(?:smite|lightning|thunder|blizzard|雷|雪)/i.test(raw)) {
-          return {
-            archetype: "sky_fall",
-            primary: [0.46, 0.88, 1],
-            secondary: [0.96, 0.98, 1],
-            duration: 0.82
-          };
-        }
         return rule.spec;
       }
     }
-    return {
-      archetype: "slash_flurry",
-      primary: [0.96, 0.82, 0.38],
-      secondary: [0.62, 0.92, 1],
-      duration: 0.6
-    };
+    return makeSpec("slash_flurry", "vfx_crescent_slash", 2, [0.22, 0.76, 1], [0.92, 0.98, 1], 0.64);
   }
   var AbilityVfxEngine = class {
     nextId = 1;
     active = [];
+    domainDimTimer = 0;
+    domainDimCooldown = 0;
+    impactFlashTimer = 0;
     clear() {
       this.active.length = 0;
+      this.domainDimTimer = 0;
+      this.domainDimCooldown = 0;
+      this.impactFlashTimer = 0;
     }
     getActiveCount() {
       return this.active.length;
@@ -3590,164 +3631,224 @@ void main() {
     getActive() {
       return this.active;
     }
+    getDomainDimCooldown() {
+      return this.domainDimCooldown;
+    }
+    getDomainDimAlpha() {
+      if (this.domainDimTimer <= 0) return 0;
+      const u = Math.min(1, this.domainDimTimer / DOMAIN_DIM_DURATION_SEC);
+      return Number((0.35 * u).toFixed(3));
+    }
+    getImpactFlashAlpha() {
+      if (this.impactFlashTimer <= 0) return 0;
+      return Math.min(1, this.impactFlashTimer / IMPACT_FLASH_DURATION_SEC);
+    }
+    /**
+     * Cooldown-gated (>= 3.0s global cooldown) Tier 3 Domain Dimming trigger.
+     * Returns true if Domain Dimming fired, false if blocked by tier or cooldown.
+     */
+    tryTriggerDomainDim(tier, isHeavyCrit = false) {
+      if (tier < 3 && !isHeavyCrit) return false;
+      if (this.domainDimCooldown > 0) return false;
+      this.domainDimTimer = DOMAIN_DIM_DURATION_SEC;
+      this.domainDimCooldown = DOMAIN_DIM_COOLDOWN_SEC;
+      this.impactFlashTimer = IMPACT_FLASH_DURATION_SEC;
+      return true;
+    }
     spawn(opts) {
       const spec = classifyAbilityVfx(opts.abilityName);
+      const targetX = spec.selfTarget ? opts.fromX : opts.toX;
+      const targetY = spec.selfTarget ? opts.fromY : opts.toY;
       const inst = {
         id: this.nextId++,
         spec,
         fromX: Math.round(opts.fromX),
         fromY: Math.round(opts.fromY),
-        toX: Math.round(opts.toX),
-        toY: Math.round(opts.toY),
+        toX: Math.round(targetX),
+        toY: Math.round(targetY),
         isAlly: opts.isAlly,
-        life: 0
+        targetId: opts.targetId,
+        isCrit: Boolean(opts.isCrit),
+        life: 0,
+        impactFired: spec.flipbook === "vfx_hit_spark"
       };
       this.active.push(inst);
-      if (this.active.length > 20) {
-        this.active.splice(0, this.active.length - 20);
+      if (this.active.length > 24) {
+        this.active.splice(0, this.active.length - 24);
+      }
+      if (spec.tier === 3 || opts.isCrit) {
+        this.tryTriggerDomainDim(spec.tier, Boolean(opts.isCrit));
       }
       return inst;
     }
-    update(dtSec) {
+    spawnHitSpark(x, y, isAlly = true) {
+      const spec = makeSpec(
+        "slash_flurry",
+        "vfx_hit_spark",
+        1,
+        [1, 0.84, 0.28],
+        [1, 0.98, 0.84],
+        0.36
+      );
+      const inst = {
+        id: this.nextId++,
+        spec,
+        fromX: Math.round(x),
+        fromY: Math.round(y),
+        toX: Math.round(x),
+        toY: Math.round(y),
+        isAlly,
+        life: 0,
+        impactFired: true
+      };
+      this.active.push(inst);
+      if (this.active.length > 24) {
+        this.active.splice(0, this.active.length - 24);
+      }
+      return inst;
+    }
+    update(dtSec, onImpact) {
+      const dt = Math.max(0, dtSec);
+      this.domainDimTimer = Math.max(0, this.domainDimTimer - dt);
+      this.domainDimCooldown = Math.max(0, this.domainDimCooldown - dt);
+      this.impactFlashTimer = Math.max(0, this.impactFlashTimer - dt);
+      const spawnedSparks = [];
       for (let i = this.active.length - 1; i >= 0; i--) {
         const fx = this.active[i];
-        fx.life += dtSec;
+        fx.life += dt;
+        const p = fx.life / fx.spec.duration;
+        if (!fx.impactFired && p >= 0.34) {
+          fx.impactFired = true;
+          if (!fx.spec.selfTarget && fx.life < fx.spec.duration) {
+            spawnedSparks.push({ x: fx.toX, y: fx.toY - 22, isAlly: fx.isAlly });
+          }
+          onImpact?.({
+            vfx: fx,
+            x: fx.toX,
+            y: fx.toY - 22,
+            targetId: fx.targetId,
+            tier: fx.spec.tier,
+            isCrit: Boolean(fx.isCrit)
+          });
+        }
         if (fx.life >= fx.spec.duration) {
           this.active.splice(i, 1);
         }
       }
+      for (const sp of spawnedSparks) {
+        this.spawnHitSpark(sp.x, sp.y, sp.isAlly);
+      }
     }
     /**
-     * Renders all active parameterized VFX using crisp integer-snapped pixel primitives.
-     * Must be called while an atlas with `white_px` (e.g. boss-arena) is bound.
+     * Renders cooldown-gated Tier 3 Domain Dimming vignette + 1-frame high-contrast Impact Flash.
+     * Must be called while an atlas containing `white_px` (e.g. boss-arena) is bound.
      */
-    render(batcher, shakeX, shakeY) {
+    renderDomainDim(batcher) {
+      const dimAlpha = this.getDomainDimAlpha();
+      if (dimAlpha > 0.01) {
+        batcher.drawRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT, 0.02, 0.02, 0.06, dimAlpha, false);
+      }
+      const flashAlpha = this.getImpactFlashAlpha();
+      if (flashAlpha > 0.01) {
+        batcher.drawRect(
+          0,
+          0,
+          LOGICAL_WIDTH,
+          LOGICAL_HEIGHT,
+          0.96,
+          0.96,
+          1,
+          flashAlpha * 0.22,
+          true
+        );
+      }
+    }
+    /**
+     * Renders Stage 1 (Charge cast sigil at caster weapon/staff tip, 0–18%)
+     * and Stage 4 (Aftermath ground scorch/rune/vine residue, 75–100%).
+     * Must be called while an atlas containing `white_px` is bound.
+     */
+    renderStageChargeAndAftermath(batcher, shakeX, shakeY) {
       for (const fx of this.active) {
+        if (fx.spec.flipbook === "vfx_hit_spark") continue;
         const p = Math.min(1, Math.max(0, fx.life / fx.spec.duration));
-        const fade = p < 0.75 ? 1 : (1 - p) / 0.25;
         const [pr, pg, pb] = fx.spec.primary;
         const [sr, sg, sb] = fx.spec.secondary;
-        const tx = fx.toX + shakeX;
-        const ty = fx.toY + shakeY;
-        const sx = fx.fromX + shakeX;
-        const sy = fx.fromY + shakeY;
-        switch (fx.spec.archetype) {
-          case "vine_snare": {
-            const grow = Math.min(1, p * 2.1);
-            const ringR = Math.round(18 * grow);
-            for (let a = 0; a < 12; a++) {
-              const ang = a / 12 * Math.PI * 2 + p * 1.4;
-              const rx = Math.round(tx + Math.cos(ang) * ringR);
-              const ry = Math.round(ty + Math.sin(ang) * (ringR * 0.42));
-              batcher.drawRect(rx - 2, ry - 1, 4, 2, pr, pg, pb, 0.85 * fade, true);
-            }
-            for (let v = 0; v < 4; v++) {
-              const basePhase = v * (Math.PI / 2) + p * 2.2;
-              const maxSeg = Math.floor(14 * grow);
-              for (let s = 0; s < maxSeg; s++) {
-                const frac = s / 14;
-                const radius = 15 * (1 - frac * 0.35);
-                const vx = Math.round(tx + Math.cos(basePhase + frac * 4.2) * radius);
-                const vy = Math.round(ty + 2 - frac * 34);
-                batcher.drawRect(vx - 1, vy - 1, 3, 3, 0.08, 0.48, 0.2, 0.95 * fade, false);
-                batcher.drawRect(vx, vy - 1, 2, 2, pr, pg, pb, 0.95 * fade, false);
-                if (s % 3 === 1) {
-                  batcher.drawRect(vx + (v % 2 === 0 ? 2 : -3), vy - 2, 2, 2, sr, sg, sb, 0.9 * fade, true);
-                }
-              }
-            }
-            if (p < 0.55) {
-              for (let k = 0; k < 5; k++) {
-                const u = Math.min(1, p * 1.8 - k * 0.09);
-                if (u < 0) continue;
-                const wx = Math.round(sx + (tx - sx) * u);
-                const wy = Math.round(sy - 16 + (ty - sy) * u - Math.sin(u * Math.PI) * 14);
-                batcher.drawRect(wx - 1, wy - 1, 3, 3, sr, sg, sb, (1 - k * 0.16) * fade, true);
-              }
-            }
-            break;
-          }
-          case "projectile_volley": {
-            for (let k = 0; k < 3; k++) {
-              const u = Math.min(1, Math.max(0, (p - k * 0.12) * 1.75));
-              if (u <= 0) continue;
-              if (u < 1) {
-                const px = Math.round(sx + (tx - sx) * u);
-                const py = Math.round(sy - 18 + (ty - 16 - (sy - 18)) * u + (k - 1) * 5 - Math.sin(u * Math.PI) * 8);
-                batcher.drawRect(px - 4, py - 2, 8, 4, pr, pg, pb, 0.95, true);
-                batcher.drawRect(px - 2, py - 1, 4, 2, sr, sg, sb, 1, true);
-              } else {
-                const burstR = Math.round((p - 0.5) * 26);
-                batcher.drawRect(tx - burstR / 2, ty - 18 - burstR / 2, Math.max(4, burstR), Math.max(4, burstR), pr, pg, pb, 0.65 * fade, true);
-              }
-            }
-            break;
-          }
-          case "sky_fall": {
-            for (let m = 0; m < 3; m++) {
-              const u = Math.min(1, Math.max(0, (p - m * 0.12) * 1.6));
-              if (u <= 0) continue;
-              const mx = tx + (m - 1) * 18;
-              const my = Math.round(ty - 120 * (1 - u));
-              batcher.drawRect(mx - 2, my - 18, 4, 20, pr, pg, pb, 0.85 * fade, true);
-              batcher.drawRect(mx - 3, my - 4, 6, 6, sr, sg, sb, 0.95 * fade, true);
-              if (u >= 0.95) {
-                batcher.drawRect(mx - 10, ty - 4, 20, 6, sr, sg, sb, 0.7 * fade, true);
-              }
-            }
-            break;
-          }
-          case "breath_beam": {
-            const dir = tx >= sx ? 1 : -1;
-            const beamLen = Math.round(Math.abs(tx - sx) * Math.min(1, p * 2.4));
-            const x0 = dir > 0 ? sx + 10 : sx - 10 - beamLen;
-            const y0 = Math.round((sy + ty) * 0.5) - 20;
-            batcher.drawRect(x0, y0 - 5, beamLen, 10, pr, pg, pb, 0.78 * fade, true);
-            batcher.drawRect(x0, y0 - 2, beamLen, 4, sr, sg, sb, 0.95 * fade, true);
-            break;
-          }
-          case "shockwave_aoe": {
-            const r = Math.round(8 + p * 38);
-            for (let a = 0; a < 16; a++) {
-              const ang = a / 16 * Math.PI * 2;
-              const rx = Math.round(tx + Math.cos(ang) * r);
-              const ry = Math.round(ty + Math.sin(ang) * (r * 0.42));
-              batcher.drawRect(rx - 2, ry - 1, 4, 3, pr, pg, pb, 0.85 * fade, true);
-            }
-            batcher.drawRect(tx - 6, ty - 2, 12, 4, sr, sg, sb, 0.65 * fade, true);
-            break;
-          }
-          case "heal_aura": {
-            for (let i = 0; i < 8; i++) {
-              const ang = i / 8 * Math.PI * 2 + p * 3;
-              const rx = Math.round(tx + Math.cos(ang) * 14);
-              const ry = Math.round(ty - p * 34 - i % 3 * 6);
-              batcher.drawRect(rx - 1, ry - 2, 2, 4, pr, pg, pb, 0.9 * fade, true);
-              batcher.drawRect(rx - 2, ry - 1, 4, 2, sr, sg, sb, 0.8 * fade, true);
-            }
-            break;
-          }
-          case "curse_mark": {
-            const cy = ty - 28;
-            const pulse = Math.round(8 + Math.sin(p * Math.PI * 4) * 2);
-            batcher.drawRect(tx - pulse, cy - 1, pulse * 2, 2, pr, pg, pb, 0.9 * fade, true);
-            batcher.drawRect(tx - 1, cy - pulse, 2, pulse * 2, sr, sg, sb, 0.9 * fade, true);
-            batcher.drawRect(tx - 5, cy - 5, 10, 10, pr, pg, pb, 0.42 * fade, true);
-            break;
-          }
-          case "slash_flurry":
-          default: {
-            const span = Math.round(18 * Math.min(1, p * 2.5));
-            for (let s = -span; s <= span; s += 2) {
-              batcher.drawRect(tx + s, ty - 22 + Math.round(s * 0.6), 3, 3, pr, pg, pb, 0.9 * fade, true);
-              if (p > 0.25) {
-                batcher.drawRect(tx + s, ty - 22 - Math.round(s * 0.6), 3, 3, sr, sg, sb, 0.85 * fade, true);
-              }
-            }
-            break;
-          }
+        if (p <= 0.22) {
+          const u = Math.sin(p / 0.22 * Math.PI);
+          const cx = Math.round(fx.fromX + (fx.isAlly ? 12 : -12) + shakeX);
+          const cy = Math.round(fx.fromY - 34 + shakeY);
+          const arm = Math.max(2, Math.round(7 * u));
+          batcher.drawRect(cx - arm, cy - 1, arm * 2 + 1, 2, pr, pg, pb, 0.9 * u, true);
+          batcher.drawRect(cx - 1, cy - arm, 2, arm * 2 + 1, sr, sg, sb, 0.95 * u, true);
+          batcher.drawRect(cx - 2, cy - 2, 4, 4, 1, 1, 1, u, true);
+        }
+        if (p >= 0.72) {
+          const fade = Math.max(0, (1 - p) / 0.28);
+          const gx = Math.round(fx.toX + shakeX);
+          const gy = Math.round(fx.toY + 1 + shakeY);
+          const w = Math.round(28 * (0.6 + 0.4 * fade));
+          batcher.drawRect(gx - Math.floor(w / 2), gy - 2, w, 4, pr * 0.45, pg * 0.45, pb * 0.45, 0.55 * fade, false);
+          batcher.drawRect(gx - Math.floor(w / 3), gy - 1, Math.floor(w * 2 / 3), 2, sr, sg, sb, 0.6 * fade, true);
         }
       }
+    }
+    /**
+     * Renders Stage 2 (Active Flipbook, 15–82%; 0–100% for vfx_hit_spark) from `vfx-flipbooks` atlas
+     * at exact integer coordinates using Dual-Pass Rendering:
+     *   - Pass 1 (Alpha blend): dark-outlined flipbook sprite (full readability on any background)
+     *   - Pass 2 (Additive blend): subtle luminous core echo for punch
+     * Must be called while the `vfx-flipbooks` atlas is bound on `batcher`.
+     */
+    renderFlipbooks(batcher, vfxAtlas, shakeX, shakeY) {
+      const frames = vfxAtlas.manifest.frames;
+      for (const fx of this.active) {
+        const p = Math.min(1, Math.max(0, fx.life / fx.spec.duration));
+        const isSpark = fx.spec.flipbook === "vfx_hit_spark";
+        const startP = isSpark ? 0 : 0.1;
+        const endP = isSpark ? 1 : 0.94;
+        if (p < startP || p > endP) continue;
+        const localP = (p - startP) / (endP - startP);
+        const frameIdx = Math.min(
+          fx.spec.frameCount - 1,
+          Math.max(0, Math.floor(localP * fx.spec.frameCount))
+        );
+        const frameName = `${fx.spec.flipbook}_${frameIdx}`;
+        if (!frames[frameName]) continue;
+        const isBeam = fx.spec.flipbook === "vfx_dragon_beam";
+        const drawX = Math.round((isBeam ? fx.fromX + (fx.toX >= fx.fromX ? 12 : -12) : fx.toX) + shakeX);
+        const drawY = Math.round((isBeam ? fx.fromY - 24 : fx.toY) + shakeY);
+        const flipX = fx.toX < fx.fromX && (isBeam || fx.spec.flipbook === "vfx_crescent_slash" || fx.spec.flipbook === "vfx_arrow_barrage");
+        batcher.drawSprite({
+          frame: frameName,
+          x: drawX,
+          y: drawY,
+          flipX,
+          r: 1,
+          g: 1,
+          b: 1,
+          a: 1,
+          additive: false
+        });
+        const [pr, pg, pb] = fx.spec.primary;
+        batcher.drawSprite({
+          frame: frameName,
+          x: drawX,
+          y: drawY,
+          flipX,
+          r: 0.65 + pr * 0.35,
+          g: 0.65 + pg * 0.35,
+          b: 0.65 + pb * 0.35,
+          a: isSpark ? 0.48 : 0.34,
+          additive: true
+        });
+      }
+    }
+    /**
+     * Backward-compatible fallback render if called without a bound `vfx-flipbooks` atlas.
+     */
+    render(batcher, shakeX, shakeY) {
+      this.renderStageChargeAndAftermath(batcher, shakeX, shakeY);
     }
   };
 
@@ -3980,7 +4081,11 @@ void main() {
     playerAttackTimer = 0;
     bossRoarTimer = 0;
     bossHurtTimer = 0;
+    bossHitFlashTimer = 0;
+    bossRecoilTimer = 0;
     playerHurtTimer = 0;
+    playerHitFlashTimer = 0;
+    playerRecoilTimer = 0;
     lastProcessedEventId = 0;
     lastProcessedActionEventId = 0;
     lastSwingSeq = 0;
@@ -4006,7 +4111,11 @@ void main() {
       this.playerAttackTimer = 0;
       this.bossRoarTimer = 0;
       this.bossHurtTimer = 0;
+      this.bossHitFlashTimer = 0;
+      this.bossRecoilTimer = 0;
       this.playerHurtTimer = 0;
+      this.playerHitFlashTimer = 0;
+      this.playerRecoilTimer = 0;
       this.sparks.length = 0;
       this.floatingNumbers.length = 0;
       this.projectiles.length = 0;
@@ -4037,12 +4146,17 @@ void main() {
     getAbilityVfxCount() {
       return this.abilityVfx.getActiveCount();
     }
+    getAbilityVfxEngine() {
+      return this.abilityVfx;
+    }
     getOrCreateAnim(actor) {
       let anim = this.actorAnims.get(actor.id);
       if (!anim) {
         anim = {
           attackTimer: 0,
           hurtTimer: 0,
+          hitFlashTimer: 0,
+          recoilTimer: 0,
           style: actor.combatStyle,
           lastCastSeq: actor.castSeq,
           vfxCooldown: 0
@@ -4095,7 +4209,7 @@ void main() {
           anim.lastCastSeq = actor.castSeq;
           anim.attackTimer = 0.36;
           if (fromSlot && toSlot) {
-            this.triggerActorAttackVisual(actor, fromSlot, toSlot);
+            this.triggerActorAttackVisual(actor, fromSlot, toSlot, target?.id);
           }
         } else if (actor.castingAbilityName && !isAutoAttackName(actor.castingAbilityName) && actor.castProgress >= 0.45 && anim.vfxCooldown <= 0 && fromSlot && toSlot) {
           anim.attackTimer = 0.32;
@@ -4106,7 +4220,8 @@ void main() {
             fromY: fromSlot.y,
             toX: toSlot.x,
             toY: toSlot.y,
-            isAlly: actor.isAlly
+            isAlly: actor.isAlly,
+            targetId: target?.id
           });
         }
       }
@@ -4154,7 +4269,9 @@ void main() {
             fromY: fromSlot.y,
             toX: toSlot.x,
             toY: toSlot.y,
-            isAlly: ev.isAlly
+            isAlly: ev.isAlly,
+            targetId,
+            isCrit: ev.isCrit
           });
         } else {
           this.spawnStyleAutoVisual(ev.combatStyle, fromSlot, toSlot);
@@ -4164,8 +4281,12 @@ void main() {
         const targetAnim = targetId ? this.actorAnims.get(targetId) : void 0;
         if (targetAnim) {
           targetAnim.hurtTimer = 0.24;
+          targetAnim.hitFlashTimer = 0.08;
+          targetAnim.recoilTimer = 0.04;
         }
+        this.abilityVfx.spawnHitSpark(toSlot.x, toSlot.y - 22, ev.isAlly);
         if (ev.isCrit) {
+          this.abilityVfx.tryTriggerDomainDim(3, true);
           this.hitstopFrames = Math.max(this.hitstopFrames, 2);
           this.shakeTimer = Math.max(this.shakeTimer, 0.18);
           this.shakeIntensity = Math.max(this.shakeIntensity, 2);
@@ -4215,7 +4336,7 @@ void main() {
         this.floatingNumbers.splice(0, this.floatingNumbers.length - 16);
       }
     }
-    triggerActorAttackVisual(actor, from, to) {
+    triggerActorAttackVisual(actor, from, to, targetId) {
       if (actor.castingAbilityName && !isAutoAttackName(actor.castingAbilityName)) {
         this.abilityVfx.spawn({
           abilityName: actor.castingAbilityName,
@@ -4223,7 +4344,8 @@ void main() {
           fromY: from.y,
           toX: to.x,
           toY: to.y,
-          isAlly: actor.isAlly
+          isAlly: actor.isAlly,
+          targetId
         });
       } else {
         this.spawnStyleAutoVisual(actor.combatStyle, from, to);
@@ -4251,10 +4373,13 @@ void main() {
         this.shakeTimer = Math.max(this.shakeTimer, 0.14);
         this.shakeIntensity = Math.max(this.shakeIntensity, 2);
         this.spawnSparks(to.x - 8, to.y - 12, 8, "spark_gold");
+        this.abilityVfx.spawnHitSpark(to.x - 6, to.y - 18, true);
       } else if (style === "stab") {
         this.spawnSparks(to.x - 10, to.y - 22, 6, "spark_cyan");
+        this.abilityVfx.spawnHitSpark(to.x - 8, to.y - 22, true);
       } else {
         this.spawnSparks(to.x - 10, to.y - 22, 7, "spark_gold");
+        this.abilityVfx.spawnHitSpark(to.x - 8, to.y - 22, true);
       }
     }
     applyCombatEvent(ev) {
@@ -4262,15 +4387,27 @@ void main() {
       if (ev.source === "player") {
         this.playerAttackTimer = 0.36;
         this.bossHurtTimer = 0.24;
+        this.bossHitFlashTimer = 0.08;
+        this.bossRecoilTimer = 0.04;
         const isHeavy = ev.isCrit || ev.amount >= 400;
         if (isHeavy) {
           this.hitstopFrames = 3;
           this.shakeTimer = 0.22;
           this.shakeIntensity = 3;
           this.hitFlash = 1;
+          this.abilityVfx.spawn({
+            abilityName: ev.isCrit ? "cleave" : "smite",
+            fromX: this.playerBaseX,
+            fromY: this.playerBaseY,
+            toX: this.bossBaseX - 10,
+            toY: this.bossBaseY - 12,
+            isAlly: true,
+            isCrit: ev.isCrit
+          });
         } else {
           this.shakeTimer = 0.1;
           this.shakeIntensity = 1;
+          this.abilityVfx.spawnHitSpark(this.bossBaseX - 14, this.bossBaseY - 28, true);
         }
         this.spawnSparks(
           this.bossBaseX - 18,
@@ -4291,13 +4428,24 @@ void main() {
       } else {
         this.bossRoarTimer = 0.6;
         this.playerHurtTimer = 0.24;
+        this.playerHitFlashTimer = 0.08;
+        this.playerRecoilTimer = 0.04;
         if (ev.isAoE) {
           this.hitstopFrames = 2;
           this.shakeTimer = 0.24;
           this.shakeIntensity = 3;
+          this.abilityVfx.spawn({
+            abilityName: "void",
+            fromX: this.bossBaseX,
+            fromY: this.bossBaseY,
+            toX: this.playerBaseX,
+            toY: this.playerBaseY,
+            isAlly: false
+          });
         } else {
           this.shakeTimer = 0.12;
           this.shakeIntensity = 2;
+          this.abilityVfx.spawnHitSpark(this.playerBaseX + 4, this.playerBaseY - 24, false);
         }
         this.spawnSparks(
           this.playerBaseX + 6,
@@ -4345,20 +4493,44 @@ void main() {
       this.playerAttackTimer = Math.max(0, this.playerAttackTimer - dt);
       this.bossRoarTimer = Math.max(0, this.bossRoarTimer - dt);
       this.bossHurtTimer = Math.max(0, this.bossHurtTimer - dt);
+      this.bossHitFlashTimer = Math.max(0, this.bossHitFlashTimer - dt);
+      this.bossRecoilTimer = Math.max(0, this.bossRecoilTimer - dt);
       this.playerHurtTimer = Math.max(0, this.playerHurtTimer - dt);
+      this.playerHitFlashTimer = Math.max(0, this.playerHitFlashTimer - dt);
+      this.playerRecoilTimer = Math.max(0, this.playerRecoilTimer - dt);
       this.shakeTimer = Math.max(0, this.shakeTimer - dt);
       this.hitFlash = Math.max(0, this.hitFlash - dt * 4.5);
       for (const anim of this.actorAnims.values()) {
         anim.attackTimer = Math.max(0, anim.attackTimer - dt);
         anim.hurtTimer = Math.max(0, anim.hurtTimer - dt);
+        anim.hitFlashTimer = Math.max(0, anim.hitFlashTimer - dt);
+        anim.recoilTimer = Math.max(0, anim.recoilTimer - dt);
         anim.vfxCooldown = Math.max(0, anim.vfxCooldown - dt);
       }
-      this.abilityVfx.update(dt);
+      this.abilityVfx.update(dt, (impact) => {
+        if (impact.targetId) {
+          const targetAnim = this.actorAnims.get(impact.targetId);
+          if (targetAnim) {
+            targetAnim.hitFlashTimer = 0.08;
+            targetAnim.recoilTimer = 0.04;
+            targetAnim.hurtTimer = Math.max(targetAnim.hurtTimer, 0.16);
+          }
+        }
+        if (impact.tier >= 3 || impact.isCrit) {
+          this.shakeTimer = Math.max(this.shakeTimer, 0.2);
+          this.shakeIntensity = Math.max(this.shakeIntensity, 3);
+          this.hitFlash = Math.max(this.hitFlash, 0.85);
+        } else if (impact.tier === 2 && !impact.vfx.spec.selfTarget) {
+          this.shakeTimer = Math.max(this.shakeTimer, 0.09);
+          this.shakeIntensity = Math.max(this.shakeIntensity, 1);
+        }
+      });
       for (let i = this.projectiles.length - 1; i >= 0; i--) {
         const p = this.projectiles[i];
         p.life += dt;
         if (p.life >= p.maxLife) {
           this.spawnSparks(p.toX, p.toY, 5, "spark_cyan");
+          this.abilityVfx.spawnHitSpark(p.toX, p.toY, true);
           this.projectiles.splice(i, 1);
         }
       }
@@ -4384,7 +4556,7 @@ void main() {
         f.vy *= 0.94;
       }
     }
-    render(batcher, atlasOrState, maybeState, secondary) {
+    render(batcher, atlasOrState, maybeState, secondary, extras) {
       const primaryAtlas = maybeState ? atlasOrState : null;
       const state = maybeState ?? atlasOrState;
       const biome = getCombatBiome(state.combat.combatZoneId);
@@ -4554,9 +4726,12 @@ void main() {
           const anim = this.actorAnims.get(ally.id);
           const atkT = Math.max(anim?.attackTimer ?? 0, idx === 0 ? this.playerAttackTimer : 0);
           const hurtT = Math.max(anim?.hurtTimer ?? 0, idx === 0 ? this.playerHurtTimer : 0);
+          const hitFlashT = Math.max(anim?.hitFlashTimer ?? 0, idx === 0 ? this.playerHitFlashTimer : 0);
+          const recoilT = Math.max(anim?.recoilTimer ?? 0, idx === 0 ? this.playerRecoilTimer : 0);
           const [lungeX, lungeY] = this.computeStyleLunge(ally.combatStyle, atkT, true);
+          const recoilX = ally.alive && recoilT > 0 ? -3 : 0;
           const capeTint = ALLY_CAPE_TINTS[idx % ALLY_CAPE_TINTS.length];
-          const flash = !ally.alive ? 0.45 : hurtT > 0 ? 1.38 : 1;
+          const flash = !ally.alive ? 0.45 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.38 : 1;
           const alpha = ally.alive ? 1 : 0.6;
           const bob = ally.alive ? Math.round(Math.sin(t * 2.8 + idx * 1.3) * 1) : 4;
           entities.push({
@@ -4564,7 +4739,7 @@ void main() {
             footY: slot.y,
             atlasKind: "arena",
             draw: (b, sx, sy) => {
-              const px = slot.x + (ally.alive ? lungeX : 0) + sx;
+              const px = slot.x + (ally.alive ? lungeX : 0) + recoilX + sx;
               const py = slot.y + (ally.alive ? lungeY : 0) + bob + sy;
               const scaleY = ally.alive ? 1 : 0.72;
               const isAtk = ally.alive && atkT > 0;
@@ -4643,6 +4818,8 @@ void main() {
           const anim = this.actorAnims.get(enemy.id);
           const atkT = anim?.attackTimer ?? 0;
           const hurtT = Math.max(anim?.hurtTimer ?? 0, idx === 0 ? this.bossHurtTimer : 0);
+          const hitFlashT = Math.max(anim?.hitFlashTimer ?? 0, idx === 0 ? this.bossHitFlashTimer : 0);
+          const recoilT = Math.max(anim?.recoilTimer ?? 0, idx === 0 ? this.bossRecoilTimer : 0);
           const [lungeX, lungeY] = this.computeStyleLunge(enemy.combatStyle, atkT, false);
           const spriteSlug = hasMonsterSprite(enemy.monsterId);
           const bob = enemy.alive ? Math.round(Math.sin(t * 2.5 + idx * 1.7) * 2) : 6;
@@ -4653,11 +4830,12 @@ void main() {
               footY: slot.y,
               atlasKind: "monsters",
               draw: (b, sx, sy) => {
-                const ex = slot.x + (enemy.alive ? lungeX : 0) + (hurtT > 0 ? 3 : 0) + sx;
+                const recoilX = enemy.alive && recoilT > 0 ? 4 : hurtT > 0 ? 2 : 0;
+                const ex = slot.x + (enemy.alive ? lungeX : 0) + recoilX + sx;
                 const ey = slot.y + (enemy.alive ? lungeY : 0) + bob + sy;
-                const r = isDowned ? 0.62 : hurtT > 0 ? 1.4 : 1;
-                const g = isDowned ? 0.64 : hurtT > 0 ? 1.4 : 1;
-                const bl = isDowned ? 0.74 : hurtT > 0 ? 1.4 : 1;
+                const r = isDowned ? 0.62 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : 1;
+                const g = isDowned ? 0.64 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : 1;
+                const bl = isDowned ? 0.74 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : 1;
                 b.drawSprite({
                   frame: spriteSlug,
                   x: ex,
@@ -4759,9 +4937,22 @@ void main() {
       } else {
         this.drawPixelHealthBars(batcher, state);
       }
-      this.abilityVfx.render(batcher, shakeX, shakeY);
+      this.abilityVfx.renderDomainDim(batcher);
+      this.abilityVfx.renderStageChargeAndAftermath(batcher, shakeX, shakeY);
       this.drawProjectiles(batcher, shakeX, shakeY);
       this.drawAmbientParticles(batcher, biome, t, shakeX, shakeY);
+      batcher.flushAlpha();
+      batcher.flushAdditive();
+      const vfxBinding = extras?.get("vfx-flipbooks") ?? null;
+      if (vfxBinding && this.abilityVfx.getActiveCount() > 0) {
+        batcher.bindAtlas(vfxBinding.atlas, vfxBinding.texture);
+        this.abilityVfx.renderFlipbooks(batcher, vfxBinding.atlas, shakeX, shakeY);
+        batcher.flushAlpha();
+        batcher.flushAdditive();
+        if (primaryAtlas) {
+          batcher.bindAtlas(primaryAtlas, primaryTex);
+        }
+      }
       this.drawFloatingDamageNumbers(batcher, shakeX, shakeY);
       batcher.flushAlpha();
       const primaryStyle = allies[0]?.combatStyle ?? "slash";
@@ -4930,7 +5121,7 @@ void main() {
       const wingFrame = Math.floor(t * 3.4) % 2;
       const bodyFrame = Math.floor(t * 2.2) % 2;
       const bossBob = isDowned ? 6 : Math.round(Math.sin(t * 2.6) * 2);
-      const bossFlash = isDowned ? 0.45 : this.bossHurtTimer > 0 ? 1.38 : 1;
+      const bossFlash = isDowned ? 0.45 : this.bossHitFlashTimer > 0 ? 2 : this.bossHurtTimer > 0 ? 1.38 : 1;
       const alpha = isDowned ? 0.58 : 1;
       b.drawSprite({
         frame: wingFrame === 0 ? "boss_wings_0" : "boss_wings_1",
@@ -5519,6 +5710,7 @@ void main() {
       requiredFrames: ["backdrop_cavern", "hero_magic_idle_0"],
       secondaryAtlasId: "monsters",
       secondaryAtlasVersion: 1,
+      extraAtlasIds: ["vfx-flipbooks"],
       archetype: "boss-arena",
       create: () => new BossArenaScene()
     });
@@ -5570,6 +5762,9 @@ void main() {
     secondaryAtlas = null;
     secondaryTexture = null;
     loadingSecondaryId = null;
+    extraAtlases = /* @__PURE__ */ new Map();
+    extraTextures = /* @__PURE__ */ new Map();
+    loadingExtraIds = /* @__PURE__ */ new Set();
     running = false;
     rafId = null;
     lastRafTime = 0;
@@ -5634,7 +5829,7 @@ void main() {
         rafTickCount: this.rafTickCount,
         avgFrameMs: Number(avg.toFixed(3)),
         maxFrameMs: Number(this.maxFrameMs.toFixed(3)),
-        atlasReady: this.activeAtlas !== null && this.activeAtlas.sceneId === desc.atlasId && (!desc.secondaryAtlasId || this.secondaryAtlas?.sceneId === desc.secondaryAtlasId),
+        atlasReady: this.activeAtlas !== null && this.activeAtlas.sceneId === desc.atlasId && (!desc.secondaryAtlasId || this.secondaryAtlas?.sceneId === desc.secondaryAtlasId) && (desc.extraAtlasIds ?? []).every((id) => this.extraAtlases.get(id)?.sceneId === id),
         atlas: this.atlasCache.getDiagnostics()
       });
     }
@@ -5699,7 +5894,9 @@ void main() {
       const sameZone = this.activeScene === targetZone;
       const atlasMatches = this.activeAtlas?.sceneId === nextDesc.atlasId;
       const secondaryMatches = !nextDesc.secondaryAtlasId || this.secondaryAtlas?.sceneId === nextDesc.secondaryAtlasId;
-      if (sameZone && atlasMatches && secondaryMatches) {
+      const nextExtraIds = nextDesc.extraAtlasIds ?? [];
+      const extrasMatch = nextExtraIds.every((id) => this.extraAtlases.get(id)?.sceneId === id);
+      if (sameZone && atlasMatches && secondaryMatches && extrasMatch) {
         this.sceneChangeHandler?.(this.activeScene, this.pinnedScene);
         return;
       }
@@ -5709,7 +5906,13 @@ void main() {
         this.activeScene = targetZone;
       }
       const gl = this.batcher.getWebGLContext();
-      const keepIds = nextDesc.secondaryAtlasId ? [nextDesc.atlasId, nextDesc.secondaryAtlasId] : [nextDesc.atlasId];
+      const keepIds = [nextDesc.atlasId];
+      if (nextDesc.secondaryAtlasId) {
+        keepIds.push(nextDesc.secondaryAtlasId);
+      }
+      for (const id of nextExtraIds) {
+        keepIds.push(id);
+      }
       this.atlasCache.evictExcept(gl, keepIds);
       if (!atlasMatches) {
         this.activeAtlas = null;
@@ -5719,11 +5922,18 @@ void main() {
         this.secondaryAtlas = null;
         this.secondaryTexture = null;
       }
+      const keepExtraSet = new Set(nextExtraIds);
+      for (const key of [...this.extraAtlases.keys()]) {
+        if (!keepExtraSet.has(key)) {
+          this.extraAtlases.delete(key);
+          this.extraTextures.delete(key);
+        }
+      }
       const nextInst = this.getOrCreateScene(targetZone);
       nextInst.enter(this.state);
       nextInst.onStateUpdate(this.state);
       this.sceneChangeHandler?.(this.activeScene, this.pinnedScene);
-      if (!atlasMatches || !secondaryMatches) {
+      if (!atlasMatches || !secondaryMatches || !extrasMatch) {
         void this.ensureSceneAtlas(targetZone);
       } else if (this.running) {
         this.renderOnce(0);
@@ -5801,7 +6011,33 @@ void main() {
           }
         }
       };
-      await Promise.all([loadPrimary(), loadSecondary()]);
+      const extraIds = desc.extraAtlasIds ?? [];
+      const loadExtra = async (extraId) => {
+        if (this.extraAtlases.get(extraId)?.sceneId === extraId && (this.batcher.getBackend() !== "webgl2" || this.extraTextures.get(extraId))) {
+          return;
+        }
+        if (this.loadingExtraIds.has(extraId)) return;
+        this.loadingExtraIds.add(extraId);
+        try {
+          const loaded = await this.atlasCache.loadAtlas(extraId);
+          const currentExtras = this.getDescriptor(this.activeScene).extraAtlasIds ?? [];
+          if (!currentExtras.includes(extraId)) {
+            this.atlasCache.evictScene(this.batcher.getWebGLContext(), extraId);
+            return;
+          }
+          const gl = this.batcher.getWebGLContext();
+          this.extraAtlases.set(extraId, loaded);
+          this.extraTextures.set(
+            extraId,
+            gl ? this.atlasCache.getOrCreateWebGLTexture(gl, loaded) : null
+          );
+          this.renderOnce(0);
+        } catch {
+        } finally {
+          this.loadingExtraIds.delete(extraId);
+        }
+      };
+      await Promise.all([loadPrimary(), loadSecondary(), ...extraIds.map((id) => loadExtra(id))]);
     }
     start() {
       if (this.running) return;
@@ -5880,7 +6116,17 @@ void main() {
       if (this.activeAtlas && this.activeAtlas.sceneId === desc.atlasId) {
         this.batcher.bindAtlas(this.activeAtlas, this.activeTexture);
         const secBinding = desc.secondaryAtlasId && this.secondaryAtlas?.sceneId === desc.secondaryAtlasId ? { atlas: this.secondaryAtlas, texture: this.secondaryTexture } : null;
-        inst.render(this.batcher, this.activeAtlas, this.state, secBinding);
+        let extraBindings = null;
+        if (desc.extraAtlasIds && desc.extraAtlasIds.length > 0) {
+          extraBindings = /* @__PURE__ */ new Map();
+          for (const id of desc.extraAtlasIds) {
+            const atlas = this.extraAtlases.get(id);
+            if (atlas && atlas.sceneId === id) {
+              extraBindings.set(id, { atlas, texture: this.extraTextures.get(id) ?? null });
+            }
+          }
+        }
+        inst.render(this.batcher, this.activeAtlas, this.state, secBinding, extraBindings);
       } else {
         this.loadingTime += dtSec;
         const meta = ZONE_MAP[this.activeScene] ?? ZONE_MAP.idle;
@@ -6838,7 +7084,7 @@ void main() {
     });
     mirror.start();
     window.__MWI_PIXEL_WORLD__ = {
-      version: true ? "0.6.1" : "0.6.1",
+      version: true ? "0.7.0" : "0.7.0",
       openWorld: () => shell.openWorld(),
       closeWorld: () => shell.close(),
       toggleWorld: () => shell.toggleWorld(),

@@ -77,6 +77,7 @@ export const DEFAULT_ATLAS_BASE_URL =
 export const ATLAS_SCHEMA_VERSIONS: Readonly<Record<string, number>> = Object.freeze({
   'boss-arena': 2,
   monsters: 1,
+  'vfx-flipbooks': 1,
   'arcane-sanctuary': 1,
   'indoor-workshop': 1,
   'wilds-town': 1,
@@ -84,6 +85,13 @@ export const ATLAS_SCHEMA_VERSIONS: Readonly<Record<string, number>> = Object.fr
 
 export const ATLAS_REQUIRED_FRAMES: Readonly<Record<string, readonly string[]>> = Object.freeze({
   'boss-arena': Object.freeze(['backdrop_cavern', 'hero_magic_idle_0']),
+  'vfx-flipbooks': Object.freeze([
+    'vfx_vine_eruption_0',
+    'vfx_toxic_bloom_0',
+    'vfx_crescent_slash_0',
+    'vfx_heal_pillar_0',
+    'vfx_hit_spark_0',
+  ]),
 });
 
 export interface AtlasLoadOptions {

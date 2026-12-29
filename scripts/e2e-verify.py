@@ -108,10 +108,10 @@ def main() -> None:
             )
             print(f"[e2e] Collapsed Zero-Idle check PASS (rafTickCount={diag_collapsed['rafTickCount']})")
 
-            # 1b. Phase 3 Flagship: Golem Cave (T3) 3v3 Party Battle!
+            # 1b. Phase 4 Flagship: Golem Cave (T3) 3v3 Party Battle with Giant Hi-Bit Flipbook VFX!
             # Verifies: 魔像洞穴 (T3) (队伍) · #19 auto-classifies as zone='combat', combatZoneId='golem_cave',
-            # loads BOTH boss-arena + monsters atlases, renders 3 players vs 3 golems with 0 HP downed Magnetic Golem
-            # and active 缠绕 (Entangle) emerald vine VFX!
+            # loads ALL 3 atlases (boss-arena + monsters + vfx-flipbooks), renders 3 players vs 3 golems
+            # with active 缠绕 (vfx_vine_eruption), 毒粉 (vfx_toxic_bloom), and 快速治疗术 (vfx_heal_pillar)!
             page.evaluate(
                 """() => {
                     const api = window.__MWI_PIXEL_WORLD__;
@@ -153,10 +153,10 @@ def main() -> None:
                                     mp: 480,
                                     maxMp: 720,
                                     alive: true,
-                                    combatStyle: 'ranged',
+                                    combatStyle: 'magic_nature',
                                     weaponTier: 'radiant',
-                                    castingAbilityName: '箭雨',
-                                    castProgress: 0.56,
+                                    castingAbilityName: '快速治疗术',
+                                    castProgress: 0.62,
                                     castSeq: 1,
                                 },
                                 {
@@ -169,10 +169,10 @@ def main() -> None:
                                     mp: 310,
                                     maxMp: 450,
                                     alive: true,
-                                    combatStyle: 'smash',
+                                    combatStyle: 'magic_nature',
                                     weaponTier: 'holy',
-                                    castingAbilityName: '盾击',
-                                    castProgress: 0.64,
+                                    castingAbilityName: '毒粉',
+                                    castProgress: 0.68,
                                     castSeq: 1,
                                 },
                             ],
@@ -232,10 +232,35 @@ def main() -> None:
                                     actorId: 'ally_0_adiudiu',
                                     targetId: 'enemy_1_granite_golem',
                                     isAlly: true,
+                                    kind: 'ability_cast',
                                     abilityName: '缠绕',
                                     combatStyle: 'magic_nature',
                                     amount: 985,
                                     isCrit: true,
+                                    timestamp: Date.now(),
+                                },
+                                {
+                                    id: 502,
+                                    actorId: 'ally_2_ShrimpPaste',
+                                    targetId: 'enemy_2_stalactite_golem',
+                                    isAlly: true,
+                                    kind: 'ability_cast',
+                                    abilityName: '毒粉',
+                                    combatStyle: 'magic_nature',
+                                    amount: 420,
+                                    isCrit: false,
+                                    timestamp: Date.now(),
+                                },
+                                {
+                                    id: 503,
+                                    actorId: 'ally_1_erdols',
+                                    targetId: 'ally_1_erdols',
+                                    isAlly: true,
+                                    kind: 'heal',
+                                    abilityName: '快速治疗术',
+                                    combatStyle: 'magic_nature',
+                                    amount: 310,
+                                    isCrit: false,
                                     timestamp: Date.now(),
                                 },
                             ],
@@ -262,7 +287,7 @@ def main() -> None:
                 "() => window.__MWI_PIXEL_WORLD__.getDiagnostics().activeAtlasId === 'boss-arena' && window.__MWI_PIXEL_WORLD__.getDiagnostics().atlasReady === true",
                 timeout=10000,
             )
-            time.sleep(0.22)
+            time.sleep(0.30)
             page.screenshot(path=str(SCREENSHOT_GOLEM_3V3), full_page=False)
             lit_golem = assert_not_black(SCREENSHOT_GOLEM_3V3)
             diag_golem = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics()")
@@ -270,13 +295,16 @@ def main() -> None:
             assert state_golem["zone"] == "combat", f"Expected combat for 魔像洞穴 (T3) (队伍), got {state_golem['zone']}"
             assert state_golem["combat"]["combatZoneId"] == "golem_cave"
             assert diag_golem["activeScene"] == "combat"
+            assert "vfx-flipbooks" in diag_golem["atlas"]["activeGpuScenes"], (
+                f"Expected vfx-flipbooks in activeGpuScenes, got {diag_golem['atlas']['activeGpuScenes']}"
+            )
             assert diag_golem["avgFrameMs"] < 2.0, f"Golem 3v3 avgFrameMs too high: {diag_golem['avgFrameMs']}ms"
             print(
                 f"[e2e] Golem Cave 3v3 PASS ({SCREENSHOT_GOLEM_3V3}, lit={lit_golem:.1%}, "
                 f"avgFrameMs={diag_golem['avgFrameMs']}ms, activeGpu={diag_golem['atlas']['activeGpuScenes']})"
             )
 
-            # 2. Live-route combat -> ENHANCING ALTAR (proves BOTH boss-arena & monsters textures are evicted!)
+            # 2. Live-route combat -> ENHANCING ALTAR (proves ALL 3 textures boss-arena, monsters & vfx-flipbooks are evicted!)
             page.evaluate(
                 """() => {
                     const api = window.__MWI_PIXEL_WORLD__;
@@ -297,11 +325,11 @@ def main() -> None:
                 timeout=10000,
             )
             diag_after_combat_exit = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics()")
-            assert diag_after_combat_exit["atlas"]["deletedTextureCount"] >= 2, (
-                f"Expected BOTH boss-arena & monsters textures evicted on combat -> enhancing, got {diag_after_combat_exit['atlas']}"
+            assert diag_after_combat_exit["atlas"]["deletedTextureCount"] >= 3, (
+                f"Expected ALL 3 textures (boss-arena, monsters, vfx-flipbooks) evicted on combat -> enhancing, got {diag_after_combat_exit['atlas']}"
             )
             print(
-                f"[e2e] Dual texture eviction (combat -> enhancing) PASS "
+                f"[e2e] Triple texture eviction (combat -> enhancing) PASS "
                 f"(deletedTex={diag_after_combat_exit['atlas']['deletedTextureCount']})"
             )
             # Trigger completion burst for astral lightning sparks
