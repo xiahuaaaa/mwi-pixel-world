@@ -21,6 +21,7 @@
  */
 
 import type { LoadedAtlas } from '../assets/atlas-cache.ts';
+import type { CombatStyle } from '../core/state-mirror.ts';
 import {
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
@@ -82,6 +83,7 @@ export type VfxTier = 1 | 2 | 3;
 export const DOMAIN_DIM_COOLDOWN_SEC = 3.0;
 export const DOMAIN_DIM_DURATION_SEC = 0.12;
 export const IMPACT_FLASH_DURATION_SEC = 0.03;
+export const HEAVY_CRIT_DAMAGE_THRESHOLD = 800;
 
 export const VFX_FLIPBOOK_META: Readonly<
   Record<VfxFlipbookArchetype, { readonly frameCount: number; readonly fps: number }>
@@ -99,6 +101,60 @@ export const VFX_FLIPBOOK_META: Readonly<
   vfx_arrow_barrage: { frameCount: 8, fps: 14 },
   vfx_hit_spark: { frameCount: 6, fps: 16 },
 });
+
+const BOLD_AOE_FLIPBOOKS = new Set<VfxFlipbookArchetype>([
+  'vfx_crescent_slash',
+  'vfx_void_vortex',
+  'vfx_meteor_impact',
+  'vfx_lightning_rift',
+]);
+
+/**
+ * Computes crisp GL_NEAREST visual scale for each flipbook archetype:
+ * - Tier 1 (vfx_hit_spark): 1.25x (1.5x on crit)
+ * - Tier 2 core skills (entangle, toxic_pollen, quick_aid, etc.): 1.5x (1.65x on crit)
+ * - Tier 3 AOE/ultimates & heavy rift/slash archetypes: 1.8x–2.0x
+ */
+export function getFlipbookRenderScale(
+  flipbook: VfxFlipbookArchetype,
+  tier: VfxTier,
+  isCrit = false,
+): number {
+  if (flipbook === 'vfx_hit_spark') {
+    return isCrit ? 1.5 : 1.25;
+  }
+  if (tier >= 3) {
+    return isCrit ? 2.0 : 1.85;
+  }
+  if (BOLD_AOE_FLIPBOOKS.has(flipbook)) {
+    return isCrit ? 1.95 : 1.8;
+  }
+  return isCrit ? 1.65 : 1.5;
+}
+
+export function getTravelBeamPalette(
+  combatStyle?: CombatStyle,
+  fallbackSpec?: AbilityVfxSpec,
+): {
+  readonly outer: readonly [number, number, number];
+  readonly core: readonly [number, number, number];
+} {
+  switch (combatStyle) {
+    case 'magic_nature':
+      return { outer: [0.18, 0.98, 0.44], core: [0.92, 1.0, 0.94] };
+    case 'magic_fire':
+      return { outer: [1.0, 0.46, 0.14], core: [1.0, 0.96, 0.80] };
+    case 'magic_water':
+      return { outer: [0.20, 0.84, 1.0], core: [0.92, 0.99, 1.0] };
+    case 'ranged':
+      return { outer: [1.0, 0.86, 0.34], core: [1.0, 1.0, 0.96] };
+    default:
+      return {
+        outer: fallbackSpec?.primary ?? [0.24, 0.92, 0.54],
+        core: [1.0, 1.0, 0.96],
+      };
+  }
+}
 
 export interface AbilityVfxSpec {
   readonly archetype: VfxArchetype;
@@ -144,97 +200,97 @@ const ABILITY_VFX_RULES: readonly AbilityVfxRule[] = [
   // 1. vfx_vine_eruption (Nature Entangle / Nature's Veil / Thorns)
   {
     pattern: /(?:entangle|vine|root|thorn|natures?[_ ]?veil|缠绕|荆棘|藤蔓|根须|自然之幕)/i,
-    spec: makeSpec('vine_snare', 'vfx_vine_eruption', 2, [0.18, 0.88, 0.42], [0.64, 1.0, 0.48], 0.92),
+    spec: makeSpec('vine_snare', 'vfx_vine_eruption', 2, [0.18, 0.88, 0.42], [0.64, 1.0, 0.48], 1.05),
   },
   // 2. vfx_toxic_bloom (Toxic Pollen / Poison / Venom)
   {
     pattern: /(?:toxic[_ ]?pollen|toxic|poison|venom|spore|毒粉|中毒|剧毒|毒孢)/i,
-    spec: makeSpec('curse_mark', 'vfx_toxic_bloom', 2, [0.64, 0.24, 0.92], [0.56, 1.0, 0.24], 0.88),
+    spec: makeSpec('curse_mark', 'vfx_toxic_bloom', 2, [0.64, 0.24, 0.92], [0.56, 1.0, 0.24], 1.02),
   },
   // 3. vfx_heal_pillar (Quick Aid / Heal / Group Heal / Shield / Speed Aura / Buffs)
   {
     pattern: /(?:quick[_ ]?aid|快速治疗术|heal|mend|revive|shield(?![_ ]*bash)|speed[_ ]?aura|速度光环|aura|toughness|frenzy|precision|berserk|elusiveness|spike[_ ]?shell|elemental[_ ]?affinity|arcane[_ ]?reflection|治疗|群体治疗|复苏|复活|护盾|光环|增益|坚韧|狂暴|精准)/i,
-    spec: makeSpec('heal_aura', 'vfx_heal_pillar', 2, [0.24, 0.94, 0.62], [1.0, 0.92, 0.56], 0.88, true),
+    spec: makeSpec('heal_aura', 'vfx_heal_pillar', 2, [0.24, 0.94, 0.62], [1.0, 0.92, 0.56], 0.98, true),
   },
   // 4. vfx_meteor_impact (Meteor Shower / Earthquake / Stomp)
   {
     pattern: /(?:meteor[_ ]?shower|meteor|流星雨|流星)/i,
-    spec: makeSpec('sky_fall', 'vfx_meteor_impact', 3, [1.0, 0.52, 0.16], [1.0, 0.92, 0.44], 0.94),
+    spec: makeSpec('sky_fall', 'vfx_meteor_impact', 3, [1.0, 0.52, 0.16], [1.0, 0.92, 0.44], 1.15),
   },
   {
     pattern: /(?:earthquake|地震)/i,
-    spec: makeSpec('shockwave_aoe', 'vfx_meteor_impact', 3, [0.96, 0.48, 0.18], [1.0, 0.86, 0.42], 0.92),
+    spec: makeSpec('shockwave_aoe', 'vfx_meteor_impact', 3, [0.96, 0.48, 0.18], [1.0, 0.86, 0.42], 1.12),
   },
   {
     pattern: /(?:stomp|tremor|slam|践踏|震荡|重踏)/i,
-    spec: makeSpec('shockwave_aoe', 'vfx_meteor_impact', 2, [0.96, 0.56, 0.22], [1.0, 0.88, 0.52], 0.80),
+    spec: makeSpec('shockwave_aoe', 'vfx_meteor_impact', 2, [0.96, 0.56, 0.22], [1.0, 0.88, 0.52], 0.92),
   },
   // 5. vfx_lightning_rift (Smite / Lightning / Thunder)
   {
     pattern: /(?:smite|lightning|thunder|雷击|闪电|天罚|落雷)/i,
-    spec: makeSpec('sky_fall', 'vfx_lightning_rift', 2, [0.28, 0.78, 1.0], [0.94, 0.98, 1.0], 0.78),
+    spec: makeSpec('sky_fall', 'vfx_lightning_rift', 2, [0.28, 0.78, 1.0], [0.94, 0.98, 1.0], 0.92),
   },
   // 6. vfx_dragon_beam (Dragonbreath / Beam / Laser)
   {
     pattern: /(?:dragon[_ ]?breath|龙息)/i,
-    spec: makeSpec('breath_beam', 'vfx_dragon_beam', 3, [0.98, 0.36, 0.20], [1.0, 0.92, 0.52], 0.92),
+    spec: makeSpec('breath_beam', 'vfx_dragon_beam', 3, [0.98, 0.36, 0.20], [1.0, 0.92, 0.52], 1.12),
   },
   {
     pattern: /(?:breath|beam|laser|ray|吐息|射线|激光)/i,
-    spec: makeSpec('breath_beam', 'vfx_dragon_beam', 2, [0.96, 0.44, 0.24], [1.0, 0.90, 0.54], 0.84),
+    spec: makeSpec('breath_beam', 'vfx_dragon_beam', 2, [0.96, 0.44, 0.24], [1.0, 0.90, 0.54], 0.96),
   },
   // 7. vfx_frost_nova (Blizzard / Frost Nova / Water Strike / Ice Spear)
   {
     pattern: /(?:blizzard|暴风雪)/i,
-    spec: makeSpec('sky_fall', 'vfx_frost_nova', 3, [0.26, 0.76, 1.0], [0.84, 0.98, 1.0], 0.90),
+    spec: makeSpec('sky_fall', 'vfx_frost_nova', 3, [0.26, 0.76, 1.0], [0.84, 0.98, 1.0], 1.10),
   },
   {
     pattern: /(?:frost[_ ]?nova|nova|冰霜新星|新星)/i,
-    spec: makeSpec('shockwave_aoe', 'vfx_frost_nova', 2, [0.26, 0.78, 1.0], [0.86, 0.98, 1.0], 0.82),
+    spec: makeSpec('shockwave_aoe', 'vfx_frost_nova', 2, [0.26, 0.78, 1.0], [0.86, 0.98, 1.0], 0.94),
   },
   {
     pattern: /(?:water[_ ]?strike|aqua|ice[_ ]?spear|frost|水击|水流|冰箭|冰枪)/i,
-    spec: makeSpec('projectile_volley', 'vfx_frost_nova', 2, [0.24, 0.78, 1.0], [0.80, 0.98, 1.0], 0.78),
+    spec: makeSpec('projectile_volley', 'vfx_frost_nova', 2, [0.24, 0.78, 1.0], [0.80, 0.98, 1.0], 0.90),
   },
   // 8. vfx_fire_blast (Firestorm / Fireball / Flame)
   {
     pattern: /(?:firestorm|火焰风暴|火雨)/i,
-    spec: makeSpec('projectile_volley', 'vfx_fire_blast', 3, [1.0, 0.44, 0.14], [1.0, 0.92, 0.42], 0.88),
+    spec: makeSpec('projectile_volley', 'vfx_fire_blast', 3, [1.0, 0.44, 0.14], [1.0, 0.92, 0.42], 1.08),
   },
   {
     pattern: /(?:fireball|flame|火球|烈焰)/i,
-    spec: makeSpec('projectile_volley', 'vfx_fire_blast', 2, [1.0, 0.48, 0.16], [1.0, 0.90, 0.44], 0.78),
+    spec: makeSpec('projectile_volley', 'vfx_fire_blast', 2, [1.0, 0.48, 0.16], [1.0, 0.90, 0.44], 0.90),
   },
   // 9. vfx_arrow_barrage (Rain of Arrows / Quick Shot / Volley)
   {
     pattern: /(?:rain[_ ]?of[_ ]?arrows|arrow|volley|quick[_ ]?shot|steady[_ ]?shot|bolt|箭雨|齐射|速射|魔弹)/i,
-    spec: makeSpec('projectile_volley', 'vfx_arrow_barrage', 2, [0.36, 0.78, 1.0], [1.0, 0.90, 0.42], 0.78),
+    spec: makeSpec('projectile_volley', 'vfx_arrow_barrage', 2, [0.36, 0.78, 1.0], [1.0, 0.90, 0.42], 0.94),
   },
   // 10. vfx_void_vortex (Starfall / Void / Shadow / Boss Ultimates & Curse/Stun)
   {
     pattern: /(?:starfall|void|shadow|abyss|singularity|星陨|虚空|暗影|深渊)/i,
-    spec: makeSpec('curse_mark', 'vfx_void_vortex', 3, [0.76, 0.22, 0.92], [0.22, 0.86, 0.96], 0.96),
+    spec: makeSpec('curse_mark', 'vfx_void_vortex', 3, [0.76, 0.22, 0.92], [0.22, 0.86, 0.96], 1.15),
   },
   {
     pattern: /(?:bleed|stun|silence|weaken|curse|crippling|puncture|smoke[_ ]?bomb|penetrating|流血|眩晕|沉默|虚弱|诅咒|致残|破甲)/i,
-    spec: makeSpec('curse_mark', 'vfx_void_vortex', 2, [0.76, 0.26, 0.92], [0.28, 0.84, 0.96], 0.86),
+    spec: makeSpec('curse_mark', 'vfx_void_vortex', 2, [0.76, 0.26, 0.92], [0.28, 0.84, 0.96], 0.98),
   },
   // 11. vfx_crescent_slash (Cleave / Whirlwind / Shield Bash / Melee)
   {
     pattern: /(?:cleave|whirlwind|shield[_ ]?bash|bash|scratch|poke|impale|maim|sweep|taunt|provoke|revenge|重击|顺劈|旋风斩|盾击|突刺|横扫|挑衅|复仇|劈砍)/i,
-    spec: makeSpec('slash_flurry', 'vfx_crescent_slash', 2, [0.22, 0.76, 1.0], [0.92, 0.98, 1.0], 0.68),
+    spec: makeSpec('slash_flurry', 'vfx_crescent_slash', 2, [0.22, 0.76, 1.0], [0.92, 0.98, 1.0], 0.88),
   },
   // 12. vfx_hit_spark (Auto-attack / Impact spark)
   {
     pattern: /(?:hit[_ ]?spark|auto[_ ]?attack|impact|自动攻击|普通攻击)/i,
-    spec: makeSpec('slash_flurry', 'vfx_hit_spark', 1, [1.0, 0.84, 0.28], [1.0, 0.98, 0.84], 0.36),
+    spec: makeSpec('slash_flurry', 'vfx_hit_spark', 1, [1.0, 0.84, 0.28], [1.0, 0.98, 0.84], 0.40),
   },
 ];
 
 export function classifyAbilityVfx(abilityNameOrHrid: string | null | undefined): AbilityVfxSpec {
   const raw = (abilityNameOrHrid ?? '').trim();
   if (!raw) {
-    return makeSpec('slash_flurry', 'vfx_crescent_slash', 2, [0.22, 0.76, 1.0], [0.92, 0.98, 1.0], 0.64);
+    return makeSpec('slash_flurry', 'vfx_crescent_slash', 2, [0.22, 0.76, 1.0], [0.92, 0.98, 1.0], 0.88);
   }
 
   for (const rule of ABILITY_VFX_RULES) {
@@ -243,7 +299,7 @@ export function classifyAbilityVfx(abilityNameOrHrid: string | null | undefined)
     }
   }
 
-  return makeSpec('slash_flurry', 'vfx_crescent_slash', 2, [0.22, 0.76, 1.0], [0.92, 0.98, 1.0], 0.64);
+  return makeSpec('slash_flurry', 'vfx_crescent_slash', 2, [0.22, 0.76, 1.0], [0.92, 0.98, 1.0], 0.88);
 }
 
 export interface ActiveAbilityVfx {
@@ -256,6 +312,8 @@ export interface ActiveAbilityVfx {
   readonly isAlly: boolean;
   readonly targetId?: string;
   readonly isCrit?: boolean;
+  readonly combatStyle?: CombatStyle;
+  readonly isSecondary?: boolean;
   life: number;
   impactFired: boolean;
 }
@@ -328,10 +386,16 @@ export class AbilityVfxEngine {
     isAlly: boolean;
     targetId?: string;
     isCrit?: boolean;
+    amount?: number;
+    combatStyle?: CombatStyle;
+    isSecondary?: boolean;
   }): ActiveAbilityVfx {
     const spec = classifyAbilityVfx(opts.abilityName);
     const targetX = spec.selfTarget ? opts.fromX : opts.toX;
     const targetY = spec.selfTarget ? opts.fromY : opts.toY;
+    const isHeavyCrit = Boolean(
+      opts.isCrit || (opts.amount !== undefined && opts.amount >= HEAVY_CRIT_DAMAGE_THRESHOLD),
+    );
     const inst: ActiveAbilityVfx = {
       id: this.nextId++,
       spec,
@@ -341,28 +405,101 @@ export class AbilityVfxEngine {
       toY: Math.round(targetY),
       isAlly: opts.isAlly,
       targetId: opts.targetId,
-      isCrit: Boolean(opts.isCrit),
+      isCrit: isHeavyCrit,
+      combatStyle: opts.combatStyle,
+      isSecondary: Boolean(opts.isSecondary),
       life: 0,
-      impactFired: spec.flipbook === 'vfx_hit_spark',
+      impactFired: spec.flipbook === 'vfx_hit_spark' || Boolean(opts.isSecondary),
     };
     this.active.push(inst);
-    if (this.active.length > 24) {
-      this.active.splice(0, this.active.length - 24);
+    if (this.active.length > 28) {
+      this.active.splice(0, this.active.length - 28);
     }
-    if (spec.tier === 3 || opts.isCrit) {
-      this.tryTriggerDomainDim(spec.tier, Boolean(opts.isCrit));
+    if (spec.tier === 3 || isHeavyCrit) {
+      this.tryTriggerDomainDim(spec.tier, isHeavyCrit);
+    }
+    if (
+      isHeavyCrit &&
+      !opts.isSecondary &&
+      !spec.selfTarget &&
+      spec.flipbook !== 'vfx_hit_spark'
+    ) {
+      const preferSlash =
+        spec.flipbook === 'vfx_lightning_rift' ||
+        opts.combatStyle === 'slash' ||
+        opts.combatStyle === 'smash' ||
+        opts.combatStyle === 'stab';
+      this.spawnCritFollowUp({
+        fromX: opts.fromX,
+        fromY: opts.fromY,
+        toX: targetX,
+        toY: targetY,
+        isAlly: opts.isAlly,
+        targetId: opts.targetId,
+        combatStyle: opts.combatStyle,
+        preferSlash,
+      });
     }
     return inst;
   }
 
-  public spawnHitSpark(x: number, y: number, isAlly = true): ActiveAbilityVfx {
+  /**
+   * Layers a bold Tier 3 secondary burst (`vfx_lightning_rift` or `vfx_crescent_slash`)
+   * + cooldown-gated Domain Dimming whenever a heavy crit (isCrit or damage >= 800) lands.
+   */
+  public spawnCritFollowUp(opts: {
+    fromX: number;
+    fromY: number;
+    toX: number;
+    toY: number;
+    isAlly: boolean;
+    targetId?: string;
+    combatStyle?: CombatStyle;
+    preferSlash?: boolean;
+  }): ActiveAbilityVfx {
+    const useSlash =
+      opts.preferSlash ??
+      (opts.combatStyle === 'slash' || opts.combatStyle === 'smash' || opts.combatStyle === 'stab');
+    const flipbook: VfxFlipbookArchetype = useSlash ? 'vfx_crescent_slash' : 'vfx_lightning_rift';
+    const spec = makeSpec(
+      useSlash ? 'slash_flurry' : 'sky_fall',
+      flipbook,
+      3,
+      useSlash ? [0.22, 0.76, 1.0] : [0.28, 0.80, 1.0],
+      [0.96, 0.99, 1.0],
+      0.92,
+    );
+    const inst: ActiveAbilityVfx = {
+      id: this.nextId++,
+      spec,
+      fromX: Math.round(opts.fromX),
+      fromY: Math.round(opts.fromY),
+      toX: Math.round(opts.toX),
+      toY: Math.round(opts.toY),
+      isAlly: opts.isAlly,
+      targetId: opts.targetId,
+      isCrit: true,
+      combatStyle: opts.combatStyle,
+      isSecondary: true,
+      life: 0,
+      impactFired: true,
+    };
+    this.active.push(inst);
+    if (this.active.length > 28) {
+      this.active.splice(0, this.active.length - 28);
+    }
+    this.tryTriggerDomainDim(3, true);
+    return inst;
+  }
+
+  public spawnHitSpark(x: number, y: number, isAlly = true, isCrit = false): ActiveAbilityVfx {
     const spec = makeSpec(
       'slash_flurry',
       'vfx_hit_spark',
       1,
       [1.0, 0.84, 0.28],
       [1.0, 0.98, 0.84],
-      0.36,
+      0.40,
     );
     const inst: ActiveAbilityVfx = {
       id: this.nextId++,
@@ -372,12 +509,13 @@ export class AbilityVfxEngine {
       toX: Math.round(x),
       toY: Math.round(y),
       isAlly,
+      isCrit,
       life: 0,
       impactFired: true,
     };
     this.active.push(inst);
-    if (this.active.length > 24) {
-      this.active.splice(0, this.active.length - 24);
+    if (this.active.length > 28) {
+      this.active.splice(0, this.active.length - 28);
     }
     return inst;
   }
@@ -447,7 +585,7 @@ export class AbilityVfxEngine {
   }
 
   /**
-   * Renders Stage 1 (Charge cast sigil at caster weapon/staff tip, 0–18%)
+   * Renders Stage 1 (Staff-Tip Cast Burst + Vivid Caster-to-Target Energy Beam / Arc Trail, 0–35%)
    * and Stage 4 (Aftermath ground scorch/rune/vine residue, 75–100%).
    * Must be called while an atlas containing `white_px` is bound.
    */
@@ -457,39 +595,117 @@ export class AbilityVfxEngine {
     shakeY: number,
   ): void {
     for (const fx of this.active) {
-      if (fx.spec.flipbook === 'vfx_hit_spark') continue;
+      if (fx.spec.flipbook === 'vfx_hit_spark' || fx.isSecondary) continue;
       const p = Math.min(1, Math.max(0, fx.life / fx.spec.duration));
       const [pr, pg, pb] = fx.spec.primary;
       const [sr, sg, sb] = fx.spec.secondary;
+      const beamPal = getTravelBeamPalette(fx.combatStyle, fx.spec);
+      const [or, og, ob] = beamPal.outer;
+      const [cr, cg, cb] = beamPal.core;
 
-      // Stage 1: Charge (0–18%) — glowing cast sigil at caster weapon/staff tip
-      if (p <= 0.22) {
-        const u = Math.sin((p / 0.22) * Math.PI);
-        const cx = Math.round(fx.fromX + (fx.isAlly ? 12 : -12) + shakeX);
-        const cy = Math.round(fx.fromY - 34 + shakeY);
-        const arm = Math.max(2, Math.round(7 * u));
-        batcher.drawRect(cx - arm, cy - 1, arm * 2 + 1, 2, pr, pg, pb, 0.9 * u, true);
-        batcher.drawRect(cx - 1, cy - arm, 2, arm * 2 + 1, sr, sg, sb, 0.95 * u, true);
-        batcher.drawRect(cx - 2, cy - 2, 4, 4, 1.0, 1.0, 1.0, u, true);
+      const castX = Math.round(fx.fromX + (fx.isAlly ? 14 : -14) + shakeX);
+      const castY = Math.round(fx.fromY - 34 + shakeY);
+
+      // Stage 1: Staff-tip Cast Burst (0–32%) — bold luminous burst on caster weapon/staff
+      if (p <= 0.32) {
+        const u = Math.sin((p / 0.32) * Math.PI);
+        const arm = Math.max(4, Math.round(11 * u));
+        // Dark contrast halo behind burst so it pops on bright & dark floors
+        batcher.drawRect(castX - 4, castY - 4, 8, 8, or * 0.14, og * 0.14, ob * 0.14, 0.72 * u, false);
+        batcher.drawRect(castX - arm, castY - 2, arm * 2 + 1, 4, or, og, ob, 0.95 * u, true);
+        batcher.drawRect(castX - 2, castY - arm, 4, arm * 2 + 1, or, og, ob, 0.95 * u, true);
+        batcher.drawRect(castX - Math.round(arm * 0.65), castY - 1, Math.round(arm * 1.3) + 1, 2, cr, cg, cb, u, true);
+        batcher.drawRect(castX - 1, castY - Math.round(arm * 0.65), 2, Math.round(arm * 1.3) + 1, cr, cg, cb, u, true);
+        batcher.drawRect(castX - 3, castY - 3, 6, 6, 1.0, 1.0, 1.0, u, true);
+      }
+
+      // Stage 1 -> Active: Vivid Caster-to-Target Travel Beam / Energy Bolt (0–35%)
+      const dist = Math.hypot(fx.toX - fx.fromX, fx.toY - fx.fromY);
+      if (p <= 0.35 && !fx.spec.selfTarget && fx.spec.flipbook !== 'vfx_dragon_beam' && dist >= 20) {
+        const targetX = Math.round(fx.toX + shakeX);
+        const targetY = Math.round(fx.toY - 22 + shakeY);
+        const headU = Math.min(1, p / 0.28);
+        const tailU = Math.max(0, headU - 0.68);
+        const fade = p <= 0.27 ? 1.0 : Math.max(0, (0.35 - p) / 0.08);
+        const isNature = fx.combatStyle === 'magic_nature' || fx.spec.flipbook === 'vfx_vine_eruption';
+        const segments = 16;
+
+        for (let i = 0; i <= segments; i++) {
+          const frac = i / segments;
+          const s = tailU + (headU - tailU) * frac;
+          const arcLift =
+            Math.sin(s * Math.PI) * (isNature ? 13 : 9) +
+            (isNature ? Math.sin(s * 14 + p * 26) * 2.5 : 0);
+          const bx = Math.round(castX + (targetX - castX) * s);
+          const by = Math.round(castY + (targetY - castY) * s - arcLift);
+          const thickness = frac > 0.72 ? 6 : frac > 0.35 ? 5 : 4;
+          const halfT = Math.floor(thickness / 2);
+
+          // Dark rim backing for unmistakable contrast across corridor
+          batcher.drawRect(
+            bx - halfT - 1,
+            by - halfT - 1,
+            thickness + 2,
+            thickness + 2,
+            or * 0.14,
+            og * 0.14,
+            ob * 0.14,
+            0.70 * fade * (0.4 + 0.6 * frac),
+            false,
+          );
+          // Vivid colored outer energy trail
+          batcher.drawRect(
+            bx - halfT,
+            by - halfT,
+            thickness,
+            thickness,
+            or,
+            og,
+            ob,
+            0.94 * fade * (0.45 + 0.55 * frac),
+            true,
+          );
+          // Glowing white hot core
+          batcher.drawRect(
+            bx - 1,
+            by - 1,
+            2,
+            2,
+            cr,
+            cg,
+            cb,
+            0.98 * fade * (0.55 + 0.45 * frac),
+            true,
+          );
+        }
+
+        // Bright leading bolt head at headU
+        const hArc =
+          Math.sin(headU * Math.PI) * (isNature ? 13 : 9) +
+          (isNature ? Math.sin(headU * 14 + p * 26) * 2.5 : 0);
+        const hx = Math.round(castX + (targetX - castX) * headU);
+        const hy = Math.round(castY + (targetY - castY) * headU - hArc);
+        batcher.drawRect(hx - 5, hy - 4, 10, 8, or, og, ob, 0.95 * fade, true);
+        batcher.drawRect(hx - 3, hy - 2, 6, 4, 1.0, 1.0, 1.0, fade, true);
       }
 
       // Stage 4: Aftermath (75–100%) — crisp ground scorch / rune / vine residue
-      if (p >= 0.72) {
-        const fade = Math.max(0, (1 - p) / 0.28);
+      if (p >= 0.74) {
+        const fade = Math.max(0, (1 - p) / 0.26);
         const gx = Math.round(fx.toX + shakeX);
         const gy = Math.round(fx.toY + 1 + shakeY);
-        const w = Math.round(28 * (0.6 + 0.4 * fade));
+        const w = Math.round(36 * (0.6 + 0.4 * fade));
         batcher.drawRect(gx - Math.floor(w / 2), gy - 2, w, 4, pr * 0.45, pg * 0.45, pb * 0.45, 0.55 * fade, false);
-        batcher.drawRect(gx - Math.floor(w / 3), gy - 1, Math.floor((w * 2) / 3), 2, sr, sg, sb, 0.6 * fade, true);
+        batcher.drawRect(gx - Math.floor(w / 3), gy - 1, Math.floor((w * 2) / 3), 2, sr, sg, sb, 0.65 * fade, true);
       }
     }
   }
 
   /**
-   * Renders Stage 2 (Active Flipbook, 15–82%; 0–100% for vfx_hit_spark) from `vfx-flipbooks` atlas
-   * at exact integer coordinates using Dual-Pass Rendering:
+   * Renders Stage 2 (Active Flipbook, 12–94%; 0–100% for vfx_hit_spark) from `vfx-flipbooks` atlas
+   * at bold GL_NEAREST scale (1.5x Tier 2, 1.8x–2.0x Tier 3 / heavy rift) using Dual-Pass Rendering:
    *   - Pass 1 (Alpha blend): dark-outlined flipbook sprite (full readability on any background)
-   *   - Pass 2 (Additive blend): subtle luminous core echo for punch
+   *   - Pass 2 (Additive blend): luminous core echo for punch
    * Must be called while the `vfx-flipbooks` atlas is bound on `batcher`.
    */
   public renderFlipbooks(
@@ -503,15 +719,20 @@ export class AbilityVfxEngine {
       const p = Math.min(1, Math.max(0, fx.life / fx.spec.duration));
       const isSpark = fx.spec.flipbook === 'vfx_hit_spark';
 
-      // Stage 2 window: 10%–92% for full abilities, 0%–100% for hit sparks
-      const startP = isSpark ? 0.0 : 0.10;
-      const endP = isSpark ? 1.0 : 0.94;
+      // Stage 2 window: 12%–95% for full abilities, 0%–100% for hit sparks / secondary crit bursts
+      const startP = isSpark || fx.isSecondary ? 0.0 : 0.12;
+      const endP = isSpark ? 1.0 : 0.95;
       if (p < startP || p > endP) continue;
 
       const localP = (p - startP) / (endP - startP);
+      // Extended peak impact hold curve: linger slightly longer on bold mid/peak frames before tail erosion
+      const curvedP =
+        localP < 0.65
+          ? Math.pow(localP / 0.65, 0.85) * 0.62
+          : 0.62 + ((localP - 0.65) / 0.35) * 0.38;
       const frameIdx = Math.min(
         fx.spec.frameCount - 1,
-        Math.max(0, Math.floor(localP * fx.spec.frameCount)),
+        Math.max(0, Math.floor(curvedP * fx.spec.frameCount)),
       );
       const frameName = `${fx.spec.flipbook}_${frameIdx}`;
       if (!frames[frameName]) continue;
@@ -519,13 +740,18 @@ export class AbilityVfxEngine {
       const isBeam = fx.spec.flipbook === 'vfx_dragon_beam';
       const drawX = Math.round((isBeam ? fx.fromX + (fx.toX >= fx.fromX ? 12 : -12) : fx.toX) + shakeX);
       const drawY = Math.round((isBeam ? fx.fromY - 24 : fx.toY) + shakeY);
-      const flipX = fx.toX < fx.fromX && (isBeam || fx.spec.flipbook === 'vfx_crescent_slash' || fx.spec.flipbook === 'vfx_arrow_barrage');
+      const flipX =
+        fx.toX < fx.fromX &&
+        (isBeam || fx.spec.flipbook === 'vfx_crescent_slash' || fx.spec.flipbook === 'vfx_arrow_barrage');
+      const scale = getFlipbookRenderScale(fx.spec.flipbook, fx.spec.tier, Boolean(fx.isCrit));
 
-      // Pass 1: Alpha-blended dark-outlined flipbook sprite (crisp silhouette on all backgrounds)
+      // Pass 1: Alpha-blended dark-outlined flipbook sprite (crisp GL_NEAREST silhouette on all backgrounds)
       batcher.drawSprite({
         frame: frameName,
         x: drawX,
         y: drawY,
+        scaleX: scale,
+        scaleY: scale,
         flipX,
         r: 1.0,
         g: 1.0,
@@ -534,17 +760,19 @@ export class AbilityVfxEngine {
         additive: false,
       });
 
-      // Pass 2: Subtle additive luminous core echo for punch
+      // Pass 2: Additive luminous core echo for ARPG punch
       const [pr, pg, pb] = fx.spec.primary;
       batcher.drawSprite({
         frame: frameName,
         x: drawX,
         y: drawY,
+        scaleX: scale,
+        scaleY: scale,
         flipX,
-        r: 0.65 + pr * 0.35,
-        g: 0.65 + pg * 0.35,
-        b: 0.65 + pb * 0.35,
-        a: isSpark ? 0.48 : 0.34,
+        r: 0.68 + pr * 0.32,
+        g: 0.68 + pg * 0.32,
+        b: 0.68 + pb * 0.32,
+        a: isSpark ? 0.52 : fx.isCrit ? 0.45 : 0.38,
         additive: true,
       });
     }

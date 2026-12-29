@@ -13,8 +13,11 @@ import {
   ALL_VFX_FLIPBOOKS,
   AbilityVfxEngine,
   DOMAIN_DIM_COOLDOWN_SEC,
+  HEAVY_CRIT_DAMAGE_THRESHOLD,
   VFX_FLIPBOOK_META,
   classifyAbilityVfx,
+  getFlipbookRenderScale,
+  getTravelBeamPalette,
 } from '../src/scenes/ability-vfx.ts';
 import { SceneManager } from '../src/scenes/scene-manager.ts';
 
@@ -146,4 +149,86 @@ test('Phase 4 Gate 4: Switching combat -> enhancing evicts ALL 3 GPU textures (b
     cache.getDiagnostics().deletedTextureCount >= 3,
     `Expected deletedTextureCount >= 3, got ${cache.getDiagnostics().deletedTextureCount}`,
   );
+});
+
+test('Phase 4 Gate 5: Bold flipbook render scales (1.5x Tier 2, 1.8x-2.0x Tier 3/AOE) and extended durations (0.85s-1.15s)', () => {
+  // Tier 2 core skills render at 1.5x
+  assert.equal(getFlipbookRenderScale('vfx_vine_eruption', 2, false), 1.5);
+  assert.equal(getFlipbookRenderScale('vfx_toxic_bloom', 2, false), 1.5);
+  assert.equal(getFlipbookRenderScale('vfx_heal_pillar', 2, false), 1.5);
+
+  // Tier 3 AOE / ultimates and heavy rift/slash flipbooks render at 1.8x-2.0x
+  assert.ok(getFlipbookRenderScale('vfx_crescent_slash', 2, false) >= 1.8);
+  assert.ok(getFlipbookRenderScale('vfx_lightning_rift', 2, false) >= 1.8);
+  assert.ok(getFlipbookRenderScale('vfx_void_vortex', 3, false) >= 1.85);
+  assert.ok(getFlipbookRenderScale('vfx_meteor_impact', 3, true) >= 1.95);
+
+  // Durations extended to 0.85s-1.15s for readable peak impact hold
+  for (const name of ['entangle', 'toxic_pollen', 'quick_aid', 'cleave', 'smite', 'meteor_shower', 'starfall']) {
+    const spec = classifyAbilityVfx(name);
+    assert.ok(
+      spec.duration >= 0.85 && spec.duration <= 1.15,
+      `Expected ${name} duration in [0.85, 1.15], got ${spec.duration}`,
+    );
+  }
+});
+
+test('Phase 4 Gate 6: Caster-to-target travel beam palettes & heavy crit (isCrit or >= 800 dmg) secondary rift layering', () => {
+  assert.equal(HEAVY_CRIT_DAMAGE_THRESHOLD, 800);
+
+  // Verify style-keyed beam palettes (emerald nature, orange fire, cyan water, gold ranged)
+  const naturePal = getTravelBeamPalette('magic_nature');
+  assert.ok(naturePal.outer[1] > naturePal.outer[0] && naturePal.outer[1] > naturePal.outer[2]);
+  const firePal = getTravelBeamPalette('magic_fire');
+  assert.ok(firePal.outer[0] > firePal.outer[2]);
+  const waterPal = getTravelBeamPalette('magic_water');
+  assert.ok(waterPal.outer[2] > waterPal.outer[0]);
+  const rangedPal = getTravelBeamPalette('ranged');
+  assert.ok(rangedPal.outer[0] >= 0.9 && rangedPal.outer[1] >= 0.8);
+
+  const engine = new AbilityVfxEngine();
+
+  // Normal non-crit (< 800) spawns only 1 primary flipbook
+  engine.spawn({
+    abilityName: '毒粉',
+    fromX: 150,
+    fromY: 180,
+    toX: 320,
+    toY: 180,
+    isAlly: true,
+    amount: 420,
+    isCrit: false,
+    combatStyle: 'magic_nature',
+  });
+  assert.equal(engine.getActiveCount(), 1);
+  assert.equal(engine.getDomainDimAlpha(), 0);
+
+  // Heavy crit (>= 800 dmg) layers a secondary vfx_lightning_rift + triggers Domain Dimming
+  engine.spawn({
+    abilityName: '缠绕',
+    fromX: 150,
+    fromY: 180,
+    toX: 320,
+    toY: 180,
+    isAlly: true,
+    amount: 985,
+    isCrit: true,
+    combatStyle: 'magic_nature',
+  });
+  assert.equal(engine.getActiveCount(), 3, 'Expected primary vine + secondary lightning rift layered');
+  const secondary = engine.getActive().find((fx) => fx.isSecondary);
+  assert.ok(secondary, 'Expected secondary crit follow-up VFX');
+  assert.equal(secondary.spec.flipbook, 'vfx_lightning_rift');
+  assert.ok(engine.getDomainDimAlpha() > 0.30, 'Expected Domain Dimming on heavy crit');
+  assert.ok(engine.getDomainDimCooldown() >= DOMAIN_DIM_COOLDOWN_SEC);
+
+  // Verify travel beam & staff burst draw rects during first 35% of spell
+  const rects = [];
+  const fakeBatcher = {
+    drawRect: (...args) => rects.push(args),
+    drawSprite: () => {},
+  };
+  engine.update(0.12);
+  engine.renderStageChargeAndAftermath(fakeBatcher, 0, 0);
+  assert.ok(rects.length >= 20, `Expected vivid travel beam + staff burst drawRects, got ${rects.length}`);
 });

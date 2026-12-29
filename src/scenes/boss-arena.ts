@@ -26,7 +26,7 @@ import {
   LOGICAL_WIDTH,
   type WebGL2SpriteBatcher,
 } from '../render/webgl2-batcher.ts';
-import { AbilityVfxEngine } from './ability-vfx.ts';
+import { AbilityVfxEngine, HEAVY_CRIT_DAMAGE_THRESHOLD } from './ability-vfx.ts';
 import {
   getCombatBiome,
   type BackdropArchetype,
@@ -551,6 +551,7 @@ export class BossArenaScene implements SceneInstance {
           toY: toSlot.y,
           isAlly: actor.isAlly,
           targetId: target?.id,
+          combatStyle: actor.combatStyle,
         });
       }
     }
@@ -613,6 +614,8 @@ export class BossArenaScene implements SceneInstance {
           isAlly: ev.isAlly,
           targetId,
           isCrit: ev.isCrit,
+          amount: ev.amount,
+          combatStyle: ev.combatStyle,
         });
       } else {
         this.spawnStyleAutoVisual(ev.combatStyle, fromSlot, toSlot);
@@ -626,9 +629,22 @@ export class BossArenaScene implements SceneInstance {
         targetAnim.hitFlashTimer = 0.08;
         targetAnim.recoilTimer = 0.04;
       }
-      this.abilityVfx.spawnHitSpark(toSlot.x, toSlot.y - 22, ev.isAlly);
-      if (ev.isCrit) {
-        this.abilityVfx.tryTriggerDomainDim(3, true);
+      const isHeavyHit = Boolean(ev.isCrit || ev.amount >= HEAVY_CRIT_DAMAGE_THRESHOLD);
+      this.abilityVfx.spawnHitSpark(toSlot.x, toSlot.y - 22, ev.isAlly, isHeavyHit);
+      if (isHeavyHit) {
+        if (kind === 'damage' || kind === 'crit') {
+          this.abilityVfx.spawnCritFollowUp({
+            fromX: fromSlot.x,
+            fromY: fromSlot.y,
+            toX: toSlot.x,
+            toY: toSlot.y,
+            isAlly: ev.isAlly,
+            targetId,
+            combatStyle: ev.combatStyle,
+          });
+        } else {
+          this.abilityVfx.tryTriggerDomainDim(3, true);
+        }
         this.hitstopFrames = Math.max(this.hitstopFrames, 2);
         this.shakeTimer = Math.max(this.shakeTimer, 0.18);
         this.shakeIntensity = Math.max(this.shakeIntensity, 2);
@@ -705,6 +721,7 @@ export class BossArenaScene implements SceneInstance {
         toY: to.y,
         isAlly: actor.isAlly,
         targetId,
+        combatStyle: actor.combatStyle,
       });
     } else {
       this.spawnStyleAutoVisual(actor.combatStyle, from, to);
@@ -773,6 +790,8 @@ export class BossArenaScene implements SceneInstance {
           toY: this.bossBaseY - 12,
           isAlly: true,
           isCrit: ev.isCrit,
+          amount: ev.amount,
+          combatStyle: 'slash',
         });
       } else {
         this.shakeTimer = 0.1;
@@ -1558,14 +1577,63 @@ export class BossArenaScene implements SceneInstance {
   ): void {
     for (const p of this.projectiles) {
       const u = Math.min(1, p.life / p.maxLife);
+      const tailU = Math.max(0, u - 0.58);
+      const arcPeak = p.kind === 'arrow' ? 7 : 10;
+
+      // Staff/bow-tip cast burst during first 35% of auto-attack flight
+      if (u <= 0.35) {
+        const bu = Math.sin((u / 0.35) * Math.PI);
+        const cx = Math.round(p.fromX) + sx;
+        const cy = Math.round(p.fromY) + sy;
+        const arm = Math.max(3, Math.round(8 * bu));
+        batcher.drawRect(cx - arm, cy - 1, arm * 2 + 1, 2, p.r, p.g, p.b, 0.92 * bu, true);
+        batcher.drawRect(cx - 1, cy - arm, 2, arm * 2 + 1, p.r, p.g, p.b, 0.92 * bu, true);
+        batcher.drawRect(cx - 2, cy - 2, 4, 4, 1.0, 1.0, 1.0, bu, true);
+      }
+
+      // Vivid high-contrast pixel trail + white core streaking across the arena
+      const steps = 10;
+      for (let i = 0; i <= steps; i++) {
+        const frac = i / steps;
+        const s = tailU + (u - tailU) * frac;
+        const bx = Math.round(p.fromX + (p.toX - p.fromX) * s) + sx;
+        const by = Math.round(p.fromY + (p.toY - p.fromY) * s - Math.sin(s * Math.PI) * arcPeak) + sy;
+        const thick = p.kind === 'arrow' ? (frac > 0.6 ? 3 : 2) : frac > 0.6 ? 5 : 4;
+        const half = Math.floor(thick / 2);
+        batcher.drawRect(
+          bx - half - 1,
+          by - half - 1,
+          thick + 2,
+          thick + 2,
+          p.r * 0.14,
+          p.g * 0.14,
+          p.b * 0.14,
+          0.65 * (0.35 + 0.65 * frac),
+          false,
+        );
+        batcher.drawRect(
+          bx - half,
+          by - half,
+          thick,
+          thick,
+          p.r,
+          p.g,
+          p.b,
+          0.92 * (0.4 + 0.6 * frac),
+          true,
+        );
+        batcher.drawRect(bx - 1, by - 1, 2, 2, 1.0, 1.0, 1.0, 0.95 * (0.5 + 0.5 * frac), true);
+      }
+
+      // Leading bolt / arrow head
       const x = Math.round(p.fromX + (p.toX - p.fromX) * u) + sx;
-      const y = Math.round(p.fromY + (p.toY - p.fromY) * u - Math.sin(u * Math.PI) * 6) + sy;
+      const y = Math.round(p.fromY + (p.toY - p.fromY) * u - Math.sin(u * Math.PI) * arcPeak) + sy;
       if (p.kind === 'arrow') {
-        batcher.drawRect(x - 5, y - 1, 10, 2, p.r, p.g, p.b, 0.96, true);
-        batcher.drawRect(x + 3, y - 2, 3, 4, 1.0, 1.0, 1.0, 0.96, true);
+        batcher.drawRect(x - 6, y - 2, 12, 4, p.r, p.g, p.b, 0.96, true);
+        batcher.drawRect(x + 2, y - 2, 4, 4, 1.0, 1.0, 1.0, 1.0, true);
       } else {
-        batcher.drawRect(x - 4, y - 3, 8, 6, p.r, p.g, p.b, 0.9, true);
-        batcher.drawRect(x - 2, y - 1, 4, 2, 1.0, 1.0, 1.0, 1.0, true);
+        batcher.drawRect(x - 5, y - 4, 10, 8, p.r, p.g, p.b, 0.95, true);
+        batcher.drawRect(x - 3, y - 2, 6, 4, 1.0, 1.0, 1.0, 1.0, true);
       }
     }
   }

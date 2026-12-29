@@ -291,147 +291,169 @@ class PixelCanvas:
 # ============================================================================
 
 def gen_vine_eruption(f: int, n: int) -> PixelCanvas:
-    """72x80, 8 frames: thorny emerald vines erupting upward around target + base rune."""
+    """72x80, 8 frames: massive thorny emerald vine cage erupting upward + wide rune ring."""
     c = PixelCanvas(72, 80)
     t = f / (n - 1)
-    cx, base_y = 36, 70
-    grow = min(1.0, t * 1.95)
-    erode = max(0.0, (t - 0.62) / 0.38)
+    cx, base_y = 36, 72
+    grow = min(1.0, t * 2.15 + 0.14)
+    erode = max(0.0, (t - 0.68) / 0.32)
 
-    # Ground emerald rune ring
-    ring_rx = 26 * (0.45 + 0.55 * grow)
-    ring_ry = 9 * (0.45 + 0.55 * grow)
-    c.draw_ring_ellipse(cx, base_y, ring_rx, ring_ry, 3.0, 2)
-    c.draw_ring_ellipse(cx, base_y, ring_rx - 2, max(2, ring_ry - 1), 1.5, 4 if t < 0.55 else 3)
+    # Wide bold ground emerald rune ring (fills ~92% of 72px width)
+    ring_rx = 33 * (0.55 + 0.45 * grow)
+    ring_ry = 11.5 * (0.55 + 0.45 * grow)
+    c.draw_ring_ellipse(cx, base_y, ring_rx, ring_ry, 4.2, 1)
+    c.draw_ring_ellipse(cx, base_y, ring_rx - 1.2, max(3, ring_ry - 0.8), 3.0, 2)
+    c.draw_ring_ellipse(cx, base_y, ring_rx - 2.4, max(2, ring_ry - 1.6), 1.8, 4 if t < 0.60 else 3)
 
-    # 4 thick coiling thorny vines spiraling up
+    # Central erupting emerald energy surge inside the vine cage
+    surge_h = 62 * math.sin(min(1.0, t * 1.25 + 0.1) * math.pi)
+    if surge_h > 6:
+        c.fill_ellipse(cx, base_y - surge_h * 0.48, 12, surge_h * 0.48, 2)
+        c.fill_ellipse(cx, base_y - surge_h * 0.46, 7, surge_h * 0.40, 3)
+        if t < 0.55:
+            c.fill_ellipse(cx, base_y - surge_h * 0.42, 3.5, surge_h * 0.30, 4)
+
+    # 6 thick coiling thorny vines spiraling up to fill 90%+ of cell height & width
     vine_specs = [
-        (-18, -8, 1.0, 0.0),
-        (18, 6, -1.0, 1.6),
-        (-10, 14, 1.0, 3.1),
-        (12, -14, -1.0, 4.7),
+        (-24, 1.0, 0.0),
+        (24, -1.0, 1.05),
+        (-16, 1.0, 2.1),
+        (16, -1.0, 3.15),
+        (-8, 1.0, 4.2),
+        (8, -1.0, 5.25),
     ]
-    max_h = 56 * grow
-    for idx, (ox, sway, spin, phase) in enumerate(vine_specs):
-        steps = 26
+    max_h = 68 * grow
+    for idx, (ox, spin, phase) in enumerate(vine_specs):
+        steps = 30
         for s in range(steps):
             u = s / (steps - 1)
             if u > grow:
                 break
-            ang = phase + u * 4.4 * spin + t * 2.2
-            rad = (22 - u * 7) * (0.85 + 0.15 * math.sin(u * 6))
-            vx = cx + math.cos(ang) * rad + ox * 0.15
+            ang = phase + u * 4.8 * spin + t * 2.4
+            rad = (29 - u * 5) * (0.88 + 0.12 * math.sin(u * 6))
+            vx = cx + math.cos(ang) * rad + ox * 0.12
             vy = base_y - u * max_h
-            thick = 3.2 * (1.0 - u * 0.45)
+            thick = 4.6 * (1.0 - u * 0.38)
             c.fill_disc(vx, vy, thick, 1)
-            c.fill_disc(vx - 0.4, vy - 0.4, max(1.0, thick - 1.1), 2)
+            c.fill_disc(vx - 0.5, vy - 0.5, max(1.4, thick - 1.3), 2)
             if s % 2 == 0:
-                c.fill_disc(vx, vy - 0.6, max(0.7, thick - 1.9), 3)
-            # Sharp thorn spikes sticking out
-            if s % 4 == 2 and u > 0.12:
+                c.fill_disc(vx, vy - 0.8, max(1.0, thick - 2.3), 3)
+            # Bold sharp thorn spikes sticking outward
+            if s % 4 == 2 and u > 0.10:
                 dir_x = 1 if (s + idx) % 2 == 0 else -1
-                c.draw_line(vx, vy, vx + dir_x * 6, vy - 4, 1.0, 3)
-                c.set_max(int(round(vx + dir_x * 6)), int(round(vy - 4)), 4)
+                c.draw_line(vx, vy, vx + dir_x * 9, vy - 6, 1.6, 2)
+                c.draw_line(vx, vy, vx + dir_x * 9, vy - 6, 1.0, 3)
+                c.set_max(int(round(vx + dir_x * 9)), int(round(vy - 6)), 4)
 
-    # Bright white-green core runes / leaf petals snapping off
-    for k in range(8):
-        ang = k * (math.pi * 2 / 8) + t * 3.0
-        px = int(round(cx + math.cos(ang) * (14 + t * 18)))
-        py = int(round(base_y - 16 - k * 5 - t * 18))
-        c.fill_rect(px - 1, py - 1, 2, 2, 4 if (k + f) % 2 == 0 else 3)
+    # Bright white-green core runes / leaf shards snapping off across full frame
+    for k in range(12):
+        ang = k * (math.pi * 2 / 12) + t * 3.2
+        px = int(round(cx + math.cos(ang) * (18 + t * 15)))
+        py = int(round(base_y - 10 - (k % 6) * 10 - t * 14))
+        c.fill_rect(px - 1, py - 1, 3, 3, 4 if (k + f) % 2 == 0 else 3)
 
     if erode > 0:
-        c.erode(erode * 0.88, seed=100 + f * 31)
+        c.erode(erode * 0.86, seed=100 + f * 31)
     return c
 
 
 def gen_toxic_bloom(f: int, n: int) -> PixelCanvas:
-    """72x72, 8 frames: billowing violet-emerald spore cloud + bursting acid bubbles."""
+    """72x72, 8 frames: massive billowing violet-emerald spore cloud + bold bursting acid bubbles."""
     c = PixelCanvas(72, 72)
     t = f / (n - 1)
-    cx, cy = 36, 44
-    grow = min(1.0, t * 2.1)
-    erode = max(0.0, (t - 0.60) / 0.40)
+    cx, cy = 36, 40
+    grow = min(1.0, t * 2.25 + 0.16)
+    erode = max(0.0, (t - 0.66) / 0.34)
 
-    # Billowing purple cloud puffs
+    # Massive billowing purple cloud puffs filling 88-94% of 72x72 box
     puffs = [
-        (0, -6, 17),
-        (-15, 2, 13),
-        (15, 1, 13),
-        (-9, -16, 12),
-        (10, -15, 11),
-        (0, 8, 12),
+        (0, -4, 23),
+        (-20, 4, 17),
+        (20, 3, 17),
+        (-14, -18, 16),
+        (15, -17, 15),
+        (0, 14, 16),
+        (-22, -10, 13),
+        (22, -9, 13),
+        (0, -22, 14),
     ]
     for i, (ox, oy, rad) in enumerate(puffs):
-        scale = 0.35 + 0.72 * grow
-        drift_y = -t * (10 + (i % 3) * 4)
+        scale = 0.48 + 0.58 * grow
+        drift_y = -t * (7 + (i % 3) * 3)
         px = cx + ox * scale
         py = cy + oy * scale + drift_y
         r = rad * scale
         c.fill_disc(px, py, r, 1)
-        c.fill_disc(px - 1, py - 2, r * 0.76, 2)
+        c.fill_disc(px - 1.2, py - 2.0, r * 0.78, 2)
 
-    # Bright acid-lime bursting bubbles & cores
+    # Large bright acid-lime bursting bubbles & glowing cores
     bubbles = [
-        (-12, -10, 6.5, 0.15),
-        (11, -8, 6.0, 0.25),
-        (0, -18, 7.0, 0.10),
-        (-6, 4, 5.5, 0.30),
-        (8, 2, 5.5, 0.35),
-        (2, -4, 7.5, 0.05),
+        (-18, -10, 9.0, 0.10),
+        (17, -8, 8.5, 0.18),
+        (0, -21, 9.5, 0.06),
+        (-10, 9, 8.0, 0.22),
+        (12, 8, 8.0, 0.26),
+        (1, -3, 10.5, 0.02),
+        (-22, 4, 7.0, 0.28),
+        (22, 2, 7.0, 0.30),
     ]
     for i, (bx, by, br, delay) in enumerate(bubbles):
-        bt = max(0.0, min(1.0, (t - delay) * 1.9))
+        bt = max(0.0, min(1.0, (t - delay) * 2.0))
         if bt <= 0:
             continue
-        px = cx + bx * (0.6 + 0.5 * bt)
-        py = cy + by * (0.6 + 0.5 * bt) - bt * 12
-        r = br * (0.5 + 0.6 * bt)
+        px = cx + bx * (0.68 + 0.38 * bt)
+        py = cy + by * (0.68 + 0.38 * bt) - bt * 8
+        r = br * (0.58 + 0.50 * bt)
         if bt < 0.72:
             c.fill_disc(px, py, r, 3)
-            c.fill_disc(px - 1, py - 1, max(1.2, r * 0.45), 4)
+            c.fill_disc(px - 1.5, py - 1.5, max(1.8, r * 0.48), 4)
         else:
-            # Popped bubble ring + toxic droplets
-            c.draw_ring_ellipse(px, py, r * 1.2, r * 1.2, 1.5, 3)
-            for d in range(4):
-                a = d * math.pi / 2 + i
-                c.set_max(int(round(px + math.cos(a) * (r + 3))), int(round(py + math.sin(a) * (r + 3))), 4)
+            # Bold popped bubble ring + toxic droplets
+            c.draw_ring_ellipse(px, py, r * 1.22, r * 1.22, 2.2, 3)
+            for d in range(6):
+                a = d * math.pi / 3 + i
+                c.fill_rect(
+                    int(round(px + math.cos(a) * (r + 3))),
+                    int(round(py + math.sin(a) * (r + 3))),
+                    2,
+                    2,
+                    4,
+                )
 
-    # Rising spore motes
-    for k in range(10):
-        sx = int(round(cx + math.sin(k * 2.1 + t * 4) * (10 + k * 2)))
-        sy = int(round(cy + 14 - t * 48 - (k % 4) * 5))
-        c.fill_rect(sx, sy, 2, 2, 4 if k % 2 == 0 else 3)
+    # Dense rising spore motes across the full width
+    for k in range(14):
+        sx = int(round(cx + math.sin(k * 2.1 + t * 4.2) * (12 + (k % 5) * 5)))
+        sy = int(round(cy + 24 - t * 54 - (k % 4) * 5))
+        c.fill_rect(sx, sy, 3, 3, 4 if k % 2 == 0 else 3)
 
     if erode > 0:
-        c.erode(erode * 0.88, seed=200 + f * 37)
+        c.erode(erode * 0.86, seed=200 + f * 37)
     return c
 
 
 def gen_crescent_slash(f: int, n: int) -> PixelCanvas:
-    """96x80, 8 frames: sweeping wide-arc smear crescent (white-cyan-violet)."""
+    """96x80, 8 frames: massive sweeping wide-arc smear crescent filling 92% of cell."""
     c = PixelCanvas(96, 80)
     t = f / (n - 1)
-    cx, cy = 44, 42
-    erode = max(0.0, (t - 0.58) / 0.42)
+    cx, cy = 46, 41
+    erode = max(0.0, (t - 0.64) / 0.36)
 
-    # Sweeping arc angle window advances swiftly across target
-    head_ang = -2.35 + min(1.0, t * 1.45) * 3.75
-    arc_span = 2.25 * (1.0 - max(0.0, t - 0.55) * 0.9)
+    # Wide sweeping arc angle window advances swiftly across full 96x80 frame
+    head_ang = -2.45 + min(1.0, t * 1.48) * 3.95
+    arc_span = 2.68 * (1.0 - max(0.0, t - 0.62) * 0.85)
     tail_ang = head_ang - arc_span
 
-    r_outer = 34 + t * 5
-    r_inner = 16 + t * 9
+    r_outer = 43 + t * 4
+    r_inner = 15 + t * 8
 
     for y in range(c.h):
-        dy = (y - cy) * 1.12
+        dy = (y - cy) * 1.14
         for x in range(c.w):
             dx = x - cx
             dist = math.hypot(dx, dy)
             if dist < r_inner or dist > r_outer:
                 continue
             ang = math.atan2(dy, dx)
-            # Check angle inside [tail_ang, head_ang]
             rel = ang - tail_ang
             while rel < -math.pi:
                 rel += math.pi * 2
@@ -439,464 +461,483 @@ def gen_crescent_slash(f: int, n: int) -> PixelCanvas:
                 rel -= math.pi * 2
             if 0 <= rel <= arc_span:
                 u = rel / max(0.01, arc_span)  # 0=tail, 1=leading edge
-                # Taper width at tail and sharp tip at head
-                taper = math.sin(u * math.pi) ** 0.55
+                taper = math.sin(u * math.pi) ** 0.45
                 local_in = r_outer - (r_outer - r_inner) * taper
                 if dist >= local_in:
                     radial_u = (dist - local_in) / max(1.0, r_outer - local_in)
-                    if radial_u > 0.72 and u > 0.35:
+                    if radial_u > 0.64 and u > 0.28:
                         c.set_max(x, y, 4)
-                    elif radial_u > 0.44 and u > 0.20:
+                    elif radial_u > 0.36 and u > 0.16:
                         c.set_max(x, y, 3)
-                    elif u > 0.12:
+                    elif u > 0.08:
                         c.set_max(x, y, 2)
                     else:
                         c.set_max(x, y, 1)
 
-    # Impact flash & flying slash sparks along leading edge
-    tip_x = cx + math.cos(head_ang) * (r_outer - 4)
-    tip_y = cy + math.sin(head_ang) * (r_outer - 4) / 1.12
-    if t < 0.75:
-        c.draw_cross(int(round(tip_x)), int(round(tip_y)), 6, 4)
-    for k in range(7):
-        a = head_ang - k * 0.28
-        sx = int(round(cx + math.cos(a) * (r_outer + 2 + (k % 3) * 3)))
-        sy = int(round(cy + math.sin(a) * (r_outer + 2) / 1.12))
-        c.fill_rect(sx, sy, 2, 2, 4 if k < 3 else 3)
+    # Secondary inner speed-line crescent echo for ARPG smear weight
+    for y in range(c.h):
+        dy = (y - cy) * 1.14
+        for x in range(c.w):
+            dx = x - cx
+            dist = math.hypot(dx, dy)
+            if dist < r_inner - 6 or dist > r_inner - 1:
+                continue
+            ang = math.atan2(dy, dx)
+            rel = ang - (tail_ang + 0.35)
+            while rel < -math.pi:
+                rel += math.pi * 2
+            while rel > math.pi:
+                rel -= math.pi * 2
+            if 0 <= rel <= arc_span * 0.72:
+                c.set_max(x, y, 3 if rel > arc_span * 0.35 else 2)
+
+    # Bold impact flash & flying slash sparks along leading edge
+    tip_x = cx + math.cos(head_ang) * (r_outer - 5)
+    tip_y = cy + math.sin(head_ang) * (r_outer - 5) / 1.14
+    if t < 0.78:
+        c.fill_disc(tip_x, tip_y, 5.5, 4)
+        c.draw_cross(int(round(tip_x)), int(round(tip_y)), 11, 4)
+    for k in range(10):
+        a = head_ang - k * 0.24
+        sx = int(round(cx + math.cos(a) * (r_outer + 1 + (k % 3) * 2)))
+        sy = int(round(cy + math.sin(a) * (r_outer + 1) / 1.14))
+        c.fill_rect(sx - 1, sy - 1, 3, 3, 4 if k < 4 else 3)
 
     if erode > 0:
-        c.erode(erode * 0.90, seed=300 + f * 41)
+        c.erode(erode * 0.88, seed=300 + f * 41)
     return c
 
 
 def gen_lightning_rift(f: int, n: int) -> PixelCanvas:
-    """96x72, 8 frames: jagged black-outlined cyan/white lightning tendrils cracking outward."""
+    """96x72, 8 frames: massive jagged radial lightning rift cracking across 92% of cell."""
     c = PixelCanvas(96, 72)
     t = f / (n - 1)
-    cx, cy = 48, 38
-    erode = max(0.0, (t - 0.62) / 0.38)
+    cx, cy = 48, 36
+    erode = max(0.0, (t - 0.66) / 0.34)
 
-    # Central vertical sky bolt + jagged zigzag segments
+    # Thick central vertical sky bolt + jagged zigzag segments
     pts = [
-        (cx + int(math.sin(f * 2.1) * 5), 4),
-        (cx - 10 + (f % 3) * 3, 18),
-        (cx + 8 - (f % 2) * 4, 30),
-        (cx - 4, 44),
-        (cx + 6, 60),
+        (cx + int(math.sin(f * 2.1) * 8), 2),
+        (cx - 14 + (f % 3) * 4, 16),
+        (cx + 12 - (f % 2) * 5, 30),
+        (cx - 8, 46),
+        (cx + 10, 68),
     ]
-    core_r = 3.2 if t < 0.45 else 2.0
+    core_r = 4.4 if t < 0.55 else 2.8
     for i in range(len(pts) - 1):
         x0, y0 = pts[i]
         x1, y1 = pts[i + 1]
-        c.draw_line(x0, y0, x1, y1, core_r + 2.2, 1)
-        c.draw_line(x0, y0, x1, y1, core_r + 1.0, 2)
+        c.draw_line(x0, y0, x1, y1, core_r + 2.8, 1)
+        c.draw_line(x0, y0, x1, y1, core_r + 1.4, 2)
         c.draw_line(x0, y0, x1, y1, core_r, 3)
-        c.draw_line(x0, y0, x1, y1, max(1.0, core_r - 1.2), 4)
+        c.draw_line(x0, y0, x1, y1, max(1.4, core_r - 1.4), 4)
 
-    # Radial cracking lightning branches
-    branch_angles = [-2.6, -1.9, -0.5, 0.25, 0.95, 2.4, 3.0]
-    reach = 22 + min(1.0, t * 2.0) * 20
+    # Wide radial cracking lightning branches reaching 90%+ of 96x72 frame
+    branch_angles = [-2.9, -2.35, -1.75, -0.95, -0.35, 0.2, 0.8, 1.5, 2.25, 2.85]
+    reach = 30 + min(1.0, t * 2.2 + 0.15) * 16
     for bi, ang in enumerate(branch_angles):
         bx, by = float(cx), float(cy)
         segs = 4
         for s in range(segs):
-            jitter = (hash2(bi, s + f * 7, 404) - 0.5) * 0.95
+            jitter = (hash2(bi, s + f * 7, 404) - 0.5) * 0.90
             a2 = ang + jitter
             step = reach / segs
             nx = bx + math.cos(a2) * step
-            ny = by + math.sin(a2) * step * 0.78
-            rad = max(0.6, (2.2 - s * 0.45) * (1.0 - erode * 0.5))
-            c.draw_line(bx, by, nx, ny, rad + 1.0, 2)
+            ny = by + math.sin(a2) * step * 0.76
+            rad = max(1.0, (3.2 - s * 0.55) * (1.0 - erode * 0.45))
+            c.draw_line(bx, by, nx, ny, rad + 1.8, 1)
+            c.draw_line(bx, by, nx, ny, rad + 0.9, 2)
             c.draw_line(bx, by, nx, ny, rad, 4 if s < 2 else 3)
             bx, by = nx, ny
 
-    # Peak center discharge star
-    if 0.1 <= t <= 0.65:
-        c.fill_disc(cx, cy, 8, 3)
-        c.fill_disc(cx, cy, 5, 4)
-        c.draw_cross(cx, cy, 14, 4)
+    # Bold peak center discharge star + shock ring
+    if 0.05 <= t <= 0.72:
+        c.draw_ring_ellipse(cx, cy, 24 + t * 18, 14 + t * 10, 2.5, 2)
+        c.fill_disc(cx, cy, 12, 3)
+        c.fill_disc(cx, cy, 7.5, 4)
+        c.draw_cross(cx, cy, 22, 4)
 
     if erode > 0:
-        c.erode(erode * 0.88, seed=400 + f * 43)
+        c.erode(erode * 0.86, seed=400 + f * 43)
     return c
 
 
 def gen_void_vortex(f: int, n: int) -> PixelCanvas:
-    """96x96, 10 frames: dark obsidian core with swirling magenta/cyan accretion ring & debris."""
+    """96x96, 10 frames: massive obsidian singularity with wide swirling magenta/cyan arms."""
     c = PixelCanvas(96, 96)
     t = f / (n - 1)
     cx, cy = 48, 48
-    grow = min(1.0, t * 2.2)
-    erode = max(0.0, (t - 0.68) / 0.32)
+    grow = min(1.0, t * 2.3 + 0.15)
+    erode = max(0.0, (t - 0.70) / 0.30)
 
-    # Outer swirling spiral accretion arms
-    max_r = 40 * (0.45 + 0.55 * grow)
-    arms = 4
+    # Wide outer swirling spiral accretion arms filling 92% of 96x96 box
+    max_r = 45 * (0.55 + 0.45 * grow)
+    arms = 5
     for a_idx in range(arms):
         base_ang = a_idx * (math.pi * 2 / arms) + t * 5.2
-        for s in range(28):
-            u = s / 27.0
-            r = 10 + u * (max_r - 10)
-            ang = base_ang + u * 2.8
+        for s in range(30):
+            u = s / 29.0
+            r = 12 + u * (max_r - 12)
+            ang = base_ang + u * 2.9
             px = cx + math.cos(ang) * r
-            py = cy + math.sin(ang) * r * 0.82
-            thick = 3.4 * (1.0 - u * 0.55)
-            lvl = 3 if (a_idx % 2 == 0 and u < 0.55) else 2
-            c.fill_disc(px, py, thick + 1.0, 1)
+            py = cy + math.sin(ang) * r * 0.86
+            thick = 4.6 * (1.0 - u * 0.45)
+            lvl = 3 if (a_idx % 2 == 0 and u < 0.62) else 2
+            c.fill_disc(px, py, thick + 1.4, 1)
             c.fill_disc(px, py, thick, lvl)
-            if u < 0.28:
-                c.fill_disc(px, py, max(1.0, thick - 1.2), 4)
+            if u < 0.34:
+                c.fill_disc(px, py, max(1.4, thick - 1.4), 4)
 
-    # Bright accretion rim ring
-    ring_r = 16 + 6 * math.sin(t * math.pi)
-    c.draw_ring_ellipse(cx, cy, ring_r + 3, (ring_r + 3) * 0.82, 3.0, 2)
-    c.draw_ring_ellipse(cx, cy, ring_r, ring_r * 0.82, 2.2, 3)
-    c.draw_ring_ellipse(cx, cy, ring_r - 1, (ring_r - 1) * 0.82, 1.2, 4)
+    # Thick bright accretion rim ring
+    ring_r = 21 + 7 * math.sin(t * math.pi)
+    c.draw_ring_ellipse(cx, cy, ring_r + 4, (ring_r + 4) * 0.86, 4.0, 2)
+    c.draw_ring_ellipse(cx, cy, ring_r, ring_r * 0.86, 3.0, 3)
+    c.draw_ring_ellipse(cx, cy, ring_r - 1.5, (ring_r - 1.5) * 0.86, 1.8, 4)
 
-    # Dark obsidian singularity core (carved inside then filled with outline/shadow)
-    core_r = 11 * (0.5 + 0.5 * math.sin(min(1.0, t * 1.25) * math.pi))
+    # Dark obsidian singularity core
+    core_r = 14 * (0.55 + 0.45 * math.sin(min(1.0, t * 1.25) * math.pi))
     if core_r > 2:
         c.carve_disc(cx, cy, core_r)
-        # Keep inner obsidian rim dark via shadow level
-        c.fill_disc(cx, cy, core_r - 1.5, 1)
+        c.fill_disc(cx, cy, core_r - 1.8, 1)
 
-    # Orbiting pixel debris shards
-    for k in range(10):
-        ang = k * 0.63 + t * 6.5
-        r = 22 + (k % 4) * 5 + t * 6
+    # Dense orbiting pixel debris shards
+    for k in range(14):
+        ang = k * 0.45 + t * 6.5
+        r = 26 + (k % 4) * 5 + t * 5
         px = int(round(cx + math.cos(ang) * r))
-        py = int(round(cy + math.sin(ang) * r * 0.82))
-        c.fill_rect(px - 1, py - 1, 2, 2, 4 if k % 3 == 0 else 3)
+        py = int(round(cy + math.sin(ang) * r * 0.86))
+        c.fill_rect(px - 1, py - 1, 3, 3, 4 if k % 3 == 0 else 3)
 
     if erode > 0:
-        c.erode(erode * 0.88, seed=500 + f * 47)
+        c.erode(erode * 0.86, seed=500 + f * 47)
     return c
 
 
 def gen_fire_blast(f: int, n: int) -> PixelCanvas:
-    """72x72, 8 frames: blazing white-yellow core explosion + crimson dark-rimmed shockwave."""
+    """72x72, 8 frames: massive blazing white-yellow explosion + wide crimson shockwave."""
     c = PixelCanvas(72, 72)
     t = f / (n - 1)
-    cx, cy = 36, 38
-    grow = min(1.0, t * 2.2)
-    erode = max(0.0, (t - 0.58) / 0.42)
+    cx, cy = 36, 37
+    erode = max(0.0, (t - 0.64) / 0.36)
 
-    # Expanding shockwave ring
-    ring_r = 10 + t * 24
-    c.draw_ring_ellipse(cx, cy, ring_r, ring_r * 0.85, 3.2 * (1.0 - t * 0.5), 1)
-    c.draw_ring_ellipse(cx, cy, ring_r - 1, (ring_r - 1) * 0.85, 2.0 * (1.0 - t * 0.5), 2)
+    # Wide expanding shockwave ring filling ~94% of 72x72
+    ring_r = 14 + t * 20
+    c.draw_ring_ellipse(cx, cy, ring_r, ring_r * 0.88, 4.2 * (1.0 - t * 0.4), 1)
+    c.draw_ring_ellipse(cx, cy, ring_r - 1.2, (ring_r - 1.2) * 0.88, 2.8 * (1.0 - t * 0.4), 2)
 
-    # Jagged flame crown petals
-    petals = 10
-    base_r = 22 * math.sin(min(1.0, t * 1.25) * math.pi)
-    if base_r > 2:
+    # Huge jagged flame crown petals
+    petals = 12
+    base_r = 27 * math.sin(min(1.0, t * 1.2 + 0.14) * math.pi)
+    if base_r > 3:
         c.fill_disc(cx, cy, base_r, 1)
-        c.fill_disc(cx, cy, base_r * 0.82, 2)
+        c.fill_disc(cx, cy, base_r * 0.84, 2)
         for p_i in range(petals):
             ang = p_i * (math.pi * 2 / petals) + t * 1.2
-            spike_len = base_r * (1.28 + 0.25 * math.sin(p_i * 2.7 + f))
+            spike_len = min(34.0, base_r * (1.28 + 0.22 * math.sin(p_i * 2.7 + f)))
             tx = cx + math.cos(ang) * spike_len
-            ty = cy + math.sin(ang) * spike_len - 3
-            c.draw_line(cx, cy, tx, ty, 3.2 * (1.0 - t * 0.4), 2)
-            c.draw_line(cx, cy, cx + (tx - cx) * 0.72, cy + (ty - cy) * 0.72, 2.2, 3)
+            ty = cy + math.sin(ang) * spike_len - 2
+            c.draw_line(cx, cy, tx, ty, 4.2 * (1.0 - t * 0.35), 2)
+            c.draw_line(cx, cy, cx + (tx - cx) * 0.76, cy + (ty - cy) * 0.76, 3.0, 3)
 
-        # Blazing white-yellow hot core
-        if t < 0.65:
-            c.fill_disc(cx, cy - 1, base_r * 0.52, 3)
-            c.fill_disc(cx, cy - 1, base_r * 0.30, 4)
+        if t < 0.70:
+            c.fill_disc(cx, cy - 1, base_r * 0.56, 3)
+            c.fill_disc(cx, cy - 1, base_r * 0.34, 4)
 
     # Flying sparks / embers
-    for k in range(10):
-        ang = k * 0.65 + 0.3
-        dist = 14 + t * 22 + (k % 3) * 4
+    for k in range(14):
+        ang = k * 0.46 + 0.3
+        dist = 18 + t * 17 + (k % 3) * 3
         ex = int(round(cx + math.cos(ang) * dist))
-        ey = int(round(cy + math.sin(ang) * dist - t * 8))
-        c.fill_rect(ex, ey, 2, 2, 4 if k % 2 == 0 else 3)
+        ey = int(round(cy + math.sin(ang) * dist - t * 6))
+        c.fill_rect(ex - 1, ey - 1, 3, 3, 4 if k % 2 == 0 else 3)
 
     if erode > 0:
-        c.erode(erode * 0.90, seed=600 + f * 53)
+        c.erode(erode * 0.88, seed=600 + f * 53)
     return c
 
 
 def gen_frost_nova(f: int, n: int) -> PixelCanvas:
-    """80x72, 8 frames: sharp radial ice crystal spikes + pale cyan shards."""
+    """80x72, 8 frames: massive radial ice crystal spikes filling 92% of cell."""
     c = PixelCanvas(80, 72)
     t = f / (n - 1)
-    cx, cy = 40, 44
-    grow = min(1.0, t * 2.3)
-    erode = max(0.0, (t - 0.60) / 0.40)
+    cx, cy = 40, 46
+    grow = min(1.0, t * 2.3 + 0.16)
+    erode = max(0.0, (t - 0.65) / 0.35)
 
-    # Ground frost ring
-    c.draw_ring_ellipse(cx, cy + 6, 32 * grow, 11 * grow, 3.0, 1)
-    c.draw_ring_ellipse(cx, cy + 6, 30 * grow, 10 * grow, 1.8, 3)
+    # Wide ground frost ring
+    c.draw_ring_ellipse(cx, cy + 7, 37 * grow, 13 * grow, 4.0, 1)
+    c.draw_ring_ellipse(cx, cy + 7, 35 * grow, 12 * grow, 2.5, 3)
 
-    # 8 razor-sharp ice crystal spikes bursting radially upward & outward
+    # 9 tall, thick razor-sharp ice crystal spikes bursting outward
     spikes = [
-        (-math.pi * 0.5, 34),
-        (-math.pi * 0.72, 30),
-        (-math.pi * 0.28, 30),
-        (-math.pi * 0.90, 28),
-        (-math.pi * 0.10, 28),
-        (math.pi * 0.12, 22),
-        (math.pi * 0.88, 22),
-        (math.pi * 0.5, 16),
+        (-math.pi * 0.5, 43),
+        (-math.pi * 0.68, 40),
+        (-math.pi * 0.32, 40),
+        (-math.pi * 0.85, 37),
+        (-math.pi * 0.15, 37),
+        (-math.pi * 0.96, 34),
+        (-math.pi * 0.04, 34),
+        (math.pi * 0.12, 26),
+        (math.pi * 0.88, 26),
     ]
     for i, (ang, length) in enumerate(spikes):
         L = length * grow
         ex = cx + math.cos(ang) * L
-        ey = cy + math.sin(ang) * L * 0.86
-        # Tapered faceted crystal spike
-        steps = 16
+        ey = cy + math.sin(ang) * L * 0.90
+        steps = 18
         for s in range(steps):
             u = s / (steps - 1)
             px = cx + (ex - cx) * u
             py = cy + (ey - cy) * u
-            w_rad = (1.0 - u) * 4.5 + 0.6
+            w_rad = (1.0 - u) * 5.8 + 0.9
             c.fill_disc(px, py, w_rad, 1)
-            c.fill_disc(px - 0.5, py - 0.5, max(0.8, w_rad * 0.72), 2)
-            c.fill_disc(px - 0.8, py - 0.8, max(0.6, w_rad * 0.42), 3)
-            if u > 0.45 or u < 0.2:
+            c.fill_disc(px - 0.6, py - 0.6, max(1.0, w_rad * 0.74), 2)
+            c.fill_disc(px - 1.0, py - 1.0, max(0.8, w_rad * 0.45), 3)
+            if u > 0.40 or u < 0.22:
                 c.set_max(int(round(px)), int(round(py)), 4)
 
     # Central glacial star flash
-    if t < 0.6:
-        c.fill_disc(cx, cy, 6, 4)
-        c.draw_cross(cx, cy, 11, 4)
+    if t < 0.68:
+        c.fill_disc(cx, cy, 8.5, 4)
+        c.draw_cross(cx, cy, 16, 4)
 
     # Flying diamond ice shards
-    for k in range(10):
-        ang = k * (math.pi * 2 / 10) + 0.2
-        d = 16 + t * 24
+    for k in range(12):
+        ang = k * (math.pi * 2 / 12) + 0.2
+        d = 20 + t * 18
         sx = int(round(cx + math.cos(ang) * d))
-        sy = int(round(cy + math.sin(ang) * d * 0.75))
-        c.draw_cross(sx, sy, 1, 4 if k % 2 == 0 else 3)
+        sy = int(round(cy + math.sin(ang) * d * 0.78))
+        c.draw_cross(sx, sy, 2, 4 if k % 2 == 0 else 3)
 
     if erode > 0:
-        c.erode(erode * 0.88, seed=700 + f * 59)
+        c.erode(erode * 0.86, seed=700 + f * 59)
     return c
 
 
 def gen_heal_pillar(f: int, n: int) -> PixelCanvas:
-    """64x88, 8 frames: tall emerald-gold-white vertical sanctuary beam + rising pixel crosses."""
+    """64x88, 8 frames: wide towering emerald-gold sanctuary pillar + bold pixel crosses."""
     c = PixelCanvas(64, 88)
     t = f / (n - 1)
-    cx, base_y = 32, 76
-    erode = max(0.0, (t - 0.65) / 0.35)
+    cx, base_y = 32, 78
+    erode = max(0.0, (t - 0.68) / 0.32)
 
-    # Base sanctuary halo ring
-    ring_rx = 22 * (0.6 + 0.4 * math.sin(min(1.0, t * 1.3) * math.pi))
-    c.draw_ring_ellipse(cx, base_y, ring_rx, 7.5, 3.0, 1)
-    c.draw_ring_ellipse(cx, base_y, ring_rx - 1, 6.5, 1.8, 3)
-    c.draw_ring_ellipse(cx, base_y, ring_rx * 0.65, 4.5, 1.2, 4)
+    # Wide base sanctuary halo ring filling ~92% of 64px width
+    ring_rx = 29 * (0.65 + 0.35 * math.sin(min(1.0, t * 1.3) * math.pi))
+    c.draw_ring_ellipse(cx, base_y, ring_rx, 9.5, 4.0, 1)
+    c.draw_ring_ellipse(cx, base_y, ring_rx - 1.2, 8.2, 2.5, 3)
+    c.draw_ring_ellipse(cx, base_y, ring_rx * 0.68, 5.5, 1.6, 4)
 
-    # Tall luminous vertical beam column
-    beam_w = int(round(16 * math.sin(min(1.0, t * 1.15 + 0.12) * math.pi)))
-    top_y = int(round(base_y - 68 * min(1.0, t * 2.4 + 0.25)))
+    # Wide towering luminous vertical beam column
+    beam_w = int(round(22 * math.sin(min(1.0, t * 1.12 + 0.16) * math.pi)))
+    top_y = int(round(base_y - 74 * min(1.0, t * 2.5 + 0.30)))
     if beam_w >= 2:
         c.fill_rect(cx - beam_w, top_y, beam_w * 2, base_y - top_y, 1)
-        inner1 = max(1, int(beam_w * 0.72))
+        inner1 = max(2, int(beam_w * 0.76))
         c.fill_rect(cx - inner1, top_y + 2, inner1 * 2, base_y - top_y - 2, 2)
-        inner2 = max(1, int(beam_w * 0.44))
-        c.fill_rect(cx - inner2, top_y + 4, inner2 * 2, base_y - top_y - 4, 3)
-        inner3 = max(1, int(beam_w * 0.22))
-        c.fill_rect(cx - inner3, top_y + 6, inner3 * 2, base_y - top_y - 6, 4)
+        inner2 = max(1, int(beam_w * 0.50))
+        c.fill_rect(cx - inner2, top_y + 3, inner2 * 2, base_y - top_y - 3, 3)
+        inner3 = max(1, int(beam_w * 0.26))
+        c.fill_rect(cx - inner3, top_y + 5, inner3 * 2, base_y - top_y - 5, 4)
 
-    # Rising pixel '+' crosses and golden-white sparkles
-    crosses = [(-14, 0.0), (13, 0.15), (-8, 0.30), (10, 0.45), (0, 0.20)]
+    # Bold rising pixel '+' crosses and golden-white sparkles
+    crosses = [(-18, 0.0), (17, 0.14), (-10, 0.28), (12, 0.42), (0, 0.18), (-4, 0.58)]
     for ox, phase in crosses:
         u = (t * 1.15 + phase) % 1.0
-        px = int(round(cx + ox + math.sin(u * 6.0) * 2))
-        py = int(round(base_y - 8 - u * 62))
-        c.draw_cross(px, py, 3, 3)
-        c.draw_cross(px, py, 2, 4)
+        px = int(round(cx + ox + math.sin(u * 6.0) * 2.5))
+        py = int(round(base_y - 8 - u * 68))
+        c.draw_cross(px, py, 5, 2)
+        c.draw_cross(px, py, 4, 3)
+        c.draw_cross(px, py, 3, 4)
 
-    for k in range(8):
-        px = int(round(cx + math.sin(k * 1.9 + t * 4) * 18))
-        py = int(round(base_y - 6 - ((t * 68 + k * 9) % 66)))
-        c.fill_rect(px, py, 2, 2, 4 if k % 2 == 0 else 3)
+    for k in range(10):
+        px = int(round(cx + math.sin(k * 1.9 + t * 4) * 24))
+        py = int(round(base_y - 6 - ((t * 72 + k * 9) % 72)))
+        c.fill_rect(px - 1, py - 1, 3, 3, 4 if k % 2 == 0 else 3)
 
     if erode > 0:
-        c.erode(erode * 0.85, seed=800 + f * 61)
+        c.erode(erode * 0.84, seed=800 + f * 61)
     return c
 
 
 def gen_meteor_impact(f: int, n: int) -> PixelCanvas:
-    """88x88, 8 frames: descending fiery meteor -> ground shockwave + rock debris."""
+    """88x88, 8 frames: giant blazing meteor -> massive shockwave, fire plume & rock debris."""
     c = PixelCanvas(88, 88)
     t = f / (n - 1)
-    cx, gy = 44, 68
-    erode = max(0.0, (t - 0.65) / 0.35)
+    cx, gy = 44, 70
+    erode = max(0.0, (t - 0.68) / 0.32)
 
-    if t < 0.40:
-        # Descending blazing meteor from top-left to ground center
-        u = t / 0.40
-        mx = 18 + (cx - 18) * u
+    if t < 0.36:
+        # Giant descending blazing meteor from top-left to ground center
+        u = t / 0.36
+        mx = 16 + (cx - 16) * u
         my = 14 + (gy - 14) * u
-        # Fiery tail streak
-        c.draw_line(mx - 22, my - 26, mx, my, 6.0, 1)
-        c.draw_line(mx - 18, my - 21, mx, my, 4.5, 2)
-        c.draw_line(mx - 12, my - 14, mx, my, 3.0, 3)
-        # Meteor boulder core
-        c.fill_disc(mx, my, 10, 1)
-        c.fill_disc(mx, my, 7.5, 2)
-        c.fill_disc(mx + 1, my + 1, 5.0, 3)
-        c.fill_disc(mx + 1, my + 1, 2.8, 4)
+        c.draw_line(mx - 26, my - 30, mx, my, 9.0, 1)
+        c.draw_line(mx - 22, my - 25, mx, my, 6.8, 2)
+        c.draw_line(mx - 15, my - 17, mx, my, 4.5, 3)
+        c.fill_disc(mx, my, 14, 1)
+        c.fill_disc(mx, my, 10.5, 2)
+        c.fill_disc(mx + 1, my + 1, 7.0, 3)
+        c.fill_disc(mx + 1, my + 1, 4.0, 4)
     else:
-        # Impact detonation + expanding isometric shockwave + flying rock chunks
-        u = (t - 0.40) / 0.60
-        ring_rx = 14 + u * 28
-        ring_ry = 6 + u * 11
-        c.draw_ring_ellipse(cx, gy, ring_rx, ring_ry, 4.0 * (1.0 - u * 0.4), 1)
-        c.draw_ring_ellipse(cx, gy, ring_rx - 1, ring_ry - 0.5, 2.4 * (1.0 - u * 0.4), 3)
+        # Massive impact detonation + wide isometric shockwave + towering fire plume
+        u = (t - 0.36) / 0.64
+        ring_rx = 18 + u * 24
+        ring_ry = 7 + u * 10
+        c.draw_ring_ellipse(cx, gy, ring_rx, ring_ry, 5.0 * (1.0 - u * 0.35), 1)
+        c.draw_ring_ellipse(cx, gy, ring_rx - 1.2, ring_ry - 0.6, 3.2 * (1.0 - u * 0.35), 3)
 
-        # Vertical fire plume eruption
-        plume_h = 44 * math.sin(min(1.0, u * 1.15) * math.pi)
-        if plume_h > 4:
-            c.fill_ellipse(cx, gy - plume_h * 0.45, 16 * (1.0 - u * 0.3), plume_h * 0.55, 1)
-            c.fill_ellipse(cx, gy - plume_h * 0.45, 12 * (1.0 - u * 0.3), plume_h * 0.45, 2)
-            c.fill_ellipse(cx, gy - plume_h * 0.38, 8 * (1.0 - u * 0.35), plume_h * 0.32, 3)
-            if u < 0.45:
-                c.fill_disc(cx, gy - 8, 8, 4)
+        plume_h = 62 * math.sin(min(1.0, u * 1.12 + 0.12) * math.pi)
+        if plume_h > 5:
+            c.fill_ellipse(cx, gy - plume_h * 0.48, 24 * (1.0 - u * 0.25), plume_h * 0.56, 1)
+            c.fill_ellipse(cx, gy - plume_h * 0.48, 18 * (1.0 - u * 0.25), plume_h * 0.46, 2)
+            c.fill_ellipse(cx, gy - plume_h * 0.40, 12 * (1.0 - u * 0.30), plume_h * 0.34, 3)
+            if u < 0.52:
+                c.fill_disc(cx, gy - 10, 11, 4)
 
-        # Flying rock debris chunks
-        debris = [(-1.0, 34), (-0.55, 42), (0.55, 40), (1.0, 32), (-0.25, 48), (0.28, 46)]
+        debris = [
+            (-1.0, 44),
+            (-0.62, 56),
+            (0.62, 54),
+            (1.0, 42),
+            (-0.30, 62),
+            (0.32, 60),
+            (-0.85, 30),
+            (0.85, 32),
+        ]
         for di, (dx_dir, peak_h) in enumerate(debris):
-            rx = cx + dx_dir * (10 + u * 30)
+            rx = cx + dx_dir * (12 + u * 30)
             ry = gy - math.sin(u * math.pi) * peak_h - 4
-            c.fill_disc(rx, ry, 3.0 if di % 2 == 0 else 2.2, 1)
-            c.fill_disc(rx - 0.5, ry - 0.5, 1.5, 3 if di % 2 == 0 else 2)
+            c.fill_disc(rx, ry, 4.0 if di % 2 == 0 else 3.0, 1)
+            c.fill_disc(rx - 0.6, ry - 0.6, 2.2, 3 if di % 2 == 0 else 2)
 
     if erode > 0:
-        c.erode(erode * 0.88, seed=900 + f * 67)
+        c.erode(erode * 0.86, seed=900 + f * 67)
     return c
 
 
 def gen_dragon_beam(f: int, n: int) -> PixelCanvas:
-    """96x48, 8 frames: wide horizontal energy torrent with white core & crackling arcs."""
+    """96x48, 8 frames: massive full-height horizontal energy torrent + crackling plasma arcs."""
     c = PixelCanvas(96, 48)
     t = f / (n - 1)
     cy = 24
-    erode = max(0.0, (t - 0.65) / 0.35)
+    erode = max(0.0, (t - 0.68) / 0.32)
 
-    beam_len = int(round(88 * min(1.0, t * 2.8 + 0.22)))
-    half_h = 12 * math.sin(min(1.0, t * 1.15 + 0.1) * math.pi)
-    half_h = max(3.0, half_h)
+    beam_len = int(round(90 * min(1.0, t * 2.9 + 0.28)))
+    half_h = 17.5 * math.sin(min(1.0, t * 1.12 + 0.14) * math.pi)
+    half_h = max(4.5, half_h)
 
-    # Beam muzzle flare on left
-    c.fill_disc(10, cy, half_h * 1.15, 2)
-    c.fill_disc(10, cy, half_h * 0.72, 4)
+    # Massive beam muzzle flare on left
+    c.fill_disc(10, cy, min(21.0, half_h * 1.18), 2)
+    c.fill_disc(10, cy, min(14.0, half_h * 0.78), 4)
 
-    # Main horizontal torrent with rippling plasma edge
-    for x in range(8, min(c.w - 4, 8 + beam_len)):
-        wave = math.sin(x * 0.25 - t * 14.0) * 2.2
-        local_h = half_h + wave
+    # Full-width horizontal torrent with rippling plasma edge
+    for x in range(6, min(c.w - 3, 6 + beam_len)):
+        wave = math.sin(x * 0.25 - t * 14.0) * 2.6
+        local_h = min(21.0, half_h + wave)
         for dy in range(-int(local_h) - 1, int(local_h) + 2):
             ad = abs(dy)
-            if ad <= local_h * 0.28:
+            if ad <= local_h * 0.34:
                 c.set_max(x, cy + dy, 4)
-            elif ad <= local_h * 0.56:
+            elif ad <= local_h * 0.62:
                 c.set_max(x, cy + dy, 3)
-            elif ad <= local_h * 0.84:
+            elif ad <= local_h * 0.86:
                 c.set_max(x, cy + dy, 2)
             elif ad <= local_h:
                 c.set_max(x, cy + dy, 1)
 
-    # Crackling edge plasma arcs
+    # Bold crackling edge plasma arcs
     for k in range(3):
-        prev_x, prev_y = 12.0, float(cy)
+        prev_x, prev_y = 10.0, float(cy)
         for s in range(1, 7):
-            nx = 12 + (beam_len - 10) * (s / 6.0)
-            ny = cy + math.sin(s * 2.3 + k * 2.1 + f * 1.7) * (half_h + 4.5)
-            c.draw_line(prev_x, prev_y, nx, ny, 0.9, 3 if k > 0 else 4)
+            nx = 10 + (beam_len - 8) * (s / 6.0)
+            ny = cy + math.sin(s * 2.3 + k * 2.1 + f * 1.7) * min(21.0, half_h + 4.0)
+            c.draw_line(prev_x, prev_y, nx, ny, 1.3, 3 if k > 0 else 4)
             prev_x, prev_y = nx, ny
 
-    # Impact burst at beam tip
-    tip_x = min(c.w - 8, 8 + beam_len)
-    c.fill_disc(tip_x, cy, half_h * 0.9, 3)
-    c.fill_disc(tip_x, cy, half_h * 0.45, 4)
+    # Giant impact burst at beam tip
+    tip_x = min(c.w - 6, 6 + beam_len)
+    c.fill_disc(tip_x, cy, min(20.0, half_h * 1.05), 3)
+    c.fill_disc(tip_x, cy, min(12.0, half_h * 0.56), 4)
 
     if erode > 0:
-        c.erode(erode * 0.88, seed=1000 + f * 71)
+        c.erode(erode * 0.86, seed=1000 + f * 71)
     return c
 
 
 def gen_arrow_barrage(f: int, n: int) -> PixelCanvas:
-    """80x80, 8 frames: dense diagonal smear-frame arrow rain + ground impact sparks."""
+    """80x80, 8 frames: dense bold diagonal smear-frame arrow rain filling 90% of cell."""
     c = PixelCanvas(80, 80)
     t = f / (n - 1)
-    erode = max(0.0, (t - 0.68) / 0.32)
+    erode = max(0.0, (t - 0.70) / 0.30)
 
     arrows = [
-        (16, 60, 0.00),
-        (30, 66, 0.08),
-        (44, 62, 0.04),
-        (56, 68, 0.14),
-        (24, 70, 0.20),
-        (38, 72, 0.26),
-        (52, 64, 0.18),
-        (64, 70, 0.30),
+        (12, 62, 0.00),
+        (26, 68, 0.06),
+        (40, 62, 0.03),
+        (54, 70, 0.10),
+        (68, 64, 0.14),
+        (18, 72, 0.18),
+        (34, 74, 0.22),
+        (48, 66, 0.16),
+        (62, 72, 0.26),
+        (72, 70, 0.28),
     ]
     for i, (tx, ty, delay) in enumerate(arrows):
-        u = (t - delay) * 1.75
+        u = (t - delay) * 1.85
         if u < 0.0:
             continue
-        if u < 0.78:
-            # Diagonal streak falling down-right onto target zone
-            prog = u / 0.78
-            hx = tx - 26 * (1.0 - prog)
-            hy = ty - 54 * (1.0 - prog)
-            sx = hx - 10
-            sy = hy - 20
-            c.draw_line(sx, sy, hx, hy, 1.8, 1)
-            c.draw_line(sx, sy, hx, hy, 1.1, 2)
-            c.draw_line(hx - 4, hy - 8, hx, hy, 1.0, 3)
-            c.fill_disc(hx, hy, 1.8, 4)
+        if u < 0.76:
+            prog = u / 0.76
+            hx = tx - 28 * (1.0 - prog)
+            hy = ty - 60 * (1.0 - prog)
+            sx = hx - 14
+            sy = hy - 26
+            c.draw_line(sx, sy, hx, hy, 2.5, 1)
+            c.draw_line(sx, sy, hx, hy, 1.6, 2)
+            c.draw_line(hx - 6, hy - 12, hx, hy, 1.4, 3)
+            c.fill_disc(hx, hy, 2.6, 4)
         else:
-            # Ground impact star spark + embedded shaft
-            iu = min(1.0, (u - 0.78) / 0.22)
-            spark_r = int(round(6 * (1.0 - iu * 0.5)))
-            c.draw_cross(tx, ty, spark_r, 4 if iu < 0.5 else 3)
-            c.draw_line(tx - 5, ty - 10, tx, ty, 1.0, 2)
-            c.draw_ring_ellipse(tx, ty, 4 + iu * 6, 2 + iu * 2.5, 1.2, 3)
+            iu = min(1.0, (u - 0.76) / 0.24)
+            spark_r = int(round(9 * (1.0 - iu * 0.45)))
+            c.draw_cross(tx, ty, spark_r, 4 if iu < 0.55 else 3)
+            c.draw_line(tx - 7, ty - 14, tx, ty, 1.5, 2)
+            c.draw_ring_ellipse(tx, ty, 6 + iu * 8, 2.5 + iu * 3.5, 1.8, 3)
 
     if erode > 0:
-        c.erode(erode * 0.85, seed=1100 + f * 73)
+        c.erode(erode * 0.84, seed=1100 + f * 73)
     return c
 
 
 def gen_hit_spark(f: int, n: int) -> PixelCanvas:
-    """40x40, 6 frames: punchy 4-point star flash + radial pixel shards."""
+    """40x40, 6 frames: bold 4-point star flash + diagonal spikes filling 92% of cell."""
     c = PixelCanvas(40, 40)
     t = f / (n - 1)
     cx, cy = 20, 20
-    erode = max(0.0, (t - 0.55) / 0.45)
+    erode = max(0.0, (t - 0.58) / 0.42)
 
-    arm = int(round(16 * math.sin(min(1.0, t * 1.3 + 0.15) * math.pi)))
+    arm = int(round(18 * math.sin(min(1.0, t * 1.25 + 0.18) * math.pi)))
     if arm > 1:
-        # Bold 4-point star cross
-        c.draw_line(cx - arm, cy, cx + arm, cy, 2.0 * (1.0 - t * 0.5), 2)
-        c.draw_line(cx, cy - arm, cx, cy + arm, 2.0 * (1.0 - t * 0.5), 2)
-        c.draw_line(cx - arm, cy, cx + arm, cy, 1.0, 4)
-        c.draw_line(cx, cy - arm, cx, cy + arm, 1.0, 4)
+        c.draw_line(cx - arm, cy, cx + arm, cy, 2.8 * (1.0 - t * 0.45), 2)
+        c.draw_line(cx, cy - arm, cx, cy + arm, 2.8 * (1.0 - t * 0.45), 2)
+        c.draw_line(cx - arm, cy, cx + arm, cy, 1.4, 4)
+        c.draw_line(cx, cy - arm, cx, cy + arm, 1.4, 4)
 
-        # Diagonal X spikes
-        diag = int(round(arm * 0.65))
-        c.draw_line(cx - diag, cy - diag, cx + diag, cy + diag, 1.1, 3)
-        c.draw_line(cx - diag, cy + diag, cx + diag, cy - diag, 1.1, 3)
+        diag = int(round(arm * 0.72))
+        c.draw_line(cx - diag, cy - diag, cx + diag, cy + diag, 1.6, 3)
+        c.draw_line(cx - diag, cy + diag, cx + diag, cy - diag, 1.6, 3)
 
-        if t < 0.5:
-            c.fill_disc(cx, cy, 4.5, 4)
+        if t < 0.55:
+            c.fill_disc(cx, cy, 6.0, 4)
 
-    # Radial pixel shards flying outward
     for k in range(8):
         ang = k * (math.pi / 4) + 0.35
-        d = 6 + t * 12
+        d = 7 + t * 11
         sx = int(round(cx + math.cos(ang) * d))
         sy = int(round(cy + math.sin(ang) * d))
-        c.fill_rect(sx, sy, 2, 2, 4 if k % 2 == 0 else 3)
+        c.fill_rect(sx - 1, sy - 1, 3, 3, 4 if k % 2 == 0 else 3)
 
     if erode > 0:
-        c.erode(erode * 0.90, seed=1200 + f * 79)
+        c.erode(erode * 0.88, seed=1200 + f * 79)
     return c
 
 
