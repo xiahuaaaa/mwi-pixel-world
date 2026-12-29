@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MWI · Pixel World
 // @namespace    mwi-pixel-world
-// @version      0.9.1
+// @version      0.9.2
 // @description  Milky Way Idle — State-Driven Multi-Scene Router & All 13 MWI Skill + Idle Hi-Bit WebGL2 Scenes
 // @match        https://www.milkywayidle.com/*
 // @match        https://test.milkywayidle.com/*
@@ -1250,7 +1250,7 @@
       }
       typeof pr.doubleProgressCount == "number" && Number.isFinite(pr.doubleProgressCount) && (doubleProgressCount = pr.doubleProgressCount), (pr.isDoubleProgress === !0 || pr.doubleProgress === !0) && (isDoubleProgress = !0);
     }
-    let active = !!(hasLbm || hasCl && cl.isActive !== !1 && (activeRoom !== null || typeof cl.currentFloor == "number" || cl.roomData || cl.pathData));
+    let active = !!(hasLbm || hasLrp || hasCl && (cl.isActive === !0 || cl.inLabyrinth === !0) || activeRoom && (activeRoom.inProgress === !0 || activeRoom.isActive === !0));
     return {
       telemetry: Object.freeze({
         active,
@@ -1267,7 +1267,9 @@
       battleAllies,
       battleMonsters,
       doubleProgressCount,
-      isDoubleProgress
+      isDoubleProgress,
+      hasLiveBattleMonsters: hasLbm,
+      hasLiveRoomProgress: hasLrp
     };
   }
   function scoreLabyrinthCandidate(obj) {
@@ -1920,7 +1922,7 @@
       let domActionHrid = actionNameEl?.getAttribute("data-action-hrid") ?? headerActionEl?.getAttribute("data-action-hrid") ?? null, actionHrid = fiber?.actionHrid ?? domActionHrid, domActionText = (actionNameEl?.textContent ?? "").trim(), domMonsterText = monsterNameEl?.getAttribute("data-mwi-monster") ?? (monsterNameEl?.textContent ?? "").trim(), monsterName = fiber?.monsterName ?? (domMonsterText || null), primaryItemHash = fiber?.primaryItemHash ?? null, actionName = fiber?.actionName ?? domActionText;
       !actionName && actionHrid && (actionName = (primaryItemHash ? humanizeHridSegment(primaryItemHash) : "") || monsterName || humanizeHridSegment(actionHrid) || "Idle"), actionName || (actionName = "Idle");
       let battlePanelEl = queryFirst(MWI_SELECTORS.battlePanel, this.root), hasVisibleBattlePanel = !!(battlePanelEl && (typeof battlePanelEl.offsetParent > "u" || battlePanelEl.offsetParent !== null)), zone = classifyActionCategory(actionHrid ?? actionName);
-      zone === "idle" && actionHrid && actionName && (zone = classifyActionCategory(actionName)), zone === "idle" && typeof document < "u" && document.title && (zone = classifyActionCategory(document.title)), zone === "idle" && labyrinth.active && (zone = "labyrinth"), zone === "idle" && (hasVisibleBattlePanel || (fiber?.allies?.length || fiber?.enemies?.length)) && (zone = "combat");
+      zone === "idle" && actionHrid && actionName && (zone = classifyActionCategory(actionName)), zone === "idle" && typeof document < "u" && document.title && (zone = classifyActionCategory(document.title)), zone === "idle" && labyrinth.active && (zone = "labyrinth"), zone === "idle" && (hasVisibleBattlePanel || (fiber?.allies?.length || fiber?.enemies?.length)) && (zone = "combat"), zone === "labyrinth" ? labyrinth.active || (labyrinth = Object.freeze({ ...labyrinth, active: !0 })) : zone !== "idle" && labyrinth.active && !liveLabHit?.data.hasLiveBattleMonsters && !liveLabHit?.data.hasLiveRoomProgress && (labyrinth = Object.freeze({ ...labyrinth, active: !1 }));
       let isLabCombat = labyrinth.active && labyrinth.roomType === "combat", combatZoneId = isLabCombat ? "labyrinth_chamber" : classifyCombatZone(actionHrid) ?? classifyCombatZone(actionName) ?? "dragon_planet", durationSec = parseDurationFromProgressElement(progressEl), domProgress = parseProgressFromElement(progressEl), actionKey = zone === "idle" ? null : actionHrid ?? actionName, curCount = fiber?.currentCount ?? null;
       if (actionKey === null)
         this.localCycleActionKey = null, this.localCycleStartMs = 0, this.localCycleLastCount = null;
@@ -6429,7 +6431,7 @@ void main() {
     shell.mount(), mirror.subscribe((state) => {
       shell.updateState(state);
     }), mirror.start(), window.__MWI_PIXEL_WORLD__ = {
-      version: "0.9.1",
+      version: "0.9.2",
       openWorld: () => shell.openWorld(),
       closeWorld: () => shell.close(),
       toggleWorld: () => shell.toggleWorld(),

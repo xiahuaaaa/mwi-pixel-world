@@ -1347,6 +1347,8 @@ export interface ExtractedLabyrinthData {
   readonly battleMonsters: readonly CombatActor[];
   readonly doubleProgressCount: number | null;
   readonly isDoubleProgress: boolean;
+  readonly hasLiveBattleMonsters: boolean;
+  readonly hasLiveRoomProgress: boolean;
 }
 
 function findActiveLabyrinthRoom(cl: Record<string, unknown>): Record<string, unknown> | null {
@@ -1567,12 +1569,9 @@ export function extractLabyrinthState(candidate: unknown): ExtractedLabyrinthDat
 
   const active = Boolean(
     hasLbm ||
-      (hasCl &&
-        (cl!.isActive !== false &&
-          (activeRoom !== null ||
-            typeof cl!.currentFloor === 'number' ||
-            Boolean(cl!.roomData) ||
-            Boolean(cl!.pathData)))),
+      hasLrp ||
+      (hasCl && (cl!.isActive === true || cl!.inLabyrinth === true)) ||
+      (activeRoom && (activeRoom.inProgress === true || activeRoom.isActive === true)),
   );
 
   return {
@@ -1592,6 +1591,8 @@ export function extractLabyrinthState(candidate: unknown): ExtractedLabyrinthDat
     battleMonsters,
     doubleProgressCount,
     isDoubleProgress,
+    hasLiveBattleMonsters: hasLbm,
+    hasLiveRoomProgress: hasLrp,
   };
 }
 
@@ -2825,7 +2826,7 @@ export class MwiStateMirror {
     this.lastLabyrinthDoubleCount = liveLabHit ? liveLabHit.data.doubleProgressCount : null;
     this.lastLabyrinthIsDouble = liveLabHit ? liveLabHit.data.isDoubleProgress : false;
     const domLab = !liveLabHit ? readDomLabyrinthFallback(this.root) : null;
-    const labyrinth: LabyrinthTelemetry = liveLabHit
+    let labyrinth: LabyrinthTelemetry = liveLabHit
       ? liveLabHit.data.telemetry
       : (domLab ?? INITIAL_LABYRINTH_TELEMETRY);
     const fiber: FiberSnapshot | null =
@@ -2884,6 +2885,16 @@ export class MwiStateMirror {
       (hasVisibleBattlePanel || Boolean(fiber?.allies?.length || fiber?.enemies?.length))
     ) {
       zone = 'combat';
+    }
+    if (zone === 'labyrinth') {
+      if (!labyrinth.active) labyrinth = Object.freeze({ ...labyrinth, active: true });
+    } else if (
+      zone !== 'idle' &&
+      labyrinth.active &&
+      !liveLabHit?.data.hasLiveBattleMonsters &&
+      !liveLabHit?.data.hasLiveRoomProgress
+    ) {
+      labyrinth = Object.freeze({ ...labyrinth, active: false });
     }
     const isLabCombat = labyrinth.active && labyrinth.roomType === 'combat';
     const combatZoneId: CombatZoneId = isLabCombat
