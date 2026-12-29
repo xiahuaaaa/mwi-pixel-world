@@ -12,12 +12,16 @@
 
 import type { LoadedAtlas } from '../assets/atlas-cache.ts';
 import type { IslandZone, MirrorState } from '../core/state-mirror.ts';
+import type { WebGL2SpriteBatcher } from '../render/webgl2-batcher.ts';
+import type { SceneInstance, SecondaryAtlasBinding } from './scene-registry.ts';
 import {
-  LOGICAL_HEIGHT,
-  LOGICAL_WIDTH,
-  type WebGL2SpriteBatcher,
-} from '../render/webgl2-batcher.ts';
-import type { SceneInstance } from './scene-registry.ts';
+  SkillingJuiceController,
+  computeActionCycle,
+  drawSkillingProgressBar,
+  drawSkillingShaderFx,
+  resolveSkillingPalette,
+  type SkillingPalette,
+} from './skilling-choreography.ts';
 
 export type WorkshopVariantZone =
   | 'cheesesmithing'
@@ -29,6 +33,7 @@ export type WorkshopVariantZone =
 interface WorkshopVariantConfig {
   readonly zone: WorkshopVariantZone;
   readonly stationFrame: string;
+  readonly heroToolPrefix: string;
   readonly primaryLight: readonly [number, number, number];
   readonly secondaryLight: readonly [number, number, number];
   readonly sparkFrame: string;
@@ -41,6 +46,7 @@ export const WORKSHOP_VARIANTS: Readonly<Record<WorkshopVariantZone, WorkshopVar
   cheesesmithing: {
     zone: 'cheesesmithing',
     stationFrame: 'station_cheesesmithing',
+    heroToolPrefix: 'hero_smithing',
     primaryLight: [1.0, 0.58, 0.22],
     secondaryLight: [1.0, 0.84, 0.36],
     sparkFrame: 'spark_orange',
@@ -51,6 +57,7 @@ export const WORKSHOP_VARIANTS: Readonly<Record<WorkshopVariantZone, WorkshopVar
   crafting: {
     zone: 'crafting',
     stationFrame: 'station_crafting',
+    heroToolPrefix: 'hero_crafting',
     primaryLight: [0.96, 0.74, 0.32],
     secondaryLight: [0.86, 0.64, 0.28],
     sparkFrame: 'spark_gold',
@@ -61,6 +68,7 @@ export const WORKSHOP_VARIANTS: Readonly<Record<WorkshopVariantZone, WorkshopVar
   tailoring: {
     zone: 'tailoring',
     stationFrame: 'station_tailoring',
+    heroToolPrefix: 'hero_tailoring',
     primaryLight: [0.58, 0.42, 0.98],
     secondaryLight: [0.92, 0.64, 1.0],
     sparkFrame: 'spark_indigo',
@@ -71,6 +79,7 @@ export const WORKSHOP_VARIANTS: Readonly<Record<WorkshopVariantZone, WorkshopVar
   cooking: {
     zone: 'cooking',
     stationFrame: 'station_cooking',
+    heroToolPrefix: 'hero_cooking',
     primaryLight: [1.0, 0.46, 0.20],
     secondaryLight: [1.0, 0.76, 0.32],
     sparkFrame: 'spark_orange',
@@ -81,6 +90,7 @@ export const WORKSHOP_VARIANTS: Readonly<Record<WorkshopVariantZone, WorkshopVar
   brewing: {
     zone: 'brewing',
     stationFrame: 'station_brewing',
+    heroToolPrefix: 'hero_brewing',
     primaryLight: [0.24, 0.86, 0.74],
     secondaryLight: [0.64, 0.96, 0.84],
     sparkFrame: 'spark_jade',
@@ -90,25 +100,14 @@ export const WORKSHOP_VARIANTS: Readonly<Record<WorkshopVariantZone, WorkshopVar
   },
 });
 
-interface WorkshopParticle {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  life: number;
-  maxLife: number;
-  frame: string;
-}
-
 export class IndoorWorkshopScene implements SceneInstance {
   public readonly atlasId = 'indoor-workshop';
   private readonly variant: WorkshopVariantConfig;
 
   private elapsed = 0;
-  private completionBurstTimer = 0;
   private lastCompletionCount = 0;
   private ambientTimer = 0;
-  private readonly particles: WorkshopParticle[] = [];
+  private readonly juice = new SkillingJuiceController();
 
   constructor(zone: WorkshopVariantZone) {
     this.variant = WORKSHOP_VARIANTS[zone];
@@ -120,56 +119,47 @@ export class IndoorWorkshopScene implements SceneInstance {
 
   public enter(state: MirrorState): void {
     this.elapsed = 0;
-    this.completionBurstTimer = 0;
     this.ambientTimer = 0;
     this.lastCompletionCount = state.completionCount;
-    this.particles.length = 0;
+    this.juice.reset();
   }
 
   public exit(): void {
-    this.completionBurstTimer = 0;
-    this.particles.length = 0;
+    this.juice.reset();
+  }
+
+  private getFallbackPalette(): SkillingPalette {
+    const v = this.variant;
+    return { primary: v.primaryLight, secondary: v.secondaryLight, bar: v.barColor, barHighlight: v.barHighlight, tint: v.secondaryLight };
   }
 
   public onStateUpdate(state: MirrorState): void {
     if (state.completionCount > this.lastCompletionCount) {
       this.lastCompletionCount = state.completionCount;
-      this.completionBurstTimer = 0.48;
-      this.spawnBurst(256, 174, 12);
+      const pal = resolveSkillingPalette(state.skilling?.tierPalette ?? 'standard', this.elapsed, this.getFallbackPalette());
+      this.juice.triggerCompletion({
+        anchorX: 264,
+        anchorY: 112,
+        yieldLabel: state.skilling?.recentYieldLabel ?? null,
+        currentCount: state.skilling?.currentCount ?? state.currentCount ?? 0,
+        maxCount: state.skilling?.maxCount ?? state.maxCount ?? 0,
+        color: pal.barHighlight,
+      });
+      this.juice.spawnRadialParticles(256, 174, 14, this.variant.sparkFrame, 'spark_gold', 40);
     } else if (state.completionCount < this.lastCompletionCount) {
       this.lastCompletionCount = state.completionCount;
-    }
-  }
-
-  private spawnBurst(cx: number, cy: number, count: number): void {
-    for (let i = 0; i < count; i++) {
-      const ang = (Math.PI * 2 * i) / count;
-      const spd = 20 + ((i * 17) % 36);
-      this.particles.push({
-        x: cx,
-        y: cy,
-        vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 20,
-        life: 0,
-        maxLife: 0.45 + (i % 3) * 0.14,
-        frame: i % 3 === 0 ? 'spark_gold' : this.variant.sparkFrame,
-      });
-    }
-    if (this.particles.length > 40) {
-      this.particles.splice(0, this.particles.length - 40);
     }
   }
 
   public update(dtSec: number): void {
     const dt = Math.min(0.05, Math.max(0, dtSec));
     this.elapsed += dt;
-    this.completionBurstTimer = Math.max(0, this.completionBurstTimer - dt);
-
+    this.juice.update(dt);
     this.ambientTimer += dt;
     if (this.ambientTimer >= 0.28) {
       this.ambientTimer = 0;
       const seed = Math.floor(this.elapsed * 11);
-      this.particles.push({
+      this.juice.addParticle({
         x: 254 + ((seed * 19) % 28) - 14,
         y: 162,
         vx: ((seed % 5) - 2) * 3,
@@ -177,21 +167,7 @@ export class IndoorWorkshopScene implements SceneInstance {
         life: 0,
         maxLife: 0.9,
         frame: this.variant.usesSteam ? 'steam_puff' : this.variant.sparkFrame,
-      });
-      if (this.particles.length > 40) {
-        this.particles.shift();
-      }
-    }
-
-    for (let i = this.particles.length - 1; i >= 0; i--) {
-      const p = this.particles[i];
-      p.life += dt;
-      if (p.life >= p.maxLife) {
-        this.particles.splice(i, 1);
-        continue;
-      }
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
+      }, 40);
     }
   }
 
@@ -199,22 +175,23 @@ export class IndoorWorkshopScene implements SceneInstance {
     batcher: WebGL2SpriteBatcher,
     _atlas: LoadedAtlas | null,
     state: MirrorState,
+    _secondary?: SecondaryAtlasBinding | null,
+    extras?: ReadonlyMap<string, SecondaryAtlasBinding> | null,
   ): void {
     const t = this.elapsed;
     const v = this.variant;
     const progress = Math.min(1, Math.max(0, state.progress));
+    const pal = resolveSkillingPalette(state.skilling?.tierPalette ?? 'standard', t, this.getFallbackPalette());
+    const working = progress > 0.02 || this.juice.completionTimer > 0;
+    const cycle = computeActionCycle(progress, t, this.juice.completionTimer, working);
+    if (this.juice.observeCycleImpact(cycle)) {
+      this.juice.spawnRadialParticles(256, 174, 6, v.sparkFrame, 'spark_gold', 40);
+    }
 
-    // 1. Warm Timber & Stone Workshop Interior Backdrop
     batcher.drawSprite({ frame: 'backdrop_workshop', x: 0, y: 0 });
-
-    // 2. Crackling Stone Hearth Fire (left chimney)
-    const fireFrame = Math.floor(t * 7.0) % 2 === 0 ? 'hearth_fire_0' : 'hearth_fire_1';
-    batcher.drawSprite({ frame: fireFrame, x: 85, y: 158 });
-
-    // 3. Framing Workshop Shelves / Racks
+    batcher.drawSprite({ frame: Math.floor(t * 7.0) % 2 === 0 ? 'hearth_fire_0' : 'hearth_fire_1', x: 85, y: 158 });
     batcher.drawSprite({ frame: 'prop_rack', x: 406, y: 184 });
 
-    // 4. Grounded Shadows
     const heroX = 176;
     const heroY = 212;
     const stationX = 264;
@@ -222,77 +199,37 @@ export class IndoorWorkshopScene implements SceneInstance {
     batcher.drawSprite({ frame: 'hero_shadow', x: heroX + 2, y: heroY + 2 });
     batcher.drawSprite({ frame: 'hero_shadow', x: stationX, y: stationY + 2, scaleX: 2, scaleY: 1 });
 
-    // 5. Prefab Variant Workstation Prop
-    batcher.drawSprite({ frame: v.stationFrame, x: stationX, y: stationY });
-
-    // 6. Layered Hero working at station synced to state.progress
-    const capeFrame = Math.floor(t * 4.5) % 2 === 0 ? 'hero_cape_0' : 'hero_cape_1';
-    const working = progress > 0.02 || this.completionBurstTimer > 0;
-    const workStep = Math.floor(t * 5.0) % 2;
-    const bodyFrame = working
-      ? workStep === 0
-        ? 'hero_work_0'
-        : 'hero_work_1'
-      : workStep === 0
-        ? 'hero_idle_0'
-        : 'hero_idle_1';
-    const workLunge = working && workStep === 1 ? 3 : 0;
-    batcher.drawSprite({ frame: capeFrame, x: heroX + workLunge, y: heroY });
-    batcher.drawSprite({ frame: bodyFrame, x: heroX + workLunge, y: heroY });
-
-    // 7. Crisp Pixel Progress Read-Bar
-    const barW = 184;
-    const barX = Math.floor((LOGICAL_WIDTH - barW) / 2);
-    const barY = LOGICAL_HEIGHT - 22;
-    batcher.drawRect(barX - 2, barY - 2, barW + 4, 10, 0.06, 0.05, 0.08, 0.92);
-    batcher.drawRect(barX - 1, barY - 1, barW + 2, 8, v.primaryLight[0] * 0.7, v.primaryLight[1] * 0.7, v.primaryLight[2] * 0.7, 1.0);
-    batcher.drawRect(barX, barY, barW, 6, 0.12, 0.09, 0.10, 1.0);
-    const fillW = Math.round(barW * progress);
-    if (fillW > 0) {
-      batcher.drawRect(barX, barY, fillW, 6, v.barColor[0], v.barColor[1], v.barColor[2], 1.0);
-      batcher.drawRect(barX, barY, fillW, 2, v.barHighlight[0], v.barHighlight[1], v.barHighlight[2], 1.0);
-    }
-
-    batcher.flushAlpha();
-
-    // 8. Dynamic 2D Point Lights (Hearth Glow + Workstation Hue, no floor rune ring)
-    batcher.drawArenaShaderFx({
-      time: t,
-      arenaCenterX: stationX,
-      arenaCenterY: stationY,
-      bossX: stationX,
-      bossY: stationY - 34,
-      playerX: 85,
-      playerY: 140,
-      weaponGlowR: 1.0,
-      weaponGlowG: 0.54,
-      weaponGlowB: 0.20,
-      bossAuraIntensity: 0.95 + progress * 0.35 + this.completionBurstTimer * 0.6,
-      hitFlash: this.completionBurstTimer > 0.25 ? (this.completionBurstTimer - 0.25) * 0.9 : 0,
-      aoeActive: false,
-      aoeProgress: 0,
-      aoeKind: 'ring',
-      aoeCenterX: stationX,
-      aoeCenterY: stationY,
-      aoeRadius: 48,
-      runeIntensity: 0.0,
-      sconceIntensity: 0.0,
-      runeColor: v.primaryLight,
-      primaryLightColor: v.primaryLight,
-      secondaryLightColor: v.secondaryLight,
+    const propShakeX = this.juice.getPropShakeX(t);
+    const flashBoost = this.juice.getPropFlashBoost();
+    const tierMix = (state.skilling?.tierPalette ?? 'standard') === 'standard' ? 0 : 0.24;
+    batcher.drawSprite({
+      frame: v.stationFrame,
+      x: stationX + propShakeX,
+      y: stationY,
+      r: (1 - tierMix + pal.tint[0] * tierMix) * flashBoost,
+      g: (1 - tierMix + pal.tint[1] * tierMix) * flashBoost,
+      b: (1 - tierMix + pal.tint[2] * tierMix) * flashBoost,
     });
 
-    // 9. Work-cycle Sparks / Steam Particles
-    for (const p of this.particles) {
-      const alpha = Math.max(0, 1 - p.life / p.maxLife);
-      batcher.drawSprite({
-        frame: p.frame,
-        x: Math.round(p.x),
-        y: Math.round(p.y),
-        a: alpha,
-        additive: p.frame !== 'steam_puff',
-      });
-    }
+    const capeFrame = Math.floor(t * 4.5) % 2 === 0 ? 'hero_cape_0' : 'hero_cape_1';
+    const bodyFrame = working
+      ? `${v.heroToolPrefix}_${cycle.frameIndex}`
+      : Math.floor(t * 2.2) % 2 === 0 ? 'hero_idle_0' : 'hero_idle_1';
+    batcher.drawSprite({ frame: capeFrame, x: heroX + cycle.lungeX, y: heroY });
+    batcher.drawSprite({ frame: bodyFrame, x: heroX + cycle.lungeX, y: heroY });
+
+    drawSkillingProgressBar(batcher, progress, pal);
+    this.juice.renderPopups(batcher);
+    batcher.flushAlpha();
+
+    drawSkillingShaderFx(
+      batcher, t, stationX, stationY, stationX, stationY - 34, 85, 140,
+      0.95 + progress * 0.35 + this.juice.completionTimer * 0.65,
+      this.juice.propFlashTimer * 1.4, pal, 0, 0, [1.0, 0.54, 0.2],
+    );
+
+    this.juice.renderBurst(batcher, stationX - 6, stationY - 40, pal.tint, extras);
+    this.juice.renderParticles(batcher, pal.tint);
     batcher.flushAlpha();
     batcher.flushAdditive();
   }

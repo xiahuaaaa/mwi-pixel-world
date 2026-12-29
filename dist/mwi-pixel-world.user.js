@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MWI · Pixel World
 // @namespace    mwi-pixel-world
-// @version      0.7.0
+// @version      0.8.0
 // @description  Milky Way Idle — State-Driven Multi-Scene Router & All 13 MWI Skill + Idle Hi-Bit WebGL2 Scenes
 // @match        https://www.milkywayidle.com/*
 // @match        https://test.milkywayidle.com/*
@@ -467,6 +467,19 @@
   }
 
   // src/core/state-mirror.ts
+  var INITIAL_SKILLING_TELEMETRY = Object.freeze({
+    actionHrid: null,
+    targetSlug: null,
+    tierPalette: "standard",
+    currentCount: 0,
+    maxCount: 0,
+    queueLength: 0,
+    durationSec: 0,
+    enhancingLevel: null,
+    enhancingOutcome: "none",
+    alchemyMode: null,
+    recentYieldLabel: null
+  });
   var DEFAULT_EQUIPMENT = Object.freeze({
     weaponTier: "holy",
     armorTier: "plate",
@@ -503,6 +516,7 @@
     recentXp: Object.freeze([]),
     completionCount: 0,
     combat: INITIAL_COMBAT_TELEMETRY,
+    skilling: INITIAL_SKILLING_TELEMETRY,
     updatedAt: 0,
     source: "idle"
   });
@@ -893,6 +907,71 @@
     if (/(leather|hide|scale|皮甲|龙鳞)/.test(s)) return "leather";
     return "cloth";
   }
+  function extractTargetSlug(actionHrid) {
+    if (!actionHrid) return null;
+    const parts = actionHrid.split("::")[0].split("/").filter(Boolean);
+    const tail = parts[parts.length - 1]?.trim();
+    return tail ? tail.toLowerCase() : null;
+  }
+  function classifyMaterialTier(actionHrid, targetSlug, actionName) {
+    const s = `${actionHrid ?? ""} ${targetSlug ?? ""} ${actionName ?? ""}`.toLowerCase();
+    if (/(holy|radiant|celestial|starlight|star_|cosmic|astral|eternal|mythic|solar|sun|神圣|光辉|天界|星辰|星光|永恒)/.test(s)) {
+      return "holy";
+    }
+    if (/(rainbow|prismatic|彩虹|棱镜)/.test(s)) return "rainbow";
+    if (/(arcane|void|abyssal|purpleheart|ginkgo|mystic|sorcerer|obsidian|奥术|神秘|虚空|深渊|紫心)/.test(s)) {
+      return "arcane";
+    }
+    if (/(crimson|redwood|infernal|lava|ruby|volcanic|flame|fire|猩红|红木|熔岩|烈焰)/.test(s)) {
+      return "crimson";
+    }
+    if (/(azure|burble|frost|ice|aqua|sapphire|crystal|cobalt|birch|cedar|蔚蓝|冰霜|水晶|天蓝|白桦)/.test(s)) {
+      return "azure";
+    }
+    if (/(verdant|emerald|jade|nature|bamboo|moss|forest|翡翠|翠绿|自然|竹)/.test(s)) {
+      return "verdant";
+    }
+    return "standard";
+  }
+  function parseEnhancingLevel(primaryItemHash, actionName) {
+    if (primaryItemHash) {
+      const m = primaryItemHash.match(/::\+?(\d+)\s*$/);
+      if (m) return Number.parseInt(m[1], 10);
+      if (primaryItemHash.includes("/items/")) return 0;
+    }
+    if (actionName) {
+      const m = actionName.match(/\+(\d+)\b/);
+      if (m) return Number.parseInt(m[1], 10);
+    }
+    return null;
+  }
+  function classifyAlchemyMode(actionHrid, actionName) {
+    const s = `${actionHrid ?? ""} ${actionName ?? ""}`.toLowerCase();
+    if (/(coinify|点金)/.test(s)) return "coinify";
+    if (/(decompose|分解)/.test(s)) return "decompose";
+    if (/(transmute|转化)/.test(s)) return "transmute";
+    return null;
+  }
+  function parseDurationFromProgressElement(el) {
+    if (!el) return 0;
+    const cssVar = el.style?.getPropertyValue?.("--duration")?.trim() ?? "";
+    if (cssVar) {
+      const parsed = Number.parseFloat(cssVar);
+      if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    }
+    const styleAttr = el.getAttribute?.("style") ?? "";
+    const styleMatch = styleAttr.match(/--duration\s*:\s*([0-9]+(?:\.[0-9]+)?)/);
+    if (styleMatch) {
+      const parsed = Number.parseFloat(styleMatch[1]);
+      if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    }
+    const textMatch = (el.textContent ?? "").match(/(\d+(?:\.\d+)?)\s*s\b/i);
+    if (textMatch) {
+      const parsed = Number.parseFloat(textMatch[1]);
+      if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    }
+    return 0;
+  }
   function readActorFiberExtras(rec) {
     const out = {};
     if (typeof rec.preparingAbilityHrid === "string" && rec.preparingAbilityHrid.trim()) {
@@ -913,6 +992,7 @@
     const snapshot = {};
     const actions = stateObj.characterActions;
     if (Array.isArray(actions) && actions.length > 0) {
+      snapshot.queueLength = actions.length;
       const first = actions[0];
       if (first && typeof first === "object") {
         if (typeof first.actionHrid === "string" && first.actionHrid.trim()) {
@@ -927,10 +1007,19 @@
         if (typeof first.primaryItemHash === "string" && first.primaryItemHash.trim()) {
           snapshot.primaryItemHash = first.primaryItemHash.trim();
         }
+        if (typeof first.updatedAt === "string" && first.updatedAt.trim()) {
+          snapshot.actionUpdatedAt = first.updatedAt.trim();
+        }
         if (typeof first.progress === "number" && Number.isFinite(first.progress)) {
           snapshot.progress = clampProgress(first.progress);
         }
       }
+    }
+    if (typeof stateObj.recentLootCounter === "number" && Number.isFinite(stateObj.recentLootCounter)) {
+      snapshot.recentLootCounter = stateObj.recentLootCounter;
+    }
+    if (Array.isArray(stateObj.recentLootItems)) {
+      snapshot.recentLootItems = stateObj.recentLootItems;
     }
     const monsters = (Array.isArray(stateObj.monsters) ? stateObj.monsters : null) ?? (Array.isArray(stateObj.combatMonsters) ? stateObj.combatMonsters : null);
     if (monsters && monsters.length > 0) {
@@ -1104,10 +1193,10 @@
     }
     return curScore >= 0 ? { props: fiber.memoizedProps, fiber } : alt ? { props: alt.memoizedProps, fiber: alt } : null;
   }
-  function findLiveBattleFiberProps(rootEl, cachedFiber, maxNodes = 6e3) {
+  function bfsReactRootFiber(rootEl, cachedFiber, maxNodes, picker) {
     try {
       if (cachedFiber && typeof cachedFiber === "object") {
-        const hit = pickFreshestBattleFiber(cachedFiber);
+        const hit = picker(cachedFiber);
         if (hit) return hit;
       }
       if (!rootEl) return null;
@@ -1123,7 +1212,7 @@
         const node = queue[head];
         if (!node || visited.has(node)) continue;
         visited.add(node);
-        const hit = pickFreshestBattleFiber(node);
+        const hit = picker(node);
         if (hit) return hit;
         for (const next of [node.child, node.sibling]) {
           if (next && typeof next === "object" && !visited.has(next)) {
@@ -1135,6 +1224,42 @@
     } catch {
       return null;
     }
+  }
+  function findLiveBattleFiberProps(rootEl, cachedFiber, maxNodes = 6e3) {
+    return bfsReactRootFiber(rootEl, cachedFiber, maxNodes, pickFreshestBattleFiber);
+  }
+  function scoreSkillingState(obj) {
+    if (!obj || typeof obj !== "object") return -1;
+    const r = obj;
+    if (!Array.isArray(r.characterActions)) return -1;
+    const first = r.characterActions[0];
+    let score = r.characterActions.length > 0 ? 10 : 1;
+    if (first && typeof first === "object") {
+      if (typeof first.actionHrid === "string" && first.actionHrid.trim()) score += 100;
+      if (typeof first.currentCount === "number" && Number.isFinite(first.currentCount)) score += first.currentCount;
+      if (typeof first.updatedAt === "string") {
+        const ts = Date.parse(first.updatedAt);
+        if (Number.isFinite(ts)) score += ts % 1e9 * 1e-6;
+      }
+    }
+    if (typeof r.recentLootCounter === "number" && Number.isFinite(r.recentLootCounter)) score += r.recentLootCounter * 0.5;
+    return score;
+  }
+  function pickFreshestSkillingFiber(fiber) {
+    let best = null;
+    const inspect = (f) => {
+      if (!f || typeof f !== "object") return;
+      for (const cand of [f.stateNode?.state, f.memoizedProps]) {
+        const s = scoreSkillingState(cand);
+        if (s >= 0 && (!best || s > best.score)) best = { state: cand, fiber: f, score: s };
+      }
+    };
+    inspect(fiber);
+    inspect(fiber.alternate);
+    return best ? { state: best.state, fiber: best.fiber } : null;
+  }
+  function findLiveSkillingFiberState(rootEl, cachedFiber, maxNodes = 300) {
+    return bfsReactRootFiber(rootEl, cachedFiber, maxNodes, pickFreshestSkillingFiber);
   }
   function readFiberSnapshot(el, maxSteps = 45) {
     if (!el) return null;
@@ -1446,6 +1571,11 @@
     bossSwingSeq = 0;
     combatMode = "live";
     cachedBattleFiber = null;
+    cachedSkillingFiber = null;
+    prevRecentLootCounter = null;
+    lastRecentLootCounter = null;
+    prevEnhancingLevel = null;
+    prevEnhancingItemBase = null;
     stickyActorStyles = /* @__PURE__ */ new Map();
     prevDomSplatSigs = /* @__PURE__ */ new Map();
     pendingDomSplats = /* @__PURE__ */ new Map();
@@ -1524,8 +1654,38 @@
     }
     pollOnce() {
       const rawNext = this.readSnapshot();
-      const completed = detectActionCompletion(this.state, rawNext);
+      const sameNonIdleAction = rawNext.zone !== "idle" && rawNext.zone === this.state.zone && (this.state.actionHrid && rawNext.actionHrid ? this.state.actionHrid === rawNext.actionHrid : this.state.actionName === rawNext.actionName);
+      const lootCounterTicked = sameNonIdleAction && this.lastRecentLootCounter !== null && this.prevRecentLootCounter !== null && this.lastRecentLootCounter > this.prevRecentLootCounter;
+      this.prevRecentLootCounter = this.lastRecentLootCounter;
+      const completed = detectActionCompletion(this.state, rawNext) || lootCounterTicked;
       const completionCount = completed ? this.state.completionCount + 1 : rawNext.zone !== this.state.zone ? 0 : this.state.completionCount;
+      let enhancingOutcome = rawNext.skilling.enhancingOutcome;
+      const enhLevel = rawNext.skilling.enhancingLevel;
+      if (rawNext.zone === "enhancing") {
+        const itemBase = rawNext.primaryItemHash ? rawNext.primaryItemHash.split("::")[0] : rawNext.actionHrid;
+        if (enhancingOutcome === "none" && enhLevel !== null && this.prevEnhancingLevel !== null && itemBase === this.prevEnhancingItemBase) {
+          if (enhLevel > this.prevEnhancingLevel) enhancingOutcome = "success";
+          else if (enhLevel < this.prevEnhancingLevel) enhancingOutcome = "fail";
+        }
+        this.prevEnhancingLevel = enhLevel;
+        this.prevEnhancingItemBase = itemBase ?? null;
+      } else {
+        this.prevEnhancingLevel = null;
+        this.prevEnhancingItemBase = null;
+      }
+      let recentYieldLabel = rawNext.skilling.recentYieldLabel;
+      if (!recentYieldLabel && completed) {
+        if (rawNext.skilling.maxCount > 0 && rawNext.skilling.currentCount > 0) {
+          recentYieldLabel = `${rawNext.skilling.currentCount}/${rawNext.skilling.maxCount}`;
+        } else {
+          recentYieldLabel = "+1";
+        }
+      }
+      const skilling = Object.freeze({
+        ...rawNext.skilling,
+        enhancingOutcome,
+        recentYieldLabel
+      });
       const prevCombat = this.state.combat;
       const rawCombat = rawNext.combat;
       const derivedActionEvents = [];
@@ -1682,11 +1842,12 @@
         recentLoot: Object.freeze([...rawNext.recentLoot]),
         recentXp: Object.freeze([...rawNext.recentXp]),
         completionCount,
-        combat
+        combat,
+        skilling
       });
       const actorDiff = (a, p) => !p || a.id !== p.id || a.hp !== p.hp || a.combatStyle !== p.combatStyle || a.castingAbilityName !== p.castingAbilityName || a.attackAttemptCounter !== p.attackAttemptCounter || a.damageSplatCounter !== p.damageSplatCounter || a.criticalDamageSplatCounter !== p.criticalDamageSplatCounter;
       const actorsChanged = next.combat.allies.some((a, i) => actorDiff(a, this.state.combat.allies[i])) || next.combat.enemies.some((e, i) => actorDiff(e, this.state.combat.enemies[i]));
-      const changed = completed || actorsChanged || next.zone !== this.state.zone || next.actionName !== this.state.actionName || next.actionHrid !== this.state.actionHrid || Math.abs(next.progress - this.state.progress) > 5e-3 || next.currentCount !== this.state.currentCount || next.maxCount !== this.state.maxCount || next.primaryItemHash !== this.state.primaryItemHash || next.monsterName !== this.state.monsterName || next.characterName !== this.state.characterName || next.recentLoot.length !== this.state.recentLoot.length || next.recentXp.length !== this.state.recentXp.length || next.combat.mode !== this.state.combat.mode || next.combat.combatZoneId !== this.state.combat.combatZoneId || next.combat.allies.length !== this.state.combat.allies.length || next.combat.enemies.length !== this.state.combat.enemies.length || next.combat.actionEvents.length > 0 || next.combat.swingSeq !== this.state.combat.swingSeq || next.combat.bossSwingSeq !== this.state.combat.bossSwingSeq || next.combat.bossHp !== this.state.combat.bossHp || next.combat.playerHp !== this.state.combat.playerHp || next.combat.equipment.weaponTier !== this.state.combat.equipment.weaponTier || next.combat.equipment.armorTier !== this.state.combat.equipment.armorTier || next.combat.aoeTelegraph?.active !== this.state.combat.aoeTelegraph?.active || (next.combat.aoeTelegraph?.progress ?? -1) !== (this.state.combat.aoeTelegraph?.progress ?? -1) || next.combat.events.length > 0;
+      const changed = completed || actorsChanged || next.zone !== this.state.zone || next.actionName !== this.state.actionName || next.actionHrid !== this.state.actionHrid || Math.abs(next.progress - this.state.progress) > 5e-3 || next.currentCount !== this.state.currentCount || next.maxCount !== this.state.maxCount || next.primaryItemHash !== this.state.primaryItemHash || next.monsterName !== this.state.monsterName || next.characterName !== this.state.characterName || next.recentLoot.length !== this.state.recentLoot.length || next.recentXp.length !== this.state.recentXp.length || next.combat.mode !== this.state.combat.mode || next.combat.combatZoneId !== this.state.combat.combatZoneId || next.combat.allies.length !== this.state.combat.allies.length || next.combat.enemies.length !== this.state.combat.enemies.length || next.combat.actionEvents.length > 0 || next.combat.swingSeq !== this.state.combat.swingSeq || next.combat.bossSwingSeq !== this.state.combat.bossSwingSeq || next.combat.bossHp !== this.state.combat.bossHp || next.combat.playerHp !== this.state.combat.playerHp || next.combat.equipment.weaponTier !== this.state.combat.equipment.weaponTier || next.combat.equipment.armorTier !== this.state.combat.equipment.armorTier || next.combat.aoeTelegraph?.active !== this.state.combat.aoeTelegraph?.active || (next.combat.aoeTelegraph?.progress ?? -1) !== (this.state.combat.aoeTelegraph?.progress ?? -1) || next.combat.events.length > 0 || next.skilling.tierPalette !== this.state.skilling.tierPalette || next.skilling.enhancingOutcome !== this.state.skilling.enhancingOutcome || next.skilling.enhancingLevel !== this.state.skilling.enhancingLevel || next.skilling.queueLength !== this.state.skilling.queueLength || next.skilling.alchemyMode !== this.state.skilling.alchemyMode;
       this.state = next;
       if (changed) {
         for (const listener of this.listeners) {
@@ -1740,6 +1901,10 @@
           ovCombat?.bossMaxHp ?? null,
           equipment2
         ) : null;
+        const ovSk = this.overrideState.skilling;
+        const ovSlug = ovSk?.targetSlug ?? extractTargetSlug(actionHrid2);
+        const ovCur = ovSk?.currentCount ?? this.overrideState.currentCount ?? 0;
+        const ovMax = ovSk?.maxCount ?? this.overrideState.maxCount ?? 0;
         return {
           zone: zone2,
           actionName: actionName2,
@@ -1768,6 +1933,19 @@
             bossMaxHp: ovCombat?.bossMaxHp ?? null,
             equipment: equipment2,
             aoeTelegraph: ovCombat?.aoeTelegraph ?? null
+          },
+          skilling: {
+            actionHrid: ovSk?.actionHrid ?? actionHrid2,
+            targetSlug: ovSlug,
+            tierPalette: ovSk?.tierPalette ?? classifyMaterialTier(actionHrid2, ovSlug, actionName2),
+            currentCount: ovCur,
+            maxCount: ovMax,
+            queueLength: ovSk?.queueLength ?? (zone2 === "idle" ? 0 : 1),
+            durationSec: ovSk?.durationSec ?? 0,
+            enhancingLevel: ovSk?.enhancingLevel !== void 0 ? ovSk.enhancingLevel : parseEnhancingLevel(this.overrideState.primaryItemHash ?? null, actionName2),
+            enhancingOutcome: ovSk?.enhancingOutcome ?? "none",
+            alchemyMode: ovSk?.alchemyMode ?? classifyAlchemyMode(actionHrid2, actionName2),
+            recentYieldLabel: ovSk?.recentYieldLabel ?? null
           },
           updatedAt: now,
           source: "override"
@@ -1814,14 +1992,14 @@
         this.root
       );
       const legacyFiber = readFiberSnapshot(headerActionEl ?? actionNameEl) ?? readFiberSnapshot(reactRootEl);
+      const liveSkillingHit = findLiveSkillingFiberState(reactRootEl, this.cachedSkillingFiber);
+      this.cachedSkillingFiber = liveSkillingHit ? liveSkillingHit.fiber : null;
+      const liveSkillingSnap = liveSkillingHit ? extractGameCoreState(liveSkillingHit.state) : null;
       const liveBattleHit = findLiveBattleFiberProps(reactRootEl, this.cachedBattleFiber);
-      if (liveBattleHit) {
-        this.cachedBattleFiber = liveBattleHit.fiber;
-      } else {
-        this.cachedBattleFiber = null;
-      }
+      this.cachedBattleFiber = liveBattleHit ? liveBattleHit.fiber : null;
       const liveBattleSnap = liveBattleHit ? extractGameCoreState(liveBattleHit.props) : null;
-      const fiber = legacyFiber || liveBattleSnap ? { ...legacyFiber ?? {}, ...liveBattleSnap ?? {} } : null;
+      const fiber = legacyFiber || liveSkillingSnap || liveBattleSnap ? { ...legacyFiber ?? {}, ...liveBattleSnap ?? {}, ...liveSkillingSnap ?? {} } : null;
+      this.lastRecentLootCounter = typeof fiber?.recentLootCounter === "number" ? fiber.recentLootCounter : null;
       const domActionHrid = actionNameEl?.getAttribute("data-action-hrid") ?? headerActionEl?.getAttribute("data-action-hrid") ?? null;
       const actionHrid = fiber?.actionHrid ?? domActionHrid;
       const domActionText = (actionNameEl?.textContent ?? "").trim();
@@ -1844,11 +2022,25 @@
       if (zone === "idle" && actionHrid && actionName) {
         zone = classifyActionCategory(actionName);
       }
+      if (zone === "idle" && typeof document !== "undefined" && document.title) {
+        zone = classifyActionCategory(document.title);
+      }
       if (zone === "idle" && (hasVisibleBattlePanel || Boolean(fiber?.allies?.length || fiber?.enemies?.length))) {
         zone = "combat";
       }
       const combatZoneId = classifyCombatZone(actionHrid) ?? classifyCombatZone(actionName) ?? "dragon_planet";
-      const progress = fiber?.progress ?? parseProgressFromElement(progressEl);
+      const durationSec = parseDurationFromProgressElement(progressEl);
+      const domProgress = parseProgressFromElement(progressEl);
+      let progress = fiber?.progress ?? domProgress;
+      if (fiber?.progress === void 0 && domProgress === 0 && fiber?.actionUpdatedAt && durationSec > 0) {
+        const updatedMs = Date.parse(fiber.actionUpdatedAt);
+        if (Number.isFinite(updatedMs)) {
+          const elapsedSec = Math.max(0, (now - updatedMs) / 1e3);
+          progress = clampProgress(
+            elapsedSec <= durationSec ? elapsedSec / durationSec : elapsedSec % durationSec / durationSec
+          );
+        }
+      }
       const characterName = fiber?.characterName ?? ((characterNameEl?.textContent ?? "").trim() || "Adventurer");
       const domPlayerHp = parseHpPair(playerHpEl);
       const domBossHp = parseHpPair(bossHpEl);
@@ -1905,6 +2097,9 @@
       ) : null;
       const recentLoot = readLootDeltas(this.root);
       const recentXp = readXpDeltas(this.root);
+      const targetSlug = extractTargetSlug(actionHrid);
+      const firstLootItem = fiber?.recentLootItems?.[0];
+      const lootYield = firstLootItem && typeof firstLootItem === "object" && typeof firstLootItem.count === "number" ? `+${Math.max(1, Math.round(firstLootItem.count))}` : null;
       return {
         zone,
         actionName,
@@ -1933,6 +2128,19 @@
           bossMaxHp: fiber?.bossMaxHp ?? domBossHp.max,
           equipment,
           aoeTelegraph: null
+        },
+        skilling: {
+          actionHrid,
+          targetSlug,
+          tierPalette: classifyMaterialTier(actionHrid, targetSlug, actionName),
+          currentCount: fiber?.currentCount ?? 0,
+          maxCount: fiber?.maxCount ?? 0,
+          queueLength: fiber?.queueLength ?? (actionHrid ? 1 : 0),
+          durationSec,
+          enhancingLevel: parseEnhancingLevel(primaryItemHash, actionName),
+          enhancingOutcome: "none",
+          alchemyMode: classifyAlchemyMode(actionHrid, actionName),
+          recentYieldLabel: lootYield
         },
         updatedAt: now,
         source: fiber ? "fiber" : domActionText || hasVisibleBattlePanel ? "dom" : "idle"
@@ -2051,9 +2259,9 @@
     "boss-arena": 2,
     monsters: 1,
     "vfx-flipbooks": 1,
-    "arcane-sanctuary": 1,
-    "indoor-workshop": 1,
-    "wilds-town": 1
+    "arcane-sanctuary": 2,
+    "indoor-workshop": 2,
+    "wilds-town": 2
   });
   var ATLAS_REQUIRED_FRAMES = Object.freeze({
     "boss-arena": Object.freeze(["backdrop_cavern", "hero_magic_idle_0"]),
@@ -2063,6 +2271,28 @@
       "vfx_crescent_slash_0",
       "vfx_heal_pillar_0",
       "vfx_hit_spark_0"
+    ]),
+    "arcane-sanctuary": Object.freeze([
+      "hero_enhancing_0",
+      "hero_enhancing_2",
+      "hero_alchemy_0",
+      "hero_alchemy_2",
+      "burst_celestial_0",
+      "burst_crack_0"
+    ]),
+    "indoor-workshop": Object.freeze([
+      "hero_smithing_0",
+      "hero_crafting_0",
+      "hero_tailoring_0",
+      "hero_cooking_0",
+      "hero_brewing_0",
+      "burst_spark_0"
+    ]),
+    "wilds-town": Object.freeze([
+      "hero_woodcutting_0",
+      "hero_foraging_0",
+      "hero_milking_0",
+      "burst_spark_0"
     ])
   });
   function getExpectedAtlasVersion(sceneId, options) {
@@ -3213,12 +3443,283 @@ void main() {
     return `${meta.labelCn} \xB7 ${meta.labelEn}`;
   }
 
+  // src/scenes/skilling-choreography.ts
+  function drawSkillingProgressBar(batcher, progress, pal) {
+    const barW = 184;
+    const barX = Math.floor((LOGICAL_WIDTH - barW) / 2);
+    const barY = LOGICAL_HEIGHT - 22;
+    batcher.drawRect(barX - 2, barY - 2, barW + 4, 10, 0.05, 0.05, 0.1, 0.92);
+    batcher.drawRect(barX - 1, barY - 1, barW + 2, 8, pal.primary[0] * 0.7, pal.primary[1] * 0.7, pal.primary[2] * 0.7, 1);
+    batcher.drawRect(barX, barY, barW, 6, 0.1, 0.09, 0.14, 1);
+    const fillW = Math.round(barW * progress);
+    if (fillW > 0) {
+      batcher.drawRect(barX, barY, fillW, 6, pal.bar[0], pal.bar[1], pal.bar[2], 1);
+      batcher.drawRect(barX, barY, fillW, 2, pal.barHighlight[0], pal.barHighlight[1], pal.barHighlight[2], 1);
+    }
+  }
+  function drawSkillingShaderFx(batcher, time, cx, cy, bx, by, px, py, aura, hitFlash, pal, runeIntensity = 0, sconceIntensity = 0, weaponGlow = pal.secondary) {
+    batcher.drawArenaShaderFx({
+      time,
+      arenaCenterX: cx,
+      arenaCenterY: cy,
+      bossX: bx,
+      bossY: by,
+      playerX: px,
+      playerY: py,
+      weaponGlowR: weaponGlow[0],
+      weaponGlowG: weaponGlow[1],
+      weaponGlowB: weaponGlow[2],
+      bossAuraIntensity: aura,
+      hitFlash,
+      aoeActive: false,
+      aoeProgress: 0,
+      aoeKind: "ring",
+      aoeCenterX: cx,
+      aoeCenterY: cy,
+      aoeRadius: 48,
+      runeIntensity,
+      sconceIntensity,
+      runeColor: pal.primary,
+      primaryLightColor: pal.primary,
+      secondaryLightColor: pal.secondary
+    });
+  }
+  var mkPal = (p, s, b, bh, t) => Object.freeze({ primary: p, secondary: s, bar: b, barHighlight: bh, tint: t });
+  var MATERIAL_TIER_PALETTES = Object.freeze({
+    standard: mkPal([0.92, 0.76, 0.42], [0.82, 0.68, 0.44], [0.8, 0.62, 0.3], [1, 0.9, 0.62], [1, 0.96, 0.88]),
+    verdant: mkPal([0.28, 0.92, 0.56], [0.64, 1, 0.72], [0.22, 0.8, 0.48], [0.72, 1, 0.8], [0.58, 1, 0.72]),
+    azure: mkPal([0.28, 0.76, 1], [0.72, 0.94, 1], [0.24, 0.68, 0.96], [0.76, 0.96, 1], [0.62, 0.9, 1]),
+    crimson: mkPal([1, 0.34, 0.28], [1, 0.72, 0.34], [0.92, 0.28, 0.24], [1, 0.74, 0.52], [1, 0.54, 0.46]),
+    arcane: mkPal([0.68, 0.42, 1], [0.3, 0.92, 1], [0.56, 0.36, 0.96], [0.62, 0.96, 1], [0.78, 0.64, 1]),
+    rainbow: mkPal([1, 0.56, 0.9], [0.46, 0.96, 0.84], [0.84, 0.48, 0.96], [1, 0.94, 0.68], [1, 0.84, 1]),
+    holy: mkPal([1, 0.88, 0.44], [1, 0.98, 0.82], [0.96, 0.82, 0.32], [1, 0.98, 0.84], [1, 0.95, 0.72])
+  });
+  var ALCHEMY_COINIFY = mkPal([1, 0.84, 0.26], [1, 0.96, 0.64], [0.94, 0.74, 0.22], [1, 0.96, 0.68], [1, 0.9, 0.48]);
+  var ALCHEMY_DECOMPOSE = mkPal([0.74, 0.36, 1], [0.94, 0.66, 1], [0.64, 0.3, 0.94], [0.92, 0.76, 1], [0.84, 0.58, 1]);
+  function resolveSkillingPalette(tier, elapsed, fallback, alchemyMode) {
+    if (alchemyMode === "coinify") return ALCHEMY_COINIFY;
+    if (alchemyMode === "decompose") return ALCHEMY_DECOMPOSE;
+    if (alchemyMode === "transmute") return MATERIAL_TIER_PALETTES.verdant;
+    if (tier === "standard") return fallback;
+    if (tier === "rainbow") {
+      const r = 0.62 + 0.38 * Math.sin(elapsed * 3.4);
+      const g = 0.62 + 0.38 * Math.sin(elapsed * 3.4 + 2.094);
+      const b = 0.62 + 0.38 * Math.sin(elapsed * 3.4 + 4.188);
+      return {
+        primary: [r, g, b],
+        secondary: [Math.min(1, r + 0.25), Math.min(1, g + 0.25), Math.min(1, b + 0.25)],
+        bar: [r * 0.92, g * 0.92, b * 0.92],
+        barHighlight: [1, 0.96, 0.84],
+        tint: [Math.min(1, r + 0.2), Math.min(1, g + 0.2), Math.min(1, b + 0.2)]
+      };
+    }
+    return MATERIAL_TIER_PALETTES[tier];
+  }
+  function computeActionCycle(progress, elapsed, completionTimer, isActive) {
+    if (!isActive) return { stage: "idle", frameIndex: 0, lungeX: 0, isImpactFrame: false, impactBucket: -1 };
+    if (completionTimer > 0.24) return { stage: "impact", frameIndex: 2, lungeX: 4, isImpactFrame: true, impactBucket: 99 };
+    if (completionTimer > 0) return { stage: "collect", frameIndex: 3, lungeX: 1, isImpactFrame: false, impactBucket: -1 };
+    const p = Math.min(1, Math.max(0, progress));
+    if (p < 0.2) {
+      const f = p < 0.1 ? 0 : 1;
+      return { stage: "windup", frameIndex: f, lungeX: f === 1 ? -1 : 0, isImpactFrame: false, impactBucket: -1 };
+    }
+    if (p >= 0.92) return { stage: "impact", frameIndex: 2, lungeX: 3, isImpactFrame: true, impactBucket: 98 };
+    const phase = (p - 0.2) / 0.72 * 3 + (p === 0 ? elapsed * 1.4 : 0);
+    const bucket = Math.floor(phase);
+    const frac = phase - bucket;
+    const frameIndex = frac < 0.24 ? 0 : frac < 0.48 ? 1 : frac < 0.74 ? 2 : 3;
+    return {
+      stage: "work",
+      frameIndex,
+      lungeX: frameIndex === 2 ? 3 : frameIndex === 1 ? -1 : 0,
+      isImpactFrame: frameIndex === 2,
+      impactBucket: frameIndex === 2 ? bucket : -1
+    };
+  }
+  var SkillingJuiceController = class {
+    completionTimer = 0;
+    propRecoilTimer = 0;
+    propFlashTimer = 0;
+    shakeTimer = 0;
+    shakeIntensity = 0;
+    burstKind = "spark";
+    burstTimer = 0;
+    burstDuration = 0.42;
+    lastImpactBucket = -1;
+    popups = [];
+    particles = [];
+    reset() {
+      this.completionTimer = this.propRecoilTimer = this.propFlashTimer = this.shakeTimer = this.shakeIntensity = this.burstTimer = 0;
+      this.lastImpactBucket = -1;
+      this.popups.length = 0;
+      this.particles.length = 0;
+    }
+    getPopupCount() {
+      return this.popups.length;
+    }
+    getParticleCount() {
+      return this.particles.length;
+    }
+    getPopups() {
+      return this.popups;
+    }
+    addParticle(p, cap = 44) {
+      this.particles.push(p);
+      if (this.particles.length > cap) this.particles.splice(0, this.particles.length - cap);
+    }
+    spawnRadialParticles(cx, cy, count, primaryFrame, altFrame, cap = 44) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.PI * 2 * i / count;
+        const spd = 22 + i * 17 % 36;
+        this.particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 20,
+          life: 0,
+          maxLife: 0.45 + i % 3 * 0.14,
+          frame: i % 2 === 0 ? primaryFrame : altFrame
+        });
+      }
+      if (this.particles.length > cap) this.particles.splice(0, this.particles.length - cap);
+    }
+    update(dt, vyDamp = 1) {
+      this.completionTimer = Math.max(0, this.completionTimer - dt);
+      this.propRecoilTimer = Math.max(0, this.propRecoilTimer - dt);
+      this.propFlashTimer = Math.max(0, this.propFlashTimer - dt);
+      this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+      this.burstTimer = Math.max(0, this.burstTimer - dt);
+      for (let i = this.popups.length - 1; i >= 0; i--) {
+        const p = this.popups[i];
+        p.life += dt;
+        p.y -= 16 * dt;
+        if (p.life >= p.maxLife) this.popups.splice(i, 1);
+      }
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const p = this.particles[i];
+        p.life += dt;
+        if (p.life >= p.maxLife) {
+          this.particles.splice(i, 1);
+        } else {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (vyDamp !== 1) p.vy *= vyDamp;
+        }
+      }
+    }
+    renderParticles(batcher, tint, sx = 0, sy = 0) {
+      for (const p of this.particles) {
+        const alpha = Math.max(0, 1 - p.life / p.maxLife);
+        const isSteam = p.frame === "steam_puff";
+        batcher.drawSprite({
+          frame: p.frame,
+          x: Math.round(p.x + sx),
+          y: Math.round(p.y + sy),
+          r: isSteam ? 1 : tint[0],
+          g: isSteam ? 1 : tint[1],
+          b: isSteam ? 1 : tint[2],
+          a: alpha,
+          additive: !isSteam
+        });
+      }
+    }
+    observeCycleImpact(cycle) {
+      if (cycle.isImpactFrame && cycle.impactBucket >= 0 && cycle.impactBucket !== this.lastImpactBucket) {
+        this.lastImpactBucket = cycle.impactBucket;
+        this.propRecoilTimer = Math.max(this.propRecoilTimer, 0.14);
+        this.propFlashTimer = Math.max(this.propFlashTimer, 0.1);
+        return true;
+      }
+      if (!cycle.isImpactFrame && cycle.stage === "windup") this.lastImpactBucket = -1;
+      return false;
+    }
+    triggerCompletion(opts) {
+      this.completionTimer = 0.56;
+      this.propRecoilTimer = 0.22;
+      this.propFlashTimer = 0.18;
+      let label = opts.yieldLabel;
+      let color = opts.color;
+      if (opts.enhancingOutcome === "success") {
+        this.burstKind = "celestial";
+        this.burstDuration = this.burstTimer = 0.58;
+        label = opts.enhancingLevel != null ? `+${opts.enhancingLevel}!` : "+1!";
+        color = [1, 0.9, 0.34];
+      } else if (opts.enhancingOutcome === "fail") {
+        this.burstKind = "crack";
+        this.burstDuration = this.burstTimer = 0.52;
+        this.shakeTimer = 0.28;
+        this.shakeIntensity = 2;
+        label = "FAIL";
+        color = [0.94, 0.42, 0.98];
+      } else {
+        this.burstKind = "spark";
+        this.burstDuration = this.burstTimer = 0.44;
+        label ||= opts.maxCount > 0 && opts.currentCount > 0 ? `${opts.currentCount}/${opts.maxCount}` : "+1";
+      }
+      let safeY = Math.max(66, Math.min(118, opts.anchorY));
+      for (const e of this.popups) {
+        if (Math.abs(e.y - safeY) < 12) safeY = Math.max(62, e.y - 12);
+      }
+      this.popups.push({
+        text: label.toUpperCase(),
+        x: Math.max(76, Math.min(404, opts.anchorX)),
+        y: safeY,
+        life: 0,
+        maxLife: 1.05,
+        color
+      });
+      if (this.popups.length > 5) this.popups.shift();
+    }
+    getPropShakeX(elapsed) {
+      return this.propRecoilTimer > 0 ? Math.round(Math.sin(elapsed * 64) * 2) : 0;
+    }
+    getPropFlashBoost() {
+      return this.propFlashTimer > 0 ? 1 + this.propFlashTimer / 0.18 * 0.38 : 1;
+    }
+    getScreenShake(elapsed) {
+      return this.shakeTimer > 0 && this.shakeIntensity > 0 ? [Math.round(Math.sin(elapsed * 78) * this.shakeIntensity), Math.round(Math.cos(elapsed * 62) * this.shakeIntensity * 0.5)] : [0, 0];
+    }
+    renderBurst(batcher, cx, cy, tint, extras) {
+      if (this.burstTimer <= 0) return;
+      const idx = Math.floor(Math.min(0.999, Math.max(0, 1 - this.burstTimer / this.burstDuration)) * 4);
+      const isSpark = this.burstKind === "spark";
+      const s = this.burstKind === "celestial" ? 1.5 : 1.4;
+      batcher.drawSprite({
+        frame: `burst_${this.burstKind}_${idx}`,
+        x: Math.round(cx),
+        y: Math.round(cy),
+        scaleX: s,
+        scaleY: s,
+        r: isSpark ? tint[0] : 1,
+        g: isSpark ? tint[1] : 1,
+        b: isSpark ? tint[2] : 1,
+        a: 0.95,
+        additive: true
+      });
+      void extras;
+    }
+    renderPopups(batcher) {
+      for (const p of this.popups) {
+        const alpha = Math.min(1, Math.max(0, 1 - Math.max(0, p.life - 0.55) / (p.maxLife - 0.55)));
+        const glyphs = [...p.text].filter((ch) => /[0-9+\-!/CRITKMFAL]/.test(ch));
+        let gx = Math.round(p.x - glyphs.length * 7 / 2);
+        const gy = Math.round(p.y);
+        for (const ch of glyphs) {
+          batcher.drawSprite({ frame: `glyph_${ch}`, x: gx, y: gy, r: p.color[0], g: p.color[1], b: p.color[2], a: alpha });
+          gx += 7;
+        }
+      }
+    }
+  };
+
   // src/scenes/arcane-sanctuary.ts
   var ARCANE_VARIANTS = Object.freeze({
     enhancing: {
       zone: "enhancing",
       centerProp: "altar_enhancing",
       centerPropY: 204,
+      heroToolPrefix: "hero_enhancing",
       runeColor: [0.76, 0.44, 1],
       primaryLight: [0.98, 0.76, 0.28],
       secondaryLight: [0.68, 0.36, 1],
@@ -3232,6 +3733,7 @@ void main() {
       zone: "alchemy",
       centerProp: "cauldron_alchemy",
       centerPropY: 204,
+      heroToolPrefix: "hero_alchemy",
       runeColor: [0.24, 0.88, 0.58],
       primaryLight: [0.22, 0.92, 0.56],
       secondaryLight: [0.96, 0.62, 0.24],
@@ -3259,10 +3761,9 @@ void main() {
     atlasId = "arcane-sanctuary";
     variant;
     elapsed = 0;
-    completionBurstTimer = 0;
     lastCompletionCount = 0;
     ambientTimer = 0;
-    particles = [];
+    juice = new SkillingJuiceController();
     constructor(zone) {
       this.variant = ARCANE_VARIANTS[zone];
     }
@@ -3270,187 +3771,168 @@ void main() {
       return this.variant.zone;
     }
     getParticleCount() {
-      return this.particles.length;
+      return this.juice.getParticleCount();
+    }
+    getPopupCount() {
+      return this.juice.getPopupCount();
     }
     enter(state) {
       this.elapsed = 0;
-      this.completionBurstTimer = 0;
       this.ambientTimer = 0;
       this.lastCompletionCount = state.completionCount;
-      this.particles.length = 0;
+      this.juice.reset();
     }
     exit() {
-      this.completionBurstTimer = 0;
-      this.particles.length = 0;
+      this.juice.reset();
+    }
+    getFallbackPalette() {
+      const v = this.variant;
+      return { primary: v.primaryLight, secondary: v.secondaryLight, bar: v.barColor, barHighlight: v.barHighlight, tint: v.runeColor };
     }
     onStateUpdate(state) {
-      if (state.completionCount > this.lastCompletionCount) {
+      const sk = state.skilling;
+      const outcome = sk?.enhancingOutcome ?? "none";
+      const outcomeFired = this.variant.zone === "enhancing" && outcome !== "none";
+      if (state.completionCount > this.lastCompletionCount || outcomeFired) {
         this.lastCompletionCount = state.completionCount;
-        this.completionBurstTimer = 0.55;
-        this.spawnBurst(240, 144, 16);
+        const pal = resolveSkillingPalette(
+          sk?.tierPalette ?? "standard",
+          this.elapsed,
+          this.getFallbackPalette(),
+          this.variant.zone === "alchemy" ? sk?.alchemyMode : null
+        );
+        this.juice.triggerCompletion({
+          anchorX: 240,
+          anchorY: 96,
+          yieldLabel: sk?.recentYieldLabel ?? null,
+          currentCount: sk?.currentCount ?? state.currentCount ?? 0,
+          maxCount: sk?.maxCount ?? state.maxCount ?? 0,
+          enhancingOutcome: this.variant.zone === "enhancing" ? outcome : "none",
+          enhancingLevel: sk?.enhancingLevel ?? null,
+          color: pal.barHighlight
+        });
+        this.juice.spawnRadialParticles(240, 144, outcome === "success" ? 20 : 16, this.variant.sparkFrame, this.variant.secondarySparkFrame, 48);
       } else if (state.completionCount < this.lastCompletionCount) {
         this.lastCompletionCount = state.completionCount;
-      }
-    }
-    spawnBurst(cx, cy, count) {
-      for (let i = 0; i < count; i++) {
-        const ang = Math.PI * 2 * i / count + i * 5 % 4 * 0.12;
-        const spd = 24 + i * 19 % 44;
-        this.particles.push({
-          x: cx,
-          y: cy,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - 22,
-          life: 0,
-          maxLife: 0.45 + i % 4 * 0.12,
-          frame: i % 2 === 0 ? this.variant.sparkFrame : this.variant.secondarySparkFrame
-        });
-      }
-      if (this.particles.length > 48) {
-        this.particles.splice(0, this.particles.length - 48);
       }
     }
     update(dtSec) {
       const dt = Math.min(0.05, Math.max(0, dtSec));
       this.elapsed += dt;
-      this.completionBurstTimer = Math.max(0, this.completionBurstTimer - dt);
+      this.juice.update(dt, 0.98);
       this.ambientTimer += dt;
       if (this.ambientTimer >= 0.24) {
         this.ambientTimer = 0;
         const seed = Math.floor(this.elapsed * 13);
-        const offset = seed * 37 % 44 - 22;
-        this.particles.push({
-          x: 240 + offset,
+        this.juice.addParticle({
+          x: 240 + seed * 37 % 44 - 22,
           y: this.variant.zone === "alchemy" ? 166 : 156,
           vx: (seed % 7 - 3) * 3,
           vy: -18 - seed % 14,
           life: 0,
           maxLife: 0.95,
           frame: this.variant.zone === "alchemy" ? "bubble_emerald" : this.variant.sparkFrame
-        });
-        if (this.particles.length > 48) {
-          this.particles.shift();
-        }
-      }
-      for (let i = this.particles.length - 1; i >= 0; i--) {
-        const p = this.particles[i];
-        p.life += dt;
-        if (p.life >= p.maxLife) {
-          this.particles.splice(i, 1);
-          continue;
-        }
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.vy *= 0.98;
+        }, 48);
       }
     }
-    render(batcher, _atlas, state) {
+    render(batcher, _atlas, state, _secondary, extras) {
       const t = this.elapsed;
       const v = this.variant;
       const progress = Math.min(1, Math.max(0, state.progress));
       const pulse = 0.65 + 0.35 * Math.sin(t * 3.2);
-      batcher.drawSprite({ frame: "backdrop_sanctum", x: 0, y: 0 });
-      batcher.drawSprite({ frame: "sanctum_floor", x: 240, y: 202 });
+      const pal = resolveSkillingPalette(
+        state.skilling?.tierPalette ?? "standard",
+        t,
+        this.getFallbackPalette(),
+        v.zone === "alchemy" ? state.skilling?.alchemyMode : null
+      );
+      const channeling = progress > 0.02 || this.juice.completionTimer > 0;
+      const cycle = computeActionCycle(progress, t, this.juice.completionTimer, channeling);
+      if (this.juice.observeCycleImpact(cycle)) {
+        this.juice.spawnRadialParticles(240, 148, 7, v.sparkFrame, v.secondarySparkFrame, 48);
+      }
+      const [sx, sy] = this.juice.getScreenShake(t);
+      batcher.drawSprite({ frame: "backdrop_sanctum", x: sx, y: sy });
+      batcher.drawSprite({ frame: "sanctum_floor", x: 240 + sx, y: 202 + sy });
       batcher.flushAlpha();
       batcher.drawSprite({
         frame: "sanctum_rune_ring",
-        x: 240,
-        y: 200,
-        r: v.runeColor[0],
-        g: v.runeColor[1],
-        b: v.runeColor[2],
-        a: 0.45 + 0.25 * Math.sin(t * 2.6) + this.completionBurstTimer * 0.4,
+        x: 240 + sx,
+        y: 200 + sy,
+        r: pal.primary[0],
+        g: pal.primary[1],
+        b: pal.primary[2],
+        a: 0.45 + 0.25 * Math.sin(t * 2.6) + this.juice.completionTimer * 0.4,
         additive: true
       });
       batcher.flushAdditive();
-      const heroX = 148;
-      const heroY = 208;
-      batcher.drawArenaShaderFx({
-        time: t,
-        arenaCenterX: 240,
-        arenaCenterY: 202,
-        bossX: 240,
-        bossY: 148,
-        playerX: heroX + 12,
-        playerY: heroY - 26,
-        weaponGlowR: v.secondaryLight[0],
-        weaponGlowG: v.secondaryLight[1],
-        weaponGlowB: v.secondaryLight[2],
-        bossAuraIntensity: 1.05 + progress * 0.45 + this.completionBurstTimer * 0.8,
-        hitFlash: this.completionBurstTimer > 0.25 ? (this.completionBurstTimer - 0.25) * 1.4 : 0,
-        aoeActive: false,
-        aoeProgress: 0,
-        aoeKind: "ring",
-        aoeCenterX: 240,
-        aoeCenterY: 202,
-        aoeRadius: 60,
-        runeIntensity: 1,
-        sconceIntensity: v.zone === "labyrinth" ? 1.15 : 0.75,
-        runeColor: v.runeColor,
-        primaryLightColor: v.primaryLight,
-        secondaryLightColor: v.secondaryLight
-      });
+      const heroX = 148 + sx;
+      const heroY = 208 + sy;
+      drawSkillingShaderFx(
+        batcher,
+        t,
+        240 + sx,
+        202 + sy,
+        240 + sx,
+        148 + sy,
+        heroX + 12,
+        heroY - 26,
+        1.05 + progress * 0.45 + this.juice.completionTimer * 0.85,
+        this.juice.propFlashTimer * 1.6,
+        pal,
+        1,
+        v.zone === "labyrinth" ? 1.15 : 0.75
+      );
       const torchFrame = Math.floor(t * 6) % 2 === 0 ? "torch_blue_0" : "torch_blue_1";
       if (v.zone === "alchemy") {
-        batcher.drawSprite({ frame: "shelf_potions", x: 86, y: 184 });
-        batcher.drawSprite({ frame: "shelf_potions", x: 394, y: 184, flipX: true });
+        batcher.drawSprite({ frame: "shelf_potions", x: 86 + sx, y: 184 + sy });
+        batcher.drawSprite({ frame: "shelf_potions", x: 394 + sx, y: 184 + sy, flipX: true });
       } else {
-        batcher.drawSprite({ frame: torchFrame, x: 96, y: 192 });
-        batcher.drawSprite({ frame: torchFrame, x: 384, y: 192, flipX: true });
+        batcher.drawSprite({ frame: torchFrame, x: 96 + sx, y: 192 + sy });
+        batcher.drawSprite({ frame: torchFrame, x: 384 + sx, y: 192 + sy, flipX: true });
       }
       batcher.drawSprite({ frame: "hero_shadow", x: heroX + 2, y: heroY + 2 });
-      batcher.drawSprite({ frame: "hero_shadow", x: 240, y: 206, scaleX: 2, scaleY: 1 });
-      batcher.drawSprite({ frame: v.centerProp, x: 240, y: v.centerPropY });
+      batcher.drawSprite({ frame: "hero_shadow", x: 240 + sx, y: 206 + sy, scaleX: 2, scaleY: 1 });
+      const propShakeX = this.juice.getPropShakeX(t);
+      const flashBoost = this.juice.getPropFlashBoost();
+      batcher.drawSprite({
+        frame: v.centerProp,
+        x: 240 + sx + propShakeX,
+        y: v.centerPropY + sy,
+        r: flashBoost,
+        g: flashBoost,
+        b: flashBoost
+      });
       if (v.zone === "enhancing") {
         const bobY = Math.round(Math.sin(t * 3.4) * 4 - progress * 8);
-        const itemFrame = Math.floor(t * 4.5) % 2 === 0 ? "item_levitate_0" : "item_levitate_1";
-        const boost = this.completionBurstTimer > 0 ? 1.35 : 1 + progress * 0.18;
+        const boost = this.juice.completionTimer > 0 ? 1.38 : 1 + progress * 0.2;
         batcher.drawSprite({
-          frame: itemFrame,
-          x: 240,
-          y: 122 + bobY,
+          frame: Math.floor(t * 4.5) % 2 === 0 ? "item_levitate_0" : "item_levitate_1",
+          x: 240 + sx + propShakeX,
+          y: 122 + sy + bobY,
           r: boost,
           g: boost,
           b: boost
         });
       }
       const capeFrame = Math.floor(t * 5) % 2 === 0 ? "hero_cape_0" : "hero_cape_1";
-      const channeling = progress > 0.02 || this.completionBurstTimer > 0;
-      const bodyFrame = channeling ? Math.floor(t * 4) % 2 === 0 ? "hero_work_0" : "hero_work_1" : Math.floor(t * 2.2) % 2 === 0 ? "hero_idle_0" : "hero_idle_1";
-      batcher.drawSprite({ frame: capeFrame, x: heroX, y: heroY });
-      batcher.drawSprite({ frame: bodyFrame, x: heroX, y: heroY });
-      const barW = 184;
-      const barX = Math.floor((LOGICAL_WIDTH - barW) / 2);
-      const barY = LOGICAL_HEIGHT - 22;
-      batcher.drawRect(barX - 2, barY - 2, barW + 4, 10, 0.05, 0.05, 0.12, 0.92);
-      batcher.drawRect(barX - 1, barY - 1, barW + 2, 8, v.runeColor[0] * 0.65, v.runeColor[1] * 0.65, v.runeColor[2] * 0.65, 1);
-      batcher.drawRect(barX, barY, barW, 6, 0.1, 0.08, 0.18, 1);
-      const fillW = Math.round(barW * progress);
-      if (fillW > 0) {
-        batcher.drawRect(barX, barY, fillW, 6, v.barColor[0], v.barColor[1], v.barColor[2], 1);
-        batcher.drawRect(barX, barY, fillW, 2, v.barHighlight[0], v.barHighlight[1], v.barHighlight[2], 1);
-      }
+      const bodyFrame = channeling ? v.heroToolPrefix ? `${v.heroToolPrefix}_${cycle.frameIndex}` : Math.floor(t * 4) % 2 === 0 ? "hero_work_0" : "hero_work_1" : Math.floor(t * 2.2) % 2 === 0 ? "hero_idle_0" : "hero_idle_1";
+      batcher.drawSprite({ frame: capeFrame, x: heroX + cycle.lungeX, y: heroY });
+      batcher.drawSprite({ frame: bodyFrame, x: heroX + cycle.lungeX, y: heroY });
+      drawSkillingProgressBar(batcher, progress, pal);
+      this.juice.renderPopups(batcher);
       batcher.flushAlpha();
-      if (v.zone === "enhancing" && (this.completionBurstTimer > 0 || progress > 0.72)) {
-        const arcFrame = Math.floor(t * 14) % 2 === 0 ? "lightning_arc_0" : "lightning_arc_1";
+      if (v.zone === "enhancing" && (this.juice.completionTimer > 0 || progress > 0.72)) {
         batcher.drawSprite({
-          frame: arcFrame,
-          x: 240,
-          y: 122,
-          a: this.completionBurstTimer > 0 ? 0.95 : 0.45 * pulse,
+          frame: Math.floor(t * 14) % 2 === 0 ? "lightning_arc_0" : "lightning_arc_1",
+          x: 240 + sx,
+          y: 122 + sy,
+          a: this.juice.completionTimer > 0 ? 0.95 : 0.45 * pulse,
           additive: true
         });
       }
-      for (const p of this.particles) {
-        const alpha = Math.max(0, 1 - p.life / p.maxLife);
-        batcher.drawSprite({
-          frame: p.frame,
-          x: Math.round(p.x),
-          y: Math.round(p.y),
-          a: alpha,
-          additive: true
-        });
-      }
+      this.juice.renderBurst(batcher, 240 + sx, 146 + sy, pal.tint, extras);
+      this.juice.renderParticles(batcher, pal.tint, sx, sy);
       batcher.flushAdditive();
     }
   };
@@ -5454,6 +5936,7 @@ void main() {
     cheesesmithing: {
       zone: "cheesesmithing",
       stationFrame: "station_cheesesmithing",
+      heroToolPrefix: "hero_smithing",
       primaryLight: [1, 0.58, 0.22],
       secondaryLight: [1, 0.84, 0.36],
       sparkFrame: "spark_orange",
@@ -5464,6 +5947,7 @@ void main() {
     crafting: {
       zone: "crafting",
       stationFrame: "station_crafting",
+      heroToolPrefix: "hero_crafting",
       primaryLight: [0.96, 0.74, 0.32],
       secondaryLight: [0.86, 0.64, 0.28],
       sparkFrame: "spark_gold",
@@ -5474,6 +5958,7 @@ void main() {
     tailoring: {
       zone: "tailoring",
       stationFrame: "station_tailoring",
+      heroToolPrefix: "hero_tailoring",
       primaryLight: [0.58, 0.42, 0.98],
       secondaryLight: [0.92, 0.64, 1],
       sparkFrame: "spark_indigo",
@@ -5484,6 +5969,7 @@ void main() {
     cooking: {
       zone: "cooking",
       stationFrame: "station_cooking",
+      heroToolPrefix: "hero_cooking",
       primaryLight: [1, 0.46, 0.2],
       secondaryLight: [1, 0.76, 0.32],
       sparkFrame: "spark_orange",
@@ -5494,6 +5980,7 @@ void main() {
     brewing: {
       zone: "brewing",
       stationFrame: "station_brewing",
+      heroToolPrefix: "hero_brewing",
       primaryLight: [0.24, 0.86, 0.74],
       secondaryLight: [0.64, 0.96, 0.84],
       sparkFrame: "spark_jade",
@@ -5506,10 +5993,9 @@ void main() {
     atlasId = "indoor-workshop";
     variant;
     elapsed = 0;
-    completionBurstTimer = 0;
     lastCompletionCount = 0;
     ambientTimer = 0;
-    particles = [];
+    juice = new SkillingJuiceController();
     constructor(zone) {
       this.variant = WORKSHOP_VARIANTS[zone];
     }
@@ -5518,51 +6004,43 @@ void main() {
     }
     enter(state) {
       this.elapsed = 0;
-      this.completionBurstTimer = 0;
       this.ambientTimer = 0;
       this.lastCompletionCount = state.completionCount;
-      this.particles.length = 0;
+      this.juice.reset();
     }
     exit() {
-      this.completionBurstTimer = 0;
-      this.particles.length = 0;
+      this.juice.reset();
+    }
+    getFallbackPalette() {
+      const v = this.variant;
+      return { primary: v.primaryLight, secondary: v.secondaryLight, bar: v.barColor, barHighlight: v.barHighlight, tint: v.secondaryLight };
     }
     onStateUpdate(state) {
       if (state.completionCount > this.lastCompletionCount) {
         this.lastCompletionCount = state.completionCount;
-        this.completionBurstTimer = 0.48;
-        this.spawnBurst(256, 174, 12);
+        const pal = resolveSkillingPalette(state.skilling?.tierPalette ?? "standard", this.elapsed, this.getFallbackPalette());
+        this.juice.triggerCompletion({
+          anchorX: 264,
+          anchorY: 112,
+          yieldLabel: state.skilling?.recentYieldLabel ?? null,
+          currentCount: state.skilling?.currentCount ?? state.currentCount ?? 0,
+          maxCount: state.skilling?.maxCount ?? state.maxCount ?? 0,
+          color: pal.barHighlight
+        });
+        this.juice.spawnRadialParticles(256, 174, 14, this.variant.sparkFrame, "spark_gold", 40);
       } else if (state.completionCount < this.lastCompletionCount) {
         this.lastCompletionCount = state.completionCount;
-      }
-    }
-    spawnBurst(cx, cy, count) {
-      for (let i = 0; i < count; i++) {
-        const ang = Math.PI * 2 * i / count;
-        const spd = 20 + i * 17 % 36;
-        this.particles.push({
-          x: cx,
-          y: cy,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - 20,
-          life: 0,
-          maxLife: 0.45 + i % 3 * 0.14,
-          frame: i % 3 === 0 ? "spark_gold" : this.variant.sparkFrame
-        });
-      }
-      if (this.particles.length > 40) {
-        this.particles.splice(0, this.particles.length - 40);
       }
     }
     update(dtSec) {
       const dt = Math.min(0.05, Math.max(0, dtSec));
       this.elapsed += dt;
-      this.completionBurstTimer = Math.max(0, this.completionBurstTimer - dt);
+      this.juice.update(dt);
       this.ambientTimer += dt;
       if (this.ambientTimer >= 0.28) {
         this.ambientTimer = 0;
         const seed = Math.floor(this.elapsed * 11);
-        this.particles.push({
+        this.juice.addParticle({
           x: 254 + seed * 19 % 28 - 14,
           y: 162,
           vx: (seed % 5 - 2) * 3,
@@ -5570,29 +6048,21 @@ void main() {
           life: 0,
           maxLife: 0.9,
           frame: this.variant.usesSteam ? "steam_puff" : this.variant.sparkFrame
-        });
-        if (this.particles.length > 40) {
-          this.particles.shift();
-        }
-      }
-      for (let i = this.particles.length - 1; i >= 0; i--) {
-        const p = this.particles[i];
-        p.life += dt;
-        if (p.life >= p.maxLife) {
-          this.particles.splice(i, 1);
-          continue;
-        }
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
+        }, 40);
       }
     }
-    render(batcher, _atlas, state) {
+    render(batcher, _atlas, state, _secondary, extras) {
       const t = this.elapsed;
       const v = this.variant;
       const progress = Math.min(1, Math.max(0, state.progress));
+      const pal = resolveSkillingPalette(state.skilling?.tierPalette ?? "standard", t, this.getFallbackPalette());
+      const working = progress > 0.02 || this.juice.completionTimer > 0;
+      const cycle = computeActionCycle(progress, t, this.juice.completionTimer, working);
+      if (this.juice.observeCycleImpact(cycle)) {
+        this.juice.spawnRadialParticles(256, 174, 6, v.sparkFrame, "spark_gold", 40);
+      }
       batcher.drawSprite({ frame: "backdrop_workshop", x: 0, y: 0 });
-      const fireFrame = Math.floor(t * 7) % 2 === 0 ? "hearth_fire_0" : "hearth_fire_1";
-      batcher.drawSprite({ frame: fireFrame, x: 85, y: 158 });
+      batcher.drawSprite({ frame: Math.floor(t * 7) % 2 === 0 ? "hearth_fire_0" : "hearth_fire_1", x: 85, y: 158 });
       batcher.drawSprite({ frame: "prop_rack", x: 406, y: 184 });
       const heroX = 176;
       const heroY = 212;
@@ -5600,61 +6070,42 @@ void main() {
       const stationY = 212;
       batcher.drawSprite({ frame: "hero_shadow", x: heroX + 2, y: heroY + 2 });
       batcher.drawSprite({ frame: "hero_shadow", x: stationX, y: stationY + 2, scaleX: 2, scaleY: 1 });
-      batcher.drawSprite({ frame: v.stationFrame, x: stationX, y: stationY });
-      const capeFrame = Math.floor(t * 4.5) % 2 === 0 ? "hero_cape_0" : "hero_cape_1";
-      const working = progress > 0.02 || this.completionBurstTimer > 0;
-      const workStep = Math.floor(t * 5) % 2;
-      const bodyFrame = working ? workStep === 0 ? "hero_work_0" : "hero_work_1" : workStep === 0 ? "hero_idle_0" : "hero_idle_1";
-      const workLunge = working && workStep === 1 ? 3 : 0;
-      batcher.drawSprite({ frame: capeFrame, x: heroX + workLunge, y: heroY });
-      batcher.drawSprite({ frame: bodyFrame, x: heroX + workLunge, y: heroY });
-      const barW = 184;
-      const barX = Math.floor((LOGICAL_WIDTH - barW) / 2);
-      const barY = LOGICAL_HEIGHT - 22;
-      batcher.drawRect(barX - 2, barY - 2, barW + 4, 10, 0.06, 0.05, 0.08, 0.92);
-      batcher.drawRect(barX - 1, barY - 1, barW + 2, 8, v.primaryLight[0] * 0.7, v.primaryLight[1] * 0.7, v.primaryLight[2] * 0.7, 1);
-      batcher.drawRect(barX, barY, barW, 6, 0.12, 0.09, 0.1, 1);
-      const fillW = Math.round(barW * progress);
-      if (fillW > 0) {
-        batcher.drawRect(barX, barY, fillW, 6, v.barColor[0], v.barColor[1], v.barColor[2], 1);
-        batcher.drawRect(barX, barY, fillW, 2, v.barHighlight[0], v.barHighlight[1], v.barHighlight[2], 1);
-      }
-      batcher.flushAlpha();
-      batcher.drawArenaShaderFx({
-        time: t,
-        arenaCenterX: stationX,
-        arenaCenterY: stationY,
-        bossX: stationX,
-        bossY: stationY - 34,
-        playerX: 85,
-        playerY: 140,
-        weaponGlowR: 1,
-        weaponGlowG: 0.54,
-        weaponGlowB: 0.2,
-        bossAuraIntensity: 0.95 + progress * 0.35 + this.completionBurstTimer * 0.6,
-        hitFlash: this.completionBurstTimer > 0.25 ? (this.completionBurstTimer - 0.25) * 0.9 : 0,
-        aoeActive: false,
-        aoeProgress: 0,
-        aoeKind: "ring",
-        aoeCenterX: stationX,
-        aoeCenterY: stationY,
-        aoeRadius: 48,
-        runeIntensity: 0,
-        sconceIntensity: 0,
-        runeColor: v.primaryLight,
-        primaryLightColor: v.primaryLight,
-        secondaryLightColor: v.secondaryLight
+      const propShakeX = this.juice.getPropShakeX(t);
+      const flashBoost = this.juice.getPropFlashBoost();
+      const tierMix = (state.skilling?.tierPalette ?? "standard") === "standard" ? 0 : 0.24;
+      batcher.drawSprite({
+        frame: v.stationFrame,
+        x: stationX + propShakeX,
+        y: stationY,
+        r: (1 - tierMix + pal.tint[0] * tierMix) * flashBoost,
+        g: (1 - tierMix + pal.tint[1] * tierMix) * flashBoost,
+        b: (1 - tierMix + pal.tint[2] * tierMix) * flashBoost
       });
-      for (const p of this.particles) {
-        const alpha = Math.max(0, 1 - p.life / p.maxLife);
-        batcher.drawSprite({
-          frame: p.frame,
-          x: Math.round(p.x),
-          y: Math.round(p.y),
-          a: alpha,
-          additive: p.frame !== "steam_puff"
-        });
-      }
+      const capeFrame = Math.floor(t * 4.5) % 2 === 0 ? "hero_cape_0" : "hero_cape_1";
+      const bodyFrame = working ? `${v.heroToolPrefix}_${cycle.frameIndex}` : Math.floor(t * 2.2) % 2 === 0 ? "hero_idle_0" : "hero_idle_1";
+      batcher.drawSprite({ frame: capeFrame, x: heroX + cycle.lungeX, y: heroY });
+      batcher.drawSprite({ frame: bodyFrame, x: heroX + cycle.lungeX, y: heroY });
+      drawSkillingProgressBar(batcher, progress, pal);
+      this.juice.renderPopups(batcher);
+      batcher.flushAlpha();
+      drawSkillingShaderFx(
+        batcher,
+        t,
+        stationX,
+        stationY,
+        stationX,
+        stationY - 34,
+        85,
+        140,
+        0.95 + progress * 0.35 + this.juice.completionTimer * 0.65,
+        this.juice.propFlashTimer * 1.4,
+        pal,
+        0,
+        0,
+        [1, 0.54, 0.2]
+      );
+      this.juice.renderBurst(batcher, stationX - 6, stationY - 40, pal.tint, extras);
+      this.juice.renderParticles(batcher, pal.tint);
       batcher.flushAlpha();
       batcher.flushAdditive();
     }
@@ -5674,6 +6125,7 @@ void main() {
       secondaryLight: [0.92, 0.96, 1],
       sparkFrame: "spark_cyan",
       showProgressBar: true,
+      heroToolPrefix: "hero_milking",
       barColor: [0.36, 0.76, 0.96],
       barHighlight: [0.78, 0.94, 1]
     },
@@ -5689,6 +6141,7 @@ void main() {
       secondaryLight: [0.36, 0.86, 1],
       sparkFrame: "spark_leaf",
       showProgressBar: true,
+      heroToolPrefix: "hero_foraging",
       barColor: [0.32, 0.82, 0.48],
       barHighlight: [0.74, 1, 0.78]
     },
@@ -5705,6 +6158,7 @@ void main() {
       secondaryLight: [0.34, 0.84, 1],
       sparkFrame: "spark_leaf",
       showProgressBar: true,
+      heroToolPrefix: "hero_woodcutting",
       barColor: [0.26, 0.78, 0.48],
       barHighlight: [0.68, 0.98, 0.74]
     },
@@ -5744,10 +6198,9 @@ void main() {
     atlasId = "wilds-town";
     variant;
     elapsed = 0;
-    completionBurstTimer = 0;
     lastCompletionCount = 0;
     ambientTimer = 0;
-    particles = [];
+    juice = new SkillingJuiceController();
     constructor(zone) {
       this.variant = WILDS_VARIANTS[zone];
     }
@@ -5756,150 +6209,102 @@ void main() {
     }
     enter(state) {
       this.elapsed = 0;
-      this.completionBurstTimer = 0;
       this.ambientTimer = 0;
       this.lastCompletionCount = state.completionCount;
-      this.particles.length = 0;
+      this.juice.reset();
     }
     exit() {
-      this.completionBurstTimer = 0;
-      this.particles.length = 0;
+      this.juice.reset();
+    }
+    getFallbackPalette() {
+      const v = this.variant;
+      return { primary: v.primaryLight, secondary: v.secondaryLight, bar: v.barColor, barHighlight: v.barHighlight, tint: v.secondaryLight };
     }
     onStateUpdate(state) {
       if (state.completionCount > this.lastCompletionCount) {
         this.lastCompletionCount = state.completionCount;
-        this.completionBurstTimer = 0.5;
-        this.spawnBurst(this.variant.propX - 18, this.variant.propY - 42, 12);
+        const pal = resolveSkillingPalette(state.skilling?.tierPalette ?? "standard", this.elapsed, this.getFallbackPalette());
+        this.juice.triggerCompletion({
+          anchorX: this.variant.propX - 8,
+          anchorY: this.variant.zone === "woodcutting" ? 92 : 112,
+          yieldLabel: state.skilling?.recentYieldLabel ?? null,
+          currentCount: state.skilling?.currentCount ?? state.currentCount ?? 0,
+          maxCount: state.skilling?.maxCount ?? state.maxCount ?? 0,
+          color: pal.barHighlight
+        });
+        this.juice.spawnRadialParticles(this.variant.propX - 18, this.variant.propY - 42, 14, this.variant.sparkFrame, "spark_gold", 40);
       } else if (state.completionCount < this.lastCompletionCount) {
         this.lastCompletionCount = state.completionCount;
-      }
-    }
-    spawnBurst(cx, cy, count) {
-      for (let i = 0; i < count; i++) {
-        const ang = Math.PI * 2 * i / count;
-        const spd = 22 + i * 17 % 34;
-        this.particles.push({
-          x: cx,
-          y: cy,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - 18,
-          life: 0,
-          maxLife: 0.5 + i % 3 * 0.14,
-          frame: i % 2 === 0 ? this.variant.sparkFrame : "spark_gold"
-        });
-      }
-      if (this.particles.length > 40) {
-        this.particles.splice(0, this.particles.length - 40);
       }
     }
     update(dtSec) {
       const dt = Math.min(0.05, Math.max(0, dtSec));
       this.elapsed += dt;
-      this.completionBurstTimer = Math.max(0, this.completionBurstTimer - dt);
+      this.juice.update(dt);
       this.ambientTimer += dt;
       if (this.ambientTimer >= 0.3) {
         this.ambientTimer = 0;
         const seed = Math.floor(this.elapsed * 13);
-        const cx = this.variant.propX + seed * 23 % 36 - 18;
-        const cy = this.variant.zone === "woodcutting" ? 148 : this.variant.propY - 30;
-        this.particles.push({
-          x: cx,
-          y: cy,
+        this.juice.addParticle({
+          x: this.variant.propX + seed * 23 % 36 - 18,
+          y: this.variant.zone === "woodcutting" ? 148 : this.variant.propY - 30,
           vx: (seed % 5 - 2) * 4,
           vy: this.variant.zone === "woodcutting" ? 12 + seed % 8 : -14 - seed % 10,
           life: 0,
           maxLife: 1,
           frame: this.variant.sparkFrame
-        });
-        if (this.particles.length > 40) {
-          this.particles.shift();
-        }
-      }
-      for (let i = this.particles.length - 1; i >= 0; i--) {
-        const p = this.particles[i];
-        p.life += dt;
-        if (p.life >= p.maxLife) {
-          this.particles.splice(i, 1);
-          continue;
-        }
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
+        }, 40);
       }
     }
-    render(batcher, _atlas, state) {
+    render(batcher, _atlas, state, _secondary, extras) {
       const t = this.elapsed;
       const v = this.variant;
       const progress = Math.min(1, Math.max(0, state.progress));
+      const pal = resolveSkillingPalette(state.skilling?.tierPalette ?? "standard", t, this.getFallbackPalette());
+      const isGathering = v.showProgressBar && (progress > 0.02 || this.juice.completionTimer > 0);
+      const cycle = computeActionCycle(progress, t, this.juice.completionTimer, isGathering);
+      if (this.juice.observeCycleImpact(cycle)) {
+        this.juice.spawnRadialParticles(v.propX - 24, v.propY - 38, 6, v.sparkFrame, "spark_gold", 40);
+      }
       const parallaxX = v.zone === "market" ? 0 : Math.round(Math.sin(t * 0.22) * 1.5);
       batcher.drawSprite({ frame: v.backdropFrame, x: parallaxX, y: 0 });
-      if (v.secondaryProp) {
-        batcher.drawSprite({
-          frame: v.secondaryProp.frame,
-          x: v.secondaryProp.x,
-          y: v.secondaryProp.y
-        });
-      }
+      if (v.secondaryProp) batcher.drawSprite({ frame: v.secondaryProp.frame, x: v.secondaryProp.x, y: v.secondaryProp.y });
       batcher.drawSprite({ frame: "hero_shadow", x: v.heroX + 2, y: v.heroY + 2 });
       batcher.drawSprite({ frame: "hero_shadow", x: v.propX, y: v.propY + 2, scaleX: 2, scaleY: 1 });
-      const propShakeX = v.zone === "woodcutting" && this.completionBurstTimer > 0.2 ? Math.round(Math.sin(t * 60) * 2) : 0;
+      const propShakeX = this.juice.getPropShakeX(t);
+      const flashBoost = this.juice.getPropFlashBoost();
+      const tierTintMix = (state.skilling?.tierPalette ?? "standard") === "standard" ? 0 : 0.22;
       const propFrame = Math.floor(t * (v.zone === "idle" ? 6 : 2.4)) % 2 === 0 ? v.propFrames[0] : v.propFrames[1];
-      batcher.drawSprite({ frame: propFrame, x: v.propX + propShakeX, y: v.propY });
-      const capeFrame = Math.floor(t * (v.zone === "idle" ? 2.5 : 4.8)) % 2 === 0 ? "hero_cape_0" : "hero_cape_1";
-      const isGathering = v.showProgressBar && (progress > 0.02 || this.completionBurstTimer > 0);
-      const swingStep = Math.floor(t * 4.5) % 2;
-      const bodyFrame = isGathering ? swingStep === 0 ? "hero_work_0" : "hero_work_1" : Math.floor(t * 2) % 2 === 0 ? "hero_idle_0" : "hero_idle_1";
-      const swingLunge = isGathering && swingStep === 1 ? 4 : 0;
-      batcher.drawSprite({ frame: capeFrame, x: v.heroX + swingLunge, y: v.heroY });
-      batcher.drawSprite({ frame: bodyFrame, x: v.heroX + swingLunge, y: v.heroY });
-      if (v.showProgressBar) {
-        const barW = 184;
-        const barX = Math.floor((LOGICAL_WIDTH - barW) / 2);
-        const barY = LOGICAL_HEIGHT - 22;
-        batcher.drawRect(barX - 2, barY - 2, barW + 4, 10, 0.04, 0.06, 0.09, 0.9);
-        batcher.drawRect(barX - 1, barY - 1, barW + 2, 8, v.primaryLight[0] * 0.65, v.primaryLight[1] * 0.65, v.primaryLight[2] * 0.65, 1);
-        batcher.drawRect(barX, barY, barW, 6, 0.08, 0.12, 0.14, 1);
-        const fillW = Math.round(barW * progress);
-        if (fillW > 0) {
-          batcher.drawRect(barX, barY, fillW, 6, v.barColor[0], v.barColor[1], v.barColor[2], 1);
-          batcher.drawRect(barX, barY, fillW, 2, v.barHighlight[0], v.barHighlight[1], v.barHighlight[2], 1);
-        }
-      }
-      batcher.flushAlpha();
-      batcher.drawArenaShaderFx({
-        time: t,
-        arenaCenterX: v.propX,
-        arenaCenterY: v.propY,
-        bossX: v.propX,
-        bossY: v.zone === "woodcutting" ? v.propY - 64 : v.propY - 26,
-        playerX: v.heroX + 8,
-        playerY: v.heroY - 24,
-        weaponGlowR: v.secondaryLight[0],
-        weaponGlowG: v.secondaryLight[1],
-        weaponGlowB: v.secondaryLight[2],
-        bossAuraIntensity: v.zone === "idle" ? 1.15 + 0.18 * Math.sin(t * 7.5) : 0.72 + progress * 0.25,
-        hitFlash: 0,
-        aoeActive: false,
-        aoeProgress: 0,
-        aoeKind: "ring",
-        aoeCenterX: v.propX,
-        aoeCenterY: v.propY,
-        aoeRadius: 48,
-        runeIntensity: 0,
-        sconceIntensity: 0,
-        runeColor: v.primaryLight,
-        primaryLightColor: v.primaryLight,
-        secondaryLightColor: v.secondaryLight
+      batcher.drawSprite({
+        frame: propFrame,
+        x: v.propX + propShakeX,
+        y: v.propY,
+        r: (1 - tierTintMix + pal.tint[0] * tierTintMix) * flashBoost,
+        g: (1 - tierTintMix + pal.tint[1] * tierTintMix) * flashBoost,
+        b: (1 - tierTintMix + pal.tint[2] * tierTintMix) * flashBoost
       });
-      for (const p of this.particles) {
-        const alpha = Math.max(0, 1 - p.life / p.maxLife);
-        batcher.drawSprite({
-          frame: p.frame,
-          x: Math.round(p.x),
-          y: Math.round(p.y),
-          a: alpha,
-          additive: true
-        });
-      }
+      const capeFrame = Math.floor(t * (v.zone === "idle" ? 2.5 : 4.8)) % 2 === 0 ? "hero_cape_0" : "hero_cape_1";
+      const bodyFrame = isGathering && v.heroToolPrefix ? `${v.heroToolPrefix}_${cycle.frameIndex}` : Math.floor(t * 2) % 2 === 0 ? "hero_idle_0" : "hero_idle_1";
+      batcher.drawSprite({ frame: capeFrame, x: v.heroX + cycle.lungeX, y: v.heroY });
+      batcher.drawSprite({ frame: bodyFrame, x: v.heroX + cycle.lungeX, y: v.heroY });
+      if (v.showProgressBar) drawSkillingProgressBar(batcher, progress, pal);
+      this.juice.renderPopups(batcher);
+      batcher.flushAlpha();
+      drawSkillingShaderFx(
+        batcher,
+        t,
+        v.propX,
+        v.propY,
+        v.propX,
+        v.zone === "woodcutting" ? v.propY - 64 : v.propY - 26,
+        v.heroX + 8,
+        v.heroY - 24,
+        v.zone === "idle" ? 1.15 + 0.18 * Math.sin(t * 7.5) : 0.78 + progress * 0.3 + this.juice.completionTimer * 0.55,
+        this.juice.propFlashTimer * 1.2,
+        pal
+      );
+      this.juice.renderBurst(batcher, v.propX - 18, v.propY - 42, pal.tint, extras);
+      this.juice.renderParticles(batcher, pal.tint);
       batcher.flushAdditive();
     }
   };
@@ -5941,7 +6346,8 @@ void main() {
       register({
         zone,
         atlasId: "arcane-sanctuary",
-        atlasVersion: 1,
+        atlasVersion: 2,
+        requiredFrames: ["hero_enhancing_0", "hero_alchemy_0", "burst_celestial_0", "burst_crack_0"],
         archetype: "arcane-sanctuary",
         create: () => new ArcaneSanctuaryScene(zone)
       });
@@ -5950,7 +6356,8 @@ void main() {
       register({
         zone,
         atlasId: "indoor-workshop",
-        atlasVersion: 1,
+        atlasVersion: 2,
+        requiredFrames: ["hero_smithing_0", "hero_crafting_0", "hero_tailoring_0", "hero_cooking_0", "hero_brewing_0", "burst_spark_0"],
         archetype: "indoor-workshop",
         create: () => new IndoorWorkshopScene(zone)
       });
@@ -5959,7 +6366,8 @@ void main() {
       register({
         zone,
         atlasId: "wilds-town",
-        atlasVersion: 1,
+        atlasVersion: 2,
+        requiredFrames: ["hero_woodcutting_0", "hero_foraging_0", "hero_milking_0", "burst_spark_0"],
         archetype: "wilds-town",
         create: () => new WildsTownScene(zone)
       });
@@ -7307,7 +7715,7 @@ void main() {
     });
     mirror.start();
     window.__MWI_PIXEL_WORLD__ = {
-      version: true ? "0.7.0" : "0.7.0",
+      version: true ? "0.8.0" : "0.8.0",
       openWorld: () => shell.openWorld(),
       closeWorld: () => shell.close(),
       toggleWorld: () => shell.toggleWorld(),

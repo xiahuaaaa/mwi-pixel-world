@@ -78,9 +78,9 @@ export const ATLAS_SCHEMA_VERSIONS: Readonly<Record<string, number>> = Object.fr
   'boss-arena': 2,
   monsters: 1,
   'vfx-flipbooks': 1,
-  'arcane-sanctuary': 1,
-  'indoor-workshop': 1,
-  'wilds-town': 1,
+  'arcane-sanctuary': 2,
+  'indoor-workshop': 2,
+  'wilds-town': 2,
 });
 
 export const ATLAS_REQUIRED_FRAMES: Readonly<Record<string, readonly string[]>> = Object.freeze({
@@ -91,6 +91,28 @@ export const ATLAS_REQUIRED_FRAMES: Readonly<Record<string, readonly string[]>> 
     'vfx_crescent_slash_0',
     'vfx_heal_pillar_0',
     'vfx_hit_spark_0',
+  ]),
+  'arcane-sanctuary': Object.freeze([
+    'hero_enhancing_0',
+    'hero_enhancing_2',
+    'hero_alchemy_0',
+    'hero_alchemy_2',
+    'burst_celestial_0',
+    'burst_crack_0',
+  ]),
+  'indoor-workshop': Object.freeze([
+    'hero_smithing_0',
+    'hero_crafting_0',
+    'hero_tailoring_0',
+    'hero_cooking_0',
+    'hero_brewing_0',
+    'burst_spark_0',
+  ]),
+  'wilds-town': Object.freeze([
+    'hero_woodcutting_0',
+    'hero_foraging_0',
+    'hero_milking_0',
+    'burst_spark_0',
   ]),
 });
 

@@ -189,10 +189,10 @@ export function checkArchitecture() {
   }
 
   const distBytes = statSync(distPath).size;
-  const maxBundleBytes = 260 * 1024;
+  const maxBundleBytes = 280 * 1024;
   if (distBytes > maxBundleBytes) {
     errors.push(
-      `Bundle size ${(distBytes / 1024).toFixed(1)}KB exceeds 260KB Phase 4 budget`,
+      `Bundle size ${(distBytes / 1024).toFixed(1)}KB exceeds 280KB Phase 5 budget`,
     );
   }
 

@@ -13,12 +13,16 @@
 
 import type { LoadedAtlas } from '../assets/atlas-cache.ts';
 import type { IslandZone, MirrorState } from '../core/state-mirror.ts';
+import type { WebGL2SpriteBatcher } from '../render/webgl2-batcher.ts';
+import type { SceneInstance, SecondaryAtlasBinding } from './scene-registry.ts';
 import {
-  LOGICAL_HEIGHT,
-  LOGICAL_WIDTH,
-  type WebGL2SpriteBatcher,
-} from '../render/webgl2-batcher.ts';
-import type { SceneInstance } from './scene-registry.ts';
+  SkillingJuiceController,
+  computeActionCycle,
+  drawSkillingProgressBar,
+  drawSkillingShaderFx,
+  resolveSkillingPalette,
+  type SkillingPalette,
+} from './skilling-choreography.ts';
 
 export type ArcaneVariantZone = 'enhancing' | 'alchemy' | 'labyrinth';
 
@@ -26,6 +30,7 @@ interface ArcaneVariantConfig {
   readonly zone: ArcaneVariantZone;
   readonly centerProp: string;
   readonly centerPropY: number;
+  readonly heroToolPrefix?: string;
   readonly runeColor: readonly [number, number, number];
   readonly primaryLight: readonly [number, number, number];
   readonly secondaryLight: readonly [number, number, number];
@@ -41,6 +46,7 @@ export const ARCANE_VARIANTS: Readonly<Record<ArcaneVariantZone, ArcaneVariantCo
     zone: 'enhancing',
     centerProp: 'altar_enhancing',
     centerPropY: 204,
+    heroToolPrefix: 'hero_enhancing',
     runeColor: [0.76, 0.44, 1.0],
     primaryLight: [0.98, 0.76, 0.28],
     secondaryLight: [0.68, 0.36, 1.0],
@@ -54,6 +60,7 @@ export const ARCANE_VARIANTS: Readonly<Record<ArcaneVariantZone, ArcaneVariantCo
     zone: 'alchemy',
     centerProp: 'cauldron_alchemy',
     centerPropY: 204,
+    heroToolPrefix: 'hero_alchemy',
     runeColor: [0.24, 0.88, 0.58],
     primaryLight: [0.22, 0.92, 0.56],
     secondaryLight: [0.96, 0.62, 0.24],
@@ -78,25 +85,14 @@ export const ARCANE_VARIANTS: Readonly<Record<ArcaneVariantZone, ArcaneVariantCo
   },
 });
 
-interface ArcaneParticle {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  life: number;
-  maxLife: number;
-  frame: string;
-}
-
 export class ArcaneSanctuaryScene implements SceneInstance {
   public readonly atlasId = 'arcane-sanctuary';
   private readonly variant: ArcaneVariantConfig;
 
   private elapsed = 0;
-  private completionBurstTimer = 0;
   private lastCompletionCount = 0;
   private ambientTimer = 0;
-  private readonly particles: ArcaneParticle[] = [];
+  private readonly juice = new SkillingJuiceController();
 
   constructor(zone: ArcaneVariantZone) {
     this.variant = ARCANE_VARIANTS[zone];
@@ -107,85 +103,74 @@ export class ArcaneSanctuaryScene implements SceneInstance {
   }
 
   public getParticleCount(): number {
-    return this.particles.length;
+    return this.juice.getParticleCount();
+  }
+
+  public getPopupCount(): number {
+    return this.juice.getPopupCount();
   }
 
   public enter(state: MirrorState): void {
     this.elapsed = 0;
-    this.completionBurstTimer = 0;
     this.ambientTimer = 0;
     this.lastCompletionCount = state.completionCount;
-    this.particles.length = 0;
+    this.juice.reset();
   }
 
   public exit(): void {
-    this.completionBurstTimer = 0;
-    this.particles.length = 0;
+    this.juice.reset();
+  }
+
+  private getFallbackPalette(): SkillingPalette {
+    const v = this.variant;
+    return { primary: v.primaryLight, secondary: v.secondaryLight, bar: v.barColor, barHighlight: v.barHighlight, tint: v.runeColor };
   }
 
   public onStateUpdate(state: MirrorState): void {
-    if (state.completionCount > this.lastCompletionCount) {
+    const sk = state.skilling;
+    const outcome = sk?.enhancingOutcome ?? 'none';
+    const outcomeFired = this.variant.zone === 'enhancing' && outcome !== 'none';
+    if (state.completionCount > this.lastCompletionCount || outcomeFired) {
       this.lastCompletionCount = state.completionCount;
-      this.completionBurstTimer = 0.55;
-      this.spawnBurst(240, 144, 16);
+      const pal = resolveSkillingPalette(
+        sk?.tierPalette ?? 'standard',
+        this.elapsed,
+        this.getFallbackPalette(),
+        this.variant.zone === 'alchemy' ? sk?.alchemyMode : null,
+      );
+      this.juice.triggerCompletion({
+        anchorX: 240,
+        anchorY: 96,
+        yieldLabel: sk?.recentYieldLabel ?? null,
+        currentCount: sk?.currentCount ?? state.currentCount ?? 0,
+        maxCount: sk?.maxCount ?? state.maxCount ?? 0,
+        enhancingOutcome: this.variant.zone === 'enhancing' ? outcome : 'none',
+        enhancingLevel: sk?.enhancingLevel ?? null,
+        color: pal.barHighlight,
+      });
+      this.juice.spawnRadialParticles(240, 144, outcome === 'success' ? 20 : 16, this.variant.sparkFrame, this.variant.secondarySparkFrame, 48);
     } else if (state.completionCount < this.lastCompletionCount) {
       this.lastCompletionCount = state.completionCount;
-    }
-  }
-
-  private spawnBurst(cx: number, cy: number, count: number): void {
-    for (let i = 0; i < count; i++) {
-      const ang = (Math.PI * 2 * i) / count + ((i * 5) % 4) * 0.12;
-      const spd = 24 + ((i * 19) % 44);
-      this.particles.push({
-        x: cx,
-        y: cy,
-        vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 22,
-        life: 0,
-        maxLife: 0.45 + (i % 4) * 0.12,
-        frame: i % 2 === 0 ? this.variant.sparkFrame : this.variant.secondarySparkFrame,
-      });
-    }
-    if (this.particles.length > 48) {
-      this.particles.splice(0, this.particles.length - 48);
     }
   }
 
   public update(dtSec: number): void {
     const dt = Math.min(0.05, Math.max(0, dtSec));
     this.elapsed += dt;
-    this.completionBurstTimer = Math.max(0, this.completionBurstTimer - dt);
-
+    this.juice.update(dt, 0.98);
     this.ambientTimer += dt;
     if (this.ambientTimer >= 0.24) {
       this.ambientTimer = 0;
       const seed = Math.floor(this.elapsed * 13);
-      const offset = ((seed * 37) % 44) - 22;
-      this.particles.push({
-        x: 240 + offset,
+      this.juice.addParticle({
+        x: 240 + ((seed * 37) % 44) - 22,
         y: this.variant.zone === 'alchemy' ? 166 : 156,
         vx: ((seed % 7) - 3) * 3,
         vy: -18 - (seed % 14),
         life: 0,
         maxLife: 0.95,
         frame: this.variant.zone === 'alchemy' ? 'bubble_emerald' : this.variant.sparkFrame,
-      });
-      if (this.particles.length > 48) {
-        this.particles.shift();
-      }
-    }
-
-    for (let i = this.particles.length - 1; i >= 0; i--) {
-      const p = this.particles[i];
-      p.life += dt;
-      if (p.life >= p.maxLife) {
-        this.particles.splice(i, 1);
-        continue;
-      }
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.vy *= 0.98;
+      }, 48);
     }
   }
 
@@ -193,141 +178,111 @@ export class ArcaneSanctuaryScene implements SceneInstance {
     batcher: WebGL2SpriteBatcher,
     _atlas: LoadedAtlas | null,
     state: MirrorState,
+    _secondary?: SecondaryAtlasBinding | null,
+    extras?: ReadonlyMap<string, SecondaryAtlasBinding> | null,
   ): void {
     const t = this.elapsed;
     const v = this.variant;
     const progress = Math.min(1, Math.max(0, state.progress));
     const pulse = 0.65 + 0.35 * Math.sin(t * 3.2);
+    const pal = resolveSkillingPalette(
+      state.skilling?.tierPalette ?? 'standard',
+      t,
+      this.getFallbackPalette(),
+      v.zone === 'alchemy' ? state.skilling?.alchemyMode : null,
+    );
+    const channeling = progress > 0.02 || this.juice.completionTimer > 0;
+    const cycle = computeActionCycle(progress, t, this.juice.completionTimer, channeling);
+    if (this.juice.observeCycleImpact(cycle)) {
+      this.juice.spawnRadialParticles(240, 148, 7, v.sparkFrame, v.secondarySparkFrame, 48);
+    }
+    const [sx, sy] = this.juice.getScreenShake(t);
 
-    // 1. Starlit Stone Sanctum Backdrop + Inlaid Dais
-    batcher.drawSprite({ frame: 'backdrop_sanctum', x: 0, y: 0 });
-    batcher.drawSprite({ frame: 'sanctum_floor', x: 240, y: 202 });
+    batcher.drawSprite({ frame: 'backdrop_sanctum', x: sx, y: sy });
+    batcher.drawSprite({ frame: 'sanctum_floor', x: 240 + sx, y: 202 + sy });
     batcher.flushAlpha();
 
-    // 2. Additive Rotating Rune Seal + 2D Point Lights
     batcher.drawSprite({
       frame: 'sanctum_rune_ring',
-      x: 240,
-      y: 200,
-      r: v.runeColor[0],
-      g: v.runeColor[1],
-      b: v.runeColor[2],
-      a: 0.45 + 0.25 * Math.sin(t * 2.6) + this.completionBurstTimer * 0.4,
+      x: 240 + sx,
+      y: 200 + sy,
+      r: pal.primary[0],
+      g: pal.primary[1],
+      b: pal.primary[2],
+      a: 0.45 + 0.25 * Math.sin(t * 2.6) + this.juice.completionTimer * 0.4,
       additive: true,
     });
     batcher.flushAdditive();
 
-    const heroX = 148;
-    const heroY = 208;
-    batcher.drawArenaShaderFx({
-      time: t,
-      arenaCenterX: 240,
-      arenaCenterY: 202,
-      bossX: 240,
-      bossY: 148,
-      playerX: heroX + 12,
-      playerY: heroY - 26,
-      weaponGlowR: v.secondaryLight[0],
-      weaponGlowG: v.secondaryLight[1],
-      weaponGlowB: v.secondaryLight[2],
-      bossAuraIntensity: 1.05 + progress * 0.45 + this.completionBurstTimer * 0.8,
-      hitFlash: this.completionBurstTimer > 0.25 ? (this.completionBurstTimer - 0.25) * 1.4 : 0,
-      aoeActive: false,
-      aoeProgress: 0,
-      aoeKind: 'ring',
-      aoeCenterX: 240,
-      aoeCenterY: 202,
-      aoeRadius: 60,
-      runeIntensity: 1.0,
-      sconceIntensity: v.zone === 'labyrinth' ? 1.15 : 0.75,
-      runeColor: v.runeColor,
-      primaryLightColor: v.primaryLight,
-      secondaryLightColor: v.secondaryLight,
-    });
+    const heroX = 148 + sx;
+    const heroY = 208 + sy;
+    drawSkillingShaderFx(
+      batcher, t, 240 + sx, 202 + sy, 240 + sx, 148 + sy, heroX + 12, heroY - 26,
+      1.05 + progress * 0.45 + this.juice.completionTimer * 0.85,
+      this.juice.propFlashTimer * 1.6, pal, 1.0, v.zone === 'labyrinth' ? 1.15 : 0.75,
+    );
 
-    // 3. Variant-Specific Flanking Props
     const torchFrame = Math.floor(t * 6.0) % 2 === 0 ? 'torch_blue_0' : 'torch_blue_1';
     if (v.zone === 'alchemy') {
-      batcher.drawSprite({ frame: 'shelf_potions', x: 86, y: 184 });
-      batcher.drawSprite({ frame: 'shelf_potions', x: 394, y: 184, flipX: true });
+      batcher.drawSprite({ frame: 'shelf_potions', x: 86 + sx, y: 184 + sy });
+      batcher.drawSprite({ frame: 'shelf_potions', x: 394 + sx, y: 184 + sy, flipX: true });
     } else {
-      batcher.drawSprite({ frame: torchFrame, x: 96, y: 192 });
-      batcher.drawSprite({ frame: torchFrame, x: 384, y: 192, flipX: true });
+      batcher.drawSprite({ frame: torchFrame, x: 96 + sx, y: 192 + sy });
+      batcher.drawSprite({ frame: torchFrame, x: 384 + sx, y: 192 + sy, flipX: true });
     }
 
-    // 4. Grounded Shadows
     batcher.drawSprite({ frame: 'hero_shadow', x: heroX + 2, y: heroY + 2 });
-    batcher.drawSprite({ frame: 'hero_shadow', x: 240, y: 206, scaleX: 2, scaleY: 1 });
+    batcher.drawSprite({ frame: 'hero_shadow', x: 240 + sx, y: 206 + sy, scaleX: 2, scaleY: 1 });
 
-    // 5. Center Workstation Prop (Enhancement Altar / Alchemy Cauldron / Labyrinth Portal)
-    batcher.drawSprite({ frame: v.centerProp, x: 240, y: v.centerPropY });
+    const propShakeX = this.juice.getPropShakeX(t);
+    const flashBoost = this.juice.getPropFlashBoost();
+    batcher.drawSprite({
+      frame: v.centerProp,
+      x: 240 + sx + propShakeX,
+      y: v.centerPropY + sy,
+      r: flashBoost,
+      g: flashBoost,
+      b: flashBoost,
+    });
 
-    // 6. Enhancing Levitating Item pulsing with real state.progress
     if (v.zone === 'enhancing') {
       const bobY = Math.round(Math.sin(t * 3.4) * 4 - progress * 8);
-      const itemFrame = Math.floor(t * 4.5) % 2 === 0 ? 'item_levitate_0' : 'item_levitate_1';
-      const boost = this.completionBurstTimer > 0 ? 1.35 : 1.0 + progress * 0.18;
+      const boost = this.juice.completionTimer > 0 ? 1.38 : 1.0 + progress * 0.2;
       batcher.drawSprite({
-        frame: itemFrame,
-        x: 240,
-        y: 122 + bobY,
+        frame: Math.floor(t * 4.5) % 2 === 0 ? 'item_levitate_0' : 'item_levitate_1',
+        x: 240 + sx + propShakeX,
+        y: 122 + sy + bobY,
         r: boost,
         g: boost,
         b: boost,
       });
     }
 
-    // 7. Layered Paper-Doll Hero channeling/forging synced to activity
     const capeFrame = Math.floor(t * 5.0) % 2 === 0 ? 'hero_cape_0' : 'hero_cape_1';
-    const channeling = progress > 0.02 || this.completionBurstTimer > 0;
     const bodyFrame = channeling
-      ? Math.floor(t * 4.0) % 2 === 0
-        ? 'hero_work_0'
-        : 'hero_work_1'
-      : Math.floor(t * 2.2) % 2 === 0
-        ? 'hero_idle_0'
-        : 'hero_idle_1';
-    batcher.drawSprite({ frame: capeFrame, x: heroX, y: heroY });
-    batcher.drawSprite({ frame: bodyFrame, x: heroX, y: heroY });
+      ? v.heroToolPrefix
+        ? `${v.heroToolPrefix}_${cycle.frameIndex}`
+        : Math.floor(t * 4.0) % 2 === 0 ? 'hero_work_0' : 'hero_work_1'
+      : Math.floor(t * 2.2) % 2 === 0 ? 'hero_idle_0' : 'hero_idle_1';
+    batcher.drawSprite({ frame: capeFrame, x: heroX + cycle.lungeX, y: heroY });
+    batcher.drawSprite({ frame: bodyFrame, x: heroX + cycle.lungeX, y: heroY });
 
-    // 8. Crisp Pixel Progress Read-Bar (synced 1:1 to state.progress)
-    const barW = 184;
-    const barX = Math.floor((LOGICAL_WIDTH - barW) / 2);
-    const barY = LOGICAL_HEIGHT - 22;
-    batcher.drawRect(barX - 2, barY - 2, barW + 4, 10, 0.05, 0.05, 0.12, 0.92);
-    batcher.drawRect(barX - 1, barY - 1, barW + 2, 8, v.runeColor[0] * 0.65, v.runeColor[1] * 0.65, v.runeColor[2] * 0.65, 1.0);
-    batcher.drawRect(barX, barY, barW, 6, 0.1, 0.08, 0.18, 1.0);
-    const fillW = Math.round(barW * progress);
-    if (fillW > 0) {
-      batcher.drawRect(barX, barY, fillW, 6, v.barColor[0], v.barColor[1], v.barColor[2], 1.0);
-      batcher.drawRect(barX, barY, fillW, 2, v.barHighlight[0], v.barHighlight[1], v.barHighlight[2], 1.0);
-    }
-
+    drawSkillingProgressBar(batcher, progress, pal);
+    this.juice.renderPopups(batcher);
     batcher.flushAlpha();
 
-    // 9. Additive Astral Lightning & Sparks
-    if (v.zone === 'enhancing' && (this.completionBurstTimer > 0 || progress > 0.72)) {
-      const arcFrame = Math.floor(t * 14.0) % 2 === 0 ? 'lightning_arc_0' : 'lightning_arc_1';
+    if (v.zone === 'enhancing' && (this.juice.completionTimer > 0 || progress > 0.72)) {
       batcher.drawSprite({
-        frame: arcFrame,
-        x: 240,
-        y: 122,
-        a: this.completionBurstTimer > 0 ? 0.95 : 0.45 * pulse,
+        frame: Math.floor(t * 14.0) % 2 === 0 ? 'lightning_arc_0' : 'lightning_arc_1',
+        x: 240 + sx,
+        y: 122 + sy,
+        a: this.juice.completionTimer > 0 ? 0.95 : 0.45 * pulse,
         additive: true,
       });
     }
 
-    for (const p of this.particles) {
-      const alpha = Math.max(0, 1 - p.life / p.maxLife);
-      batcher.drawSprite({
-        frame: p.frame,
-        x: Math.round(p.x),
-        y: Math.round(p.y),
-        a: alpha,
-        additive: true,
-      });
-    }
-
+    this.juice.renderBurst(batcher, 240 + sx, 146 + sy, pal.tint, extras);
+    this.juice.renderParticles(batcher, pal.tint, sx, sy);
     batcher.flushAdditive();
   }
 }
