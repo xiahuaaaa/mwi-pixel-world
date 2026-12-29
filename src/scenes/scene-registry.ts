@@ -42,7 +42,10 @@ export type SceneArchetype =
 export interface SceneDescriptor {
   readonly zone: IslandZone;
   readonly atlasId: SceneArchetype;
+  readonly atlasVersion?: number;
+  readonly requiredFrames?: readonly string[];
   readonly secondaryAtlasId?: string;
+  readonly secondaryAtlasVersion?: number;
   readonly archetype: SceneArchetype;
   readonly create: () => SceneInstance;
 }
@@ -71,11 +74,14 @@ export function createDefaultSceneRegistry(): Map<IslandZone, SceneDescriptor> {
     registry.set(desc.zone, desc);
   };
 
-  // 1. Combat Flagship: Boss Arena + 105-Monster Pixel Atlas
+  // 1. Combat Flagship: Boss Arena (v2) + 105-Monster Pixel Atlas (v1)
   register({
     zone: 'combat',
     atlasId: 'boss-arena',
+    atlasVersion: 2,
+    requiredFrames: ['backdrop_cavern', 'hero_magic_idle_0'],
     secondaryAtlasId: 'monsters',
+    secondaryAtlasVersion: 1,
     archetype: 'boss-arena',
     create: () => new BossArenaScene(),
   });
@@ -85,6 +91,7 @@ export function createDefaultSceneRegistry(): Map<IslandZone, SceneDescriptor> {
     register({
       zone,
       atlasId: 'arcane-sanctuary',
+      atlasVersion: 1,
       archetype: 'arcane-sanctuary',
       create: () => new ArcaneSanctuaryScene(zone),
     });
@@ -95,6 +102,7 @@ export function createDefaultSceneRegistry(): Map<IslandZone, SceneDescriptor> {
     register({
       zone,
       atlasId: 'indoor-workshop',
+      atlasVersion: 1,
       archetype: 'indoor-workshop',
       create: () => new IndoorWorkshopScene(zone),
     });
@@ -105,6 +113,7 @@ export function createDefaultSceneRegistry(): Map<IslandZone, SceneDescriptor> {
     register({
       zone,
       atlasId: 'wilds-town',
+      atlasVersion: 1,
       archetype: 'wilds-town',
       create: () => new WildsTownScene(zone),
     });

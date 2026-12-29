@@ -5,12 +5,21 @@ import { resolve } from 'node:path';
 
 import {
   INITIAL_MIRROR_STATE,
+  MwiStateMirror,
   classifyActionCategory,
   classifyCombatStyle,
+  classifyCombatStyleFromStats,
   classifyCombatZone,
   extractGameCoreState,
+  findLiveBattleFiberProps,
   normalizeMonsterId,
+  readUnitDomSplats,
 } from '../src/core/state-mirror.ts';
+import {
+  ATLAS_SCHEMA_VERSIONS,
+  AtlasCache,
+  isManifestCompatible,
+} from '../src/assets/atlas-cache.ts';
 import {
   ALL_COMBAT_STYLES,
   BossArenaScene,
@@ -343,4 +352,389 @@ test('Visual Polish 3: Floating combat text avoids all 3v3 actor nameplates, cas
     }
     placed.push({ text, x: pos.x, y: pos.y, scale: 1 });
   }
+});
+
+test('Hotfix v0.6.1 Fix 1: Stale boss-arena:v1 IDB record is rejected and refetched as boss-arena:v2 with ?v=2', async () => {
+  assert.equal(ATLAS_SCHEMA_VERSIONS['boss-arena'], 2);
+
+  const staleManifest = {
+    id: 'boss-arena',
+    version: 1,
+    image: 'boss-arena.webp',
+    width: 512,
+    height: 512,
+    logicalWidth: 480,
+    logicalHeight: 270,
+    frames: { player_body_idle_0: { x: 0, y: 0, w: 48, h: 56, anchorX: 0.5, anchorY: 0.92 } },
+  };
+  const freshManifest = {
+    id: 'boss-arena',
+    version: 2,
+    image: 'boss-arena.webp',
+    width: 1024,
+    height: 1024,
+    logicalWidth: 480,
+    logicalHeight: 270,
+    frames: {
+      backdrop_cavern: { x: 2, y: 2, w: 480, h: 270, anchorX: 0, anchorY: 0 },
+      hero_magic_idle_0: { x: 10, y: 550, w: 48, h: 56, anchorX: 0.5, anchorY: 0.92 },
+    },
+  };
+
+  assert.equal(isManifestCompatible('boss-arena', staleManifest), false);
+  assert.equal(
+    isManifestCompatible('boss-arena', { ...staleManifest, version: 2 }),
+    false,
+    'v2 manifest missing backdrop_cavern / hero_magic_idle_0 must be rejected',
+  );
+  assert.equal(isManifestCompatible('boss-arena', freshManifest), true);
+
+  // Mock IndexedDB seeded with stale boss-arena:v1 AND corrupt/stale boss-arena:v2
+  const idbRecords = new Map([
+    ['boss-arena:v1', { key: 'boss-arena:v1', sceneId: 'boss-arena', manifest: staleManifest, blob: new Blob(['v1']), cachedAt: 1 }],
+    ['boss-arena:v2', { key: 'boss-arena:v2', sceneId: 'boss-arena', manifest: staleManifest, blob: new Blob(['old']), cachedAt: 2 }],
+  ]);
+  const prevIdb = globalThis.indexedDB;
+  const prevFetch = globalThis.fetch;
+  const prevCreateImageBitmap = globalThis.createImageBitmap;
+  const fetchedUrls = [];
+
+  try {
+    globalThis.indexedDB = {
+      open() {
+        const req = {};
+        queueMicrotask(() => {
+          req.result = {
+            objectStoreNames: { contains: () => true },
+            transaction() {
+              const tx = {};
+              return Object.assign(tx, {
+                objectStore() {
+                  return {
+                    get(k) {
+                      const r = {};
+                      queueMicrotask(() => {
+                        r.result = idbRecords.get(k);
+                        r.onsuccess?.();
+                      });
+                      return r;
+                    },
+                    put(rec) {
+                      idbRecords.set(rec.key, rec);
+                      queueMicrotask(() => tx.oncomplete?.());
+                    },
+                  };
+                },
+              });
+            },
+            close() {},
+          };
+          req.onsuccess?.();
+        });
+        return req;
+      },
+    };
+    globalThis.fetch = async (url) => {
+      fetchedUrls.push(String(url));
+      if (String(url).includes('.json')) {
+        return { ok: true, status: 200, text: async () => JSON.stringify(freshManifest) };
+      }
+      return { ok: true, status: 200, blob: async () => new Blob(['webp-v2']) };
+    };
+    globalThis.createImageBitmap = async () => ({ width: 1024, height: 1024, close() {} });
+
+    const cache = new AtlasCache({ baseUrl: 'https://cdn.example.test/atlases' });
+    const loaded = await cache.loadAtlas('boss-arena');
+    assert.equal(loaded.source, 'network');
+    assert.equal(loaded.manifest.version, 2);
+    assert.ok(loaded.manifest.frames.backdrop_cavern);
+    assert.ok(loaded.manifest.frames.hero_magic_idle_0);
+    assert.deepEqual(fetchedUrls, [
+      'https://cdn.example.test/atlases/boss-arena.json?v=2',
+      'https://cdn.example.test/atlases/boss-arena.webp?v=2',
+    ]);
+    assert.equal(idbRecords.get('boss-arena:v2')?.manifest.version, 2);
+
+    // Second AtlasCache instance should now hit IDB cleanly on boss-arena:v2
+    const cache2 = new AtlasCache({ baseUrl: 'https://cdn.example.test/atlases' });
+    const loaded2 = await cache2.loadAtlas('boss-arena');
+    assert.equal(loaded2.source, 'idb');
+    assert.equal(cache2.getDiagnostics().idbHits, 1);
+  } finally {
+    globalThis.indexedDB = prevIdb;
+    globalThis.fetch = prevFetch;
+    globalThis.createImageBitmap = prevCreateImageBitmap;
+  }
+});
+
+test('Hotfix v0.6.1 Fix 2: React 18 Fiber (_reactRootContainer.current) 3 Nature Mages & real-time counter deltas', () => {
+  assert.equal(
+    classifyCombatStyleFromStats({
+      combatStyleHrids: ['/combat_styles/magic'],
+      damageType: '/damage_types/nature',
+    }),
+    'magic_nature',
+  );
+  assert.equal(
+    classifyCombatStyleFromStats({
+      combatStyleHrids: ['/combat_styles/magic'],
+      damageType: '/damage_types/fire',
+    }),
+    'magic_fire',
+  );
+  assert.equal(
+    classifyCombatStyleFromStats({
+      combatStyleHrids: ['/combat_styles/magic'],
+      damageType: '/damage_types/water',
+    }),
+    'magic_water',
+  );
+  assert.equal(
+    classifyCombatStyleFromStats({ combatStyleHrids: ['/combat_styles/ranged'] }),
+    'ranged',
+  );
+
+  const makeLiveBattleProps = (tick) => ({
+    players: [
+      {
+        name: 'adiudiu',
+        currentHitpoints: tick === 0 ? 1080 : 1056,
+        maxHitpoints: 1543,
+        currentManapoints: 683,
+        maxManapoints: 1595,
+        combatDetails: {
+          combatStats: {
+            combatStyleHrids: ['/combat_styles/magic'],
+            damageType: '/damage_types/nature',
+            attackInterval: 3365708241,
+          },
+        },
+        preparingAbilityHrid: '/abilities/entangle',
+        isPreparingAutoAttack: false,
+        attackAttemptCounter: 4628 + tick,
+        damageSplatCounter: 2032 + tick,
+        criticalDamageSplatCounter: 0,
+      },
+      {
+        name: 'erdols',
+        currentHitpoints: 1400,
+        maxHitpoints: 1500,
+        currentManapoints: 900,
+        maxManapoints: 1400,
+        combatDetails: {
+          combatStats: {
+            combatStyleHrids: ['/combat_styles/magic'],
+            damageType: '/damage_types/nature',
+          },
+        },
+        preparingAbilityHrid: '',
+        isPreparingAutoAttack: true,
+        attackAttemptCounter: 3100 + tick,
+        damageSplatCounter: 1200,
+        criticalDamageSplatCounter: 0,
+      },
+      {
+        name: 'ShrimpPaste',
+        currentHitpoints: 1480,
+        maxHitpoints: 1600,
+        currentManapoints: 1020,
+        maxManapoints: 1500,
+        combatDetails: {
+          combatStats: {
+            combatStyleHrids: ['/combat_styles/magic'],
+            damageType: '/damage_types/nature',
+          },
+        },
+        preparingAbilityHrid: '/abilities/heal',
+        isPreparingAutoAttack: false,
+        attackAttemptCounter: 2900,
+        damageSplatCounter: 980,
+        criticalDamageSplatCounter: 0,
+      },
+    ],
+    monsters: [
+      {
+        name: 'Granite Golem',
+        hrid: '/monsters/granite_golem',
+        currentHitpoints: tick === 0 ? 675 : 210,
+        maxHitpoints: 5850,
+        preparingAbilityHrid: '',
+        isPreparingAutoAttack: true,
+        attackAttemptCounter: 9,
+        damageSplatCounter: 25 + tick,
+        criticalDamageSplatCounter: 23 + tick,
+      },
+    ],
+  });
+
+  const battleFiber = { memoizedProps: makeLiveBattleProps(0), child: null, sibling: null };
+  const reactRootEl = {
+    _reactRootContainer: {
+      current: {
+        child: {
+          sibling: battleFiber,
+          child: null,
+        },
+        sibling: null,
+      },
+    },
+    getAttribute: () => null,
+    textContent: '',
+  };
+
+  // Verify direct findLiveBattleFiberProps BFS
+  const hit = findLiveBattleFiberProps(reactRootEl);
+  assert.ok(hit);
+  assert.equal(hit.props.players.length, 3);
+  assert.equal(hit.props.monsters.length, 1);
+
+  // Verify through MwiStateMirror with double-buffered fiber.alternate update
+  const mockRoot = {
+    querySelector(sel) {
+      if (sel === '#root') return reactRootEl;
+      return null;
+    },
+    querySelectorAll: () => [],
+  };
+
+  const mirror = new MwiStateMirror({ root: mockRoot });
+  const s0 = mirror.pollOnce();
+  assert.equal(s0.zone, 'combat');
+  assert.equal(s0.combat.allies.length, 3);
+  for (const ally of s0.combat.allies) {
+    assert.equal(ally.combatStyle, 'magic_nature', `Expected ${ally.name} to be magic_nature`);
+    assert.equal(getHeroSpritePrefixForStyle(ally.combatStyle), 'hero_magic');
+  }
+  assert.equal(s0.combat.allies[0].castingAbilityName, 'entangle');
+
+  // React 18 commits next frame into fiber.alternate
+  battleFiber.alternate = { memoizedProps: makeLiveBattleProps(1), child: null, sibling: null };
+  const s1 = mirror.pollOnce();
+  const kinds = s1.combat.actionEvents.map((e) => e.kind);
+  assert.ok(kinds.includes('ability_cast'), `Expected ability_cast in ${JSON.stringify(kinds)}`);
+  assert.ok(kinds.includes('auto_attack'), `Expected auto_attack in ${JSON.stringify(kinds)}`);
+  assert.ok(kinds.includes('damage'), `Expected damage in ${JSON.stringify(kinds)}`);
+  assert.ok(kinds.includes('crit'), `Expected crit in ${JSON.stringify(kinds)}`);
+
+  const entangleEv = s1.combat.actionEvents.find((e) => e.kind === 'ability_cast');
+  assert.equal(entangleEv?.abilityName, 'entangle');
+  const critEv = s1.combat.actionEvents.find((e) => e.kind === 'crit');
+  assert.equal(critEv?.amount, 465);
+  assert.equal(critEv?.isCrit, true);
+});
+
+test('Hotfix v0.6.1 Fix 3: Real MWI DOM ProgressBar_text (缠绕, 快速治疗术) & CombatUnit_splat extraction + sticky style', () => {
+  const makeEl = ({ cls = '', text = '', attrs = {}, children = [] } = {}) => ({
+    className: cls,
+    textContent: text,
+    style: {},
+    offsetParent: {},
+    getAttribute: (k) => (k === 'class' ? cls : (attrs[k] ?? null)),
+    querySelector(sel) {
+      return this.querySelectorAll(sel)[0] ?? null;
+    },
+    querySelectorAll(sel) {
+      const m = sel.match(/\[class\*="([^"]+)"\]/g);
+      const tokens = m ? m.map((s) => s.slice(9, -2)) : [];
+      const out = [];
+      const walk = (node) => {
+        for (const c of node.children ?? []) {
+          if (tokens.length > 0 && tokens.every((t) => (c.className ?? '').includes(t))) {
+            out.push(c);
+          }
+          walk(c);
+        }
+      };
+      walk({ children });
+      return out;
+    },
+    children,
+  });
+
+  let ally0Cast = '缠绕';
+  let ally1Cast = '快速治疗术';
+  let showSplats = true;
+
+  const buildUnit = (name, hpText, getCast, splats) =>
+    makeEl({
+      cls: 'CombatUnit_combatUnit__abc',
+      children: [
+        makeEl({ cls: 'CombatUnit_name__abc', text: name }),
+        makeEl({ cls: 'HitpointsBar_hp__abc', text: hpText }),
+        makeEl({
+          cls: 'ProgressBar_progressBar__abc',
+          children: [makeEl({ cls: 'ProgressBar_text__abc', text: getCast() })],
+        }),
+        makeEl({
+          cls: 'CombatUnit_splatsContainer__abc',
+          children: showSplats ? splats : [],
+        }),
+      ],
+    });
+
+  const buildRoot = () => {
+    const playersArea = makeEl({
+      cls: 'BattlePanel_playersArea__abc',
+      children: [
+        buildUnit('adiudiu', '1080/1543', () => ally0Cast, [
+          makeEl({ cls: 'CombatUnit_splat__x CombatUnit_damage__x', text: '24' }),
+        ]),
+        buildUnit('erdols', '1400/1500', () => ally1Cast, [
+          makeEl({ cls: 'CombatUnit_splat__x CombatUnit_heal__x', text: '111' }),
+        ]),
+      ],
+    });
+    const monstersArea = makeEl({
+      cls: 'BattlePanel_monstersArea__abc',
+      children: [
+        buildUnit('花岗岩魔像', '3200/5850', () => '自动攻击', [
+          makeEl({ cls: 'CombatUnit_splat__x CombatUnit_damage__x', text: '318' }),
+        ]),
+      ],
+    });
+    const battlePanel = makeEl({
+      cls: 'BattlePanel_battleArea__abc',
+      children: [playersArea, monstersArea],
+    });
+    return makeEl({ cls: 'root', children: [battlePanel] });
+  };
+
+  // Direct readUnitDomSplats check
+  const sampleUnit = buildUnit('adiudiu', '1080/1543', () => '缠绕', [
+    makeEl({ cls: 'CombatUnit_splat__x CombatUnit_damage__x', text: '24' }),
+    makeEl({ cls: 'CombatUnit_splat__x CombatUnit_heal__x', text: '22' }),
+    makeEl({ cls: 'CombatUnit_splat__x CombatUnit_miss__x', text: '0' }),
+  ]);
+  assert.deepEqual(readUnitDomSplats(sampleUnit), [
+    { kind: 'damage', amount: 24 },
+    { kind: 'heal', amount: 22 },
+    { kind: 'miss', amount: 0 },
+  ]);
+
+  let currentRoot = buildRoot();
+  const proxyRoot = {
+    querySelector: (s) => currentRoot.querySelector(s),
+    querySelectorAll: (s) => currentRoot.querySelectorAll(s),
+  };
+
+  const mirror = new MwiStateMirror({ root: proxyRoot });
+  const snap1 = mirror.pollOnce();
+  assert.equal(snap1.zone, 'combat');
+  assert.equal(snap1.combat.allies[0].castingAbilityName, '缠绕');
+  assert.equal(snap1.combat.allies[0].combatStyle, 'magic_nature');
+  assert.equal(snap1.combat.allies[1].castingAbilityName, '快速治疗术');
+  assert.equal(snap1.combat.allies[1].combatStyle, 'magic_nature');
+  assert.ok(snap1.combat.actionEvents.some((e) => e.kind === 'damage' && e.amount === 24));
+  assert.ok(snap1.combat.actionEvents.some((e) => e.kind === 'heal' && e.amount === 111));
+  assert.ok(snap1.combat.actionEvents.some((e) => e.kind === 'damage' && e.amount === 318));
+
+  // Switch both allies to 自动攻击 -> sticky magic_nature style must be preserved!
+  ally0Cast = '自动攻击';
+  ally1Cast = '自动攻击';
+  showSplats = false;
+  currentRoot = buildRoot();
+  const snap2 = mirror.pollOnce();
+  assert.equal(snap2.combat.allies[0].castingAbilityName, '自动攻击');
+  assert.equal(snap2.combat.allies[0].combatStyle, 'magic_nature');
+  assert.equal(snap2.combat.allies[1].combatStyle, 'magic_nature');
 });

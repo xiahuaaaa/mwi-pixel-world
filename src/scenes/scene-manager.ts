@@ -305,7 +305,10 @@ export class SceneManager implements PixelWorldEngine {
       if (this.loadingAtlasId === sceneId) return;
       this.loadingAtlasId = sceneId;
       try {
-        const loaded = await this.atlasCache.loadAtlas(sceneId);
+        const loaded = await this.atlasCache.loadAtlas(sceneId, {
+          expectedVersion: desc.atlasVersion,
+          requiredFrames: desc.requiredFrames,
+        });
         const currentNeededAtlas = this.getDescriptor(this.activeScene).atlasId;
         if (currentNeededAtlas !== sceneId) {
           this.atlasCache.evictScene(this.batcher.getWebGLContext(), sceneId);
@@ -336,7 +339,9 @@ export class SceneManager implements PixelWorldEngine {
       if (this.loadingSecondaryId === secondaryId) return;
       this.loadingSecondaryId = secondaryId;
       try {
-        const loaded = await this.atlasCache.loadAtlas(secondaryId);
+        const loaded = await this.atlasCache.loadAtlas(secondaryId, {
+          expectedVersion: desc.secondaryAtlasVersion,
+        });
         const currentNeededSecondary = this.getDescriptor(this.activeScene).secondaryAtlasId;
         if (currentNeededSecondary !== secondaryId) {
           this.atlasCache.evictScene(this.batcher.getWebGLContext(), secondaryId);

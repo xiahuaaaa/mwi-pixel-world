@@ -58,7 +58,19 @@ export interface CombatActor {
   readonly castingAbilityName: string | null;
   readonly castProgress: number;
   readonly castSeq: number;
+  readonly preparingAbilityHrid?: string | null;
+  readonly isPreparingAutoAttack?: boolean;
+  readonly attackAttemptCounter?: number;
+  readonly damageSplatCounter?: number;
+  readonly criticalDamageSplatCounter?: number;
 }
+
+export type CombatActionEventKind =
+  | 'ability_cast'
+  | 'auto_attack'
+  | 'damage'
+  | 'crit'
+  | 'heal';
 
 export interface CombatActionEvent {
   readonly id: number;
@@ -70,6 +82,12 @@ export interface CombatActionEvent {
   readonly amount: number;
   readonly isCrit: boolean;
   readonly timestamp: number;
+  readonly kind?: CombatActionEventKind;
+}
+
+export interface DomCombatSplat {
+  readonly kind: 'damage' | 'heal' | 'miss';
+  readonly amount: number;
 }
 
 export interface CombatEvent {
@@ -471,6 +489,41 @@ export function classifyCombatStyle(
   return 'slash';
 }
 
+export function classifyCombatStyleFromStats(combatStats: unknown): CombatStyle | null {
+  if (!combatStats || typeof combatStats !== 'object') return null;
+  const stats = combatStats as Record<string, unknown>;
+  const hrids = Array.isArray(stats.combatStyleHrids)
+    ? stats.combatStyleHrids.filter((v): v is string => typeof v === 'string').map((v) => v.toLowerCase())
+    : [];
+  if (hrids.length === 0) return null;
+  const dmgType = typeof stats.damageType === 'string' ? stats.damageType.toLowerCase() : '';
+  const joined = hrids.join(' ');
+  if (joined.includes('magic')) {
+    if (dmgType.includes('fire')) return 'magic_fire';
+    if (dmgType.includes('water')) return 'magic_water';
+    if (dmgType.includes('nature')) return 'magic_nature';
+    return 'magic_nature';
+  }
+  if (joined.includes('ranged')) return 'ranged';
+  if (joined.includes('smash')) return 'smash';
+  if (joined.includes('stab')) return 'stab';
+  if (joined.includes('slash')) return 'slash';
+  return null;
+}
+
+function extractAbilitySlug(hrid: unknown): string | null {
+  if (typeof hrid !== 'string') return null;
+  const trimmed = hrid.trim();
+  if (!trimmed) return null;
+  const tail = trimmed.split('/').filter(Boolean).pop() ?? trimmed;
+  return tail.trim() || null;
+}
+
+function isAutoAttackLabel(name: string | null | undefined): boolean {
+  if (!name) return true;
+  return /^(?:auto[_ ]?attack|自动攻击|普通攻击)$/i.test(name.trim());
+}
+
 const IDLE_PATTERN =
   /^(?:\s*|idle|none|resting|doing nothing|no active action|空闲|待机|休息|无动作)$/i;
 
@@ -620,6 +673,20 @@ export interface FiberSnapshot {
   enemies?: CombatActor[];
 }
 
+function readActorFiberExtras(rec: Record<string, unknown>): Partial<CombatActor> {
+  const out: Record<string, unknown> = {};
+  if (typeof rec.preparingAbilityHrid === 'string' && rec.preparingAbilityHrid.trim()) {
+    out.preparingAbilityHrid = rec.preparingAbilityHrid.trim();
+  }
+  if (typeof rec.isPreparingAutoAttack === 'boolean') out.isPreparingAutoAttack = rec.isPreparingAutoAttack;
+  if (typeof rec.attackAttemptCounter === 'number') out.attackAttemptCounter = rec.attackAttemptCounter;
+  if (typeof rec.damageSplatCounter === 'number') out.damageSplatCounter = rec.damageSplatCounter;
+  if (typeof rec.criticalDamageSplatCounter === 'number') {
+    out.criticalDamageSplatCounter = rec.criticalDamageSplatCounter;
+  }
+  return out as Partial<CombatActor>;
+}
+
 /**
  * Pure read-only extractor for MWI `gameCore.state` objects (or React component state).
  * Inspects `characterActions[0]` (`actionHrid`, `currentCount`, `maxCount`,
@@ -682,9 +749,12 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
       const hp = typeof hpRaw === 'number' && Number.isFinite(hpRaw) ? Math.max(0, hpRaw) : maxHp;
       const maxMp = typeof maxMpRaw === 'number' && maxMpRaw > 0 ? maxMpRaw : 200;
       const mp = typeof mpRaw === 'number' && Number.isFinite(mpRaw) ? Math.max(0, mpRaw) : maxMp;
+      const extras = readActorFiberExtras(mRec);
       const castName =
         (typeof mRec.castingAbilityName === 'string' && mRec.castingAbilityName.trim()) ||
-        (typeof mRec.abilityHrid === 'string' ? humanizeHridSegment(mRec.abilityHrid) : null);
+        extractAbilitySlug(extras.preparingAbilityHrid) ||
+        (typeof mRec.abilityHrid === 'string' ? humanizeHridSegment(mRec.abilityHrid) : null) ||
+        (extras.isPreparingAutoAttack ? 'Auto Attack' : null);
       const mSlug = normalizeMonsterId(
         typeof mRec.hrid === 'string' ? mRec.hrid : rawName,
         zoneHint,
@@ -699,11 +769,14 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
         mp,
         maxMp,
         alive: hp > 0,
-        combatStyle: classifyCombatStyle(castName ?? mSlug),
+        combatStyle:
+          classifyCombatStyleFromStats(details?.combatStats ?? mRec.combatStats) ??
+          classifyCombatStyle(castName ?? mSlug),
         weaponTier: 'novice',
         castingAbilityName: castName,
         castProgress: typeof mRec.castProgress === 'number' ? clampProgress(mRec.castProgress) : 0,
         castSeq: typeof mRec.castSeq === 'number' ? mRec.castSeq : 0,
+        ...extras,
       });
     }
     if (parsedEnemies.length > 0) {
@@ -755,11 +828,15 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
       const hp = typeof hpRaw === 'number' && Number.isFinite(hpRaw) ? Math.max(0, hpRaw) : maxHp;
       const maxMp = typeof maxMpRaw === 'number' && maxMpRaw > 0 ? maxMpRaw : 300;
       const mp = typeof mpRaw === 'number' && Number.isFinite(mpRaw) ? Math.max(0, mpRaw) : maxMp;
+      const extras = readActorFiberExtras(pRec);
       const castName =
         (typeof pRec.castingAbilityName === 'string' && pRec.castingAbilityName.trim()) ||
-        (typeof pRec.abilityHrid === 'string' ? humanizeHridSegment(pRec.abilityHrid) : null);
+        extractAbilitySlug(extras.preparingAbilityHrid) ||
+        (typeof pRec.abilityHrid === 'string' ? humanizeHridSegment(pRec.abilityHrid) : null) ||
+        (extras.isPreparingAutoAttack ? 'Auto Attack' : null);
       const weaponHint =
         (typeof pRec.weaponHrid === 'string' && pRec.weaponHrid) || castName || '';
+      const styleFromStats = classifyCombatStyleFromStats(pDetails?.combatStats ?? pRec.combatStats);
       parsedAllies.push({
         id: `ally_${i}_${pName}`,
         name: pName,
@@ -770,11 +847,12 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
         mp,
         maxMp,
         alive: hp > 0,
-        combatStyle: classifyCombatStyle(weaponHint),
+        combatStyle: styleFromStats ?? classifyCombatStyle(weaponHint),
         weaponTier: classifyWeaponTier(weaponHint),
         castingAbilityName: castName,
         castProgress: typeof pRec.castProgress === 'number' ? clampProgress(pRec.castProgress) : 0,
         castSeq: typeof pRec.castSeq === 'number' ? pRec.castSeq : 0,
+        ...extras,
       });
     }
     if (parsedAllies.length > 0) {
@@ -821,6 +899,84 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
   }
 
   return Object.keys(snapshot).length > 0 ? snapshot : null;
+}
+
+function scoreBattleProps(p: unknown): number {
+  if (!p || typeof p !== 'object') return -1;
+  const r = p as Record<string, unknown>;
+  if (!Array.isArray(r.players) || !Array.isArray(r.monsters)) return -1;
+  const players = r.players as unknown[];
+  const monsters = r.monsters as unknown[];
+  if (players.length === 0 && monsters.length === 0) return -1;
+  let score = players.length + monsters.length;
+  for (const list of [players, monsters]) {
+    for (const item of list) {
+      if (!item || typeof item !== 'object') continue;
+      const o = item as Record<string, unknown>;
+      score +=
+        (typeof o.attackAttemptCounter === 'number' ? o.attackAttemptCounter : 0) +
+        (typeof o.damageSplatCounter === 'number' ? o.damageSplatCounter : 0) +
+        (typeof o.criticalDamageSplatCounter === 'number' ? o.criticalDamageSplatCounter : 0);
+    }
+  }
+  return score;
+}
+
+function pickFreshestBattleFiber(
+  fiber: Record<string, unknown>,
+): { props: Record<string, unknown>; fiber: Record<string, unknown> } | null {
+  const alt = fiber.alternate as Record<string, unknown> | undefined;
+  const curScore = scoreBattleProps(fiber.memoizedProps);
+  const altScore = alt ? scoreBattleProps(alt.memoizedProps) : -1;
+  if (curScore < 0 && altScore < 0) return null;
+  if (alt && altScore > curScore) {
+    return { props: alt.memoizedProps as Record<string, unknown>, fiber: alt };
+  }
+  return curScore >= 0
+    ? { props: fiber.memoizedProps as Record<string, unknown>, fiber }
+    : alt
+      ? { props: alt.memoizedProps as Record<string, unknown>, fiber: alt }
+      : null;
+}
+
+export function findLiveBattleFiberProps(
+  rootEl: Element | null,
+  cachedFiber?: Record<string, unknown> | null,
+  maxNodes = 6000,
+): { props: Record<string, unknown>; fiber: Record<string, unknown> } | null {
+  try {
+    if (cachedFiber && typeof cachedFiber === 'object') {
+      const hit = pickFreshestBattleFiber(cachedFiber);
+      if (hit) return hit;
+    }
+    if (!rootEl) return null;
+    const rec = rootEl as unknown as Record<string, unknown>;
+    const c = rec._reactRootContainer as Record<string, unknown> | undefined;
+    const ir = c?._internalRoot as Record<string, unknown> | undefined;
+    const ck = !c && !ir ? Object.keys(rec).find((k) => k.startsWith('__reactContainer$')) : undefined;
+    const startNode = (c?.current ?? ir?.current ?? (ck ? rec[ck] : undefined)) as
+      | Record<string, unknown>
+      | undefined;
+    if (!startNode || typeof startNode !== 'object') return null;
+
+    const queue: Record<string, unknown>[] = [startNode];
+    const visited = new Set<Record<string, unknown>>();
+    for (let head = 0; head < queue.length && visited.size < maxNodes; head++) {
+      const node = queue[head];
+      if (!node || visited.has(node)) continue;
+      visited.add(node);
+      const hit = pickFreshestBattleFiber(node);
+      if (hit) return hit;
+      for (const next of [node.child, node.sibling]) {
+        if (next && typeof next === 'object' && !visited.has(next as Record<string, unknown>)) {
+          queue.push(next as Record<string, unknown>);
+        }
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -1036,12 +1192,41 @@ function parseHpPair(el: HTMLElement | null): { current: number | null; max: num
   return { current: null, max: null };
 }
 
+export function readUnitDomSplats(unitEl: Element): DomCombatSplat[] {
+  const container = queryFirst<HTMLElement>(MWI_SELECTORS.combatUnitSplatsContainer, unitEl) ?? unitEl;
+  const results: DomCombatSplat[] = [];
+  for (const sel of MWI_SELECTORS.combatUnitSplat) {
+    try {
+      for (const node of container.querySelectorAll<HTMLElement>(sel)) {
+        const cls = typeof node.className === 'string' ? node.className : (node.getAttribute('class') ?? '');
+        const kind: DomCombatSplat['kind'] | null = cls.includes('CombatUnit_damage')
+          ? 'damage'
+          : cls.includes('CombatUnit_heal')
+            ? 'heal'
+            : cls.includes('CombatUnit_miss')
+              ? 'miss'
+              : null;
+        if (!kind) continue;
+        const digits = (node.textContent ?? '').replace(/[^0-9]/g, '');
+        const amount = digits ? Number.parseInt(digits, 10) : 0;
+        if (Number.isFinite(amount)) results.push({ kind, amount });
+      }
+      if (results.length > 0) break;
+    } catch {
+      // Ignore selector error
+    }
+  }
+  return results;
+}
+
 function readDomCombatActors(
   areaSelectors: readonly string[],
   isAlly: boolean,
   combatZoneId: CombatZoneId,
   defaultWeaponTier: WeaponTier,
   root: ParentNode,
+  stickyStyles?: Map<string, CombatStyle>,
+  splatsOut?: Map<string, DomCombatSplat[]>,
 ): CombatActor[] {
   const area = queryFirst<HTMLElement>(areaSelectors, root);
   if (!area) return [];
@@ -1080,12 +1265,30 @@ function readDomCombatActors(
     const castName =
       el.getAttribute('data-mwi-unit-cast') ??
       ((castEl?.textContent ?? '').trim() || null);
-    const styleHint = el.getAttribute('data-mwi-style') ?? castName ?? name;
     const monsterId = isAlly
       ? null
       : normalizeMonsterId(el.getAttribute('data-mwi-monster-id') ?? name, combatZoneId);
+    const actorId = `${isAlly ? 'ally' : 'enemy'}_${i}_${monsterId ?? name}`;
+    const explicitStyle = el.getAttribute('data-mwi-style');
+    let combatStyle: CombatStyle;
+    if (explicitStyle) {
+      combatStyle = classifyCombatStyle(explicitStyle);
+      stickyStyles?.set(actorId, combatStyle);
+    } else if (castName && !isAutoAttackLabel(castName)) {
+      const inferred = classifyCombatStyle(castName);
+      if (inferred !== 'slash') {
+        stickyStyles?.set(actorId, inferred);
+      }
+      combatStyle = inferred !== 'slash' ? inferred : (stickyStyles?.get(actorId) ?? 'slash');
+    } else {
+      combatStyle = stickyStyles?.get(actorId) ?? classifyCombatStyle(name);
+    }
+    const splats = readUnitDomSplats(el);
+    if (splatsOut && splats.length > 0) {
+      splatsOut.set(actorId, splats);
+    }
     actors.push({
-      id: `${isAlly ? 'ally' : 'enemy'}_${i}_${monsterId ?? name}`,
+      id: actorId,
       name: name || (isAlly ? `Hero ${i + 1}` : `Monster ${i + 1}`),
       isAlly,
       monsterId,
@@ -1094,7 +1297,7 @@ function readDomCombatActors(
       mp,
       maxMp,
       alive: hp > 0,
-      combatStyle: classifyCombatStyle(styleHint),
+      combatStyle,
       weaponTier: isAlly ? defaultWeaponTier : 'novice',
       castingAbilityName: castName,
       castProgress: parseProgressFromElement(progEl),
@@ -1190,6 +1393,10 @@ export class MwiStateMirror {
   private swingSeq = 0;
   private bossSwingSeq = 0;
   private combatMode: CombatMode = 'live';
+  private cachedBattleFiber: Record<string, unknown> | null = null;
+  private readonly stickyActorStyles = new Map<string, CombatStyle>();
+  private readonly prevDomSplatSigs = new Map<string, string>();
+  private pendingDomSplats = new Map<string, DomCombatSplat[]>();
 
   private readonly handleVisibilityChange = (): void => {
     if (!this.running) return;
@@ -1285,10 +1492,126 @@ export class MwiStateMirror {
     const prevCombat = this.state.combat;
     const rawCombat = rawNext.combat;
 
-    // Derive real combat damage events from observed HP drops when in live combat
+    const derivedActionEvents: CombatActionEvent[] = [];
+    let coveredPrimaryEnemyHit = false;
+    let coveredPrimaryAllyHit = false;
+    const pushActEv = (
+      ev: Omit<CombatActionEvent, 'id' | 'timestamp'>,
+    ): void => {
+      derivedActionEvents.push(
+        Object.freeze({ id: this.nextCombatEventId++, ...ev, timestamp: rawNext.updatedAt }),
+      );
+    };
+    if (rawNext.zone === 'combat') {
+      const prevById = new Map<string, CombatActor>(
+        [...prevCombat.allies, ...prevCombat.enemies].map((a) => [a.id, a]),
+      );
+      const firstAliveEnemy = rawCombat.enemies.find((e) => e.alive) ?? rawCombat.enemies[0] ?? null;
+      const firstAliveAlly = rawCombat.allies.find((a) => a.alive) ?? rawCombat.allies[0] ?? null;
+
+      for (const actor of [...rawCombat.allies, ...rawCombat.enemies]) {
+        const prev = prevById.get(actor.id);
+        const target = actor.isAlly ? firstAliveEnemy : firstAliveAlly;
+        const atkDelta =
+          typeof actor.attackAttemptCounter === 'number' && typeof prev?.attackAttemptCounter === 'number'
+            ? actor.attackAttemptCounter - prev.attackAttemptCounter
+            : 0;
+        const castWrapped =
+          prev !== undefined &&
+          (actor.castSeq > prev.castSeq || (prev.castProgress > 0.72 && actor.castProgress < 0.25));
+
+        if (actor.alive && (atkDelta > 0 || castWrapped)) {
+          const abilityName =
+            extractAbilitySlug(actor.preparingAbilityHrid) ??
+            extractAbilitySlug(prev?.preparingAbilityHrid) ??
+            (!isAutoAttackLabel(actor.castingAbilityName) ? actor.castingAbilityName : null) ??
+            (!isAutoAttackLabel(prev?.castingAbilityName) ? prev?.castingAbilityName : null) ??
+            'Auto Attack';
+          if (actor.isAlly) this.swingSeq += 1;
+          else this.bossSwingSeq += 1;
+          pushActEv({
+            actorId: actor.id,
+            targetId: target?.id ?? null,
+            isAlly: actor.isAlly,
+            abilityName,
+            combatStyle: actor.combatStyle,
+            amount: 0,
+            isCrit: false,
+            kind: isAutoAttackLabel(abilityName) ? 'auto_attack' : 'ability_cast',
+          });
+        }
+
+        const critDelta =
+          typeof actor.criticalDamageSplatCounter === 'number' && typeof prev?.criticalDamageSplatCounter === 'number'
+            ? Math.max(0, actor.criticalDamageSplatCounter - prev.criticalDamageSplatCounter)
+            : 0;
+        const dmgDelta =
+          typeof actor.damageSplatCounter === 'number' && typeof prev?.damageSplatCounter === 'number'
+            ? Math.max(0, actor.damageSplatCounter - prev.damageSplatCounter)
+            : 0;
+        const hpDrop = prev ? Math.max(0, Math.round(prev.hp - actor.hp)) : 0;
+        const unitSplats = this.pendingDomSplats.get(actor.id) ?? [];
+        const domDmgAmt = unitSplats.find((s) => s.kind === 'damage' && s.amount > 0)?.amount ?? 0;
+
+        if (critDelta > 0 || dmgDelta > 0) {
+          const isCrit = critDelta > 0;
+          const attacker = actor.isAlly ? firstAliveEnemy : firstAliveAlly;
+          pushActEv({
+            actorId: attacker?.id ?? actor.id,
+            targetId: actor.id,
+            isAlly: !actor.isAlly,
+            abilityName: attacker?.castingAbilityName ?? 'Auto Attack',
+            combatStyle: attacker?.combatStyle ?? 'slash',
+            amount: hpDrop > 0 ? hpDrop : domDmgAmt,
+            isCrit,
+            kind: isCrit ? 'crit' : 'damage',
+          });
+          if (!actor.isAlly && actor.id === rawCombat.enemies[0]?.id) coveredPrimaryEnemyHit = true;
+          if (actor.isAlly && actor.id === rawCombat.allies[0]?.id) coveredPrimaryAllyHit = true;
+        }
+
+        if (unitSplats.length > 0) {
+          const sig = unitSplats.map((s) => `${s.kind}:${s.amount}`).join('|');
+          if (this.prevDomSplatSigs.get(actor.id) !== sig) {
+            this.prevDomSplatSigs.set(actor.id, sig);
+            for (const s of unitSplats) {
+              if (s.kind === 'heal' && s.amount > 0) {
+                pushActEv({
+                  actorId: actor.id,
+                  targetId: actor.id,
+                  isAlly: actor.isAlly,
+                  abilityName: actor.castingAbilityName ?? 'Heal',
+                  combatStyle: actor.combatStyle,
+                  amount: s.amount,
+                  isCrit: false,
+                  kind: 'heal',
+                });
+              } else if (s.kind === 'damage' && s.amount > 0 && dmgDelta === 0 && critDelta === 0) {
+                const attacker = actor.isAlly ? firstAliveEnemy : firstAliveAlly;
+                pushActEv({
+                  actorId: attacker?.id ?? actor.id,
+                  targetId: actor.id,
+                  isAlly: !actor.isAlly,
+                  abilityName: attacker?.castingAbilityName ?? 'Auto Attack',
+                  combatStyle: attacker?.combatStyle ?? 'slash',
+                  amount: s.amount,
+                  isCrit: false,
+                  kind: 'damage',
+                });
+              }
+            }
+          }
+        } else {
+          this.prevDomSplatSigs.delete(actor.id);
+        }
+      }
+    }
+
+    // Derive legacy 1v1 combat events from primary HP drops when not already covered by per-actor counters
     const derivedEvents: CombatEvent[] = [];
     if (
       rawNext.zone === 'combat' &&
+      !coveredPrimaryEnemyHit &&
       prevCombat.bossHp !== null &&
       rawCombat.bossHp !== null &&
       rawCombat.bossHp < prevCombat.bossHp
@@ -1310,6 +1633,7 @@ export class MwiStateMirror {
     }
     if (
       rawNext.zone === 'combat' &&
+      !coveredPrimaryAllyHit &&
       prevCombat.playerHp !== null &&
       rawCombat.playerHp !== null &&
       rawCombat.playerHp < prevCombat.playerHp
@@ -1337,41 +1661,6 @@ export class MwiStateMirror {
       ...derivedEvents,
     ].slice(-12));
     this.pendingCombatEvents = [];
-
-    // Derive multi-actor actionEvents on cast completion or per-actor HP drop
-    const derivedActionEvents: CombatActionEvent[] = [];
-    if (rawNext.zone === 'combat') {
-      const prevById = new Map<string, CombatActor>();
-      for (const a of prevCombat.allies) prevById.set(a.id, a);
-      for (const e of prevCombat.enemies) prevById.set(e.id, e);
-      const firstAliveEnemy = rawCombat.enemies.find((e) => e.alive) ?? rawCombat.enemies[0] ?? null;
-      const firstAliveAlly = rawCombat.allies.find((a) => a.alive) ?? rawCombat.allies[0] ?? null;
-
-      for (const actor of [...rawCombat.allies, ...rawCombat.enemies]) {
-        if (!actor.alive) continue;
-        const prevActor = prevById.get(actor.id);
-        const castWrapped =
-          prevActor !== undefined &&
-          (actor.castSeq > prevActor.castSeq ||
-            (prevActor.castProgress > 0.72 && actor.castProgress < 0.25));
-        if (castWrapped) {
-          const target = actor.isAlly ? firstAliveEnemy : firstAliveAlly;
-          derivedActionEvents.push(
-            Object.freeze({
-              id: this.nextCombatEventId++,
-              actorId: actor.id,
-              targetId: target?.id ?? null,
-              isAlly: actor.isAlly,
-              abilityName: actor.castingAbilityName ?? 'Auto Attack',
-              combatStyle: actor.combatStyle,
-              amount: 0,
-              isCrit: false,
-              timestamp: rawNext.updatedAt,
-            }),
-          );
-        }
-      }
-    }
 
     const mergedActionEvents = Object.freeze(
       [...rawCombat.actionEvents, ...derivedActionEvents].slice(-16),
@@ -1404,8 +1693,22 @@ export class MwiStateMirror {
       combat,
     });
 
+    const actorDiff = (a: CombatActor, p?: CombatActor): boolean =>
+      !p ||
+      a.id !== p.id ||
+      a.hp !== p.hp ||
+      a.combatStyle !== p.combatStyle ||
+      a.castingAbilityName !== p.castingAbilityName ||
+      a.attackAttemptCounter !== p.attackAttemptCounter ||
+      a.damageSplatCounter !== p.damageSplatCounter ||
+      a.criticalDamageSplatCounter !== p.criticalDamageSplatCounter;
+    const actorsChanged =
+      next.combat.allies.some((a, i) => actorDiff(a, this.state.combat.allies[i])) ||
+      next.combat.enemies.some((e, i) => actorDiff(e, this.state.combat.enemies[i]));
+
     const changed =
       completed ||
+      actorsChanged ||
       next.zone !== this.state.zone ||
       next.actionName !== this.state.actionName ||
       next.actionHrid !== this.state.actionHrid ||
@@ -1579,10 +1882,21 @@ export class MwiStateMirror {
       this.root,
     );
 
-    // Priority 1: React Fiber / gameCore.state
-    const fiber =
+    // Priority 1: React 18 Fiber battle mirror (#root._reactRootContainer.current) + gameCore.state
+    const legacyFiber =
       readFiberSnapshot(headerActionEl ?? actionNameEl) ??
       readFiberSnapshot(reactRootEl);
+    const liveBattleHit = findLiveBattleFiberProps(reactRootEl, this.cachedBattleFiber);
+    if (liveBattleHit) {
+      this.cachedBattleFiber = liveBattleHit.fiber;
+    } else {
+      this.cachedBattleFiber = null;
+    }
+    const liveBattleSnap = liveBattleHit ? extractGameCoreState(liveBattleHit.props) : null;
+    const fiber: FiberSnapshot | null =
+      legacyFiber || liveBattleSnap
+        ? { ...(legacyFiber ?? {}), ...(liveBattleSnap ?? {}) }
+        : null;
 
     // Priority 2: DOM action bar text & attributes
     const domActionHrid =
@@ -1619,7 +1933,10 @@ export class MwiStateMirror {
     if (zone === 'idle' && actionHrid && actionName) {
       zone = classifyActionCategory(actionName);
     }
-    if (zone === 'idle' && hasVisibleBattlePanel) {
+    if (
+      zone === 'idle' &&
+      (hasVisibleBattlePanel || Boolean(fiber?.allies?.length || fiber?.enemies?.length))
+    ) {
       zone = 'combat';
     }
     const combatZoneId: CombatZoneId =
@@ -1649,6 +1966,7 @@ export class MwiStateMirror {
       armorHrid,
     };
 
+    const domSplats = new Map<string, DomCombatSplat[]>();
     const domAllies =
       zone === 'combat'
         ? readDomCombatActors(
@@ -1657,6 +1975,8 @@ export class MwiStateMirror {
             combatZoneId,
             equipment.weaponTier,
             this.root,
+            this.stickyActorStyles,
+            domSplats,
           )
         : [];
     const domEnemies =
@@ -1667,18 +1987,30 @@ export class MwiStateMirror {
             combatZoneId,
             'novice',
             this.root,
+            this.stickyActorStyles,
+            domSplats,
           )
         : [];
-    const resolvedAllies = fiber?.allies?.length
-      ? fiber.allies
-      : domAllies.length
-        ? domAllies
-        : [];
-    const resolvedEnemies = fiber?.enemies?.length
-      ? fiber.enemies
-      : domEnemies.length
-        ? domEnemies
-        : [];
+    const mergeDomCastAndSplats = (
+      fiberActors: readonly CombatActor[] | undefined,
+      domActors: CombatActor[],
+    ): CombatActor[] =>
+      fiberActors?.length
+        ? fiberActors.map((a, idx) => {
+            const d = domActors[idx];
+            if (d) {
+              const ms = domSplats.get(d.id);
+              if (ms) domSplats.set(a.id, ms);
+              if (!a.castingAbilityName && d.castingAbilityName) {
+                return { ...a, castingAbilityName: d.castingAbilityName, castProgress: d.castProgress };
+              }
+            }
+            return a;
+          })
+        : domActors;
+    const resolvedAllies = mergeDomCastAndSplats(fiber?.allies, domAllies);
+    const resolvedEnemies = mergeDomCastAndSplats(fiber?.enemies, domEnemies);
+    this.pendingDomSplats = domSplats;
     const fallback =
       zone === 'combat' && (!resolvedAllies.length || !resolvedEnemies.length)
         ? buildFallbackActors(
