@@ -14,12 +14,22 @@ import { BossArenaScene } from './boss-arena.ts';
 import { IndoorWorkshopScene } from './indoor-workshop.ts';
 import { WildsTownScene } from './wilds-town.ts';
 
+export interface SecondaryAtlasBinding {
+  readonly atlas: LoadedAtlas;
+  readonly texture: WebGLTexture | null;
+}
+
 export interface SceneInstance {
   readonly atlasId: string;
   enter(state: MirrorState): void;
   onStateUpdate(state: MirrorState): void;
   update(dtSec: number): void;
-  render(batcher: WebGL2SpriteBatcher, atlas: LoadedAtlas | null, state: MirrorState): void;
+  render(
+    batcher: WebGL2SpriteBatcher,
+    atlas: LoadedAtlas | null,
+    state: MirrorState,
+    secondary?: SecondaryAtlasBinding | null,
+  ): void;
   exit(): void;
 }
 
@@ -32,6 +42,7 @@ export type SceneArchetype =
 export interface SceneDescriptor {
   readonly zone: IslandZone;
   readonly atlasId: SceneArchetype;
+  readonly secondaryAtlasId?: string;
   readonly archetype: SceneArchetype;
   readonly create: () => SceneInstance;
 }
@@ -60,10 +71,11 @@ export function createDefaultSceneRegistry(): Map<IslandZone, SceneDescriptor> {
     registry.set(desc.zone, desc);
   };
 
-  // 1. Combat Flagship: Boss Arena
+  // 1. Combat Flagship: Boss Arena + 105-Monster Pixel Atlas
   register({
     zone: 'combat',
     atlasId: 'boss-arena',
+    secondaryAtlasId: 'monsters',
     archetype: 'boss-arena',
     create: () => new BossArenaScene(),
   });

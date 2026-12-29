@@ -1,7 +1,7 @@
 {
   "name": "mwi-pixel-world",
-  "version": "0.5.0",
-  "description": "Milky Way Idle — Pixel World: State-Driven Multi-Scene Router & All 13 MWI Skill + Idle Hi-Bit WebGL2 Scenes",
+  "version": "0.6.0",
+  "description": "Milky Way Idle — Pixel World: Event-Driven Multi-Actor Party Combat, 17 Combat Biomes, 105-Monster Pixel Atlas & All 13 MWI Skill Scenes",
   "type": "module",
   "private": true,
   "scripts": {

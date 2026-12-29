@@ -417,16 +417,23 @@ export class AtlasCache {
   }
 
   /**
-   * Evicts all cached GPU textures & decoded bitmaps EXCEPT `keepSceneId`.
+   * Evicts all cached GPU textures & decoded bitmaps EXCEPT `keepSceneIds`.
    * Called automatically on every scene switch.
    */
-  public evictExcept(gl: GpuTextureDeletable | null, keepSceneId: string | null): number {
+  public evictExcept(
+    gl: GpuTextureDeletable | null,
+    keepSceneIds: string | readonly string[] | null,
+  ): number {
     const toEvict = new Set<string>([
       ...this.gpuTextures.keys(),
       ...this.memoryCache.keys(),
     ]);
-    if (keepSceneId) {
-      toEvict.delete(keepSceneId);
+    if (typeof keepSceneIds === 'string') {
+      toEvict.delete(keepSceneIds);
+    } else if (Array.isArray(keepSceneIds)) {
+      for (const id of keepSceneIds) {
+        toEvict.delete(id);
+      }
     }
     let count = 0;
     for (const id of toEvict) {
