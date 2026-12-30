@@ -79,6 +79,9 @@ export class SceneManager implements PixelWorldEngine {
   private readonly extraAtlases = new Map<string, LoadedAtlas>();
   private readonly extraTextures = new Map<string, WebGLTexture | null>();
   private readonly loadingExtraIds = new Set<string>();
+  private paperDollAtlas: LoadedAtlas | null = null;
+  private paperDollTexture: WebGLTexture | null = null;
+  private loadingPaperDoll = false;
 
   private running = false;
   private rafId: number | null = null;
@@ -323,6 +326,9 @@ export class SceneManager implements PixelWorldEngine {
     for (const id of nextExtraIds) {
       keepIds.push(id);
     }
+    if (this.paperDollAtlas || this.paperDollTexture) {
+      keepIds.push('hero-paperdoll');
+    }
     this.atlasCache.evictExcept(gl, keepIds);
     if (!atlasMatches) {
       this.activeAtlas = null;
@@ -469,7 +475,34 @@ export class SceneManager implements PixelWorldEngine {
       }
     };
 
-    await Promise.all([loadPrimary(), loadSecondary(), ...extraIds.map((id) => loadExtra(id))]);
+    const loadPaperDoll = async (): Promise<void> => {
+      if (
+        this.paperDollAtlas?.sceneId === 'hero-paperdoll' &&
+        (this.batcher.getBackend() !== 'webgl2' || this.paperDollTexture)
+      ) {
+        return;
+      }
+      if (this.loadingPaperDoll) return;
+      this.loadingPaperDoll = true;
+      try {
+        const loaded = await this.atlasCache.loadAtlas('hero-paperdoll');
+        const gl = this.batcher.getWebGLContext();
+        this.paperDollAtlas = loaded;
+        this.paperDollTexture = gl ? this.atlasCache.getOrCreateWebGLTexture(gl, loaded) : null;
+        this.renderOnce(0);
+      } catch {
+        // Graceful fallback if hero-paperdoll atlas unavailable
+      } finally {
+        this.loadingPaperDoll = false;
+      }
+    };
+
+    await Promise.all([
+      loadPrimary(),
+      loadSecondary(),
+      loadPaperDoll(),
+      ...extraIds.map((id) => loadExtra(id)),
+    ]);
   }
 
   public start(): void {
@@ -510,6 +543,8 @@ export class SceneManager implements PixelWorldEngine {
       document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     }
     const gl = this.batcher.getWebGLContext();
+    this.paperDollAtlas = null;
+    this.paperDollTexture = null;
     this.itemAtlas.dispose(gl);
     this.atlasCache.disposeAll(gl);
     this.batcher.destroy();
@@ -595,6 +630,9 @@ export class SceneManager implements PixelWorldEngine {
       inst.render(this.batcher, this.activeAtlas, this.state, secBinding, extraBindings, {
         bannerMode: this.layoutMode === 'external',
         itemAtlas: this.itemAtlas,
+        paperDollAtlas: this.paperDollAtlas
+          ? { atlas: this.paperDollAtlas, texture: this.paperDollTexture }
+          : null,
       });
     } else {
       this.loadingTime += dtSec;

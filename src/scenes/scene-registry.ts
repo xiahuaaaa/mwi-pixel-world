@@ -25,6 +25,8 @@ export interface SceneRenderOptions {
   readonly bannerMode?: boolean;
   /** Shared dynamic 512x512 SVG-to-Pixel item atlas (v0.12.0). */
   readonly itemAtlas?: ItemPixelAtlas | null;
+  /** Shared pre-baked 48x64 Hi-Bit multi-layer Paper-Doll hero atlas (v0.13.0). */
+  readonly paperDollAtlas?: SecondaryAtlasBinding | null;
 }
 
 export interface SceneInstance {
@@ -145,12 +147,12 @@ export function createDefaultSceneRegistry(): Map<IslandZone, SceneDescriptor> {
     });
   }
 
-  // 3. Indoor Workshop Archetype (cheesesmithing, crafting, tailoring, cooking, brewing) — v3
+  // 3. Indoor Workshop Archetype (cheesesmithing, crafting, tailoring, cooking, brewing) — v4
   for (const zone of ['cheesesmithing', 'crafting', 'tailoring', 'cooking', 'brewing'] as const) {
     register({
       zone,
       atlasId: 'indoor-workshop',
-      atlasVersion: 3,
+      atlasVersion: 4,
       requiredFrames: [
         'hero_smithing_0',
         'hero_cheesemaking_0',

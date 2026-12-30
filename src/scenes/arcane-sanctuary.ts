@@ -22,6 +22,7 @@ import {
   drawSkillingProgressBar,
   drawSkillingShaderFx,
   drawWorkstationItem,
+  resolveSkillChoreography,
   resolveSkillingPalette,
   type SkillingPalette,
 } from './skilling-choreography.ts';
@@ -361,11 +362,13 @@ export class ArcaneSanctuaryScene implements SceneInstance {
     }
 
     const drewPaperDoll = renderPaperDollHero(batcher, {
-      x: heroX + cycle.lungeX,
+      x: heroX,
       y: heroY,
       elapsed: t,
       equipment: state.equipment,
       itemAtlas,
+      paperDollAtlas: options?.paperDollAtlas ?? null,
+      choreography: resolveSkillChoreography(v.zone),
       activeToolHrid: channeling ? (state.skilling?.activeToolHrid ?? null) : null,
       swingPhase: channeling ? (cycle.frameIndex / 3) : 0,
       isActing: channeling,

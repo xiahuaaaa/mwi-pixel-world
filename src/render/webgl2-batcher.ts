@@ -81,6 +81,26 @@ export interface ItemSpriteDrawOptions {
   readonly a?: number;
 }
 
+export interface ColorRampStops {
+  readonly shadow: readonly [number, number, number];
+  readonly mid: readonly [number, number, number];
+  readonly highlight: readonly [number, number, number];
+}
+
+export interface PaperDollLayerDrawOptions {
+  readonly atlas: LoadedAtlas;
+  readonly texture: WebGLTexture | null;
+  readonly frame: string;
+  readonly x: number;
+  readonly y: number;
+  readonly scaleX?: number;
+  readonly scaleY?: number;
+  readonly flipX?: boolean;
+  readonly flash?: number;
+  readonly alpha?: number;
+  readonly colorRamp?: ColorRampStops | null;
+}
+
 export interface ArenaShaderParams {
   readonly time: number;
   readonly arenaCenterX: number;
@@ -154,6 +174,24 @@ void main() {
   outColor = vec4(tinted, texel.a * v_color.a);
 }
 `;
+
+const RAMP_SPRITE_FS = `#version 300 es
+precision mediump float;
+uniform sampler2D u_tex;
+uniform vec3 u_shadow, u_mid, u_highlight;
+in vec2 v_uv;
+in vec4 v_color;
+out vec4 outColor;
+void main(){
+  vec4 t=texture(u_tex,v_uv);
+  if(t.a<0.01)discard;
+  float l=dot(t.rgb,vec3(0.299,0.587,0.114));
+  vec3 c=l<0.16?t.rgb:(clamp((l-0.25)/0.72,0.0,1.0)<0.5
+    ?mix(u_shadow,u_mid,clamp((l-0.25)/0.72,0.0,1.0)*2.0)
+    :mix(u_mid,u_highlight,(clamp((l-0.25)/0.72,0.0,1.0)-0.5)*2.0));
+  float f=max(0.0,max(v_color.r,max(v_color.g,v_color.b))-1.0);
+  outColor=vec4(mix(c,vec3(1.0,0.96,0.9),clamp(f,0.0,1.0)),t.a*v_color.a);
+}`;
 
 const FX_VS = `#version 300 es
 precision highp float;
@@ -338,6 +376,7 @@ export class WebGL2SpriteBatcher {
 
   // WebGL2 resources
   private spriteProg: WebGLProgram | null = null;
+  private rampProg: WebGLProgram | null = null;
   private fxProg: WebGLProgram | null = null;
   private quadVbo: WebGLBuffer | null = null;
   private instanceVbo: WebGLBuffer | null = null;
@@ -345,6 +384,14 @@ export class WebGL2SpriteBatcher {
   private fxVao: WebGLVertexArrayObject | null = null;
   private uSpriteRes: WebGLUniformLocation | null = null;
   private uSpriteTex: WebGLUniformLocation | null = null;
+  private uRampRes: WebGLUniformLocation | null = null;
+  private uRampTex: WebGLUniformLocation | null = null;
+  private uRampShadow: WebGLUniformLocation | null = null;
+  private uRampMid: WebGLUniformLocation | null = null;
+  private uRampHighlight: WebGLUniformLocation | null = null;
+  private readonly singleInstanceData = new Float32Array(FLOATS_PER_INSTANCE);
+  private rampScratchCanvas: HTMLCanvasElement | null = null;
+  private rampScratchCtx: CanvasRenderingContext2D | null = null;
 
   // FX uniform locations
   private fxUniforms: Record<string, WebGLUniformLocation | null> = {};
@@ -425,17 +472,25 @@ export class WebGL2SpriteBatcher {
 
   private initWebGL2(gl: WebGL2RenderingContext): boolean {
     const spriteProg = linkProgram(gl, SPRITE_VS, SPRITE_FS);
+    const rampProg = linkProgram(gl, SPRITE_VS, RAMP_SPRITE_FS);
     const fxProg = linkProgram(gl, FX_VS, FX_FS);
-    if (!spriteProg || !fxProg) {
+    if (!spriteProg || !rampProg || !fxProg) {
       if (spriteProg) gl.deleteProgram(spriteProg);
+      if (rampProg) gl.deleteProgram(rampProg);
       if (fxProg) gl.deleteProgram(fxProg);
       return false;
     }
 
     this.spriteProg = spriteProg;
+    this.rampProg = rampProg;
     this.fxProg = fxProg;
     this.uSpriteRes = gl.getUniformLocation(spriteProg, 'u_resolution');
     this.uSpriteTex = gl.getUniformLocation(spriteProg, 'u_tex');
+    this.uRampRes = gl.getUniformLocation(rampProg, 'u_resolution');
+    this.uRampTex = gl.getUniformLocation(rampProg, 'u_tex');
+    this.uRampShadow = gl.getUniformLocation(rampProg, 'u_shadow');
+    this.uRampMid = gl.getUniformLocation(rampProg, 'u_mid');
+    this.uRampHighlight = gl.getUniformLocation(rampProg, 'u_highlight');
 
     for (const name of [
       'u_time',
@@ -621,6 +676,84 @@ export class WebGL2SpriteBatcher {
       a,
       additive,
     });
+  }
+
+  public drawPaperDollLayer(opts: PaperDollLayerDrawOptions): void {
+    const m = opts.atlas.manifest;
+    const f = m.frames[opts.frame];
+    if (!f) return;
+    this.flushAlpha();
+    const dw = Math.round(f.w * (opts.scaleX ?? 1));
+    const dh = Math.round(f.h * (opts.scaleY ?? 1));
+    const dx = Math.round(opts.x - f.anchorX * dw);
+    const dy = Math.round(opts.y - f.anchorY * dh);
+    const fl = opts.flash ?? 1;
+    const al = opts.alpha ?? 1;
+
+    if (this.gl && this.spriteVao && this.instanceVbo && opts.texture) {
+      const gl = this.gl;
+      const ramp = opts.colorRamp;
+      const prog = ramp ? this.rampProg : this.spriteProg;
+      if (!prog) return;
+      const iw = 1 / m.width, ih = 1 / m.height;
+      const u0 = (opts.flipX ? f.x + f.w : f.x) * iw, u1 = (opts.flipX ? f.x : f.x + f.w) * iw;
+      this.singleInstanceData.set([dx, dy, dw, dh, u0, f.y * ih, u1, (f.y + f.h) * ih, fl, fl, fl, al]);
+      gl.useProgram(prog);
+      gl.bindVertexArray(this.spriteVao);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, opts.texture);
+      gl.uniform1i(ramp ? this.uRampTex : this.uSpriteTex, 0);
+      gl.uniform2f(ramp ? this.uRampRes : this.uSpriteRes, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      if (ramp) {
+        gl.uniform3fv(this.uRampShadow, ramp.shadow);
+        gl.uniform3fv(this.uRampMid, ramp.mid);
+        gl.uniform3fv(this.uRampHighlight, ramp.highlight);
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceVbo);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.singleInstanceData);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1);
+      gl.bindVertexArray(null);
+      return;
+    }
+
+    if (this.ctx2d) {
+      const ctx = this.ctx2d;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.globalAlpha = al;
+      let src: CanvasImageSource = opts.atlas.image, sx = f.x, sy = f.y;
+      if (opts.colorRamp && typeof document !== 'undefined') {
+        const sc = this.rampScratchCanvas ?? (this.rampScratchCanvas = document.createElement('canvas'));
+        if (sc.width !== f.w || sc.height !== f.h) { sc.width = f.w; sc.height = f.h; }
+        const sctx = this.rampScratchCtx ?? (this.rampScratchCtx = sc.getContext('2d', { willReadFrequently: true }));
+        if (sctx) {
+          sctx.clearRect(0, 0, f.w, f.h);
+          sctx.drawImage(opts.atlas.image, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
+          const id = sctx.getImageData(0, 0, f.w, f.h), px = id.data;
+          const { shadow: s, mid: md, highlight: h } = opts.colorRamp;
+          for (let i = 0; i < px.length; i += 4) {
+            if (px[i + 3] < 10) continue;
+            const l = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / 255;
+            if (l < 0.16) continue;
+            const t = Math.max(0, Math.min(1, (l - 0.25) / 0.72));
+            const a0 = t < 0.5 ? s : md, a1 = t < 0.5 ? md : h, u = t < 0.5 ? t * 2 : (t - 0.5) * 2;
+            for (let c = 0; c < 3; c++) px[i + c] = Math.min(255, Math.round((a0[c] + (a1[c] - a0[c]) * u) * 255));
+          }
+          sctx.putImageData(id, 0, 0);
+          src = sc; sx = sy = 0;
+        }
+      }
+      if (opts.flipX) {
+        ctx.translate(dx + dw, dy);
+        ctx.scale(-1, 1);
+        ctx.drawImage(src, sx, sy, f.w, f.h, 0, 0, dw, dh);
+      } else {
+        ctx.drawImage(src, sx, sy, f.w, f.h, dx, dy, dw, dh);
+      }
+      ctx.restore();
+    }
   }
 
   public flushAlpha(): void {
@@ -942,6 +1075,7 @@ export class WebGL2SpriteBatcher {
     const gl = this.gl;
     if (gl) {
       if (this.spriteProg) gl.deleteProgram(this.spriteProg);
+      if (this.rampProg) gl.deleteProgram(this.rampProg);
       if (this.fxProg) gl.deleteProgram(this.fxProg);
       if (this.quadVbo) gl.deleteBuffer(this.quadVbo);
       if (this.instanceVbo) gl.deleteBuffer(this.instanceVbo);
@@ -949,7 +1083,10 @@ export class WebGL2SpriteBatcher {
       if (this.fxVao) gl.deleteVertexArray(this.fxVao);
     }
     this.spriteProg = null;
+    this.rampProg = null;
     this.fxProg = null;
+    this.rampScratchCanvas = null;
+    this.rampScratchCtx = null;
     this.quadVbo = null;
     this.instanceVbo = null;
     this.spriteVao = null;

@@ -168,6 +168,7 @@ def pack_named_atlas(
     atlas_id: str,
     sprites: List[Tuple[str, Image.Image, Tuple[float, float]]],
     atlas_w: int = 1024,
+    version: int = 3,
 ) -> Tuple[Image.Image, dict]:
     ordered = sorted(sprites, key=lambda s: (-s[1].height, -s[1].width, s[0]))
     pad = 2
@@ -206,7 +207,7 @@ def pack_named_atlas(
 
     manifest = {
         "id": atlas_id,
-        "version": 3,
+        "version": version,
         "image": f"{atlas_id}.webp",
         "width": atlas_w,
         "height": atlas_h,
@@ -1091,163 +1092,306 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
         return c.img
 
     def build_station_cheese_press() -> Image.Image:
-        """Warm wooden dairy press & cutting table with copper curding pot and flat table for 1:1 cheese wedge."""
-        c = PixelCanvas(108, 80)
+        """v4 Rich wooden cheese press with oak aging barrels, brass bands, copper curding vat & cutting board."""
+        c = PixelCanvas(112, 84)
         # Sturdy oak dairy table legs & lower shelf
-        for lx in (10, 88):
-            for y in range(44, 74):
+        for lx in (10, 92):
+            for y in range(46, 78):
                 for x in range(lx, lx + 9):
                     c.set(x, y, pick_ramp(WOOD_RAMP, 0.44 - (x - lx) * 0.02, x, y, 0.12))
-        for y in range(60, 65):
-            for x in range(18, 88):
+        for y in range(64, 69):
+            for x in range(18, 94):
                 c.set(x, y, pick_ramp(WOOD_RAMP, 0.40, x, y, 0.12))
-        # Thick warm oak tabletop (y: 34..44)
-        for y in range(34, 44):
-            for x in range(6, 102):
-                shade = clamp(0.74 - (y - 34) * 0.035)
+        # Twin brass-banded oak aging barrels on lower shelf
+        for bx in (34, 72):
+            c.fill_ellipse(bx, 58, 11, 7, WOOD_RAMP)
+            for x in range(bx - 10, bx + 11):
+                c.set(x, 55, GOLD_RAMP[3])
+                c.set(x, 61, GOLD_RAMP[2])
+        # Thick warm oak tabletop with carved front bevel (y: 36..46)
+        for y in range(36, 46):
+            for x in range(6, 106):
+                shade = clamp(0.76 - (y - 36) * 0.036)
                 c.set(x, y, pick_ramp(WOOD_RAMP, shade, x, y, 0.12))
-        # Left side: copper curding pot brimming with warm creamy milk
-        c.fill_ellipse(27, 26, 14, 10, COPPER_RAMP, (-0.45, -0.65), 0.14)
-        c.fill_ellipse(27, 19, 12, 4, [(232, 224, 206, 255), (255, 252, 242, 255)])
-        # Wooden handles on copper pot
-        c.fill_line(11, 24, 14, 24, WOOD_RAMP[2], 2)
-        c.fill_line(40, 24, 43, 24, WOOD_RAMP[2], 2)
+        for x in range(8, 104):
+            c.set(x, 36, WOOD_RAMP[5])
+            c.set(x, 45, WOOD_RAMP[1])
+        # Left side: copper curding vat brimming with creamy milk
+        c.fill_ellipse(28, 28, 14, 10, COPPER_RAMP, (-0.45, -0.65), 0.14)
+        c.fill_ellipse(28, 21, 12, 4, [(232, 224, 206, 255), (255, 252, 242, 255)])
+        c.fill_line(12, 26, 15, 26, GOLD_RAMP[3], 2)
+        c.fill_line(41, 26, 44, 26, GOLD_RAMP[3], 2)
         # Right side: wooden threaded cheese-press frame & pale oak cutting board
-        for px_f in (48, 92):
-            for y in range(10, 35):
+        for px_f in (52, 96):
+            for y in range(10, 37):
                 for x in range(px_f, px_f + 4):
-                    c.set(x, y, pick_ramp(WOOD_RAMP, 0.56, x, y, 0.12))
+                    c.set(x, y, pick_ramp(WOOD_RAMP, 0.58, x, y, 0.12))
         for y in range(8, 13):
-            for x in range(46, 98):
-                c.set(x, y, pick_ramp(WOOD_RAMP, 0.66 - (y - 8) * 0.05, x, y, 0.12))
-        # Threaded press screw & top handle bar
-        for y in range(3, 18):
-            c.set(71, y, STEEL_RAMP[3 if y % 2 == 0 else 2])
-            c.set(72, y, STEEL_RAMP[4 if y % 2 == 0 else 2])
-        c.fill_line(60, 4, 83, 4, WOOD_RAMP[4], 2)
-        # Clean pale wood cutting board on tabletop (cheese_<tier> rests right on top!)
-        for y in range(32, 36):
-            for x in range(52, 90):
-                c.set(x, y, WOOD_RAMP[5 if y < 34 else 4])
-        # Small aging wheel on lower shelf
-        c.fill_ellipse(36, 56, 9, 4, GOLD_RAMP)
-        c.fill_ellipse(68, 56, 8, 4, WOOD_RAMP)
+            for x in range(50, 102):
+                c.set(x, y, pick_ramp(WOOD_RAMP, 0.68 - (y - 8) * 0.05, x, y, 0.12))
+        for y in range(3, 19):
+            c.set(75, y, STEEL_RAMP[3 if y % 2 == 0 else 2])
+            c.set(76, y, STEEL_RAMP[4 if y % 2 == 0 else 2])
+        c.fill_line(64, 4, 87, 4, GOLD_RAMP[3], 2)
+        # Pale oak cutting board on right tabletop (dedicated cheese anchor!)
+        for y in range(33, 37):
+            for x in range(56, 95):
+                c.set(x, y, WOOD_RAMP[5 if y < 35 else 4])
         c.apply_selout()
         return c.img
 
     def build_station_cheesesmithing() -> Image.Image:
-        """Upgraded stone forge & heavy steel anvil with glowing forged blade for cheese gear."""
-        c = PixelCanvas(104, 78)
-        for y in range(44, 72):
-            for x in range(12, 92):
+        """v4 Crisp stone forge hearth with glowing coals, heavy horned steel anvil & quenching bucket."""
+        c = PixelCanvas(112, 82)
+        # Stone forge masonry base on left (x: 10..56, y: 42..76)
+        for y in range(42, 76):
+            for x in range(10, 56):
                 brick = ((x + (y // 7) * 7) % 14 == 0) or (y % 7 == 0)
-                shade = clamp(0.50 - abs(x - 52) / 68.0 - (0.12 if brick else 0.0))
+                shade = clamp(0.50 - abs(x - 33) / 48.0 - (0.12 if brick else 0.0))
                 c.set(x, y, pick_ramp(WARM_STONE_RAMP, shade, x, y, 0.14))
-        # Glowing forge coal crucible on left
-        c.fill_ellipse(26, 39, 13, 8, FIRE_RAMP)
-        # Heavy steel horn anvil on right
-        for y in range(28, 46):
-            hw = 23 if y < 35 else 12
-            for x in range(64 - hw, 64 + hw):
-                c.set(x, y, pick_ramp(STEEL_RAMP, 0.64 - (y - 28) * 0.02, x, y, 0.12))
-        # Glowing forged blade workpiece resting on anvil
-        c.fill_line(46, 26, 84, 24, GOLD_RAMP[4], 4)
-        c.fill_line(48, 25, 84, 24, (255, 252, 224, 255), 1)
-        c.fill_line(42, 26, 48, 26, WOOD_RAMP[3], 3)
+        # Arched forge coal firebox & glowing ember bed on top
+        c.fill_ellipse(33, 38, 15, 7, FIRE_RAMP)
+        c.fill_ellipse(33, 36, 10, 4, [FIRE_RAMP[2], FIRE_RAMP[3], FIRE_RAMP[4]])
+        # Chimney hood lip behind coals
+        for y in range(28, 34):
+            for x in range(16, 50):
+                c.set(x, y, pick_ramp(STEEL_RAMP, 0.32 - (y - 28) * 0.03, x, y, 0.10))
+        # Oak stump + heavy horned dark-steel anvil on right (x: 56..102)
+        for y in range(52, 76):
+            for x in range(64, 92):
+                grain = 0.06 if (x % 4 == 0) else 0.0
+                c.set(x, y, pick_ramp(WOOD_RAMP, 0.44 - abs(x - 78) * 0.015 - grain, x, y, 0.12))
+        for x in range(64, 92):
+            c.set(x, 60, STEEL_RAMP[2])
+            c.set(x, 68, STEEL_RAMP[2])
+        # Horned steel anvil body & flat striking face (y: 34..52)
+        for y in range(34, 53):
+            if y < 40:
+                x0, x1 = 56, 100 - (y - 34)
+            elif y < 46:
+                x0, x1 = 68, 88
+            else:
+                x0, x1 = 62, 94
+            for x in range(x0, x1 + 1):
+                shade = clamp(0.68 - (y - 34) * 0.022 - abs(x - 76) * 0.008)
+                c.set(x, y, pick_ramp(STEEL_RAMP, shade, x, y, 0.10))
+        for x in range(58, 98):
+            c.set(x, 34, STEEL_RAMP[5])
+        # Quenching water bucket beside anvil
+        c.fill_ellipse(54, 68, 7, 7, WOOD_RAMP)
+        c.fill_ellipse(54, 63, 6, 2, CYAN_RUNE_RAMP)
         c.apply_selout()
         return c.img
 
     def build_station_crafting() -> Image.Image:
-        """Carpenter's joinery workbench with carved lumber/gem workpiece, blueprint & wood shavings."""
-        c = PixelCanvas(104, 76)
-        for y in range(32, 42):
-            for x in range(8, 96):
-                c.set(x, y, pick_ramp(WOOD_RAMP, 0.72 - (y - 32) * 0.03, x, y, 0.14))
-        for lx in (14, 82):
-            for y in range(42, 70):
-                for x in range(lx, lx + 8):
-                    c.set(x, y, pick_ramp(WOOD_RAMP, 0.45, x, y, 0.14))
-        # Cross brace & wood shavings on floor
-        for x in range(22, 82):
-            for y in range(58, 62):
-                c.set(x, y, WOOD_RAMP[2])
-        for sx, sy in ((28, 68), (36, 70), (54, 69), (66, 71), (74, 68)):
+        """v4 Detailed carpenter's bench with wood vise, hanging saw/plane rack, plank stack & resting mat."""
+        c = PixelCanvas(112, 82)
+        # Sturdy workbench legs & lower plank shelf
+        for lx in (12, 90):
+            for y in range(44, 76):
+                for x in range(lx, lx + 9):
+                    c.set(x, y, pick_ramp(WOOD_RAMP, 0.46 - (x - lx) * 0.02, x, y, 0.12))
+        for y in range(62, 66):
+            for x in range(20, 92):
+                c.set(x, y, pick_ramp(WOOD_RAMP, 0.42, x, y, 0.12))
+        # Stacked seasoned wood planks on lower shelf
+        for py_s, shade_s in ((58, 0.64), (54, 0.72), (50, 0.58)):
+            for y in range(py_s, py_s + 4):
+                for x in range(28, 82):
+                    c.set(x, y, pick_ramp(WOOD_RAMP, shade_s - (y - py_s) * 0.05, x, y, 0.10))
+        # Thick joinery tabletop (y: 34..44)
+        for y in range(34, 44):
+            for x in range(6, 106):
+                c.set(x, y, pick_ramp(WOOD_RAMP, 0.74 - (y - 34) * 0.035, x, y, 0.12))
+        for x in range(8, 104):
+            c.set(x, 34, WOOD_RAMP[5])
+        # Front carpenter's wood vise with iron screw & crossbar (left front)
+        for y in range(40, 54):
+            for x in range(18, 32):
+                c.set(x, y, pick_ramp(WOOD_RAMP, 0.56 - (y - 40) * 0.02, x, y, 0.10))
+        c.fill_ellipse(25, 48, 3, 3, STEEL_RAMP)
+        c.fill_line(19, 48, 31, 48, STEEL_RAMP[4], 1)
+        # Hanging saw & hand-plane tool rack on right leg
+        for y in range(45, 63):
+            for x in range(95, 101):
+                c.set(x, y, STEEL_RAMP[3 if x < 99 else 4])
+        c.fill_ellipse(98, 44, 3, 2, WOOD_RAMP)
+        # Blueprint scroll on left benchtop
+        for y in range(26, 34):
+            for x in range(14, 44):
+                c.set(x, y, (230, 218, 186, 255) if y > 27 else (246, 236, 210, 255))
+        c.fill_line(18, 30, 40, 30, CYAN_RUNE_RAMP[2], 1)
+        c.fill_line(22, 28, 36, 32, CYAN_RUNE_RAMP[1], 1)
+        # Dedicated stitched leather resting mat on right benchtop (for target crafted item!)
+        for y in range(30, 35):
+            for x in range(56, 98):
+                border = y in (30, 34) or x in (56, 97)
+                c.set(x, y, GOLD_RAMP[3] if border else COPPER_RAMP[1])
+        # Fine wood shavings scattered on floor
+        for sx, sy in ((24, 74), (34, 76), (52, 75), (68, 77), (80, 74)):
             c.set(sx, sy, WOOD_RAMP[5])
             c.set(sx + 1, sy, WOOD_RAMP[4])
-        # Blueprint scroll on left
-        for y in range(22, 32):
-            for x in range(16, 40):
-                c.set(x, y, (226, 214, 182, 255))
-        c.fill_line(20, 26, 36, 26, CYAN_RUNE_RAMP[2], 1)
-        # Carved lumber plank + glowing gem inlay on right
-        for y in range(24, 32):
-            for x in range(46, 88):
-                c.set(x, y, pick_ramp(WOOD_RAMP, 0.78 - (y - 24) * 0.04, x, y, 0.10))
-        c.fill_ellipse(67, 27, 4, 3, CYAN_RUNE_RAMP)
         c.apply_selout()
         return c.img
 
     def build_station_tailoring() -> Image.Image:
-        """Wooden loom & sewing table with draped glowing silk bolt & spinning spools."""
-        c = PixelCanvas(100, 86)
-        for lx in (14, 78):
-            for y in range(12, 80):
-                for x in range(lx, lx + 7):
-                    c.set(x, y, pick_ramp(WOOD_RAMP, 0.56, x, y, 0.14))
-        for y in (14, 48, 70):
-            for x in range(14, 85):
-                for dy in range(5):
-                    c.set(x, y + dy, pick_ramp(WOOD_RAMP, 0.62 - dy * 0.06, x, y + dy, 0.12))
-        # Draped luminous woven silk cloth
-        for y in range(20, 56):
-            for x in range(24, 76):
-                stripe = (x % 5) == 0
-                c.set(x, y, pick_ramp(GOLD_RAMP if stripe else INDIGO_CLOTH_RAMP, 0.68 - abs(x - 50) * 0.008, x, y, 0.12))
-        # Thread spools on side bar
-        for sx, ramp in ((26, FIRE_RAMP), (36, CYAN_RUNE_RAMP), (64, GOLD_RAMP), (74, EMERALD_RAMP)):
-            c.fill_ellipse(sx, 67, 4, 5, ramp)
+        """v4 Ornate wooden loom with taut warp threads, spinning wheel/bobbin, draped silk & display stand."""
+        c = PixelCanvas(108, 88)
+        # Tall loom frame posts on left-center (x: 14..68)
+        for lx in (14, 60):
+            for y in range(14, 80):
+                for x in range(lx, lx + 6):
+                    c.set(x, y, pick_ramp(WOOD_RAMP, 0.56 - (x - lx) * 0.03, x, y, 0.12))
+        for y in (16, 48, 70):
+            for x in range(14, 66):
+                for dy in range(4):
+                    c.set(x, y + dy, pick_ramp(WOOD_RAMP, 0.64 - dy * 0.06, x, y + dy, 0.12))
+        # Taut vertical warp threads behind woven silk cloth
+        for x in range(22, 58, 3):
+            for y in range(20, 48):
+                c.set(x, y, (238, 228, 206, 255))
+        # Draped luminous indigo/gold silk fabric roll across middle beam
+        for y in range(30, 58):
+            for x in range(22, 58):
+                stripe = (x % 6) == 0
+                shade = clamp(0.68 - abs(x - 40) * 0.01 - (y - 30) * 0.008)
+                c.set(x, y, pick_ramp(GOLD_RAMP if stripe else INDIGO_CLOTH_RAMP, shade, x, y, 0.10))
+        # Spinning wheel / wooden bobbin on left side
+        c.fill_ellipse(12, 58, 9, 9, WOOD_RAMP)
+        c.fill_ellipse(12, 58, 5, 5, [(24, 18, 32, 255)])
+        c.fill_line(4, 58, 20, 58, WOOD_RAMP[4], 1)
+        c.fill_line(12, 50, 12, 66, WOOD_RAMP[4], 1)
+        c.fill_ellipse(12, 58, 2, 2, GOLD_RAMP)
+        # Side tailoring display table & velvet cushion on right (x: 64..102, y: 40..80)
+        for lx in (66, 94):
+            for y in range(46, 80):
+                for x in range(lx, lx + 6):
+                    c.set(x, y, pick_ramp(WOOD_RAMP, 0.48, x, y, 0.12))
+        for y in range(42, 48):
+            for x in range(62, 104):
+                c.set(x, y, pick_ramp(WOOD_RAMP, 0.72 - (y - 42) * 0.04, x, y, 0.10))
+        # Velvet display cushion for target garment
+        for y in range(38, 42):
+            for x in range(68, 98):
+                c.set(x, y, GOLD_RAMP[3] if y == 41 else INDIGO_CLOTH_RAMP[3 if y == 38 else 2])
+        # Colorful thread spools under loom
+        for sx, ramp in ((25, FIRE_RAMP), (35, CYAN_RUNE_RAMP), (45, GOLD_RAMP), (55, EMERALD_RAMP)):
+            c.fill_ellipse(sx, 67, 3, 4, ramp)
         c.apply_selout()
         return c.img
 
     def build_station_cooking() -> Image.Image:
-        """Brick kitchen hearth with simmering copper stew pot, cutting board & spice jars."""
-        c = PixelCanvas(104, 80)
-        for y in range(36, 74):
-            for x in range(10, 94):
+        """v4 Brick hearth stove with cast-iron skillet, glowing wood fire, cutting board & serving plate."""
+        c = PixelCanvas(112, 84)
+        # Warm red-stone brick hearth body (y: 38..78)
+        for y in range(38, 78):
+            for x in range(8, 104):
                 brick = ((x + (y // 6) * 6) % 12 == 0) or (y % 6 == 0)
-                c.set(x, y, pick_ramp(WARM_STONE_RAMP, 0.52 - (0.14 if brick else 0.0), x, y, 0.14))
-        c.fill_ellipse(48, 59, 15, 9, FIRE_RAMP)
-        for x in range(8, 96):
-            for y in range(33, 38):
-                c.set(x, y, STEEL_RAMP[2])
-        # Simmering copper stew pot
-        c.fill_ellipse(42, 24, 18, 12, COPPER_RAMP, (-0.5, -0.6), 0.14)
-        c.fill_ellipse(42, 16, 15, 4, GOLD_RAMP)
-        # Wooden cutting board & colorful spice jars on right
-        for y in range(30, 33):
-            for x in range(64, 88):
-                c.set(x, y, WOOD_RAMP[4])
-        c.fill_ellipse(70, 26, 4, 5, EMERALD_RAMP)
-        c.fill_ellipse(80, 25, 4, 6, FIRE_RAMP)
+                warmth = clamp(0.56 - abs(x - 42) * 0.004 - (0.14 if brick else 0.0))
+                c.set(x, y, pick_ramp(WARM_STONE_RAMP, warmth, x, y, 0.12))
+        # Arched glowing wood-fire oven firebox on left-center
+        c.fill_ellipse(38, 62, 16, 11, [(26, 12, 14, 255)])
+        c.fill_ellipse(38, 65, 13, 7, FIRE_RAMP)
+        c.fill_line(28, 69, 48, 67, WOOD_RAMP[1], 3)
+        # Heavy dark-iron stove top plate (y: 34..39)
+        for y in range(34, 39):
+            for x in range(6, 106):
+                c.set(x, y, STEEL_RAMP[3 if y == 34 else (2 if y < 37 else 1)])
+        # Cast-iron skillet sizzling over burner (left)
+        c.fill_ellipse(34, 30, 16, 6, [STEEL_RAMP[0], STEEL_RAMP[1], STEEL_RAMP[2]])
+        c.fill_ellipse(34, 28, 13, 3, [FIRE_RAMP[2], GOLD_RAMP[3], GOLD_RAMP[4]])
+        c.fill_line(10, 27, 20, 30, STEEL_RAMP[2], 3)
+        # Wooden cutting board + fresh pixel veggies & spice jars (middle)
+        for y in range(31, 35):
+            for x in range(52, 72):
+                c.set(x, y, WOOD_RAMP[4 if y < 33 else 3])
+        c.fill_ellipse(57, 29, 3, 2, EMERALD_RAMP)
+        c.fill_ellipse(63, 29, 3, 2, FIRE_RAMP)
+        c.fill_ellipse(68, 28, 2, 4, GOLD_RAMP)
+        # Dedicated white ceramic serving plate on right counter (for target food item!)
+        c.fill_ellipse(86, 33, 13, 4, [(192, 198, 214, 255), (236, 240, 248, 255), (255, 255, 255, 255)])
         c.apply_selout()
         return c.img
 
     def build_station_brewing() -> Image.Image:
-        """Porcelain tea kiln & glass distiller with glowing teapot & tea caddies."""
-        c = PixelCanvas(100, 80)
-        for y in range(34, 74):
-            hw = 30 if y > 44 else 24
-            for x in range(48 - hw, 48 + hw):
-                shade = clamp(0.64 - abs(x - 48) / 40.0)
-                c.set(x, y, pick_ramp(JADE_RAMP, shade, x, y, 0.14))
-        c.fill_ellipse(48, 59, 11, 6, FIRE_RAMP)
-        # Glowing porcelain/copper teapot
-        c.fill_ellipse(44, 25, 14, 10, COPPER_RAMP)
-        c.fill_line(56, 23, 68, 16, COPPER_RAMP[4], 3)
-        c.fill_ellipse(44, 16, 7, 3, GOLD_RAMP)
-        # Glass distiller flask & tea caddy on right
-        c.fill_ellipse(76, 27, 6, 7, CYAN_RUNE_RAMP)
-        c.fill_ellipse(24, 28, 5, 6, EMERALD_RAMP)
+        """
+        v4 Rich Wooden Tea Counter + Glowing Charcoal Copper Brazier + Simmering Glass/Copper Kettle
+        + Stacked Ceramic Teacups & Herb Canisters + Dedicated Wooden Serving Tray (NO teal monolith!).
+        """
+        c = PixelCanvas(112, 84)
+        # 1. Warm carved oak tea counter base with recessed lattice panel & brass corner fittings (y: 40..78)
+        for y in range(40, 78):
+            for x in range(8, 104):
+                frame = x < 14 or x >= 98 or y < 44 or y >= 74 or (52 <= x <= 56)
+                if frame:
+                    shade = clamp(0.56 - abs(x - 56) * 0.003 - (y - 40) * 0.004)
+                    c.set(x, y, pick_ramp(WOOD_RAMP, shade, x, y, 0.10))
+                else:
+                    # Subtle wooden lattice tea cabinet doors
+                    lattice = ((x + y) % 8 == 0) or ((x - y) % 8 == 0)
+                    c.set(x, y, WOOD_RAMP[2 if lattice else 1])
+        # Brass corner fittings & drawer handles
+        for bx, by in ((10, 42), (100, 42), (10, 74), (100, 74), (32, 56), (76, 56)):
+            c.set(bx, by, GOLD_RAMP[3])
+            c.set(bx + 1, by, GOLD_RAMP[4])
+        # Thick polished warm oak countertop with carved trim (y: 34..42)
+        for y in range(34, 42):
+            for x in range(5, 107):
+                shade = clamp(0.76 - (y - 34) * 0.04)
+                c.set(x, y, pick_ramp(WOOD_RAMP, shade, x, y, 0.10))
+        for x in range(7, 105):
+            c.set(x, 34, WOOD_RAMP[5])
+            c.set(x, 41, WOOD_RAMP[1])
+
+        # 2. Stacked ceramic teacups & jade/amber herb tea canisters on left counter (x: 11..30)
+        # Tall jade herb canister
+        for y in range(22, 34):
+            for x in range(11, 19):
+                c.set(x, y, JADE_RAMP[3 if x < 15 else 2])
+        for x in range(12, 18):
+            c.set(x, 21, WOOD_RAMP[4])  # Wooden lid
+            c.set(x, 27, (242, 232, 202, 255))  # Paper label
+        # Stacked porcelain ceramic teacups
+        for cy_cup in (31, 26):
+            for y in range(cy_cup - 2, cy_cup + 3):
+                for x in range(21, 28):
+                    c.set(x, y, (244, 246, 252, 255) if x < 25 else (204, 214, 228, 255))
+            c.set(28, cy_cup, (214, 224, 238, 255))  # Tiny cup handle
+
+        # 3. Glowing Charcoal Copper Brazier (center-left, x: 32..60, y: 26..36)
+        c.fill_ellipse(46, 33, 13, 5, COPPER_RAMP)
+        # Brazier glowing charcoal vents
+        for vx in (39, 44, 49, 53):
+            c.set(vx, 33, FIRE_RAMP[3])
+            c.set(vx + 1, 33, FIRE_RAMP[4])
+            c.set(vx, 34, FIRE_RAMP[2])
+
+        # 4. Simmering Glass & Copper Tea Kettle sitting atop brazier (x: 46, y: 22)
+        c.fill_ellipse(46, 23, 11, 8, COPPER_RAMP, (-0.5, -0.6), 0.12)
+        # Luminous jade tea visible through glass belly window
+        c.fill_ellipse(46, 24, 7, 4, JADE_RAMP)
+        for x in range(41, 52):
+            c.set(x, 22, JADE_RAMP[4])  # Simmering tea meniscus shimmer
+        # Curved copper spout & arched handle + gold lid knob
+        c.fill_line(56, 23, 64, 17, COPPER_RAMP[3], 2)
+        c.set(65, 16, COPPER_RAMP[4])
+        c.fill_line(36, 17, 42, 13, COPPER_RAMP[2], 1)
+        c.fill_line(42, 13, 50, 13, COPPER_RAMP[3], 1)
+        c.fill_line(50, 13, 56, 17, COPPER_RAMP[2], 1)
+        c.fill_ellipse(46, 15, 5, 2, GOLD_RAMP)
+        c.set(46, 13, GOLD_RAMP[4])
+
+        # 5. Dedicated Wooden Serving Tray on right counter (x: 66..101, y: 31..36)
+        # Dynamic `targetItemHrid` (tea mug) sits naturally right on this tray!
+        for y in range(32, 36):
+            for x in range(66, 102):
+                rim = y == 32 or y == 35 or x in (66, 67, 100, 101)
+                c.set(x, y, WOOD_RAMP[5 if y == 32 else 2] if rim else WOOD_RAMP[4])
+        # Subtle woven bamboo tea coaster in center of tray
+        for x in range(74, 94):
+            c.set(x, 33, (232, 218, 178, 255))
+            c.set(x, 34, (206, 188, 146, 255))
+
         c.apply_selout()
         return c.img
 
@@ -1653,12 +1797,12 @@ def build_all_phase2_atlases(helpers: dict, out_dir: Path) -> None:
         ("spark_ember", build_colored_spark((255, 246, 196, 255), (255, 142, 48, 240), (206, 66, 26, 175)), (0.5, 0.5)),
     ]
 
-    for atlas_id, sprite_list in (
-        ("arcane-sanctuary", arcane_sprites),
-        ("indoor-workshop", workshop_sprites),
-        ("wilds-town", wilds_sprites),
+    for atlas_id, sprite_list, atlas_ver in (
+        ("arcane-sanctuary", arcane_sprites, 3),
+        ("indoor-workshop", workshop_sprites, 4),
+        ("wilds-town", wilds_sprites, 3),
     ):
-        sheet, manifest = pack_named_atlas(atlas_id, sprite_list)
+        sheet, manifest = pack_named_atlas(atlas_id, sprite_list, version=atlas_ver)
         out_webp = out_dir / f"{atlas_id}.webp"
         out_json = out_dir / f"{atlas_id}.json"
         sheet.save(out_webp, format="WEBP", lossless=True, quality=100, method=6)

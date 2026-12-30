@@ -159,7 +159,7 @@ export function checkArchitecture() {
     }
   }
 
-  // 10. All 6 committed Phase 1-4 WebP + JSON atlas artifacts must exist
+  // 10. All committed Phase 1-6 + v0.13.0 WebP + JSON atlas artifacts must exist
   const requiredAtlases = [
     'boss-arena',
     'arcane-sanctuary',
@@ -167,6 +167,7 @@ export function checkArchitecture() {
     'wilds-town',
     'monsters',
     'vfx-flipbooks',
+    'hero-paperdoll',
   ];
   for (const id of requiredAtlases) {
     for (const ext of ['webp', 'json']) {
@@ -174,6 +175,17 @@ export function checkArchitecture() {
       if (!existsSync(resolve(rootDir, asset))) {
         errors.push(`Missing committed atlas artifact: ${asset}`);
       }
+    }
+  }
+
+  // 10d. v0.13.0 hero-paperdoll.webp must stay compact (<= 65 KB)
+  const heroPdWebpPath = resolve(rootDir, 'assets/atlases/hero-paperdoll.webp');
+  if (existsSync(heroPdWebpPath)) {
+    const heroPdBytes = statSync(heroPdWebpPath).size;
+    if (heroPdBytes > 65 * 1024) {
+      errors.push(
+        `hero-paperdoll.webp size ${(heroPdBytes / 1024).toFixed(1)}KB exceeds 65KB v0.13.0 budget`,
+      );
     }
   }
 
