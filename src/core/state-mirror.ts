@@ -879,11 +879,17 @@ function readActorCastName(
   );
 }
 
+function isFin(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v);
+}
+function nonEmptyStr(v: unknown): string | null {
+  return typeof v === 'string' && v.trim() ? v.trim() : null;
+}
 function numPos(v: unknown, fb: number): number {
-  return typeof v === 'number' && v > 0 ? v : fb;
+  return isFin(v) && v > 0 ? v : fb;
 }
 function numNonNeg(v: unknown, fb: number): number {
-  return typeof v === 'number' && Number.isFinite(v) ? Math.max(0, v) : fb;
+  return isFin(v) ? Math.max(0, v) : fb;
 }
 
 function parsePlayerCombatActor(pRec: Record<string, unknown>, idx: number): CombatActor {
@@ -970,32 +976,19 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
     snapshot.queueLength = actions.length;
     const first = actions[0] as Record<string, unknown> | null | undefined;
     if (first && typeof first === 'object') {
-      if (typeof first.actionHrid === 'string' && first.actionHrid.trim()) {
-        snapshot.actionHrid = first.actionHrid.trim();
-      }
-      if (typeof first.currentCount === 'number' && Number.isFinite(first.currentCount)) {
-        snapshot.currentCount = first.currentCount;
-      }
-      if (typeof first.maxCount === 'number' && Number.isFinite(first.maxCount)) {
-        snapshot.maxCount = first.maxCount;
-      }
-      if (typeof first.primaryItemHash === 'string' && first.primaryItemHash.trim()) {
-        snapshot.primaryItemHash = first.primaryItemHash.trim();
-      }
-      if (typeof first.updatedAt === 'string' && first.updatedAt.trim()) {
-        snapshot.actionUpdatedAt = first.updatedAt.trim();
-      }
-      if (typeof first.progress === 'number' && Number.isFinite(first.progress)) {
-        snapshot.progress = clampProgress(first.progress);
-      }
+      const hrid = nonEmptyStr(first.actionHrid);
+      if (hrid) snapshot.actionHrid = hrid;
+      if (isFin(first.currentCount)) snapshot.currentCount = first.currentCount;
+      if (isFin(first.maxCount)) snapshot.maxCount = first.maxCount;
+      const itemHash = nonEmptyStr(first.primaryItemHash);
+      if (itemHash) snapshot.primaryItemHash = itemHash;
+      const updated = nonEmptyStr(first.updatedAt);
+      if (updated) snapshot.actionUpdatedAt = updated;
+      if (isFin(first.progress)) snapshot.progress = clampProgress(first.progress);
     }
   }
-  if (typeof stateObj.recentLootCounter === 'number' && Number.isFinite(stateObj.recentLootCounter)) {
-    snapshot.recentLootCounter = stateObj.recentLootCounter;
-  }
-  if (Array.isArray(stateObj.recentLootItems)) {
-    snapshot.recentLootItems = stateObj.recentLootItems;
-  }
+  if (isFin(stateObj.recentLootCounter)) snapshot.recentLootCounter = stateObj.recentLootCounter;
+  if (Array.isArray(stateObj.recentLootItems)) snapshot.recentLootItems = stateObj.recentLootItems;
 
   // 2. Active monsters[] (multi-actor roster + primary boss summary)
   const monsters =
@@ -1010,23 +1003,16 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
       const mRec = m as Record<string, unknown>;
       const details = mRec.combatDetails as Record<string, unknown> | undefined;
       const rawName =
-        (typeof details?.name === 'string' && details.name.trim()) ||
-        (typeof mRec.name === 'string' && mRec.name.trim()) ||
+        nonEmptyStr(details?.name) ||
+        nonEmptyStr(mRec.name) ||
         (typeof mRec.hrid === 'string' ? humanizeHridSegment(mRec.hrid) : `Enemy ${i + 1}`);
-      const hpRaw = details?.currentHitpoints ?? mRec.currentHitpoints;
-      const maxHpRaw = details?.maxHitpoints ?? mRec.maxHitpoints;
-      const mpRaw = details?.currentManapoints ?? mRec.currentManapoints;
-      const maxMpRaw = details?.maxManapoints ?? mRec.maxManapoints;
-      const maxHp = typeof maxHpRaw === 'number' && maxHpRaw > 0 ? maxHpRaw : 1000;
-      const hp = typeof hpRaw === 'number' && Number.isFinite(hpRaw) ? Math.max(0, hpRaw) : maxHp;
-      const maxMp = typeof maxMpRaw === 'number' && maxMpRaw > 0 ? maxMpRaw : 200;
-      const mp = typeof mpRaw === 'number' && Number.isFinite(mpRaw) ? Math.max(0, mpRaw) : maxMp;
+      const maxHp = numPos(details?.maxHitpoints ?? mRec.maxHitpoints, 1000);
+      const hp = numNonNeg(details?.currentHitpoints ?? mRec.currentHitpoints, maxHp);
+      const maxMp = numPos(details?.maxManapoints ?? mRec.maxManapoints, 200);
+      const mp = numNonNeg(details?.currentManapoints ?? mRec.currentManapoints, maxMp);
       const extras = readActorFiberExtras(mRec);
       const castName = readActorCastName(mRec, extras);
-      const mSlug = normalizeMonsterId(
-        typeof mRec.hrid === 'string' ? mRec.hrid : rawName,
-        zoneHint,
-      );
+      const mSlug = normalizeMonsterId(typeof mRec.hrid === 'string' ? mRec.hrid : rawName, zoneHint);
       parsedEnemies.push({
         id: `enemy_${i}_${mSlug}`,
         name: rawName,
@@ -1059,20 +1045,14 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
     const target = (unit.target ?? unit.monster ?? unit) as Record<string, unknown>;
     const details = target.combatDetails as Record<string, unknown> | undefined;
     const rawName =
-      (typeof target.monsterName === 'string' && target.monsterName.trim()) ||
-      (typeof details?.name === 'string' && details.name.trim()) ||
+      nonEmptyStr(target.monsterName) ||
+      nonEmptyStr(details?.name) ||
       (typeof target.hrid === 'string' ? humanizeHridSegment(target.hrid) : '');
-    if (rawName && target.isPlayer !== true) {
-      snapshot.monsterName = rawName;
-    }
+    if (rawName && target.isPlayer !== true) snapshot.monsterName = rawName;
     const bHp = details?.currentHitpoints ?? target.currentHitpoints;
     const bMaxHp = details?.maxHitpoints ?? target.maxHitpoints;
-    if (typeof bHp === 'number' && Number.isFinite(bHp)) {
-      snapshot.bossHp = Math.max(0, bHp);
-    }
-    if (typeof bMaxHp === 'number' && Number.isFinite(bMaxHp) && bMaxHp > 0) {
-      snapshot.bossMaxHp = bMaxHp;
-    }
+    if (isFin(bHp)) snapshot.bossHp = Math.max(0, bHp);
+    if (isFin(bMaxHp) && bMaxHp > 0) snapshot.bossMaxHp = bMaxHp;
   }
 
   // 2b. Party players[] / combatPlayer / player combatUnit
@@ -1221,20 +1201,25 @@ function scoreSkillingState(obj: unknown): number {
   return score;
 }
 
-function pickFreshestSkillingFiber(
+function pickFreshestFiber<T>(
   fiber: Record<string, unknown>,
-): { state: Record<string, unknown>; fiber: Record<string, unknown> } | null {
-  let best: { state: Record<string, unknown>; fiber: Record<string, unknown>; score: number } | null = null;
-  const inspect = (f: Record<string, unknown> | undefined): void => {
-    if (!f || typeof f !== 'object') return;
-    for (const cand of [(f.stateNode as Record<string, unknown> | undefined)?.state, f.memoizedProps]) {
-      const s = scoreSkillingState(cand);
-      if (s >= 0 && (!best || s > best.score)) best = { state: cand as Record<string, unknown>, fiber: f, score: s };
+  scoreFn: (cand: unknown) => number,
+  extractFn: (cand: unknown) => T | null,
+  propsFirst = false,
+): { val: T; fiber: Record<string, unknown> } | null {
+  let best: { val: T; fiber: Record<string, unknown>; score: number } | null = null;
+  for (const f of [fiber, fiber.alternate as Record<string, unknown> | undefined]) {
+    if (!f || typeof f !== 'object') continue;
+    const st = (f.stateNode as Record<string, unknown> | undefined)?.state;
+    for (const cand of propsFirst ? [f.memoizedProps, st] : [st, f.memoizedProps]) {
+      const s = scoreFn(cand);
+      if (s >= 0 && (!best || s > best.score)) {
+        const val = extractFn(cand);
+        if (val !== null) best = { val, fiber: f, score: s };
+      }
     }
-  };
-  inspect(fiber);
-  inspect(fiber.alternate as Record<string, unknown> | undefined);
-  return best ? { state: (best as { state: Record<string, unknown>; fiber: Record<string, unknown> }).state, fiber: (best as { state: Record<string, unknown>; fiber: Record<string, unknown> }).fiber } : null;
+  }
+  return best ? { val: best.val, fiber: best.fiber } : null;
 }
 
 export function findLiveSkillingFiberState(
@@ -1242,7 +1227,10 @@ export function findLiveSkillingFiberState(
   cachedFiber?: Record<string, unknown> | null,
   maxNodes = 300,
 ): { state: Record<string, unknown>; fiber: Record<string, unknown> } | null {
-  return bfsReactRootFiber(rootEl, cachedFiber, maxNodes, pickFreshestSkillingFiber);
+  const hit = bfsReactRootFiber(rootEl, cachedFiber, maxNodes, (f) =>
+    pickFreshestFiber(f, scoreSkillingState, (c) => c as Record<string, unknown>),
+  );
+  return hit ? { state: hit.val, fiber: hit.fiber } : null;
 }
 
 export const LABYRINTH_MONSTER_STYLES: Readonly<Record<string, CombatStyle>> = Object.freeze({
@@ -1351,51 +1339,100 @@ export interface ExtractedLabyrinthData {
   readonly hasLiveRoomProgress: boolean;
 }
 
-function findActiveLabyrinthRoom(cl: Record<string, unknown>): Record<string, unknown> | null {
-  const directCandidates = [cl.currentRoom, cl.activeRoom, cl.room];
-  for (const cand of directCandidates) {
+export function parseLabyrinthPathData(raw: unknown): { x: number; y: number }[] {
+  let parsed = raw;
+  if (typeof parsed === 'string') {
+    try {
+      parsed = JSON.parse(parsed);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(parsed)) return [];
+  const out: { x: number; y: number }[] = [];
+  for (const pt of parsed) {
+    if (Array.isArray(pt) && typeof pt[0] === 'number' && typeof pt[1] === 'number') {
+      out.push({ x: pt[0], y: pt[1] });
+    } else if (pt && typeof pt === 'object') {
+      const r = pt as Record<string, unknown>;
+      if (typeof r.x === 'number' && typeof r.y === 'number') out.push({ x: r.x, y: r.y });
+    }
+  }
+  return out;
+}
+
+function lookupLabyrinthCell(rd: unknown, x: number, y: number): Record<string, unknown> | null {
+  if (Array.isArray(rd)) {
+    const row = rd[y];
+    if (Array.isArray(row) && row[x] && typeof row[x] === 'object') return row[x] as Record<string, unknown>;
+  } else if (rd && typeof rd === 'object') {
+    const cell = (rd as Record<string, unknown>)[`${x},${y}`];
+    if (cell && typeof cell === 'object') return cell as Record<string, unknown>;
+  }
+  return null;
+}
+
+function findActiveLabyrinthRoom(
+  cl: Record<string, unknown>,
+  preferNonPortal = false,
+): Record<string, unknown> | null {
+  let rd: unknown = cl.roomData;
+  if (typeof rd === 'string') {
+    try {
+      rd = JSON.parse(rd);
+    } catch {
+      rd = null;
+    }
+  }
+  const path = parseLabyrinthPathData(cl.pathData);
+  if (path.length > 0) {
+    const atPath = lookupLabyrinthCell(rd, path[0].x, path[0].y);
+    if (atPath) return atPath;
+  }
+  for (const cand of [cl.currentRoom, cl.activeRoom, cl.room]) {
     if (cand && typeof cand === 'object' && !Array.isArray(cand)) {
       const rec = cand as Record<string, unknown>;
       if (rec.roomType || rec.monsterHrid || rec.skillHrid) return rec;
     }
   }
-  const rd = cl.roomData;
+  const pos = (cl.currentPos ?? cl.currentPosition ?? cl.playerPos) as Record<string, unknown> | undefined;
+  if (pos && typeof pos.x === 'number' && typeof pos.y === 'number') {
+    const atPos = lookupLabyrinthCell(rd, pos.x, pos.y);
+    if (atPos) return atPos;
+  }
+  const isMarked = (r: Record<string, unknown>) => Boolean(r.isCurrent || r.active || r.inProgress || r.isActive);
+  const pickFromList = (list: Record<string, unknown>[]): Record<string, unknown> | null => {
+    const marked = list.find(isMarked);
+    if (marked) return marked;
+    if (preferNonPortal) {
+      const live = list.find((r) => {
+        const rt = normalizeLabyrinthRoomType(r.roomType);
+        return (rt === 'skilling' || rt === 'combat') && !r.cleared;
+      });
+      if (live) return live;
+    }
+    return (
+      list.find((r) => typeof r.roomType === 'string' && !String(r.roomType).includes('empty') && !r.cleared) ??
+      list.find((r) => typeof r.roomType === 'string') ??
+      list[0] ??
+      null
+    );
+  };
   if (rd && typeof rd === 'object' && !Array.isArray(rd)) {
     const rec = rd as Record<string, unknown>;
     if (rec.roomType || rec.monsterHrid || rec.skillHrid) return rec;
-    // Keyed map of rooms (e.g. roomData["x,y"])
-    const vals = Object.values(rec).filter((v): v is Record<string, unknown> => Boolean(v && typeof v === 'object'));
-    const activeVal = vals.find((v) => v.isCurrent || v.active || v.inProgress || v.isActive);
-    if (activeVal) return activeVal;
-    const typedVal = vals.find((v) => typeof v.roomType === 'string');
-    if (typedVal) return typedVal;
+    return pickFromList(Object.values(rec).filter((v): v is Record<string, unknown> => Boolean(v && typeof v === 'object')));
   }
   if (Array.isArray(rd)) {
-    // Support 1D or 2D grid of rooms
     const flat: Record<string, unknown>[] = [];
     for (const item of rd) {
       if (Array.isArray(item)) {
-        for (const sub of item) {
-          if (sub && typeof sub === 'object') flat.push(sub as Record<string, unknown>);
-        }
+        for (const sub of item) if (sub && typeof sub === 'object') flat.push(sub as Record<string, unknown>);
       } else if (item && typeof item === 'object') {
         flat.push(item as Record<string, unknown>);
       }
     }
-    const pos = (cl.currentPos ?? cl.currentPosition ?? cl.playerPos) as Record<string, unknown> | undefined;
-    if (pos && typeof pos.x === 'number' && typeof pos.y === 'number') {
-      const row = (rd as unknown[])[pos.y];
-      if (Array.isArray(row) && row[pos.x] && typeof row[pos.x] === 'object') {
-        return row[pos.x] as Record<string, unknown>;
-      }
-    }
-    const activeRoom = flat.find((r) => r.isCurrent || r.active || r.inProgress || r.isActive);
-    if (activeRoom) return activeRoom;
-    const combatOrSkill = flat.find(
-      (r) => typeof r.roomType === 'string' && !String(r.roomType).includes('empty') && !r.cleared,
-    );
-    if (combatOrSkill) return combatOrSkill;
-    if (flat.length > 0) return flat[0];
+    return pickFromList(flat);
   }
   return null;
 }
@@ -1468,61 +1505,37 @@ export function extractLabyrinthState(candidate: unknown): ExtractedLabyrinthDat
 
   const hasCl = Boolean(cl && typeof cl === 'object');
   const hasLbm = Array.isArray(lbm) && lbm.length > 0;
-  const hasLrp =
-    (typeof lrp === 'number' && Number.isFinite(lrp)) ||
-    Boolean(lrp && typeof lrp === 'object');
+  const hasLrp = isFin(lrp) || Boolean(lrp && typeof lrp === 'object');
   if (!hasCl && !hasLbm && !hasLrp) return null;
 
   const floorRaw = cl?.currentFloor ?? cl?.floor;
-  const floor =
-    typeof floorRaw === 'number' && Number.isFinite(floorRaw) && floorRaw >= 1
-      ? Math.round(floorRaw)
-      : 1;
+  const floor = isFin(floorRaw) && floorRaw >= 1 ? Math.round(floorRaw) : 1;
 
-  const activeRoom = hasCl ? findActiveLabyrinthRoom(cl!) : null;
+  const activeRoom = hasCl ? findActiveLabyrinthRoom(cl!, hasLbm || hasLrp) : null;
   const rawRoomType =
-    activeRoom?.roomType ??
-    cl?.roomType ??
-    (hasLbm ? '/labyrinth_room_types/combat' : undefined);
-  let roomType = normalizeLabyrinthRoomType(rawRoomType);
-  if (roomType === 'portal' && hasLbm) {
-    roomType = 'combat';
-  }
+    activeRoom?.roomType ?? cl?.roomType ?? (hasLbm ? '/labyrinth_room_types/combat' : undefined);
+  let roomType = hasLbm ? 'combat' : normalizeLabyrinthRoomType(rawRoomType);
 
-  const rawSkillHrid =
-    (typeof activeRoom?.skillHrid === 'string' && activeRoom.skillHrid) ||
-    (typeof cl?.skillHrid === 'string' && cl.skillHrid) ||
-    null;
-  const skillZone = classifyLabyrinthSkillZone(rawSkillHrid);
-  if (roomType === 'portal' && skillZone) {
-    roomType = 'skilling';
-  }
+  let skillZone = classifyLabyrinthSkillZone(nonEmptyStr(activeRoom?.skillHrid) || nonEmptyStr(cl?.skillHrid));
 
   const firstMonsterRec =
     hasLbm && lbm[0] && typeof lbm[0] === 'object' ? (lbm[0] as Record<string, unknown>) : null;
-  const rawMonsterHrid =
-    (typeof activeRoom?.monsterHrid === 'string' && activeRoom.monsterHrid) ||
-    (typeof firstMonsterRec?.hrid === 'string' && firstMonsterRec.hrid) ||
-    (typeof firstMonsterRec?.monsterHrid === 'string' && firstMonsterRec.monsterHrid) ||
-    null;
-  const monsterId = normalizeLabyrinthMonsterSlug(rawMonsterHrid);
+  const monsterId = normalizeLabyrinthMonsterSlug(
+    nonEmptyStr(activeRoom?.monsterHrid) || nonEmptyStr(firstMonsterRec?.hrid) || nonEmptyStr(firstMonsterRec?.monsterHrid),
+  );
   const rawLevel =
+    activeRoom?.recommendedLevel ??
     activeRoom?.targetLevel ??
     activeRoom?.monsterLevel ??
     firstMonsterRec?.level ??
     firstMonsterRec?.targetLevel;
-  const monsterLevel =
-    typeof rawLevel === 'number' && Number.isFinite(rawLevel) && rawLevel > 0
-      ? Math.round(rawLevel)
-      : null;
+  const monsterLevel = isFin(rawLevel) && rawLevel > 0 ? Math.round(rawLevel) : null;
 
   const battleMonsters = parseLabyrinthBattleMonsters(lbm, monsterId, monsterLevel);
   const battleAllies = extractBattleAllies(obj);
   const monsterName =
     battleMonsters[0]?.name ??
-    (typeof firstMonsterRec?.name === 'string' && firstMonsterRec.name.trim()
-      ? firstMonsterRec.name.trim()
-      : null) ??
+    nonEmptyStr(firstMonsterRec?.name) ??
     (monsterId && LABYRINTH_MONSTER_NAMES[monsterId]) ??
     (monsterId ? humanizeHridSegment(monsterId) : null);
 
@@ -1531,40 +1544,43 @@ export function extractLabyrinthState(candidate: unknown): ExtractedLabyrinthDat
   let doubleProgressCount: number | null = null;
   let isDoubleProgress = false;
 
-  if (typeof lrp === 'number' && Number.isFinite(lrp)) {
+  if (isFin(lrp)) {
     roomProgress = clampProgress(lrp > 1 ? lrp / 100 : lrp);
   } else if (lrp && typeof lrp === 'object') {
     const pr = lrp as Record<string, unknown>;
-    if (typeof pr.progress === 'number' && Number.isFinite(pr.progress)) {
+    if (isFin(pr.currentWorkValue) && isFin(pr.targetWorkValue) && pr.targetWorkValue > 0) {
+      roomProgress = clampProgress(pr.currentWorkValue / pr.targetWorkValue);
+    } else if (isFin(pr.targetLevel) && pr.targetLevel > 0) {
+      roomProgress = clampProgress((isFin(pr.currentEnhLevel) ? pr.currentEnhLevel : 0) / pr.targetLevel);
+      if (!hasLbm) {
+        roomType = 'skilling';
+        if (!skillZone) skillZone = 'enhancing';
+      }
+    } else if (isFin(pr.progress)) {
       roomProgress = clampProgress(pr.progress > 1 ? pr.progress / 100 : pr.progress);
-    } else if (
-      typeof pr.currentProgress === 'number' &&
-      typeof pr.maxProgress === 'number' &&
-      pr.maxProgress > 0
-    ) {
-      roomProgress = clampProgress(pr.currentProgress / pr.maxProgress);
-    } else if (
-      typeof pr.current === 'number' &&
-      typeof pr.target === 'number' &&
-      pr.target > 0
-    ) {
+    } else if (isFin(pr.currentProgress)) {
+      roomProgress =
+        isFin(pr.maxProgress) && pr.maxProgress > 0
+          ? clampProgress(pr.currentProgress / pr.maxProgress)
+          : clampProgress(pr.currentProgress);
+    } else if (isFin(pr.current) && isFin(pr.target) && pr.target > 0) {
       roomProgress = clampProgress(pr.current / pr.target);
     }
     const rem = pr.remainingSec ?? pr.remainingSeconds ?? pr.remainingTime ?? pr.timeRemaining;
-    if (typeof rem === 'number' && Number.isFinite(rem) && rem >= 0) {
+    if (isFin(rem) && rem >= 0) {
       remainingSec = rem > 1000 ? Math.round(rem / 1000) : Math.round(rem);
     } else if (typeof pr.endTime === 'string' || typeof pr.expiresAt === 'string') {
       const endMs = Date.parse(String(pr.endTime ?? pr.expiresAt));
-      if (Number.isFinite(endMs)) {
-        remainingSec = Math.max(0, Math.round((endMs - Date.now()) / 1000));
-      }
+      if (Number.isFinite(endMs)) remainingSec = Math.max(0, Math.round((endMs - Date.now()) / 1000));
+    } else if (isFin(pr.actionCounter) && isFin(pr.actionTimeMs) && pr.actionTimeMs > 0) {
+      remainingSec = Math.max(0, Math.round(120 - (pr.actionCounter * pr.actionTimeMs) / 1000));
     }
-    if (typeof pr.doubleProgressCount === 'number' && Number.isFinite(pr.doubleProgressCount)) {
-      doubleProgressCount = pr.doubleProgressCount;
-    }
-    if (pr.isDoubleProgress === true || pr.doubleProgress === true) {
-      isDoubleProgress = true;
-    }
+    if (isFin(pr.doubleProgressCount)) doubleProgressCount = pr.doubleProgressCount;
+    if (pr.isDoubleProgress === true || pr.doubleProgress === true) isDoubleProgress = true;
+  }
+
+  if (!hasLbm && (roomType === 'portal' || roomType === 'descend') && (hasLrp || (roomType === 'portal' && skillZone))) {
+    roomType = 'skilling';
   }
 
   const active = Boolean(
@@ -1615,38 +1631,15 @@ function scoreLabyrinthCandidate(obj: unknown): number {
   return score;
 }
 
-function pickFreshestLabyrinthFiber(
-  fiber: Record<string, unknown>,
-): { data: ExtractedLabyrinthData; fiber: Record<string, unknown> } | null {
-  let best: { data: ExtractedLabyrinthData; fiber: Record<string, unknown>; score: number } | null = null;
-  const inspect = (f: Record<string, unknown> | undefined): void => {
-    if (!f || typeof f !== 'object') return;
-    for (const cand of [f.memoizedProps, (f.stateNode as Record<string, unknown> | undefined)?.state]) {
-      const s = scoreLabyrinthCandidate(cand);
-      if (s >= 0 && (!best || s > best.score)) {
-        const extracted = extractLabyrinthState(cand);
-        if (extracted) {
-          best = { data: extracted, fiber: f, score: s };
-        }
-      }
-    }
-  };
-  inspect(fiber);
-  inspect(fiber.alternate as Record<string, unknown> | undefined);
-  return best
-    ? {
-        data: (best as { data: ExtractedLabyrinthData; fiber: Record<string, unknown> }).data,
-        fiber: (best as { data: ExtractedLabyrinthData; fiber: Record<string, unknown> }).fiber,
-      }
-    : null;
-}
-
 export function findLiveLabyrinthFiberState(
   rootEl: Element | null,
   cachedFiber?: Record<string, unknown> | null,
   maxNodes = 6000,
 ): { data: ExtractedLabyrinthData; fiber: Record<string, unknown> } | null {
-  return bfsReactRootFiber(rootEl, cachedFiber, maxNodes, pickFreshestLabyrinthFiber);
+  const hit = bfsReactRootFiber(rootEl, cachedFiber, maxNodes, (f) =>
+    pickFreshestFiber(f, scoreLabyrinthCandidate, extractLabyrinthState, true),
+  );
+  return hit ? { data: hit.val, fiber: hit.fiber } : null;
 }
 
 function readDomLabyrinthFallback(root: ParentNode): LabyrinthTelemetry | null {
@@ -1690,80 +1683,36 @@ function readFiberSnapshot(el: Element | null, maxSteps = 45): FiberSnapshot | n
   if (!el) return null;
   try {
     const record = el as unknown as Record<string, unknown>;
-    const fiberKey = Object.keys(record).find(
-      (k) =>
-        k.startsWith('__reactFiber$') ||
-        k.startsWith('__reactContainer$') ||
-        k.startsWith('__reactProps$'),
-    );
-    if (!fiberKey) return null;
-
-    const startNode = record[fiberKey] as Record<string, unknown> | undefined;
+    const fiberKey = Object.keys(record).find((k) => /^__react(?:Fiber|Container|Props)\$/.test(k));
+    const startNode = fiberKey ? (record[fiberKey] as Record<string, unknown> | undefined) : undefined;
     if (!startNode || typeof startNode !== 'object') return null;
 
-    const directProps = (startNode.memoizedProps ?? startNode) as Record<string, unknown>;
+    const dp = (startNode.memoizedProps ?? startNode) as Record<string, unknown>;
     const merged: FiberSnapshot = {};
+    for (const k of ['actionHrid', 'actionName', 'primaryItemHash', 'monsterName'] as const) {
+      if (typeof dp[k] === 'string') merged[k] = dp[k] as string;
+    }
+    if (typeof dp.progress === 'number') merged.progress = clampProgress(dp.progress);
+    if (typeof dp.currentCount === 'number') merged.currentCount = dp.currentCount;
+    if (typeof dp.maxCount === 'number') merged.maxCount = dp.maxCount;
 
-    if (typeof directProps.actionHrid === 'string') {
-      merged.actionHrid = directProps.actionHrid;
-    }
-    if (typeof directProps.actionName === 'string') {
-      merged.actionName = directProps.actionName;
-    }
-    if (typeof directProps.progress === 'number') {
-      merged.progress = clampProgress(directProps.progress);
-    }
-    if (typeof directProps.currentCount === 'number') {
-      merged.currentCount = directProps.currentCount;
-    }
-    if (typeof directProps.maxCount === 'number') {
-      merged.maxCount = directProps.maxCount;
-    }
-    if (typeof directProps.primaryItemHash === 'string') {
-      merged.primaryItemHash = directProps.primaryItemHash;
-    }
-    if (typeof directProps.monsterName === 'string') {
-      merged.monsterName = directProps.monsterName;
-    }
-
-    // Walk up `.return` chain and shallow `.child` chain to find `gameCore` / `characterActions`
     const inspectNode = (node: Record<string, unknown>): FiberSnapshot | null => {
-      const stateNode = node.stateNode as Record<string, unknown> | undefined;
-      if (stateNode && typeof stateNode === 'object') {
-        const fromGameCore =
-          extractGameCoreState(stateNode.gameCore) ??
-          extractGameCoreState(stateNode.state);
-        if (fromGameCore) return fromGameCore;
-      }
-      const mProps = node.memoizedProps as Record<string, unknown> | undefined;
-      if (mProps && typeof mProps === 'object') {
-        const fromProps =
-          extractGameCoreState(mProps.gameCore) ??
-          extractGameCoreState(mProps);
-        if (fromProps) return fromProps;
-      }
-      return null;
+      const sn = node.stateNode as Record<string, unknown> | undefined;
+      const mp = node.memoizedProps as Record<string, unknown> | undefined;
+      return (
+        (sn && typeof sn === 'object' ? extractGameCoreState(sn.gameCore) ?? extractGameCoreState(sn.state) : null) ??
+        (mp && typeof mp === 'object' ? extractGameCoreState(mp.gameCore) ?? extractGameCoreState(mp) : null)
+      );
     };
 
-    let cursor: Record<string, unknown> | undefined = startNode;
-    for (let i = 0; i < maxSteps && cursor; i++) {
-      const found = inspectNode(cursor);
-      if (found) {
-        return { ...merged, ...found };
+    for (const [dir, limit] of [['return', maxSteps], ['child', Math.min(20, maxSteps)]] as const) {
+      let cur: Record<string, unknown> | undefined = startNode;
+      for (let i = 0; i < limit && cur; i++) {
+        const found = inspectNode(cur);
+        if (found) return { ...merged, ...found };
+        cur = cur[dir] as Record<string, unknown> | undefined;
       }
-      cursor = cursor.return as Record<string, unknown> | undefined;
     }
-
-    // Shallow downward scan from container root (e.g. #root)
-    cursor = startNode;
-    for (let i = 0; i < Math.min(20, maxSteps) && cursor; i++) {
-      const found = inspectNode(cursor);
-      if (found) {
-        return { ...merged, ...found };
-      }
-      cursor = cursor.child as Record<string, unknown> | undefined;
-    }
-
     return Object.keys(merged).length > 0 ? merged : null;
   } catch {
     return null;

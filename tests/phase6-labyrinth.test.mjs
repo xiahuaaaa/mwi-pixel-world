@@ -1018,3 +1018,118 @@ test('Hotfix v0.9.2 Gate 2: Active /actions/labyrinth/... or live labyrinthBattl
     globalThis.document = prevDoc;
   }
 });
+
+test('Hotfix v0.9.3 Gate 1: pathData[0] -> roomData[y][x] resolves Skilling, Combat (pre-labyrinthBattleMonsters), and Enhancing rooms instead of top-left descend/portal', () => {
+  const prevDoc = globalThis.document;
+  try {
+    const pollFiber = (fiberProps, fiberState = {}) => {
+      const rootNode = {
+        _reactRootContainer: {
+          current: {
+            stateNode: null,
+            child: {
+              memoizedProps: fiberProps,
+              stateNode: { state: fiberState },
+              sibling: null,
+              child: null,
+            },
+            sibling: null,
+          },
+        },
+      };
+      globalThis.document = {
+        title: 'Milky Way Idle',
+        hidden: false,
+        getElementById(id) {
+          return id === 'root' ? rootNode : null;
+        },
+        querySelector(sel) {
+          return sel === '#root' ? rootNode : null;
+        },
+        querySelectorAll() {
+          return [];
+        },
+      };
+      return new MwiStateMirror({ root: globalThis.document }).pollOnce();
+    };
+
+    // 1. Skilling room via pathData JSON string: [0][0] is descend, [1][2] is crafting skilling room
+    const gridSkilling = [
+      [{ roomType: '/labyrinth_room_types/descend' }, { roomType: '/labyrinth_room_types/empty' }, { roomType: '/labyrinth_room_types/empty' }],
+      [
+        { roomType: '/labyrinth_room_types/empty' },
+        { roomType: '/labyrinth_room_types/empty' },
+        { roomType: '/labyrinth_room_types/skilling', skillHrid: '/skills/crafting', recommendedLevel: 115 },
+      ],
+    ];
+    const skillingSnap = pollFiber({
+      characterLabyrinth: {
+        currentFloor: 11,
+        pathData: '[{"x":2,"y":1},{"x":1,"y":1}]',
+        roomData: gridSkilling,
+      },
+      labyrinthRoomProgress: {
+        currentWorkValue: 45,
+        targetWorkValue: 100,
+        actionCounter: 4,
+        actionTimeMs: 10000,
+      },
+      labyrinthBattleMonsters: null,
+    });
+    assert.equal(skillingSnap.labyrinth.active, true);
+    assert.equal(skillingSnap.labyrinth.floor, 11);
+    assert.equal(skillingSnap.labyrinth.roomType, 'skilling');
+    assert.equal(skillingSnap.labyrinth.skillZone, 'crafting');
+    assert.ok(Math.abs(skillingSnap.labyrinth.roomProgress - 0.45) < 0.001);
+    assert.equal(skillingSnap.labyrinth.remainingSec, 80);
+    assert.equal(resolveEffectiveSceneZone(skillingSnap), 'crafting');
+
+    // 2. Combat room via pathData array (even BEFORE labyrinthBattleMonsters populates)
+    const gridCombat = [
+      [{ roomType: '/labyrinth_room_types/descend' }, { roomType: '/labyrinth_room_types/empty' }, { roomType: '/labyrinth_room_types/empty' }],
+      [
+        { roomType: '/labyrinth_room_types/empty' },
+        { roomType: '/labyrinth_room_types/empty' },
+        { roomType: '/labyrinth_room_types/combat', monsterHrid: '/monsters/shadow_archer', recommendedLevel: 349 },
+      ],
+    ];
+    const combatSnap = pollFiber(
+      {
+        characterLabyrinth: {
+          currentFloor: 11,
+          pathData: [{ x: 2, y: 1 }, { x: 1, y: 1 }],
+          roomData: gridCombat,
+        },
+        labyrinthRoomProgress: null,
+        labyrinthBattleMonsters: null,
+      },
+      { characterActions: [{ actionHrid: '/actions/labyrinth/explore' }] },
+    );
+    assert.equal(combatSnap.labyrinth.active, true);
+    assert.equal(combatSnap.labyrinth.roomType, 'combat');
+    assert.equal(combatSnap.labyrinth.monsterId, 'shadow_archer');
+    assert.equal(combatSnap.labyrinth.monsterLevel, 349);
+    assert.equal(resolveEffectiveSceneZone(combatSnap), 'combat');
+
+    // 3. Labyrinth Enhancing room via labyrinthRoomProgress.targetLevel (currentEnhLevel: 3, targetLevel: 6)
+    const enhSnap = pollFiber({
+      characterLabyrinth: {
+        currentFloor: 11,
+        pathData: '[{"x":0,"y":0}]',
+        roomData: [[{ roomType: '/labyrinth_room_types/descend' }]],
+      },
+      labyrinthRoomProgress: {
+        currentEnhLevel: 3,
+        targetLevel: 6,
+      },
+      labyrinthBattleMonsters: null,
+    });
+    assert.equal(enhSnap.labyrinth.active, true);
+    assert.equal(enhSnap.labyrinth.roomType, 'skilling');
+    assert.equal(enhSnap.labyrinth.skillZone, 'enhancing');
+    assert.ok(Math.abs(enhSnap.labyrinth.roomProgress - 0.5) < 0.001);
+    assert.equal(resolveEffectiveSceneZone(enhSnap), 'enhancing');
+  } finally {
+    globalThis.document = prevDoc;
+  }
+});
