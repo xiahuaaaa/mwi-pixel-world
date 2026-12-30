@@ -1,17 +1,24 @@
 #!/usr/bin/env python3
 """
-Playwright E2E Verification for MWI Pixel World v0.11.0:
-- Desktop Landscape (1440x900 and 1920x1080):
+Playwright E2E Verification for MWI Pixel World v0.11.1:
+- Desktop Landscape (1280x800, 1440x900, and 1920x1080) with native Header_actionInfo { justify-content: center } mocked:
   * Default 'banner' mode with compactHud=true mounted inside Header_header (no overflow:hidden on host -> QuestModal unclipped)
   * Zero DOM reparenting: Header_myActions and Header_communityBuffs stay inside Header_actionInfo
+  * Header_myActions is left-docked flush next to Logo (no dead-center drift), opening Action Clear Zone
+  * Zero overlap between Header_myActions and .mwi-pw-banner-viewport; .mwi-pw-hud-overlap is NOT set (opacity === 1)
   * Community buffs start collapsed (opacity 0 / visibility hidden) and expand on hover and click via #mwi-pw-buff-pill
   * Action bar & Stop/Flee button remain visible and clickable
-  * Pixel viewport centers inside Action Clear Zone without overlapping Header_myActions
   * Exact 16:9 aspect ratio (zero stretch), horizontal edge-feather vignette, 18 FPS pacing
   * Toggling compactHud off cleanly restores native header layout
   * Clicking compact 28x28 expand button switches to 'fullscreen' reusing the EXACT SAME <canvas> (===) at 60 FPS
   * Pressing Esc returns to 'banner' with exact same <canvas>; 'off' yields strict 0 rAF ticks
+- Narrow Desktop (900x800):
+  * .mwi-pw-hud-overlap IS set; idle Header_myActions opacity is faded (~0.42)
+  * Hovering Header_myActions wakes opacity back to 1
+  * Zero horizontal overflow (scrollWidth <= innerWidth)
 - Mobile Portrait (430x932):
+  * .mwi-pw-hud-overlap IS set; idle Header_myActions opacity is faded (~0.42)
+  * Tapping Header_myActions adds .mwi-pw-actions-awake and wakes opacity back to 1
   * Compact 28x28 expand button & top-left compact buff pill
   * Zero horizontal overflow (scrollWidth <= innerWidth) both with buffs collapsed and expanded
   * Action bar & Stop/Flee button docked cleanly and clickable
@@ -30,11 +37,13 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
+SHOT_DESKTOP_1280 = Path("/tmp/v0111-desktop-1280-banner.png")
+SHOT_NARROW_900 = Path("/tmp/v0111-narrow-900-banner.png")
 SHOT_DESKTOP_BANNER = Path("/tmp/v011-desktop-banner.png")
 SHOT_DESKTOP_BUFFS = Path("/tmp/v011-desktop-buffs-expanded.png")
 SHOT_DESKTOP_NATIVE = Path("/tmp/v011-desktop-native.png")
 SHOT_DESKTOP_FULL = Path("/tmp/v011-desktop-fullscreen.png")
-SHOT_MOBILE_BANNER = Path("/tmp/v011-mobile-banner.png")
+SHOT_MOBILE_BANNER = Path("/tmp/v0111-mobile-430-banner.png")
 SHOT_MOBILE_BUFFS = Path("/tmp/v011-mobile-buffs-expanded.png")
 
 
@@ -87,14 +96,17 @@ def verify_desktop_viewport(browser, base_url: str, width: int, height: int, cap
             const btn = document.getElementById('mwi-pw-toggle-btn');
             window.__REF_CANVAS__ = canvas;
 
+            const logo = document.querySelector('[class*="Header_navLogoAndPlayerCount"]');
             const hStyle = header ? getComputedStyle(header) : null;
             const uStyle = underlay ? getComputedStyle(underlay) : null;
             const vStyle = viewport ? getComputedStyle(viewport) : null;
             const sStyle = scrim ? getComputedStyle(scrim) : null;
             const bStyle = buffs ? getComputedStyle(buffs) : null;
             const pStyle = pill ? getComputedStyle(pill) : null;
+            const aStyle = myActions ? getComputedStyle(myActions) : null;
 
             const hRect = header ? header.getBoundingClientRect() : null;
+            const lRect = logo ? logo.getBoundingClientRect() : null;
             const aRect = myActions ? myActions.getBoundingClientRect() : null;
             const rRect = rightHeader ? rightHeader.getBoundingClientRect() : null;
             const vRect = viewport ? viewport.getBoundingClientRect() : null;
@@ -107,6 +119,10 @@ def verify_desktop_viewport(browser, base_url: str, width: int, height: int, cap
                 compactHud: api.getCompactHud(),
                 bannerOpacity: api.getBannerOpacity(),
                 headerHasCompactClass: Boolean(header?.classList.contains('mwi-pw-compact-hud')),
+                headerHasOverlapClass: Boolean(header?.classList.contains('mwi-pw-hud-overlap')),
+                myActionsOpacity: aStyle ? parseFloat(aStyle.opacity) : -1,
+                logoRight: lRect ? lRect.right : -1,
+                myActionsLeft: aRect ? aRect.left : -1,
                 headerOverflow: hStyle?.overflow,
                 underlayOverflow: uStyle?.overflow,
                 underlayPointerEvents: uStyle?.pointerEvents,
@@ -128,15 +144,23 @@ def verify_desktop_viewport(browser, base_url: str, width: int, height: int, cap
                 canvasAspect: cRect && cRect.height > 0 ? cRect.width / cRect.height : 0,
                 btnWidth: btnRect ? Math.round(btnRect.width) : 0,
                 btnHeight: btnRect ? Math.round(btnRect.height) : 0,
+                scrollWidth: document.documentElement.scrollWidth,
+                innerWidth: window.innerWidth,
                 diag: api.getDiagnostics(),
             };
         }"""
     )
 
-    assert info["version"] == "0.11.0", info
+    assert info["version"] == "0.11.1", info
     assert info["mode"] == "banner", info
     assert info["compactHud"] is True, info
     assert info["headerHasCompactClass"] is True, info
+    assert info["headerHasOverlapClass"] is False, f"Wide desktop should not trigger hud-overlap: {info}"
+    assert abs(info["myActionsOpacity"] - 1.0) < 0.01, f"Wide desktop myActions should stay at opacity 1: {info}"
+    # Verify Header_myActions is left-docked flush next to Logo (gap <= 24px, not dead-center!)
+    logo_gap = info["myActionsLeft"] - info["logoRight"]
+    assert 0 <= logo_gap <= 24, f"Header_myActions drifted away from logo (gap={logo_gap}px): {info}"
+    assert info["scrollWidth"] <= info["innerWidth"], f"Horizontal overflow: {info}"
     assert info["headerOverflow"] != "hidden", f"Header_header must not clip QuestModal: {info}"
     assert info["underlayOverflow"] == "hidden", info
     assert info["underlayPointerEvents"] == "none", info
@@ -159,6 +183,8 @@ def verify_desktop_viewport(browser, base_url: str, width: int, height: int, cap
     assert info["btnWidth"] == 28 and info["btnHeight"] == 28, info
     assert info["diag"]["targetFps"] == 18, info
 
+    if width == 1280:
+        page.screenshot(path=str(SHOT_DESKTOP_1280))
     if capture_shots:
         page.screenshot(path=str(SHOT_DESKTOP_BANNER))
 
@@ -294,6 +320,56 @@ def verify_desktop_viewport(browser, base_url: str, width: int, height: int, cap
     print(f"[e2e-banner] Desktop ({width}x{height}) PASS")
 
 
+def verify_narrow_desktop(browser, base_url: str) -> None:
+    console_errors: list[str] = []
+    context = browser.new_context(viewport={"width": 900, "height": 800})
+    page = context.new_page()
+    page.on("pageerror", lambda err: console_errors.append(f"pageerror: {err}"))
+    page.on(
+        "console",
+        lambda msg: console_errors.append(f"console.error: {msg.text}")
+        if msg.type == "error"
+        else None,
+    )
+
+    page.goto(base_url, wait_until="networkidle")
+    page.wait_for_function("() => Boolean(window.__MWI_PIXEL_WORLD__)")
+    page.wait_for_function("() => window.__MWI_PIXEL_WORLD__.getDiagnostics().atlasReady")
+    time.sleep(0.35)
+
+    narrow_info = page.evaluate(
+        """() => {
+            const header = document.querySelector('[class*="Header_header"]');
+            const myActions = document.querySelector('[class*="Header_myActions"]');
+            return {
+                hasCompactClass: Boolean(header?.classList.contains('mwi-pw-compact-hud')),
+                hasOverlapClass: Boolean(header?.classList.contains('mwi-pw-hud-overlap')),
+                idleOpacity: myActions ? parseFloat(getComputedStyle(myActions).opacity) : -1,
+                scrollWidth: document.documentElement.scrollWidth,
+                innerWidth: window.innerWidth,
+            };
+        }"""
+    )
+    assert narrow_info["hasCompactClass"] is True, narrow_info
+    assert narrow_info["hasOverlapClass"] is True, f"Narrow 900x800 should set .mwi-pw-hud-overlap: {narrow_info}"
+    assert abs(narrow_info["idleOpacity"] - 0.42) < 0.05, f"Expected idle opacity ~0.42: {narrow_info}"
+    assert narrow_info["scrollWidth"] <= narrow_info["innerWidth"], f"Horizontal overflow: {narrow_info}"
+
+    page.screenshot(path=str(SHOT_NARROW_900))
+
+    # Hover over Header_myActions -> wakes back to opacity 1
+    page.hover('[class*="Header_myActions"]')
+    time.sleep(0.25)
+    hover_opacity = page.evaluate(
+        """() => parseFloat(getComputedStyle(document.querySelector('[class*="Header_myActions"]')).opacity)"""
+    )
+    assert hover_opacity > 0.95, f"Expected hover wake opacity ~1, got {hover_opacity}"
+
+    assert not console_errors, f"Narrow Desktop (900x800) console errors: {console_errors}"
+    context.close()
+    print("[e2e-banner] Narrow Desktop (900x800) PASS")
+
+
 def verify_mobile(browser, base_url: str) -> None:
     console_errors: list[str] = []
     context = browser.new_context(viewport={"width": 430, "height": 932}, is_mobile=True, has_touch=True)
@@ -319,6 +395,7 @@ def verify_mobile(browser, base_url: str) -> None:
             const pill = document.getElementById('mwi-pw-buff-pill');
             const buffs = document.querySelector('[class*="Header_communityBuffs"]');
             const header = document.querySelector('[class*="Header_header"]');
+            const myActions = document.querySelector('[class*="Header_myActions"]');
             window.__MOBILE_CANVAS__ = canvas;
             const cRect = canvas ? canvas.getBoundingClientRect() : null;
             const bRect = btn ? btn.getBoundingClientRect() : null;
@@ -326,6 +403,8 @@ def verify_mobile(browser, base_url: str) -> None:
             return {
                 mode: api.getPresentationMode(),
                 compactHud: api.getCompactHud(),
+                hasOverlapClass: Boolean(header?.classList.contains('mwi-pw-hud-overlap')),
+                idleMyActionsOpacity: myActions ? parseFloat(getComputedStyle(myActions).opacity) : -1,
                 scrollWidth: document.documentElement.scrollWidth,
                 innerWidth: window.innerWidth,
                 btnWidth: bRect ? Math.round(bRect.width) : 0,
@@ -341,6 +420,8 @@ def verify_mobile(browser, base_url: str) -> None:
 
     assert mobile_info["mode"] == "banner", mobile_info
     assert mobile_info["compactHud"] is True, mobile_info
+    assert mobile_info["hasOverlapClass"] is True, f"Mobile should set .mwi-pw-hud-overlap: {mobile_info}"
+    assert abs(mobile_info["idleMyActionsOpacity"] - 0.42) < 0.05, f"Expected mobile idle opacity ~0.42: {mobile_info}"
     assert mobile_info["scrollWidth"] <= mobile_info["innerWidth"], f"Horizontal overflow: {mobile_info}"
     assert mobile_info["btnWidth"] == 28 and mobile_info["btnHeight"] == 28, mobile_info
     assert mobile_info["btnInsideHeader"] is True, mobile_info
@@ -350,6 +431,22 @@ def verify_mobile(browser, base_url: str) -> None:
     assert mobile_info["targetFps"] == 18, mobile_info
 
     page.screenshot(path=str(SHOT_MOBILE_BANNER))
+
+    # Tap Header_myActions (non-button title area) -> wakes opacity back to 1 via .mwi-pw-actions-awake
+    page.tap("#mock-action-name")
+    time.sleep(0.25)
+    awake_mobile = page.evaluate(
+        """() => {
+            const header = document.querySelector('[class*="Header_header"]');
+            const myActions = document.querySelector('[class*="Header_myActions"]');
+            return {
+                hasAwakeClass: Boolean(header?.classList.contains('mwi-pw-actions-awake')),
+                opacity: myActions ? parseFloat(getComputedStyle(myActions).opacity) : -1,
+            };
+        }"""
+    )
+    assert awake_mobile["hasAwakeClass"] is True, awake_mobile
+    assert awake_mobile["opacity"] > 0.95, f"Expected mobile tap wake opacity ~1: {awake_mobile}"
 
     # Native Stop/Flee and Queue buttons clickable on mobile
     page.tap("#mock-stop-btn")
@@ -436,8 +533,10 @@ def main() -> None:
                     "--ignore-gpu-blocklist",
                 ],
             )
+            verify_desktop_viewport(browser, base_url, 1280, 800, capture_shots=False)
             verify_desktop_viewport(browser, base_url, 1440, 900, capture_shots=False)
             verify_desktop_viewport(browser, base_url, 1920, 1080, capture_shots=True)
+            verify_narrow_desktop(browser, base_url)
             verify_mobile(browser, base_url)
             browser.close()
     finally:

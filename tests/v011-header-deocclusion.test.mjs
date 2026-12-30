@@ -158,6 +158,11 @@ function createMockElement(tagName, attrs = {}) {
         fn({ stopPropagation() {}, target: this });
       }
     },
+    dispatchEvent(type) {
+      for (const fn of listeners.get(type) ?? []) {
+        fn({ type, stopPropagation() {}, target: this });
+      }
+    },
     querySelector(selector) {
       const classMatch = selector.match(/\[class\*="([^"]+)"\]/);
       const stack = [...this.children];
@@ -428,11 +433,196 @@ test('v0.11.0 shell: zero DOM reparenting, buff progressive disclosure toggle, c
     shell.destroy();
     assert.equal(header.classList.contains('mwi-pw-compact-hud'), false);
     assert.equal(header.classList.contains('mwi-pw-buffs-expanded'), false);
+    assert.equal(header.classList.contains('mwi-pw-hud-overlap'), false);
+    assert.equal(header.classList.contains('mwi-pw-actions-awake'), false);
   } finally {
     globalThis.document = prevDoc;
     globalThis.window = prevWin;
     globalThis.ResizeObserver = prevRO;
     globalThis.IntersectionObserver = prevIO;
     globalThis.MutationObserver = prevMO;
+  }
+});
+
+test('v0.11.1 CSS rules: desktop left-docking (justify-content: flex-start !important), tightened logo, and overlap auto-fade + wake', () => {
+  assert.match(
+    SHELL_CSS,
+    /\.mwi-pw-header-host\.mwi-pw-compact-hud\s+\[class\*="Header_leftHeader"\][\s\S]*?justify-content:\s*flex-start\s*!important/,
+    'Expected Header_leftHeader justify-content: flex-start !important in compact mode',
+  );
+  assert.match(
+    SHELL_CSS,
+    /\.mwi-pw-header-host\.mwi-pw-compact-hud\s+\[class\*="Header_actionInfo"\][\s\S]*?justify-content:\s*flex-start\s*!important/,
+    'Expected Header_actionInfo justify-content: flex-start !important in compact mode',
+  );
+  assert.match(
+    SHELL_CSS,
+    /\.mwi-pw-header-host\.mwi-pw-compact-hud\s+\[class\*="Header_navLogoAndPlayerCount"\][\s\S]*?margin-right:\s*6px/,
+    'Expected tightened Header_navLogoAndPlayerCount spacing in compact mode',
+  );
+  assert.match(
+    SHELL_CSS,
+    /\.mwi-pw-header-host\.mwi-pw-compact-hud\s+\[class\*="Header_myActions"\][\s\S]*?max-width:\s*min\(410px,\s*34vw\)/,
+    'Expected Header_myActions max-width: min(410px, 34vw)',
+  );
+  assert.match(
+    SHELL_CSS,
+    /\.mwi-pw-header-host\.mwi-pw-compact-hud\.mwi-pw-hud-overlap\s+\[class\*="Header_myActions"\][\s\S]*?opacity:\s*0\.42/,
+    'Expected idle overlap fade to opacity: 0.42',
+  );
+  assert.match(
+    SHELL_CSS,
+    /\.mwi-pw-header-host\.mwi-pw-compact-hud\.mwi-pw-hud-overlap\.mwi-pw-actions-awake\s+\[class\*="Header_myActions"\][\s\S]*?opacity:\s*1/,
+    'Expected .mwi-pw-actions-awake wake rule restoring opacity: 1',
+  );
+});
+
+test('v0.11.1 overlap detection, tap/touch wake + auto-clear timer, rAF re-measure & cleanup', async () => {
+  const prevDoc = globalThis.document;
+  const prevWin = globalThis.window;
+  const prevRO = globalThis.ResizeObserver;
+  const prevIO = globalThis.IntersectionObserver;
+  const prevMO = globalThis.MutationObserver;
+  const prevRaf = globalThis.requestAnimationFrame;
+  const prevCancelRaf = globalThis.cancelAnimationFrame;
+
+  const head = createMockElement('head');
+  const body = createMockElement('body');
+  const header = createMockElement('header', {
+    class: 'Header_header__abc',
+    rect: { left: 0, top: 0, width: 1280, height: 120 },
+  });
+  const myActions = createMockElement('div', {
+    class: 'Header_myActions__abc',
+    rect: { left: 130, top: 18, width: 410, height: 84 },
+  });
+  const rightHeader = createMockElement('div', {
+    class: 'Header_rightHeader__abc',
+    rect: { left: 1050, top: 0, width: 190, height: 120 },
+  });
+  header.append(myActions, rightHeader);
+  body.appendChild(header);
+
+  const rafQueue = [];
+  globalThis.requestAnimationFrame = (cb) => {
+    rafQueue.push(cb);
+    return rafQueue.length;
+  };
+  globalThis.cancelAnimationFrame = () => {};
+
+  globalThis.document = {
+    head,
+    body,
+    documentElement: body,
+    createElement: (tag) => createMockElement(tag),
+    getElementById: (id) => {
+      const search = (root) => {
+        if (root.id === id) return root;
+        for (const c of root.children ?? []) {
+          const found = search(c);
+          if (found) return found;
+        }
+        return null;
+      };
+      return search(body) ?? search(head);
+    },
+    querySelector: (sel) => body.querySelector(sel),
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  globalThis.window = {
+    innerWidth: 1280,
+    getComputedStyle: () => ({ position: 'relative' }),
+  };
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+  };
+  globalThis.IntersectionObserver = class {
+    observe() {}
+    disconnect() {}
+  };
+  globalThis.MutationObserver = undefined;
+
+  const mockEngine = {
+    mount() {},
+    setState() {},
+    setTargetFps() {},
+    setLayoutMode() {},
+    setViewportVisible() {},
+    syncLayout() {},
+    start() {},
+    stop() {},
+    destroy() {},
+  };
+
+  try {
+    const shell = new PanoramicWorldShell(mockEngine, 'fullscreen', { onModeChange() {} });
+    shell.mount();
+
+    // rAF re-measure was scheduled when compact-hud toggled on
+    assert.ok(rafQueue.length >= 1, 'Expected rAF re-measure after toggling .mwi-pw-compact-hud');
+    while (rafQueue.length > 0) rafQueue.shift()();
+
+    // 1. Desktop 1280x800 with left-docked myActions: clearZoneApplied === true, NO overlap
+    const desktopFraming = shell.getLastBannerFraming();
+    assert.equal(desktopFraming.clearZoneApplied, true);
+    assert.equal(shell.isHudOverlapping(), false);
+    assert.equal(header.classList.contains('mwi-pw-hud-overlap'), false);
+
+    // 2. Narrow desktop 900x800 -> clear zone < 220px -> fallback center -> overlap detected!
+    header._rect = { left: 0, top: 0, width: 880, height: 120 };
+    header.clientWidth = 880;
+    myActions._rect = { left: 130, top: 18, width: 306, height: 84 };
+    rightHeader._rect = { left: 668, top: 0, width: 170, height: 120 };
+    globalThis.window.innerWidth = 900;
+
+    const narrowFraming = shell.applyBannerFraming();
+    assert.equal(narrowFraming.clearZoneApplied, false);
+    assert.equal(shell.isHudOverlapping(), true);
+    assert.equal(header.classList.contains('mwi-pw-hud-overlap'), true);
+    assert.equal(header.classList.contains('mwi-pw-actions-awake'), false);
+
+    // 3. Touch / tap on Header_myActions wakes it (.mwi-pw-actions-awake) and auto-clears
+    myActions.dispatchEvent('touchstart');
+    assert.equal(shell.isActionsAwake(), true);
+    assert.equal(header.classList.contains('mwi-pw-actions-awake'), true);
+
+    // Re-trigger with short duration to verify auto-clear timer
+    shell.wakeMyActions(30);
+    await new Promise((r) => setTimeout(r, 60));
+    assert.equal(shell.isActionsAwake(), false);
+    assert.equal(header.classList.contains('mwi-pw-actions-awake'), false);
+
+    // 4. Mobile portrait 430x932 -> overlap detected & pointerdown wakes it
+    header._rect = { left: 0, top: 0, width: 414, height: 108 };
+    header.clientWidth = 414;
+    myActions._rect = { left: 8, top: 18, width: 300, height: 70 };
+    rightHeader._rect = { left: 320, top: 0, width: 80, height: 108 };
+    globalThis.window.innerWidth = 430;
+
+    const mobileFraming = shell.applyBannerFraming();
+    assert.equal(mobileFraming.isDesktop, false);
+    assert.equal(mobileFraming.clearZoneApplied, false);
+    assert.equal(header.classList.contains('mwi-pw-hud-overlap'), true);
+    myActions.dispatchEvent('pointerdown');
+    assert.equal(header.classList.contains('mwi-pw-actions-awake'), true);
+
+    // 5. Mode switch to fullscreen cleans up overlap & awake classes immediately
+    shell.openWorld();
+    assert.equal(header.classList.contains('mwi-pw-hud-overlap'), false);
+    assert.equal(header.classList.contains('mwi-pw-actions-awake'), false);
+    assert.equal(shell.isHudOverlapping(), false);
+    assert.equal(shell.isActionsAwake(), false);
+
+    shell.destroy();
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.window = prevWin;
+    globalThis.ResizeObserver = prevRO;
+    globalThis.IntersectionObserver = prevIO;
+    globalThis.MutationObserver = prevMO;
+    globalThis.requestAnimationFrame = prevRaf;
+    globalThis.cancelAnimationFrame = prevCancelRaf;
   }
 });

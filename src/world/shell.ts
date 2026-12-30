@@ -64,15 +64,19 @@ const OVERLAY_ID = 'mwi-pw-overlay';
 const BANNER_UNDERLAY_ID = 'mwi-pw-banner-underlay';
 const COMPACT_HUD_CLASS = 'mwi-pw-compact-hud';
 const BUFFS_EXPANDED_CLASS = 'mwi-pw-buffs-expanded';
+const HUD_OVERLAP_CLASS = 'mwi-pw-hud-overlap';
+const ACTIONS_AWAKE_CLASS = 'mwi-pw-actions-awake';
+const OVERLAP_THRESHOLD_PX = 24;
+const ACTIONS_AWAKE_TIMEOUT_MS = 4000;
 
 /**
  * Strictly scoped styles for the Pixel World ambient header underlay, non-destructive
- * HUD de-occlusion (v0.11.0), compact 28x28 expand trigger, and fullscreen overlay.
+ * HUD de-occlusion (v0.11.1), compact 28x28 expand trigger, and fullscreen overlay.
  * NOTE: `.mwi-pw-header-host` MUST NOT set `overflow: hidden` so native MWI
  * `[class*="QuestModal_questModalContainer"]` modals inside `Header_header` are never clipped.
  */
 export const SHELL_CSS = /* css */ `
-/* === MWI · Pixel World — Ambient Header Underlay & HUD De-Occlusion (v0.11.0) === */
+/* === MWI · Pixel World — Ambient Header Underlay & HUD De-Occlusion (v0.11.1) === */
 .mwi-pw-header-host.mwi-pw-header-pos-rel {
   position: relative;
 }
@@ -187,14 +191,32 @@ export const SHELL_CSS = /* css */ `
 }
 
 @media (min-width: 820px) {
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_leftHeader"] {
+    justify-content: flex-start !important;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_navLogoAndPlayerCount"] {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 0;
+    margin-right: 6px;
+    padding-right: 0;
+    gap: 2px;
+  }
+
   .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_actionInfo"] {
+    justify-content: flex-start !important;
     align-items: center;
     gap: 6px;
     min-width: 0;
   }
 
   .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_myActions"] {
-    max-width: min(440px, 38vw);
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    max-width: min(410px, 34vw);
     flex: 0 1 auto;
     align-self: center;
     padding: 4px 8px;
@@ -304,6 +326,24 @@ export const SHELL_CSS = /* css */ `
     pointer-events: auto;
     transform: translateY(0);
   }
+}
+
+/* === Idle Auto-Fade with Hover / Focus / Tap Wake on Overlap (v0.11.1) === */
+.mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_myActions"] {
+  transition: opacity 160ms ease, background 160ms ease;
+}
+
+.mwi-pw-header-host.${COMPACT_HUD_CLASS}.${HUD_OVERLAP_CLASS} [class*="Header_myActions"] {
+  opacity: 0.42;
+  background: rgba(9, 13, 28, 0.34);
+}
+
+.mwi-pw-header-host.${COMPACT_HUD_CLASS}.${HUD_OVERLAP_CLASS} [class*="Header_myActions"]:hover,
+.mwi-pw-header-host.${COMPACT_HUD_CLASS}.${HUD_OVERLAP_CLASS} [class*="Header_myActions"]:focus,
+.mwi-pw-header-host.${COMPACT_HUD_CLASS}.${HUD_OVERLAP_CLASS} [class*="Header_myActions"]:focus-within,
+.mwi-pw-header-host.${COMPACT_HUD_CLASS}.${HUD_OVERLAP_CLASS}.${ACTIONS_AWAKE_CLASS} [class*="Header_myActions"] {
+  opacity: 1;
+  background: rgba(9, 13, 28, 0.56);
 }
 
 #${TOGGLE_BTN_ID} {
@@ -810,6 +850,9 @@ export class PanoramicWorldShell {
   private buffsPinned = false;
   private buffsHovered = false;
   private buffHoverTimer: ReturnType<typeof setTimeout> | null = null;
+  private hudOverlapping = false;
+  private actionsAwake = false;
+  private actionsAwakeTimer: ReturnType<typeof setTimeout> | null = null;
   private open = false;
   private bannerIntersecting = true;
   private lastBannerFraming: BannerFramingLayout | null = null;
@@ -820,6 +863,7 @@ export class PanoramicWorldShell {
   private toggleBtn: HTMLButtonElement | null = null;
   private buffPillEl: HTMLButtonElement | null = null;
   private boundBuffsEl: HTMLElement | null = null;
+  private boundMyActionsEl: HTMLElement | null = null;
   private overlayEl: HTMLDivElement | null = null;
   private stageEl: HTMLDivElement | null = null;
   private canvasEl: HTMLCanvasElement | null = null;
@@ -835,6 +879,7 @@ export class PanoramicWorldShell {
   private headerResizeObserver: ResizeObserver | null = null;
   private headerIntersectionObserver: IntersectionObserver | null = null;
   private observerRafId: number | null = null;
+  private framingRafId: number | null = null;
   private lastMirrorZone: IslandZone = 'idle';
   private lastState: MirrorState | null = null;
 
@@ -879,6 +924,11 @@ export class PanoramicWorldShell {
       this.buffsHovered = false;
       this.syncBuffDisclosureClass();
     }, 180);
+  };
+
+  private readonly handleMyActionsWake = (): void => {
+    if (!this.isCompactHudActive() || !this.hudOverlapping) return;
+    this.wakeMyActions();
   };
 
   constructor(
@@ -1013,6 +1063,28 @@ export class PanoramicWorldShell {
 
   public getLastBannerFraming(): BannerFramingLayout | null {
     return this.lastBannerFraming;
+  }
+
+  public isHudOverlapping(): boolean {
+    return this.hudOverlapping;
+  }
+
+  public isActionsAwake(): boolean {
+    return this.actionsAwake;
+  }
+
+  public wakeMyActions(durationMs = ACTIONS_AWAKE_TIMEOUT_MS): void {
+    if (!this.isCompactHudActive() || !this.hudOverlapping) return;
+    this.actionsAwake = true;
+    this.headerHostEl?.classList.add(ACTIONS_AWAKE_CLASS);
+    if (this.actionsAwakeTimer !== null) {
+      clearTimeout(this.actionsAwakeTimer);
+    }
+    this.actionsAwakeTimer = setTimeout(() => {
+      this.actionsAwakeTimer = null;
+      this.actionsAwake = false;
+      this.headerHostEl?.classList.remove(ACTIONS_AWAKE_CLASS);
+    }, durationMs);
   }
 
   public setPresentationMode(nextMode: PresentationMode): void {
@@ -1174,15 +1246,18 @@ export class PanoramicWorldShell {
     if (headerW <= 0 || headerH <= 0) return null;
 
     let clearZone: BannerClearZone | undefined;
+    let myActionsEl: HTMLElement | null = null;
+    let actionRect: DOMRect | null = null;
     if (this.isCompactHudActive()) {
-      const myActions = queryFirst<HTMLElement>(MWI_SELECTORS.headerMyActions, this.headerHostEl);
+      myActionsEl = queryFirst<HTMLElement>(MWI_SELECTORS.headerMyActions, this.headerHostEl);
+      this.ensureMyActionsBinding(myActionsEl);
       const rightHeader = queryFirst<HTMLElement>(
         MWI_SELECTORS.headerRightHeader,
         this.headerHostEl,
       );
       const margin = 8;
-      if (myActions) {
-        const actionRect = myActions.getBoundingClientRect();
+      if (myActionsEl) {
+        actionRect = myActionsEl.getBoundingClientRect();
         const rightEdge =
           actionRect.width > 0 ? actionRect.right - rect.left + margin : 0;
         const rightLimit =
@@ -1210,6 +1285,24 @@ export class PanoramicWorldShell {
 
     const framing = computeBannerFraming(headerW, headerH, { clearZone });
     this.lastBannerFraming = framing;
+
+    if (this.isCompactHudActive()) {
+      let overlapPx = 0;
+      if (actionRect && actionRect.width > 0) {
+        const actionLeft = actionRect.left - rect.left;
+        const actionRight = actionRect.right - rect.left;
+        overlapPx = Math.max(
+          0,
+          Math.min(framing.viewportLeft + framing.viewportWidth, actionRight) -
+            Math.max(framing.viewportLeft, actionLeft),
+        );
+      }
+      const isOverlapping =
+        Boolean(myActionsEl) && (!framing.clearZoneApplied || overlapPx > OVERLAP_THRESHOLD_PX);
+      this.setHudOverlap(isOverlapping);
+    } else {
+      this.setHudOverlap(false);
+    }
 
     this.bannerViewportEl.style.left = `${framing.viewportLeft}px`;
     this.bannerViewportEl.style.width = `${framing.viewportWidth}px`;
@@ -1434,13 +1527,19 @@ export class PanoramicWorldShell {
       clearTimeout(this.buffHoverTimer);
       this.buffHoverTimer = null;
     }
+    this.setHudOverlap(false);
     this.unbindBuffContainer();
+    this.unbindMyActions();
     this.overworldDrawer?.close();
     this.engine.stop();
     this.engine.destroy();
     if (this.observerRafId !== null && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(this.observerRafId);
       this.observerRafId = null;
+    }
+    if (this.framingRafId !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(this.framingRafId);
+      this.framingRafId = null;
     }
     this.overworldDrawer?.destroy();
     this.overworldDrawer = null;
@@ -1465,6 +1564,8 @@ export class PanoramicWorldShell {
       'mwi-pw-header-pos-rel',
       COMPACT_HUD_CLASS,
       BUFFS_EXPANDED_CLASS,
+      HUD_OVERLAP_CLASS,
+      ACTIONS_AWAKE_CLASS,
     );
     this.headerHostEl?.style.setProperty('--mwi-pw-buff-right', '');
     this.bannerUnderlayEl?.remove();
@@ -1502,6 +1603,58 @@ export class PanoramicWorldShell {
     }
   }
 
+  private unbindMyActions(): void {
+    if (this.boundMyActionsEl) {
+      this.boundMyActionsEl.removeEventListener('touchstart', this.handleMyActionsWake);
+      this.boundMyActionsEl.removeEventListener('pointerdown', this.handleMyActionsWake);
+      this.boundMyActionsEl = null;
+    }
+  }
+
+  private ensureMyActionsBinding(myActionsEl?: HTMLElement | null): void {
+    const target =
+      myActionsEl !== undefined
+        ? myActionsEl
+        : this.headerHostEl?.isConnected
+          ? queryFirst<HTMLElement>(MWI_SELECTORS.headerMyActions, this.headerHostEl)
+          : null;
+    if (target === this.boundMyActionsEl) return;
+    this.unbindMyActions();
+    if (target) {
+      target.addEventListener('touchstart', this.handleMyActionsWake, { passive: true });
+      target.addEventListener('pointerdown', this.handleMyActionsWake);
+      this.boundMyActionsEl = target;
+    }
+  }
+
+  private clearActionsAwake(): void {
+    if (this.actionsAwakeTimer !== null) {
+      clearTimeout(this.actionsAwakeTimer);
+      this.actionsAwakeTimer = null;
+    }
+    this.actionsAwake = false;
+    this.headerHostEl?.classList.remove(ACTIONS_AWAKE_CLASS);
+  }
+
+  private setHudOverlap(overlapping: boolean): void {
+    this.hudOverlapping = overlapping;
+    this.headerHostEl?.classList.toggle(HUD_OVERLAP_CLASS, overlapping);
+    if (!overlapping) {
+      this.clearActionsAwake();
+    }
+  }
+
+  private scheduleBannerFraming(): void {
+    if (typeof requestAnimationFrame !== 'function') return;
+    if (this.framingRafId !== null) return;
+    this.framingRafId = requestAnimationFrame(() => {
+      this.framingRafId = null;
+      if (this.presentationMode === 'banner') {
+        this.applyBannerFraming();
+      }
+    });
+  }
+
   private syncBuffDisclosureClass(): void {
     const expanded = this.isBuffsExpanded();
     this.headerHostEl?.classList.toggle(BUFFS_EXPANDED_CLASS, expanded);
@@ -1510,6 +1663,7 @@ export class PanoramicWorldShell {
 
   private syncCompactHudState(): void {
     const active = this.isCompactHudActive();
+    const prevCompact = this.headerHostEl?.classList.contains(COMPACT_HUD_CLASS) ?? false;
     if (!active) {
       this.buffsPinned = false;
       this.buffsHovered = false;
@@ -1517,10 +1671,15 @@ export class PanoramicWorldShell {
         clearTimeout(this.buffHoverTimer);
         this.buffHoverTimer = null;
       }
+      this.setHudOverlap(false);
     }
     this.headerHostEl?.classList.toggle(COMPACT_HUD_CLASS, active);
     this.syncBuffDisclosureClass();
     this.ensureBuffPill();
+    this.ensureMyActionsBinding();
+    if (prevCompact !== active && this.presentationMode === 'banner') {
+      this.scheduleBannerFraming();
+    }
   }
 
   private ensureBuffPill(): void {
@@ -1581,6 +1740,8 @@ export class PanoramicWorldShell {
         'mwi-pw-header-pos-rel',
         COMPACT_HUD_CLASS,
         BUFFS_EXPANDED_CLASS,
+        HUD_OVERLAP_CLASS,
+        ACTIONS_AWAKE_CLASS,
       );
       this.headerResizeObserver?.disconnect();
       this.headerResizeObserver = null;
