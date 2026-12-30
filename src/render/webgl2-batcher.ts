@@ -9,6 +9,7 @@
  */
 
 import type { AtlasFrame, AtlasManifest, LoadedAtlas } from '../assets/atlas-cache.ts';
+import type { ItemAtlasSlot, ItemPixelAtlas } from '../assets/item-pixel-atlas.ts';
 
 export const LOGICAL_WIDTH = 480;
 export const LOGICAL_HEIGHT = 270;
@@ -63,6 +64,21 @@ export interface SpriteDrawOptions {
   /** Optional explicit width/height override (e.g. for solid rects using white_px) */
   readonly w?: number;
   readonly h?: number;
+}
+
+export interface ItemSpriteDrawOptions {
+  readonly slot: ItemAtlasSlot;
+  readonly x: number;
+  readonly y: number;
+  readonly w?: number;
+  readonly h?: number;
+  readonly anchorX?: number;
+  readonly anchorY?: number;
+  readonly flipX?: boolean;
+  readonly r?: number;
+  readonly g?: number;
+  readonly b?: number;
+  readonly a?: number;
 }
 
 export interface ArenaShaderParams {
@@ -338,10 +354,13 @@ export class WebGL2SpriteBatcher {
   private alphaCount = 0;
   private readonly addData = new Float32Array(MAX_INSTANCES * FLOATS_PER_INSTANCE);
   private addCount = 0;
+  private readonly itemData = new Float32Array(128 * FLOATS_PER_INSTANCE);
+  private itemCount = 0;
 
   // Canvas2D fallback command queue
   private readonly c2dAlphaQueue: SpriteDrawOptions[] = [];
   private readonly c2dAddQueue: SpriteDrawOptions[] = [];
+  private readonly c2dItemQueue: ItemSpriteDrawOptions[] = [];
 
   private activeAtlas: LoadedAtlas | null = null;
   private activeTexture: WebGLTexture | null = null;
@@ -495,8 +514,10 @@ export class WebGL2SpriteBatcher {
   public beginFrame(r = 0.03, g = 0.04, b = 0.09): void {
     this.alphaCount = 0;
     this.addCount = 0;
+    this.itemCount = 0;
     this.c2dAlphaQueue.length = 0;
     this.c2dAddQueue.length = 0;
+    this.c2dItemQueue.length = 0;
 
     if (this.gl) {
       this.gl.viewport(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
@@ -619,6 +640,94 @@ export class WebGL2SpriteBatcher {
     } else if (this.ctx2d) {
       this.flushCanvas2DQueue(this.c2dAddQueue, true);
       this.c2dAddQueue.length = 0;
+    }
+  }
+
+  /**
+   * Queues a dynamic 24x24 pixelized item sprite from `ItemPixelAtlas` for single-pass batched rendering.
+   */
+  public drawItemSprite(opts: ItemSpriteDrawOptions): void {
+    if (this.backend === 'canvas2d') {
+      this.c2dItemQueue.push(opts);
+      return;
+    }
+    if (this.itemCount >= 128) return;
+    const { slot } = opts;
+    const dw = Math.round(opts.w ?? slot.w);
+    const dh = Math.round(opts.h ?? slot.h);
+    const ax = opts.anchorX ?? 0.5;
+    const ay = opts.anchorY ?? 0.5;
+    const dx = Math.round(opts.x - ax * dw);
+    const dy = Math.round(opts.y - ay * dh);
+    let u0 = slot.u0;
+    let u1 = slot.u1;
+    if (opts.flipX) {
+      u0 = slot.u1;
+      u1 = slot.u0;
+    }
+    const base = this.itemCount * FLOATS_PER_INSTANCE;
+    this.itemData[base] = dx;
+    this.itemData[base + 1] = dy;
+    this.itemData[base + 2] = dw;
+    this.itemData[base + 3] = dh;
+    this.itemData[base + 4] = u0;
+    this.itemData[base + 5] = slot.v0;
+    this.itemData[base + 6] = u1;
+    this.itemData[base + 7] = slot.v1;
+    this.itemData[base + 8] = opts.r ?? 1;
+    this.itemData[base + 9] = opts.g ?? 1;
+    this.itemData[base + 10] = opts.b ?? 1;
+    this.itemData[base + 11] = opts.a ?? 1;
+    this.itemCount += 1;
+  }
+
+  /**
+   * Flushes all queued dynamic item sprites in a single instanced WebGL2 draw call (or Canvas2D pass).
+   */
+  public flushItems(itemAtlas: ItemPixelAtlas | null | undefined): void {
+    if (!itemAtlas) {
+      this.itemCount = 0;
+      this.c2dItemQueue.length = 0;
+      return;
+    }
+    if (this.gl) {
+      if (this.itemCount <= 0) return;
+      const itemTex = itemAtlas.syncWebGLTexture(this.gl);
+      if (itemTex) {
+        const prevTex = this.activeTexture;
+        this.activeTexture = itemTex;
+        this.flushWebGLBuffer(this.itemData, this.itemCount, false);
+        this.activeTexture = prevTex;
+      }
+      this.itemCount = 0;
+      return;
+    }
+    if (this.ctx2d && this.c2dItemQueue.length > 0) {
+      const surface = itemAtlas.getBackingCanvas();
+      if (surface) {
+        const ctx = this.ctx2d;
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        for (const opts of this.c2dItemQueue) {
+          const { slot } = opts;
+          const dw = Math.round(opts.w ?? slot.w);
+          const dh = Math.round(opts.h ?? slot.h);
+          const dx = Math.round(opts.x - (opts.anchorX ?? 0.5) * dw);
+          const dy = Math.round(opts.y - (opts.anchorY ?? 0.5) * dh);
+          ctx.globalAlpha = opts.a ?? 1;
+          if (opts.flipX) {
+            ctx.save();
+            ctx.translate(dx + dw, dy);
+            ctx.scale(-1, 1);
+            ctx.drawImage(surface, slot.x, slot.y, slot.w, slot.h, 0, 0, dw, dh);
+            ctx.restore();
+          } else {
+            ctx.drawImage(surface, slot.x, slot.y, slot.w, slot.h, dx, dy, dw, dh);
+          }
+        }
+        ctx.restore();
+      }
+      this.c2dItemQueue.length = 0;
     }
   }
 

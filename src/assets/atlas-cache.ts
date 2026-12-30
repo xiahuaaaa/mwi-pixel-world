@@ -149,9 +149,10 @@ export function isManifestCompatible(
   return true;
 }
 
-const IDB_NAME = 'mwi_pixel_world_atlas_cache_v1';
+export const IDB_NAME = 'mwi_pixel_world_atlas_cache_v1';
 const IDB_STORE = 'atlases';
-const IDB_VERSION = 1;
+export const ITEM_PIXELS_STORE = 'item_pixels';
+export const IDB_VERSION = 2;
 
 export function resolveAtlasBaseUrl(explicitBase?: string): string {
   const raw =
@@ -246,7 +247,7 @@ async function decodeImageBlob(blob: Blob): Promise<ImageBitmap | HTMLImageEleme
   throw new Error('No image decoder available (createImageBitmap / Image missing)');
 }
 
-function openAtlasDb(): Promise<IDBDatabase | null> {
+export function openAtlasDb(): Promise<IDBDatabase | null> {
   if (typeof indexedDB === 'undefined') {
     return Promise.resolve(null);
   }
@@ -257,6 +258,9 @@ function openAtlasDb(): Promise<IDBDatabase | null> {
         const db = req.result;
         if (!db.objectStoreNames.contains(IDB_STORE)) {
           db.createObjectStore(IDB_STORE, { keyPath: 'key' });
+        }
+        if (!db.objectStoreNames.contains(ITEM_PIXELS_STORE)) {
+          db.createObjectStore(ITEM_PIXELS_STORE, { keyPath: 'slug' });
         }
       };
       req.onsuccess = () => resolve(req.result);

@@ -32,7 +32,8 @@ import {
   type BackdropArchetype,
   type CombatBiomeConfig,
 } from './combat-biomes.ts';
-import type { SceneInstance, SecondaryAtlasBinding } from './scene-registry.ts';
+import type { SceneInstance, SceneRenderOptions, SecondaryAtlasBinding } from './scene-registry.ts';
+import { renderPaperDollHero } from './paper-doll.ts';
 
 export interface SparkParticle {
   x: number;
@@ -967,9 +968,11 @@ export class BossArenaScene implements SceneInstance {
     maybeState?: MirrorState,
     secondary?: SecondaryAtlasBinding | null,
     extras?: ReadonlyMap<string, SecondaryAtlasBinding> | null,
+    options?: SceneRenderOptions,
   ): void {
     const primaryAtlas = maybeState ? (atlasOrState as LoadedAtlas | null) : null;
     const state = (maybeState ?? atlasOrState) as MirrorState;
+    const itemAtlas = options?.itemAtlas ?? null;
     const biome = getCombatBiome(state.combat.combatZoneId);
     const t = this.elapsed;
 
@@ -1176,8 +1179,24 @@ export class BossArenaScene implements SceneInstance {
             const scaleY = ally.alive ? 1 : 0.72;
             const isAtk = ally.alive && atkT > 0;
             const prefix = getHeroSpritePrefixForStyle(ally.combatStyle);
+            const drewPaperDoll =
+              idx === 0 &&
+              renderPaperDollHero(b, {
+                x: px,
+                y: py,
+                elapsed: t,
+                equipment: state.equipment,
+                itemAtlas,
+                swingPhase: isAtk ? Math.min(1, atkT / 0.36) : 0,
+                isActing: isAtk,
+                scaleY,
+                flash,
+                alpha,
+              });
 
-            if (prefix === 'player_body') {
+            if (drewPaperDoll) {
+              // Paper-Doll rendered with equipped wearables, hand sockets & enhancement aura
+            } else if (prefix === 'player_body') {
               // Slash Knight: classic cape + knight plate + tiered greatsword
               b.drawSprite({
                 frame: capeFrame === 0 ? 'player_cape_0' : 'player_cape_1',
@@ -1341,37 +1360,49 @@ export class BossArenaScene implements SceneInstance {
           draw: (b, sx, sy) => {
             const px = playerX + sx;
             const py = playerY + sy;
-            b.drawSprite({
-              frame: capeFrame === 0 ? 'player_cape_0' : 'player_cape_1',
-              x: px,
-              y: py,
-              r: playerFlash,
-              g: playerFlash,
-              b: playerFlash,
-            });
             const isAtk = this.playerAttackTimer > 0;
-            b.drawSprite({
-              frame: isAtk
-                ? this.playerAttackTimer > 0.16
-                  ? 'player_body_attack_1'
-                  : 'player_body_attack_0'
-                : bodyFrame === 0
-                  ? 'player_body_idle_0'
-                  : 'player_body_idle_1',
+            const drewPaperDoll = renderPaperDollHero(b, {
               x: px,
               y: py,
-              r: playerFlash,
-              g: playerFlash,
-              b: playerFlash,
+              elapsed: t,
+              equipment: state.equipment,
+              itemAtlas,
+              swingPhase: isAtk ? Math.min(1, this.playerAttackTimer / 0.36) : 0,
+              isActing: isAtk,
+              flash: playerFlash,
             });
-            b.drawSprite({
-              frame: getWeaponFrameForTier(weaponTier),
-              x: px + (isAtk ? 5 : 0),
-              y: py + (isAtk ? -3 : 0),
-              r: playerFlash,
-              g: playerFlash,
-              b: playerFlash,
-            });
+            if (!drewPaperDoll) {
+              b.drawSprite({
+                frame: capeFrame === 0 ? 'player_cape_0' : 'player_cape_1',
+                x: px,
+                y: py,
+                r: playerFlash,
+                g: playerFlash,
+                b: playerFlash,
+              });
+              b.drawSprite({
+                frame: isAtk
+                  ? this.playerAttackTimer > 0.16
+                    ? 'player_body_attack_1'
+                    : 'player_body_attack_0'
+                  : bodyFrame === 0
+                    ? 'player_body_idle_0'
+                    : 'player_body_idle_1',
+                x: px,
+                y: py,
+                r: playerFlash,
+                g: playerFlash,
+                b: playerFlash,
+              });
+              b.drawSprite({
+                frame: getWeaponFrameForTier(weaponTier),
+                x: px + (isAtk ? 5 : 0),
+                y: py + (isAtk ? -3 : 0),
+                r: playerFlash,
+                g: playerFlash,
+                b: playerFlash,
+              });
+            }
           },
         },
       );
@@ -1400,6 +1431,8 @@ export class BossArenaScene implements SceneInstance {
       batcher.flushAlpha();
       batcher.bindAtlas(primaryAtlas, primaryTex);
     }
+    batcher.flushAlpha();
+    batcher.flushItems?.(itemAtlas);
 
     // 5. Per-actor Crisp Pixel HP / MP / Cast Bars
     if (useMultiActor) {

@@ -19,9 +19,11 @@ import {
   drawLabyrinthRoomOverlay,
   drawSkillingProgressBar,
   drawSkillingShaderFx,
+  drawWorkstationItem,
   resolveSkillingPalette,
   type SkillingPalette,
 } from './skilling-choreography.ts';
+import { renderPaperDollHero } from './paper-doll.ts';
 
 export type WildsVariantZone =
   | 'milking'
@@ -181,6 +183,7 @@ export class WildsTownScene implements SceneInstance {
         currentCount: state.skilling?.currentCount ?? state.currentCount ?? 0,
         maxCount: state.skilling?.maxCount ?? state.maxCount ?? 0,
         color: pal.barHighlight,
+        itemHrid: state.skilling?.targetItemHrid ?? null,
       });
       this.juice.spawnRadialParticles(this.variant.propX - 16, this.variant.propY - 28, 16, this.variant.sparkFrame, 'spark_gold', 48);
       if (this.variant.zone === 'woodcutting') {
@@ -265,17 +268,43 @@ export class WildsTownScene implements SceneInstance {
       b: (1 - tierTintMix + pal.tint[2] * tierTintMix) * flashBoost,
     });
 
-    const capeFrame = Math.floor(t * (v.zone === 'idle' ? 2.5 : 4.8)) % 2 === 0 ? 'hero_cape_0' : 'hero_cape_1';
-    const bodyFrame = isGathering && v.heroToolPrefix
-      ? `${v.heroToolPrefix}_${cycle.frameIndex}`
-      : Math.floor(t * 2.0) % 2 === 0 ? 'hero_idle_0' : 'hero_idle_1';
-    batcher.drawSprite({ frame: capeFrame, x: v.heroX + cycle.lungeX, y: v.heroY });
-    batcher.drawSprite({ frame: bodyFrame, x: v.heroX + cycle.lungeX, y: v.heroY });
+    const itemAtlas = options?.itemAtlas ?? null;
+    if (isGathering && state.skilling?.targetItemHrid) {
+      drawWorkstationItem(batcher, itemAtlas, state.skilling.targetItemHrid, {
+        x: v.propX + propShakeX,
+        y: v.zone === 'woodcutting' ? v.propY - 58 : v.propY - 40,
+        progress,
+        elapsed: t,
+        isImpact: cycle.isImpactFrame,
+        flashBoost,
+        glowColor: pal.barHighlight,
+      });
+    }
+
+    const drewPaperDoll = renderPaperDollHero(batcher, {
+      x: v.heroX + cycle.lungeX,
+      y: v.heroY,
+      elapsed: t,
+      equipment: state.equipment,
+      itemAtlas,
+      activeToolHrid: isGathering ? (state.skilling?.activeToolHrid ?? null) : null,
+      swingPhase: isGathering ? (cycle.frameIndex / 3) : 0,
+      isActing: isGathering,
+    });
+    if (!drewPaperDoll) {
+      const capeFrame = Math.floor(t * (v.zone === 'idle' ? 2.5 : 4.8)) % 2 === 0 ? 'hero_cape_0' : 'hero_cape_1';
+      const bodyFrame = isGathering && v.heroToolPrefix
+        ? `${v.heroToolPrefix}_${cycle.frameIndex}`
+        : Math.floor(t * 2.0) % 2 === 0 ? 'hero_idle_0' : 'hero_idle_1';
+      batcher.drawSprite({ frame: capeFrame, x: v.heroX + cycle.lungeX, y: v.heroY });
+      batcher.drawSprite({ frame: bodyFrame, x: v.heroX + cycle.lungeX, y: v.heroY });
+    }
 
     if (v.showProgressBar && !options?.bannerMode) drawSkillingProgressBar(batcher, progress, pal);
     drawLabyrinthRoomOverlay(batcher, t, state.labyrinth, this.juice.doubleBurstTimer);
-    this.juice.renderPopups(batcher);
+    this.juice.renderPopups(batcher, itemAtlas);
     batcher.flushAlpha();
+    batcher.flushItems?.(itemAtlas);
 
     drawSkillingShaderFx(
       batcher, t, v.propX, v.propY, v.propX, v.zone === 'woodcutting' ? v.propY - 64 : v.propY - 26,

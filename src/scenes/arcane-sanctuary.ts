@@ -21,9 +21,11 @@ import {
   drawLabyrinthRoomOverlay,
   drawSkillingProgressBar,
   drawSkillingShaderFx,
+  drawWorkstationItem,
   resolveSkillingPalette,
   type SkillingPalette,
 } from './skilling-choreography.ts';
+import { renderPaperDollHero } from './paper-doll.ts';
 
 export type ArcaneVariantZone = 'enhancing' | 'alchemy' | 'labyrinth';
 
@@ -167,6 +169,7 @@ export class ArcaneSanctuaryScene implements SceneInstance {
         enhancingOutcome: this.variant.zone === 'enhancing' ? outcome : 'none',
         enhancingLevel: sk?.enhancingLevel ?? null,
         color: pal.barHighlight,
+        itemHrid: sk?.targetItemHrid ?? null,
       });
       this.juice.spawnRadialParticles(240, 144, outcome === 'success' ? 20 : 16, this.variant.sparkFrame, this.variant.secondarySparkFrame, 48);
     } else if (state.completionCount < this.lastCompletionCount) {
@@ -328,9 +331,23 @@ export class ArcaneSanctuaryScene implements SceneInstance {
       }
     }
 
+    const itemAtlas = options?.itemAtlas ?? null;
     const bobY = v.zone === 'enhancing' ? Math.round(Math.sin(t * 3.4) * 4 - progress * 8) : 0;
-    if (v.zone === 'enhancing') {
-      const boost = this.juice.completionTimer > 0 ? 1.38 : 1.0 + progress * 0.2;
+    const boost = this.juice.completionTimer > 0 ? 1.38 : 1.0 + progress * 0.2;
+    const drewArcaneItem =
+      (v.zone === 'enhancing' || v.zone === 'alchemy') &&
+      drawWorkstationItem(batcher, itemAtlas, state.skilling?.targetItemHrid, {
+        x: 240 + sx + propShakeX,
+        y: v.zone === 'enhancing' ? 122 + sy + bobY : 154 + sy,
+        progress,
+        elapsed: t,
+        isImpact: cycle.isImpactFrame,
+        flashBoost: boost,
+        glowColor: pal.barHighlight,
+        size: 24,
+      });
+
+    if (v.zone === 'enhancing' && !drewArcaneItem) {
       const tier = state.skilling?.tierPalette ?? 'standard';
       const mix = tier === 'standard' ? 0 : 0.34;
       batcher.drawSprite({
@@ -343,19 +360,32 @@ export class ArcaneSanctuaryScene implements SceneInstance {
       });
     }
 
-    const capeFrame = Math.floor(t * 5.0) % 2 === 0 ? 'hero_cape_0' : 'hero_cape_1';
-    const bodyFrame = channeling
-      ? v.heroToolPrefix
-        ? `${v.heroToolPrefix}_${cycle.frameIndex}`
-        : Math.floor(t * 4.0) % 2 === 0 ? 'hero_work_0' : 'hero_work_1'
-      : Math.floor(t * 2.2) % 2 === 0 ? 'hero_idle_0' : 'hero_idle_1';
-    batcher.drawSprite({ frame: capeFrame, x: heroX + cycle.lungeX, y: heroY });
-    batcher.drawSprite({ frame: bodyFrame, x: heroX + cycle.lungeX, y: heroY });
+    const drewPaperDoll = renderPaperDollHero(batcher, {
+      x: heroX + cycle.lungeX,
+      y: heroY,
+      elapsed: t,
+      equipment: state.equipment,
+      itemAtlas,
+      activeToolHrid: channeling ? (state.skilling?.activeToolHrid ?? null) : null,
+      swingPhase: channeling ? (cycle.frameIndex / 3) : 0,
+      isActing: channeling,
+    });
+    if (!drewPaperDoll) {
+      const capeFrame = Math.floor(t * 5.0) % 2 === 0 ? 'hero_cape_0' : 'hero_cape_1';
+      const bodyFrame = channeling
+        ? v.heroToolPrefix
+          ? `${v.heroToolPrefix}_${cycle.frameIndex}`
+          : Math.floor(t * 4.0) % 2 === 0 ? 'hero_work_0' : 'hero_work_1'
+        : Math.floor(t * 2.2) % 2 === 0 ? 'hero_idle_0' : 'hero_idle_1';
+      batcher.drawSprite({ frame: capeFrame, x: heroX + cycle.lungeX, y: heroY });
+      batcher.drawSprite({ frame: bodyFrame, x: heroX + cycle.lungeX, y: heroY });
+    }
 
     if (!options?.bannerMode) drawSkillingProgressBar(batcher, progress, pal);
     drawLabyrinthRoomOverlay(batcher, t, state.labyrinth, this.juice.doubleBurstTimer);
-    this.juice.renderPopups(batcher);
+    this.juice.renderPopups(batcher, itemAtlas);
     batcher.flushAlpha();
+    batcher.flushItems?.(itemAtlas);
 
     // Bright energy arc connecting hero's staff/hammer tip to the levitating item / cauldron
     if (channeling) {

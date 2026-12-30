@@ -7,6 +7,7 @@
  */
 
 import type { LoadedAtlas } from '../assets/atlas-cache.ts';
+import type { ItemPixelAtlas } from '../assets/item-pixel-atlas.ts';
 import type { IslandZone, MirrorState } from '../core/state-mirror.ts';
 import type { WebGL2SpriteBatcher } from '../render/webgl2-batcher.ts';
 import { ArcaneSanctuaryScene } from './arcane-sanctuary.ts';
@@ -22,6 +23,8 @@ export interface SecondaryAtlasBinding {
 export interface SceneRenderOptions {
   /** True when rendering inside the compact header banner underlay (skips redundant bottom skill progress bar). */
   readonly bannerMode?: boolean;
+  /** Shared dynamic 512x512 SVG-to-Pixel item atlas (v0.12.0). */
+  readonly itemAtlas?: ItemPixelAtlas | null;
 }
 
 export interface SceneInstance {

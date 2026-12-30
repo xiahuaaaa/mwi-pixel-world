@@ -77,6 +77,8 @@ export const INITIAL_LABYRINTH_TELEMETRY: Readonly<LabyrinthTelemetry> = Object.
 export interface SkillingTelemetry {
   readonly actionHrid: string | null;
   readonly targetSlug: string | null;
+  readonly targetItemHrid: string | null;
+  readonly activeToolHrid: string | null;
   readonly tierPalette: MaterialTier;
   readonly currentCount: number;
   readonly maxCount: number;
@@ -91,6 +93,8 @@ export interface SkillingTelemetry {
 export const INITIAL_SKILLING_TELEMETRY: Readonly<SkillingTelemetry> = Object.freeze({
   actionHrid: null,
   targetSlug: null,
+  targetItemHrid: null,
+  activeToolHrid: null,
   tierPalette: 'standard',
   currentCount: 0,
   maxCount: 0,
@@ -175,6 +179,58 @@ export interface AoeTelegraphState {
   readonly radius: number;
 }
 
+export type WearableSlotId =
+  | 'back'
+  | 'head'
+  | 'body'
+  | 'legs'
+  | 'hands'
+  | 'feet'
+  | 'main_hand'
+  | 'off_hand';
+
+export type SkillingToolSlotId =
+  | 'milking_tool'
+  | 'foraging_tool'
+  | 'woodcutting_tool'
+  | 'cheesesmithing_tool'
+  | 'crafting_tool'
+  | 'tailoring_tool'
+  | 'cooking_tool'
+  | 'brewing_tool'
+  | 'alchemy_tool'
+  | 'enhancing_tool';
+
+export type AccessorySlotId =
+  | 'belt'
+  | 'pouch'
+  | 'neck'
+  | 'earrings'
+  | 'ring'
+  | 'charm'
+  | 'trinket';
+
+export type EquipmentSlotId = WearableSlotId | SkillingToolSlotId | AccessorySlotId;
+
+export interface EquippedItemEntry {
+  readonly itemHrid: string;
+  readonly enhancementLevel: number;
+}
+
+export interface EquipmentState {
+  readonly slots: Readonly<Partial<Record<EquipmentSlotId, EquippedItemEntry>>>;
+  readonly maxEnhancement: number;
+  readonly avgEnhancement: number;
+  readonly weaponEnhancement: number;
+}
+
+export const INITIAL_EQUIPMENT_STATE: Readonly<EquipmentState> = Object.freeze({
+  slots: Object.freeze({}),
+  maxEnhancement: 0,
+  avgEnhancement: 0,
+  weaponEnhancement: 0,
+});
+
 export interface PlayerEquipment {
   readonly weaponTier: WeaponTier;
   readonly armorTier: ArmorTier;
@@ -236,6 +292,7 @@ export interface MirrorState {
   readonly recentLoot: readonly LootDelta[];
   readonly recentXp: readonly XpDelta[];
   readonly completionCount: number;
+  readonly equipment: EquipmentState;
   readonly combat: CombatTelemetry;
   readonly skilling: SkillingTelemetry;
   readonly labyrinth: LabyrinthTelemetry;
@@ -256,6 +313,7 @@ export const INITIAL_MIRROR_STATE: Readonly<MirrorState> = Object.freeze({
   recentLoot: Object.freeze([]),
   recentXp: Object.freeze([]),
   completionCount: 0,
+  equipment: INITIAL_EQUIPMENT_STATE,
   combat: INITIAL_COMBAT_TELEMETRY,
   skilling: INITIAL_SKILLING_TELEMETRY,
   labyrinth: INITIAL_LABYRINTH_TELEMETRY,
@@ -863,8 +921,240 @@ export interface FiberSnapshot {
   bossMaxHp?: number | null;
   weaponHrid?: string | null;
   armorHrid?: string | null;
+  equipment?: EquipmentState;
+  actionDetailMap?: Record<string, unknown> | null;
   allies?: CombatActor[];
   enemies?: CombatActor[];
+}
+
+const KNOWN_EQUIPMENT_SLOTS = new Set<string>([
+  'back',
+  'head',
+  'body',
+  'legs',
+  'hands',
+  'feet',
+  'main_hand',
+  'off_hand',
+  'milking_tool',
+  'foraging_tool',
+  'woodcutting_tool',
+  'cheesesmithing_tool',
+  'crafting_tool',
+  'tailoring_tool',
+  'cooking_tool',
+  'brewing_tool',
+  'alchemy_tool',
+  'enhancing_tool',
+  'belt',
+  'pouch',
+  'neck',
+  'earrings',
+  'ring',
+  'charm',
+  'trinket',
+]);
+
+const ZONE_TO_TOOL_SLOT: Readonly<Partial<Record<IslandZone, SkillingToolSlotId>>> = Object.freeze({
+  milking: 'milking_tool',
+  foraging: 'foraging_tool',
+  woodcutting: 'woodcutting_tool',
+  cheesesmithing: 'cheesesmithing_tool',
+  crafting: 'crafting_tool',
+  tailoring: 'tailoring_tool',
+  cooking: 'cooking_tool',
+  brewing: 'brewing_tool',
+  alchemy: 'alchemy_tool',
+  enhancing: 'enhancing_tool',
+});
+
+function normalizeLocationSlotId(locKey: string): EquipmentSlotId | null {
+  const raw = locKey.replace(/^\/item_locations\//, '').trim().toLowerCase();
+  if (raw === 'two_hand') return 'main_hand';
+  return KNOWN_EQUIPMENT_SLOTS.has(raw) ? (raw as EquipmentSlotId) : null;
+}
+
+function extractEquippedEntry(val: unknown): EquippedItemEntry | null {
+  if (!val || typeof val !== 'object') return null;
+  if (val instanceof Map) {
+    for (const v of val.values()) {
+      const hit = extractEquippedEntry(v);
+      if (hit) return hit;
+    }
+    return null;
+  }
+  if (Array.isArray(val)) {
+    for (const v of val) {
+      const hit = extractEquippedEntry(v);
+      if (hit) return hit;
+    }
+    return null;
+  }
+  const rec = val as Record<string, unknown>;
+  if (typeof rec.itemHrid === 'string' && rec.itemHrid.trim()) {
+    const enh =
+      typeof rec.enhancementLevel === 'number' && Number.isFinite(rec.enhancementLevel)
+        ? Math.max(0, Math.floor(rec.enhancementLevel))
+        : 0;
+    return Object.freeze({ itemHrid: rec.itemHrid.trim(), enhancementLevel: enh });
+  }
+  for (const v of Object.values(rec)) {
+    if (v && typeof v === 'object' && typeof (v as Record<string, unknown>).itemHrid === 'string') {
+      return extractEquippedEntry(v);
+    }
+  }
+  return null;
+}
+
+/**
+ * Parses `characterItemByLocationMap` (both `Map` and plain `Object` forms) plus optional
+ * `characterItems` array fallback into the full 26-slot `EquipmentState` with enhancement summary.
+ */
+export function parseCharacterEquipmentMap(
+  rawMap: unknown,
+  fallbackItems?: readonly unknown[] | null,
+): EquipmentState {
+  const slots: Partial<Record<EquipmentSlotId, EquippedItemEntry>> = {};
+
+  if (rawMap instanceof Map) {
+    for (const [locKey, rawVal] of rawMap.entries()) {
+      if (typeof locKey !== 'string') continue;
+      const slotId = normalizeLocationSlotId(locKey);
+      if (!slotId) continue;
+      const entry = extractEquippedEntry(rawVal);
+      if (entry) slots[slotId] = entry;
+    }
+  } else if (rawMap && typeof rawMap === 'object' && !Array.isArray(rawMap)) {
+    for (const [locKey, rawVal] of Object.entries(rawMap as Record<string, unknown>)) {
+      const slotId = normalizeLocationSlotId(locKey);
+      if (!slotId) continue;
+      const entry = extractEquippedEntry(rawVal);
+      if (entry) slots[slotId] = entry;
+    }
+  }
+
+  if (Array.isArray(fallbackItems)) {
+    for (const raw of fallbackItems) {
+      if (!raw || typeof raw !== 'object') continue;
+      const item = raw as Record<string, unknown>;
+      if (typeof item.itemLocationHrid !== 'string') continue;
+      const slotId = normalizeLocationSlotId(item.itemLocationHrid);
+      if (!slotId || slots[slotId]) continue;
+      const entry = extractEquippedEntry(item);
+      if (entry) slots[slotId] = entry;
+    }
+  }
+
+  let maxEnh = 0;
+  let sumEnh = 0;
+  let count = 0;
+  for (const entry of Object.values(slots)) {
+    if (!entry) continue;
+    if (entry.enhancementLevel > maxEnh) maxEnh = entry.enhancementLevel;
+    sumEnh += entry.enhancementLevel;
+    count += 1;
+  }
+
+  return Object.freeze({
+    slots: Object.freeze(slots),
+    maxEnhancement: maxEnh,
+    avgEnhancement: count > 0 ? Number((sumEnh / count).toFixed(2)) : 0,
+    weaponEnhancement: slots.main_hand?.enhancementLevel ?? 0,
+  });
+}
+
+/**
+ * Selects the equipped `*_tool` HRID matching the active skilling zone (or Labyrinth skilling room).
+ */
+export function selectActiveSkillingTool(
+  zone: IslandZone,
+  equipment: EquipmentState | null | undefined,
+  labyrinth?: LabyrinthTelemetry | null,
+): string | null {
+  const effectiveZone =
+    labyrinth?.active && labyrinth.roomType === 'skilling' && labyrinth.skillZone
+      ? labyrinth.skillZone
+      : zone;
+  const toolSlot = ZONE_TO_TOOL_SLOT[effectiveZone];
+  if (!toolSlot) return null;
+  return equipment?.slots[toolSlot]?.itemHrid ?? null;
+}
+
+let cachedInitClientActionDetailMap: Record<string, unknown> | null | undefined;
+
+function getCachedInitClientActionDetailMap(): Record<string, unknown> | null {
+  if (cachedInitClientActionDetailMap !== undefined) return cachedInitClientActionDetailMap;
+  try {
+    if (typeof localStorage === 'undefined') {
+      cachedInitClientActionDetailMap = null;
+      return null;
+    }
+    const raw = localStorage.getItem('initClientData');
+    if (!raw) {
+      cachedInitClientActionDetailMap = null;
+      return null;
+    }
+    const parsed = JSON.parse(raw) as Record<string, unknown> | null;
+    const map = parsed?.actionDetailMap;
+    cachedInitClientActionDetailMap =
+      map && typeof map === 'object' ? (map as Record<string, unknown>) : null;
+  } catch {
+    cachedInitClientActionDetailMap = null;
+  }
+  return cachedInitClientActionDetailMap;
+}
+
+/**
+ * Resolves the active action's target item HRID using 3-tier priority:
+ *  1. `primaryItemHash` (`...::/items/<slug>::<enhLevel>`) — exact item for Enhancing & Alchemy
+ *  2. `actionDetailMap` (from Fiber `actionDetailMaps` or lazy-cached `localStorage.initClientData`)
+ *     -> `outputItems[0].itemHrid` or `dropTable[0].itemHrid`
+ *  3. Fallback slug derived from `actionHrid`, matched against `knownSlugs` when provided.
+ */
+export function resolveTargetItemHrid(opts: {
+  readonly primaryItemHash?: string | null;
+  readonly actionHrid?: string | null;
+  readonly actionDetailMap?: Record<string, unknown> | null;
+  readonly knownSlugs?: ReadonlySet<string> | null;
+}): string | null {
+  // Priority 1: primaryItemHash
+  if (opts.primaryItemHash) {
+    const m = opts.primaryItemHash.match(/(\/items\/[a-z0-9_]+)/i);
+    if (m?.[1]) return m[1].toLowerCase();
+  }
+
+  // Priority 2: actionDetailMap (Fiber or lazy localStorage.initClientData)
+  const hrid = opts.actionHrid?.trim() ?? '';
+  if (hrid) {
+    const detailMap = opts.actionDetailMap ?? getCachedInitClientActionDetailMap();
+    const detail = detailMap?.[hrid] as Record<string, unknown> | undefined;
+    if (detail && typeof detail === 'object') {
+      const outputs = Array.isArray(detail.outputItems) ? detail.outputItems : null;
+      const outHrid = (outputs?.[0] as Record<string, unknown> | undefined)?.itemHrid;
+      if (typeof outHrid === 'string' && outHrid.trim()) return outHrid.trim().toLowerCase();
+      const drops = Array.isArray(detail.dropTable) ? detail.dropTable : null;
+      const dropHrid = (drops?.[0] as Record<string, unknown> | undefined)?.itemHrid;
+      if (typeof dropHrid === 'string' && dropHrid.trim()) return dropHrid.trim().toLowerCase();
+    }
+
+    // Priority 3: Fallback slug derivation from actionHrid
+    const slug = extractTargetSlug(hrid);
+    if (slug) {
+      if (!opts.knownSlugs || opts.knownSlugs.size === 0 || opts.knownSlugs.has(slug)) {
+        return `/items/${slug}`;
+      }
+      // Try common gathering suffixes (e.g. birch_tree -> birch_log, cow -> milk)
+      const candidates = [
+        slug.replace(/_tree$/, '_log'),
+        slug.replace(/_cow$/, '_milk'),
+        slug === 'cow' ? 'milk' : '',
+      ].filter(Boolean);
+      for (const c of candidates) {
+        if (opts.knownSlugs.has(c)) return `/items/${c}`;
+      }
+    }
+  }
+  return null;
 }
 
 function readActorCastName(
@@ -1063,21 +1353,21 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
     snapshot.playerMaxHp = parsedAllies[0].maxHp;
   }
 
-  // 2c. Equipped weapon / body armor from characterItems
+  // 2c. Full 26-slot equipment from characterItemByLocationMap (Map or Object) + characterItems fallback
   const charItems = Array.isArray(stateObj.characterItems) ? stateObj.characterItems : null;
-  if (charItems) {
-    for (const raw of charItems) {
-      if (!raw || typeof raw !== 'object') continue;
-      const item = raw as Record<string, unknown>;
-      const loc = typeof item.itemLocationHrid === 'string' ? item.itemLocationHrid : '';
-      const hrid = typeof item.itemHrid === 'string' ? item.itemHrid : '';
-      if (!hrid) continue;
-      if (loc.includes('main_hand') || loc.includes('two_hand')) {
-        snapshot.weaponHrid = hrid;
-      } else if (loc.includes('/body')) {
-        snapshot.armorHrid = hrid;
-      }
+  const locMap = stateObj.characterItemByLocationMap;
+  if (locMap || charItems) {
+    const parsedEq = parseCharacterEquipmentMap(locMap, charItems);
+    if (Object.keys(parsedEq.slots).length > 0) {
+      snapshot.equipment = parsedEq;
+      if (parsedEq.slots.main_hand?.itemHrid) snapshot.weaponHrid = parsedEq.slots.main_hand.itemHrid;
+      if (parsedEq.slots.body?.itemHrid) snapshot.armorHrid = parsedEq.slots.body.itemHrid;
     }
+  }
+  if (stateObj.actionDetailMaps && typeof stateObj.actionDetailMaps === 'object') {
+    snapshot.actionDetailMap = stateObj.actionDetailMaps as Record<string, unknown>;
+  } else if (stateObj.actionDetailMap && typeof stateObj.actionDetailMap === 'object') {
+    snapshot.actionDetailMap = stateObj.actionDetailMap as Record<string, unknown>;
   }
 
   // 3. Character name
@@ -2536,10 +2826,15 @@ export class MwiStateMirror {
       (next.combat.aoeTelegraph?.progress ?? -1) !== (this.state.combat.aoeTelegraph?.progress ?? -1) ||
       next.combat.events.length > 0 ||
       next.skilling.tierPalette !== this.state.skilling.tierPalette ||
+      next.skilling.targetItemHrid !== this.state.skilling.targetItemHrid ||
+      next.skilling.activeToolHrid !== this.state.skilling.activeToolHrid ||
       next.skilling.enhancingOutcome !== this.state.skilling.enhancingOutcome ||
       next.skilling.enhancingLevel !== this.state.skilling.enhancingLevel ||
       next.skilling.queueLength !== this.state.skilling.queueLength ||
       next.skilling.alchemyMode !== this.state.skilling.alchemyMode ||
+      next.equipment.maxEnhancement !== this.state.equipment.maxEnhancement ||
+      next.equipment.weaponEnhancement !== this.state.equipment.weaponEnhancement ||
+      Object.keys(next.equipment.slots).length !== Object.keys(this.state.equipment.slots).length ||
       next.labyrinth.active !== this.state.labyrinth.active ||
       next.labyrinth.floor !== this.state.labyrinth.floor ||
       next.labyrinth.roomType !== this.state.labyrinth.roomType ||
@@ -2665,6 +2960,18 @@ export class MwiStateMirror {
           : (fallbackActors?.enemies ?? []);
       const ovSk = this.overrideState.skilling;
       const ovSlug = ovSk?.targetSlug ?? extractTargetSlug(actionHrid);
+      const ovEq: EquipmentState = this.overrideState.equipment ?? this.state.equipment;
+      const ovTargetItemHrid =
+        ovSk?.targetItemHrid !== undefined
+          ? ovSk.targetItemHrid
+          : resolveTargetItemHrid({
+              primaryItemHash: this.overrideState.primaryItemHash ?? null,
+              actionHrid,
+            });
+      const ovActiveToolHrid =
+        ovSk?.activeToolHrid !== undefined
+          ? ovSk.activeToolHrid
+          : selectActiveSkillingTool(zone, ovEq, labyrinth);
       const ovCur = ovSk?.currentCount ?? this.overrideState.currentCount ?? 0;
       const ovMax = ovSk?.maxCount ?? this.overrideState.maxCount ?? 0;
       return {
@@ -2681,6 +2988,7 @@ export class MwiStateMirror {
         recentLoot: this.overrideState.recentLoot ?? this.state.recentLoot,
         recentXp: this.overrideState.recentXp ?? this.state.recentXp,
         completionCount: this.state.completionCount,
+        equipment: ovEq,
         combat: {
           mode: ovCombat?.mode ?? this.combatMode,
           combatZoneId,
@@ -2700,6 +3008,8 @@ export class MwiStateMirror {
         skilling: {
           actionHrid: ovSk?.actionHrid ?? actionHrid,
           targetSlug: ovSlug,
+          targetItemHrid: ovTargetItemHrid,
+          activeToolHrid: ovActiveToolHrid,
           tierPalette: ovSk?.tierPalette ?? classifyMaterialTier(actionHrid, ovSlug, actionName),
           currentCount: ovCur,
           maxCount: ovMax,
@@ -3007,6 +3317,13 @@ export class MwiStateMirror {
     const recentXp = readXpDeltas(this.root);
 
     const targetSlug = extractTargetSlug(actionHrid);
+    const fullEquipment: EquipmentState = fiber?.equipment ?? INITIAL_EQUIPMENT_STATE;
+    const targetItemHrid = resolveTargetItemHrid({
+      primaryItemHash,
+      actionHrid,
+      actionDetailMap: fiber?.actionDetailMap ?? null,
+    });
+    const activeToolHrid = selectActiveSkillingTool(zone, fullEquipment, labyrinth);
     const firstLootItem = fiber?.recentLootItems?.[0] as Record<string, unknown> | undefined;
     const lootYield =
       firstLootItem && typeof firstLootItem === 'object' && typeof firstLootItem.count === 'number'
@@ -3026,6 +3343,7 @@ export class MwiStateMirror {
       recentLoot,
       recentXp,
       completionCount: this.state.completionCount,
+      equipment: fullEquipment,
       combat: {
         mode: this.combatMode,
         combatZoneId,
@@ -3045,6 +3363,8 @@ export class MwiStateMirror {
       skilling: {
         actionHrid,
         targetSlug,
+        targetItemHrid,
+        activeToolHrid,
         tierPalette: classifyMaterialTier(actionHrid, targetSlug, actionName),
         currentCount: fiber?.currentCount ?? 0,
         maxCount: fiber?.maxCount ?? 0,
