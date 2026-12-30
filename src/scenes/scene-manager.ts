@@ -582,7 +582,9 @@ export class SceneManager implements PixelWorldEngine {
           }
         }
       }
-      inst.render(this.batcher, this.activeAtlas, this.state, secBinding, extraBindings);
+      inst.render(this.batcher, this.activeAtlas, this.state, secBinding, extraBindings, {
+        bannerMode: this.layoutMode === 'external',
+      });
     } else {
       this.loadingTime += dtSec;
       const meta = ZONE_MAP[this.activeScene] ?? ZONE_MAP.idle;

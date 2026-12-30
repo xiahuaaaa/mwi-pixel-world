@@ -125,7 +125,7 @@ const SHELL_CSS = /* css */ `
 
 #${TOGGLE_BTN_ID} {
   position: absolute;
-  top: 6px;
+  bottom: 6px;
   right: 6px;
   width: 28px;
   height: 28px;
@@ -138,12 +138,14 @@ const SHELL_CSS = /* css */ `
   line-height: 1;
   font-weight: 700;
   color: #e6ecff;
-  background: rgba(15, 20, 42, 0.84);
-  border: 1.5px solid rgba(126, 200, 255, 0.78);
-  border-radius: 4px;
+  background: rgba(12, 16, 34, 0.68);
+  border: 1px solid rgba(126, 200, 255, 0.48);
+  border-radius: 999px;
   box-shadow:
-    inset 0 0 0 1px rgba(35, 43, 77, 0.8),
-    0 2px 8px rgba(0, 0, 0, 0.45);
+    inset 0 0 0 1px rgba(35, 43, 77, 0.5),
+    0 2px 6px rgba(0, 0, 0, 0.38);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   cursor: pointer;
   user-select: none;
   pointer-events: auto;
@@ -152,21 +154,21 @@ const SHELL_CSS = /* css */ `
 }
 
 #${TOGGLE_BTN_ID}:hover {
-  background: rgba(34, 46, 88, 0.94);
-  border-color: #9ed8ff;
+  background: rgba(28, 40, 78, 0.88);
+  border-color: rgba(158, 216, 255, 0.88);
   box-shadow:
-    inset 0 0 0 1px rgba(61, 75, 128, 0.9),
-    0 0 12px rgba(126, 200, 255, 0.65);
+    inset 0 0 0 1px rgba(61, 75, 128, 0.78),
+    0 0 10px rgba(126, 200, 255, 0.55);
 }
 
 #${TOGGLE_BTN_ID}.mwi-pw-btn-off {
   opacity: 0.72;
-  border-color: rgba(126, 150, 200, 0.55);
+  border-color: rgba(126, 150, 200, 0.45);
 }
 
 #${TOGGLE_BTN_ID}.mwi-pw-floating {
   position: fixed;
-  top: 8px;
+  bottom: 8px;
   right: 8px;
   z-index: 9998;
 }

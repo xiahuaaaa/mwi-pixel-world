@@ -1,10 +1,10 @@
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../render/webgl2-batcher.ts';
 
-/** Vertical focal band in logical 480x270 coordinates where hero, target, ground, and VFX live. */
-export const FOCAL_Y_MIN = 115;
-export const FOCAL_Y_MAX = 235;
+/** Vertical focal band in logical 480x270 coordinates centered on hero + workstation/monster (y ≈ 165). */
+export const FOCAL_Y_MIN = 105;
+export const FOCAL_Y_MAX = 225;
 export const FOCAL_BAND_HEIGHT = FOCAL_Y_MAX - FOCAL_Y_MIN; // 120px
-export const FOCAL_CENTER_Y = (FOCAL_Y_MIN + FOCAL_Y_MAX) / 2; // 175px
+export const FOCAL_CENTER_Y = (FOCAL_Y_MIN + FOCAL_Y_MAX) / 2; // 165px
 export const FOCAL_CENTER_X = LOGICAL_WIDTH / 2; // 240px
 
 /** Responsive breakpoint distinguishing Desktop/Landscape from Mobile/Portrait headers. */

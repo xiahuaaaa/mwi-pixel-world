@@ -11,6 +11,10 @@ import {
   savePreferences,
 } from '../src/core/storage.ts';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../src/render/webgl2-batcher.ts';
+import { INITIAL_MIRROR_STATE } from '../src/core/state-mirror.ts';
+import { ArcaneSanctuaryScene } from '../src/scenes/arcane-sanctuary.ts';
+import { IndoorWorkshopScene } from '../src/scenes/indoor-workshop.ts';
+import { WildsTownScene } from '../src/scenes/wilds-town.ts';
 import {
   BANNER_TARGET_FPS,
   FULLSCREEN_TARGET_FPS,
@@ -212,6 +216,10 @@ test('v0.10.0 preferences: default banner mode (0.7 opacity), GM persistence & o
 
 test('v0.10.0 focal-band framing: exact 16:9 aspect ratio (zero stretch) & focal Y centering on Desktop & Mobile', () => {
   const expectedAspect = LOGICAL_WIDTH / LOGICAL_HEIGHT; // 16 / 9
+  assert.ok(
+    FOCAL_CENTER_Y >= 160 && FOCAL_CENTER_Y <= 170,
+    `Expected FOCAL_CENTER_Y within 160..170, got ${FOCAL_CENTER_Y}`,
+  );
 
   // Desktop landscape cases: 1440x110 and 1920x110
   for (const [w, h] of [
@@ -515,5 +523,44 @@ test('v0.10.0 shell: zero-reload canvas reparenting, dual-mode transitions & obs
     globalThis.ResizeObserver = prevRO;
     globalThis.IntersectionObserver = prevIO;
     globalThis.MutationObserver = prevMO;
+  }
+});
+
+test('v0.10.0 banner mode hides redundant in-canvas bottom skilling progress bar (rendered in fullscreen)', () => {
+  const scenes = [
+    new ArcaneSanctuaryScene('enhancing'),
+    new IndoorWorkshopScene('cheesesmithing'),
+    new WildsTownScene('woodcutting'),
+  ];
+  const activeState = {
+    ...INITIAL_MIRROR_STATE,
+    zone: 'woodcutting',
+    actionHrid: '/actions/woodcutting/oak',
+    progress: 0.65,
+  };
+
+  for (const scene of scenes) {
+    const captureRects = (bannerMode) => {
+      const rects = [];
+      const mockBatcher = {
+        drawSprite() {},
+        drawRect(x, y, w, h) {
+          rects.push({ x, y, w, h });
+        },
+        drawArenaShaderFx() {},
+        flushAlpha() {},
+        flushAdditive() {},
+      };
+      scene.enter(activeState);
+      scene.render(mockBatcher, null, activeState, null, null, { bannerMode });
+      return rects;
+    };
+
+    const bannerRects = captureRects(true);
+    const fullRects = captureRects(false);
+    // Bottom skilling progress bar draws at y = LOGICAL_HEIGHT - 22 = 248 (outer border at y=246, w=188)
+    const hasBottomBar = (rects) => rects.some((r) => r.y === LOGICAL_HEIGHT - 22 && r.w === 184);
+    assert.equal(hasBottomBar(bannerRects), false, `${scene.atlasId} must hide bottom progress bar in banner mode`);
+    assert.equal(hasBottomBar(fullRects), true, `${scene.atlasId} must render bottom progress bar in fullscreen mode`);
   }
 });

@@ -85,6 +85,7 @@ def verify_desktop(browser, base_url: str) -> None:
             const sStyle = scrim ? getComputedStyle(scrim) : null;
             const cRect = canvas ? canvas.getBoundingClientRect() : null;
             const bRect = btn ? btn.getBoundingClientRect() : null;
+            const hRect = header ? header.getBoundingClientRect() : null;
 
             return {
                 version: api.version,
@@ -101,6 +102,8 @@ def verify_desktop(browser, base_url: str) -> None:
                 canvasAspect: cRect && cRect.height > 0 ? cRect.width / cRect.height : 0,
                 btnWidth: bRect ? Math.round(bRect.width) : 0,
                 btnHeight: bRect ? Math.round(bRect.height) : 0,
+                btnBottomOffset: bRect && hRect ? Math.round(hRect.bottom - bRect.bottom) : -1,
+                btnRightOffset: bRect && hRect ? Math.round(hRect.right - bRect.right) : -1,
                 diag: api.getDiagnostics(),
             };
         }"""
@@ -119,6 +122,8 @@ def verify_desktop(browser, base_url: str) -> None:
     assert desktop_info["combatLabelsHidden"] is True, desktop_info
     assert abs(desktop_info["canvasAspect"] - (16 / 9)) < 0.02, desktop_info
     assert desktop_info["btnWidth"] == 28 and desktop_info["btnHeight"] == 28, desktop_info
+    assert abs(desktop_info["btnBottomOffset"] - 6) <= 2, desktop_info
+    assert abs(desktop_info["btnRightOffset"] - 6) <= 2, desktop_info
     assert desktop_info["diag"]["targetFps"] == 18, desktop_info
     assert desktop_info["diag"]["avgFrameMs"] < 5.0, desktop_info
 
@@ -223,7 +228,9 @@ def verify_mobile(browser, base_url: str) -> None:
                 clientWidth: document.documentElement.clientWidth,
                 btnWidth: bRect ? Math.round(bRect.width) : 0,
                 btnHeight: bRect ? Math.round(bRect.height) : 0,
-                btnInsideHeader: Boolean(bRect && hRect && bRect.right <= hRect.right + 1 && bRect.top >= hRect.top - 1),
+                btnInsideHeader: Boolean(bRect && hRect && bRect.right <= hRect.right + 1 && bRect.bottom <= hRect.bottom + 1 && bRect.top >= hRect.top - 1),
+                btnBottomOffset: bRect && hRect ? Math.round(hRect.bottom - bRect.bottom) : -1,
+                btnRightOffset: bRect && hRect ? Math.round(hRect.right - bRect.right) : -1,
                 canvasAspect: cRect && cRect.height > 0 ? cRect.width / cRect.height : 0,
                 targetFps: api.getDiagnostics().targetFps,
             };
@@ -234,6 +241,8 @@ def verify_mobile(browser, base_url: str) -> None:
     assert mobile_info["scrollWidth"] <= mobile_info["clientWidth"], f"Horizontal overflow detected: {mobile_info}"
     assert mobile_info["btnWidth"] == 28 and mobile_info["btnHeight"] == 28, mobile_info
     assert mobile_info["btnInsideHeader"] is True, mobile_info
+    assert abs(mobile_info["btnBottomOffset"] - 6) <= 2, mobile_info
+    assert abs(mobile_info["btnRightOffset"] - 6) <= 2, mobile_info
     assert abs(mobile_info["canvasAspect"] - (16 / 9)) < 0.02, mobile_info
     assert mobile_info["targetFps"] == 18, mobile_info
 

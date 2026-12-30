@@ -19,6 +19,11 @@ export interface SecondaryAtlasBinding {
   readonly texture: WebGLTexture | null;
 }
 
+export interface SceneRenderOptions {
+  /** True when rendering inside the compact header banner underlay (skips redundant bottom skill progress bar). */
+  readonly bannerMode?: boolean;
+}
+
 export interface SceneInstance {
   readonly atlasId: string;
   enter(state: MirrorState): void;
@@ -30,6 +35,7 @@ export interface SceneInstance {
     state: MirrorState,
     secondary?: SecondaryAtlasBinding | null,
     extras?: ReadonlyMap<string, SecondaryAtlasBinding> | null,
+    options?: SceneRenderOptions,
   ): void;
   exit(): void;
 }
