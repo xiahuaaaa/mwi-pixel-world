@@ -58,6 +58,7 @@ export function formatLabyrinthHudSummary(lab: LabyrinthTelemetry): string {
 declare const GM_addStyle: ((css: string) => void) | undefined;
 
 const SHELL_STYLE_ID = 'mwi-pw-shell-style';
+const TOP_CONTROLS_ID = 'mwi-pw-top-controls';
 const TOGGLE_BTN_ID = 'mwi-pw-toggle-btn';
 const BUFF_PILL_ID = 'mwi-pw-buff-pill';
 const OVERLAY_ID = 'mwi-pw-overlay';
@@ -68,6 +69,51 @@ const HUD_OVERLAP_CLASS = 'mwi-pw-hud-overlap';
 const ACTIONS_AWAKE_CLASS = 'mwi-pw-actions-awake';
 const OVERLAP_THRESHOLD_PX = 24;
 const ACTIONS_AWAKE_TIMEOUT_MS = 4000;
+
+export const BANNER_DBLCLICK_EXCLUDE_SELECTOR =
+  'button, a, input, select, textarea, [role="button"], [class*="Header_myActions"], [class*="Header_communityBuffs"], [class*="Header_rightHeader"], [class*="Header_navLogoAndPlayerCount"], #mwi-pw-top-controls';
+
+export interface BannerRectLike {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  width?: number;
+  height?: number;
+}
+
+/**
+ * Pure guard for zero-interference double-click expansion on the ambient banner stage.
+ * Returns true ONLY when (clientX, clientY) falls inside the banner viewport rect AND
+ * the event target is NOT inside any interactive control or native MWI HUD region.
+ */
+export function isBannerStageDoubleClickTarget(
+  target: EventTarget | null,
+  clientX: number,
+  clientY: number,
+  viewportRect: BannerRectLike | null | undefined,
+): boolean {
+  if (!viewportRect) return false;
+  const width = viewportRect.width ?? viewportRect.right - viewportRect.left;
+  const height = viewportRect.height ?? viewportRect.bottom - viewportRect.top;
+  if (width <= 0 || height <= 0) return false;
+  if (
+    clientX < viewportRect.left ||
+    clientX > viewportRect.right ||
+    clientY < viewportRect.top ||
+    clientY > viewportRect.bottom
+  ) {
+    return false;
+  }
+  const el =
+    target && typeof (target as Element).closest === 'function'
+      ? (target as Element)
+      : ((target as Node | null)?.parentElement ?? null);
+  if (el && typeof el.closest === 'function' && el.closest(BANNER_DBLCLICK_EXCLUDE_SELECTOR)) {
+    return false;
+  }
+  return true;
+}
 
 /**
  * Strictly scoped styles for the Pixel World ambient header underlay, non-destructive
@@ -81,7 +127,7 @@ export const SHELL_CSS = /* css */ `
   position: relative;
 }
 
-:where(.mwi-pw-header-host > :not(#${BANNER_UNDERLAY_ID}):not(#${TOGGLE_BTN_ID}):not(#${BUFF_PILL_ID}):not([class*="QuestModal_"])) {
+:where(.mwi-pw-header-host > :not(#${BANNER_UNDERLAY_ID}):not(#${TOP_CONTROLS_ID}):not(#${TOGGLE_BTN_ID}):not(#${BUFF_PILL_ID}):not([class*="QuestModal_"])) {
   position: relative;
   z-index: 1;
 }
@@ -149,11 +195,18 @@ export const SHELL_CSS = /* css */ `
   position: static;
 }
 
-#${BUFF_PILL_ID} {
+#${TOP_CONTROLS_ID} {
   position: absolute;
   top: 6px;
   right: var(--mwi-pw-buff-right, 260px);
   z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+#${BUFF_PILL_ID} {
   height: 24px;
   padding: 0 9px;
   display: none;
@@ -286,13 +339,23 @@ export const SHELL_CSS = /* css */ `
     border: 1px solid rgba(126, 200, 255, 0.2);
   }
 
-  .mwi-pw-header-host.${COMPACT_HUD_CLASS} #${BUFF_PILL_ID} {
+  #${TOP_CONTROLS_ID} {
     top: 4px;
     left: 6px;
     right: auto;
+  }
+
+  #${BUFF_PILL_ID} {
     height: 22px;
     padding: 0 7px;
     font-size: 10px;
+  }
+
+  #${TOGGLE_BTN_ID}:not(.mwi-pw-floating) {
+    height: 22px;
+    min-width: 24px;
+    padding: 0 6px;
+    font-size: 12px;
   }
 
   .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_communityBuffs"] {
@@ -347,41 +410,35 @@ export const SHELL_CSS = /* css */ `
 }
 
 #${TOGGLE_BTN_ID} {
-  position: absolute;
-  bottom: 6px;
-  right: 6px;
-  width: 28px;
-  height: 28px;
-  padding: 0;
+  height: 24px;
+  min-width: 26px;
+  padding: 0 7px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: "Courier New", ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 14px;
+  font-family: "Microsoft YaHei", "PingFang SC", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
   line-height: 1;
   font-weight: 700;
   color: #e6ecff;
-  background: rgba(12, 16, 34, 0.68);
-  border: 1px solid rgba(126, 200, 255, 0.48);
+  background: rgba(9, 13, 28, 0.68);
+  border: 1px solid rgba(126, 200, 255, 0.38);
   border-radius: 999px;
-  box-shadow:
-    inset 0 0 0 1px rgba(35, 43, 77, 0.5),
-    0 2px 6px rgba(0, 0, 0, 0.38);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   cursor: pointer;
   user-select: none;
   pointer-events: auto;
-  z-index: 3;
-  transition: transform 100ms ease, background 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+  transition: background 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
-#${TOGGLE_BTN_ID}:hover {
-  background: rgba(28, 40, 78, 0.88);
-  border-color: rgba(158, 216, 255, 0.88);
-  box-shadow:
-    inset 0 0 0 1px rgba(61, 75, 128, 0.78),
-    0 0 10px rgba(126, 200, 255, 0.55);
+#${TOGGLE_BTN_ID}:hover,
+#${TOGGLE_BTN_ID}:focus-visible {
+  background: rgba(24, 36, 72, 0.88);
+  border-color: rgba(158, 216, 255, 0.82);
+  box-shadow: 0 0 10px rgba(126, 200, 255, 0.42);
+  outline: none;
 }
 
 #${TOGGLE_BTN_ID}.mwi-pw-btn-off {
@@ -393,6 +450,9 @@ export const SHELL_CSS = /* css */ `
   position: fixed;
   bottom: 8px;
   right: 8px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   z-index: 9998;
 }
 
@@ -860,6 +920,7 @@ export class PanoramicWorldShell {
   private headerHostEl: HTMLElement | null = null;
   private bannerUnderlayEl: HTMLDivElement | null = null;
   private bannerViewportEl: HTMLDivElement | null = null;
+  private topControlsEl: HTMLDivElement | null = null;
   private toggleBtn: HTMLButtonElement | null = null;
   private buffPillEl: HTMLButtonElement | null = null;
   private boundBuffsEl: HTMLElement | null = null;
@@ -931,6 +992,14 @@ export class PanoramicWorldShell {
     this.wakeMyActions();
   };
 
+  private readonly handleHeaderDblClick = (event: MouseEvent): void => {
+    if (this.presentationMode !== 'banner') return;
+    const viewportRect = this.bannerViewportEl?.getBoundingClientRect();
+    if (isBannerStageDoubleClickTarget(event.target, event.clientX, event.clientY, viewportRect)) {
+      this.setPresentationMode('fullscreen');
+    }
+  };
+
   constructor(
     engine: PixelWorldEngine,
     initialMode: WorldMode,
@@ -955,8 +1024,8 @@ export class PanoramicWorldShell {
     injectShellStyle();
     this.ensureOverlay();
     this.ensureHeaderBanner();
-    this.ensureToggleButton();
     this.ensureBuffPill();
+    this.ensureToggleButton();
     this.applyPresentationMode(this.presentationMode, false);
     this.syncHudControls();
 
@@ -980,10 +1049,12 @@ export class PanoramicWorldShell {
               this.syncEnginePlayback();
             }
           }
-          if (!document.getElementById(TOGGLE_BTN_ID)) {
+          if (!document.getElementById(TOP_CONTROLS_ID) || !document.getElementById(TOGGLE_BTN_ID)) {
+            this.ensureBuffPill();
             this.ensureToggleButton();
+          } else {
+            this.ensureBuffPill();
           }
-          this.ensureBuffPill();
           this.syncCompactHudState();
         });
       });
@@ -1248,13 +1319,15 @@ export class PanoramicWorldShell {
     let clearZone: BannerClearZone | undefined;
     let myActionsEl: HTMLElement | null = null;
     let actionRect: DOMRect | null = null;
+    const rightHeader = queryFirst<HTMLElement>(
+      MWI_SELECTORS.headerRightHeader,
+      this.headerHostEl,
+    );
+    this.syncTopControlsOffset(rect, headerW, rightHeader);
+
     if (this.isCompactHudActive()) {
       myActionsEl = queryFirst<HTMLElement>(MWI_SELECTORS.headerMyActions, this.headerHostEl);
       this.ensureMyActionsBinding(myActionsEl);
-      const rightHeader = queryFirst<HTMLElement>(
-        MWI_SELECTORS.headerRightHeader,
-        this.headerHostEl,
-      );
       const margin = 8;
       if (myActionsEl) {
         actionRect = myActionsEl.getBoundingClientRect();
@@ -1268,18 +1341,6 @@ export class PanoramicWorldShell {
           left: Math.max(0, rightEdge),
           right: Math.min(headerW, rightLimit),
         };
-      }
-      if (rightHeader) {
-        const rightRect = rightHeader.getBoundingClientRect();
-        if (rightRect.width > 0) {
-          const buffRight = Math.max(
-            8,
-            Math.min(headerW - 100, headerW - (rightRect.left - rect.left) + 8),
-          );
-          this.headerHostEl.style.setProperty('--mwi-pw-buff-right', `${Math.round(buffRight)}px`);
-        }
-      } else {
-        this.headerHostEl.style.setProperty('--mwi-pw-buff-right', '40px');
       }
     }
 
@@ -1559,6 +1620,7 @@ export class PanoramicWorldShell {
       document.removeEventListener('keydown', this.handleKeyDown);
       document.removeEventListener('click', this.handleDocumentClick);
     }
+    this.headerHostEl?.removeEventListener('dblclick', this.handleHeaderDblClick);
     this.headerHostEl?.classList.remove(
       'mwi-pw-header-host',
       'mwi-pw-header-pos-rel',
@@ -1569,12 +1631,14 @@ export class PanoramicWorldShell {
     );
     this.headerHostEl?.style.setProperty('--mwi-pw-buff-right', '');
     this.bannerUnderlayEl?.remove();
+    this.topControlsEl?.remove();
     this.toggleBtn?.remove();
     this.buffPillEl?.remove();
     this.overlayEl?.remove();
     this.headerHostEl = null;
     this.bannerUnderlayEl = null;
     this.bannerViewportEl = null;
+    this.topControlsEl = null;
     this.toggleBtn = null;
     this.buffPillEl = null;
     this.overlayEl = null;
@@ -1682,12 +1746,53 @@ export class PanoramicWorldShell {
     }
   }
 
+  private syncTopControlsOffset(
+    headerRect?: DOMRect,
+    headerW?: number,
+    rightHeader?: HTMLElement | null,
+  ): void {
+    if (!this.headerHostEl) return;
+    const rect = headerRect ?? this.headerHostEl.getBoundingClientRect();
+    const width = headerW ?? (rect.width > 0 ? rect.width : this.headerHostEl.clientWidth);
+    if (width <= 0) return;
+    const rightEl =
+      rightHeader !== undefined
+        ? rightHeader
+        : queryFirst<HTMLElement>(MWI_SELECTORS.headerRightHeader, this.headerHostEl);
+    if (rightEl) {
+      const rightRect = rightEl.getBoundingClientRect();
+      if (rightRect.width > 0) {
+        const buffRight = Math.max(
+          8,
+          Math.min(width - 100, width - (rightRect.left - rect.left) + 8),
+        );
+        this.headerHostEl.style.setProperty('--mwi-pw-buff-right', `${Math.round(buffRight)}px`);
+      }
+    } else {
+      this.headerHostEl.style.setProperty('--mwi-pw-buff-right', '40px');
+    }
+  }
+
+  private ensureTopControls(header: HTMLElement): HTMLDivElement {
+    let controls = document.getElementById(TOP_CONTROLS_ID) as HTMLDivElement | null;
+    if (!controls) {
+      controls = document.createElement('div');
+      controls.id = TOP_CONTROLS_ID;
+    }
+    this.topControlsEl = controls;
+    if (controls.parentElement !== header) {
+      header.appendChild(controls);
+    }
+    return controls;
+  }
+
   private ensureBuffPill(): void {
     const header = this.headerHostEl?.isConnected
       ? this.headerHostEl
       : queryFirst<HTMLElement>(MWI_SELECTORS.header);
     if (!header) return;
 
+    const controls = this.ensureTopControls(header);
     const buffsEl = queryFirst<HTMLElement>(MWI_SELECTORS.headerCommunityBuffs, header);
     if (buffsEl !== this.boundBuffsEl) {
       this.unbindBuffContainer();
@@ -1715,8 +1820,12 @@ export class PanoramicWorldShell {
     }
     this.buffPillEl = pill;
 
-    if (pill.parentElement !== header) {
-      header.appendChild(pill);
+    if (pill.parentElement !== controls) {
+      if (this.toggleBtn && this.toggleBtn.parentElement === controls) {
+        controls.insertBefore(pill, this.toggleBtn);
+      } else {
+        controls.appendChild(pill);
+      }
     }
 
     const buffCount = buffsEl ? buffsEl.childElementCount : 0;
@@ -1735,6 +1844,7 @@ export class PanoramicWorldShell {
 
     const headerChanged = this.headerHostEl !== header;
     if (headerChanged && this.headerHostEl) {
+      this.headerHostEl.removeEventListener('dblclick', this.handleHeaderDblClick);
       this.headerHostEl.classList.remove(
         'mwi-pw-header-host',
         'mwi-pw-header-pos-rel',
@@ -1750,6 +1860,9 @@ export class PanoramicWorldShell {
     }
 
     this.headerHostEl = header;
+    if (headerChanged) {
+      header.addEventListener('dblclick', this.handleHeaderDblClick);
+    }
     header.classList.add('mwi-pw-header-host');
     if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
       const computedPos = window.getComputedStyle(header).position;
@@ -1780,11 +1893,15 @@ export class PanoramicWorldShell {
       header.insertBefore(this.bannerUnderlayEl, header.firstChild);
     }
 
+    this.syncTopControlsOffset();
+
     if (headerChanged || !this.headerResizeObserver) {
       if (typeof ResizeObserver !== 'undefined') {
         this.headerResizeObserver = new ResizeObserver(() => {
           if (this.presentationMode === 'banner') {
             this.applyBannerFraming();
+          } else {
+            this.syncTopControlsOffset();
           }
         });
         this.headerResizeObserver.observe(header);
@@ -1830,9 +1947,10 @@ export class PanoramicWorldShell {
       ? this.headerHostEl
       : queryFirst<HTMLElement>(MWI_SELECTORS.header);
     if (header) {
+      const controls = this.ensureTopControls(header);
       btn.classList.remove('mwi-pw-floating');
-      if (btn.parentElement !== header) {
-        header.appendChild(btn);
+      if (btn.parentElement !== controls) {
+        controls.appendChild(btn);
       }
     } else if (document.body && btn.parentElement !== document.body) {
       btn.classList.add('mwi-pw-floating');

@@ -88,6 +88,7 @@ def verify_desktop_viewport(browser, base_url: str, width: int, height: int, cap
             const buffs = document.querySelector('[class*="Header_communityBuffs"]');
             const rightHeader = document.querySelector('[class*="Header_rightHeader"]');
             const questModal = document.querySelector('[class*="QuestModal_questModalContainer"]');
+            const topControls = document.getElementById('mwi-pw-top-controls');
             const pill = document.getElementById('mwi-pw-buff-pill');
             const underlay = document.getElementById('mwi-pw-banner-underlay');
             const viewport = underlay?.querySelector('.mwi-pw-banner-viewport');
@@ -112,6 +113,7 @@ def verify_desktop_viewport(browser, base_url: str, width: int, height: int, cap
             const vRect = viewport ? viewport.getBoundingClientRect() : null;
             const cRect = canvas ? canvas.getBoundingClientRect() : null;
             const btnRect = btn ? btn.getBoundingClientRect() : null;
+            const pillRect = pill ? pill.getBoundingClientRect() : null;
 
             return {
                 version: api.version,
@@ -130,20 +132,28 @@ def verify_desktop_viewport(browser, base_url: str, width: int, height: int, cap
                 myActionsParentIsActionInfo: myActions?.parentElement === actionInfo,
                 buffsParentIsActionInfo: buffs?.parentElement === actionInfo,
                 questModalParentIsHeader: questModal?.parentElement === header,
+                topControlsHasBoth: Boolean(topControls && pill?.parentElement === topControls && btn?.parentElement === topControls),
                 buffPillVisible: pStyle?.display !== 'none',
                 buffPillText: pill?.textContent,
                 buffsOpacityCollapsed: bStyle ? parseFloat(bStyle.opacity) : -1,
                 buffsVisibilityCollapsed: bStyle?.visibility,
                 viewportLeft: vRect ? vRect.left : -1,
                 viewportRight: vRect ? vRect.right : -1,
+                viewportTop: vRect ? vRect.top : -1,
+                viewportBottom: vRect ? vRect.bottom : -1,
                 myActionsRight: aRect ? aRect.right : -1,
                 rightHeaderLeft: rRect ? rRect.left : -1,
                 headerLeft: hRect ? hRect.left : -1,
+                headerTop: hRect ? hRect.top : -1,
                 viewportOpacity: vStyle ? parseFloat(vStyle.opacity) : -1,
                 hasFeather: Boolean(viewport?.classList.contains('mwi-pw-banner-feather')),
                 canvasAspect: cRect && cRect.height > 0 ? cRect.width / cRect.height : 0,
                 btnWidth: btnRect ? Math.round(btnRect.width) : 0,
                 btnHeight: btnRect ? Math.round(btnRect.height) : 0,
+                btnTop: btnRect ? btnRect.top : -1,
+                btnRight: btnRect ? btnRect.right : -1,
+                pillRight: pillRect ? pillRect.right : -1,
+                btnLeft: btnRect ? btnRect.left : -1,
                 scrollWidth: document.documentElement.scrollWidth,
                 innerWidth: window.innerWidth,
                 diag: api.getDiagnostics(),
@@ -151,7 +161,7 @@ def verify_desktop_viewport(browser, base_url: str, width: int, height: int, cap
         }"""
     )
 
-    assert info["version"] == "0.11.1", info
+    assert info["version"] == "0.13.1", info
     assert info["mode"] == "banner", info
     assert info["compactHud"] is True, info
     assert info["headerHasCompactClass"] is True, info
@@ -168,6 +178,7 @@ def verify_desktop_viewport(browser, base_url: str, width: int, height: int, cap
     assert info["myActionsParentIsActionInfo"] is True, "React DOM reparenting detected!"
     assert info["buffsParentIsActionInfo"] is True, "React DOM reparenting detected!"
     assert info["questModalParentIsHeader"] is True, info
+    assert info["topControlsHasBoth"] is True, f"Expected unified #mwi-pw-top-controls group: {info}"
     assert info["buffPillVisible"] is True, info
     assert info["buffPillText"] == "✦ Buff ×6", info
     assert info["buffsOpacityCollapsed"] == 0, f"Community buffs should start collapsed: {info}"
@@ -180,7 +191,11 @@ def verify_desktop_viewport(browser, base_url: str, width: int, height: int, cap
     )
     assert abs(info["canvasAspect"] - (16 / 9)) < 0.02, info
     assert info["hasFeather"] is True, info
-    assert info["btnWidth"] == 28 and info["btnHeight"] == 28, info
+    assert info["btnHeight"] == 24 and info["btnWidth"] >= 26, info
+    # Verify #mwi-pw-toggle-btn sits beside #mwi-pw-buff-pill along the top edge, left of Header_rightHeader (NOT bottom-right!)
+    assert info["btnLeft"] >= info["pillRight"], f"Expected toggle btn right of buff pill: {info}"
+    assert info["btnRight"] <= info["rightHeaderLeft"] + 1, f"Toggle btn overlaps rightHeader: {info}"
+    assert info["btnTop"] - info["headerTop"] <= 14, f"Toggle btn should be top-docked: {info}"
     assert info["diag"]["targetFps"] == 18, info
 
     if width == 1280:
@@ -307,6 +322,31 @@ def verify_desktop_viewport(browser, base_url: str, width: int, height: int, cap
     )
     assert back_info == {"mode": "banner", "sameCanvas": True, "targetFps": 18}, back_info
 
+    # 6b. Zero-interference double-click: interactive HUD does NOT expand, empty banner stage DOES expand
+    page.dblclick('[class*="Header_myActions"]')
+    time.sleep(0.15)
+    assert page.evaluate("() => window.__MWI_PIXEL_WORLD__.getPresentationMode()") == "banner"
+    page.dblclick('[class*="Header_rightHeader"]')
+    time.sleep(0.15)
+    assert page.evaluate("() => window.__MWI_PIXEL_WORLD__.getPresentationMode()") == "banner"
+    page.dblclick("#mock-stop-btn")
+    time.sleep(0.15)
+    assert page.evaluate("() => window.__MWI_PIXEL_WORLD__.getPresentationMode()") == "banner"
+
+    stage_x = (info["viewportLeft"] + info["viewportRight"]) / 2
+    stage_y = (info["viewportTop"] + info["viewportBottom"]) / 2
+    page.mouse.dblclick(stage_x, stage_y)
+    time.sleep(0.2)
+    dbl_info = page.evaluate(
+        """() => ({
+            mode: window.__MWI_PIXEL_WORLD__.getPresentationMode(),
+            sameCanvas: document.querySelector('canvas.mwi-pw-canvas') === window.__REF_CANVAS__,
+        })"""
+    )
+    assert dbl_info == {"mode": "fullscreen", "sameCanvas": True}, dbl_info
+    page.keyboard.press("Escape")
+    time.sleep(0.15)
+
     # 7. Switch to 'off' -> strict 0 rAF ticks
     page.evaluate("() => window.__MWI_PIXEL_WORLD__.setPresentationMode('off')")
     time.sleep(0.1)
@@ -391,6 +431,7 @@ def verify_mobile(browser, base_url: str) -> None:
         """() => {
             const api = window.__MWI_PIXEL_WORLD__;
             const canvas = document.querySelector('canvas.mwi-pw-canvas');
+            const topControls = document.getElementById('mwi-pw-top-controls');
             const btn = document.getElementById('mwi-pw-toggle-btn');
             const pill = document.getElementById('mwi-pw-buff-pill');
             const buffs = document.querySelector('[class*="Header_communityBuffs"]');
@@ -399,6 +440,7 @@ def verify_mobile(browser, base_url: str) -> None:
             window.__MOBILE_CANVAS__ = canvas;
             const cRect = canvas ? canvas.getBoundingClientRect() : null;
             const bRect = btn ? btn.getBoundingClientRect() : null;
+            const pRect = pill ? pill.getBoundingClientRect() : null;
             const hRect = header ? header.getBoundingClientRect() : null;
             return {
                 mode: api.getPresentationMode(),
@@ -407,8 +449,12 @@ def verify_mobile(browser, base_url: str) -> None:
                 idleMyActionsOpacity: myActions ? parseFloat(getComputedStyle(myActions).opacity) : -1,
                 scrollWidth: document.documentElement.scrollWidth,
                 innerWidth: window.innerWidth,
+                topControlsHasBoth: Boolean(topControls && pill?.parentElement === topControls && btn?.parentElement === topControls),
                 btnWidth: bRect ? Math.round(bRect.width) : 0,
                 btnHeight: bRect ? Math.round(bRect.height) : 0,
+                btnTopOffset: bRect && hRect ? Math.round(bRect.top - hRect.top) : -1,
+                btnLeft: bRect ? bRect.left : -1,
+                pillRight: pRect ? pRect.right : -1,
                 btnInsideHeader: Boolean(bRect && hRect && bRect.right <= hRect.right + 1 && bRect.bottom <= hRect.bottom + 1 && bRect.top >= hRect.top - 1),
                 pillVisible: pill ? getComputedStyle(pill).display !== 'none' : false,
                 buffsOpacityCollapsed: buffs ? parseFloat(getComputedStyle(buffs).opacity) : -1,
@@ -423,7 +469,10 @@ def verify_mobile(browser, base_url: str) -> None:
     assert mobile_info["hasOverlapClass"] is True, f"Mobile should set .mwi-pw-hud-overlap: {mobile_info}"
     assert abs(mobile_info["idleMyActionsOpacity"] - 0.42) < 0.05, f"Expected mobile idle opacity ~0.42: {mobile_info}"
     assert mobile_info["scrollWidth"] <= mobile_info["innerWidth"], f"Horizontal overflow: {mobile_info}"
-    assert mobile_info["btnWidth"] == 28 and mobile_info["btnHeight"] == 28, mobile_info
+    assert mobile_info["topControlsHasBoth"] is True, mobile_info
+    assert mobile_info["btnHeight"] == 22 and mobile_info["btnWidth"] >= 24, mobile_info
+    assert mobile_info["btnTopOffset"] <= 12, f"Expected mobile toggle btn top-left docked: {mobile_info}"
+    assert mobile_info["btnLeft"] >= mobile_info["pillRight"], f"Expected toggle btn right of buff pill on mobile: {mobile_info}"
     assert mobile_info["btnInsideHeader"] is True, mobile_info
     assert mobile_info["pillVisible"] is True, mobile_info
     assert mobile_info["buffsOpacityCollapsed"] == 0, mobile_info

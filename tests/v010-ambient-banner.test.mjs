@@ -28,7 +28,11 @@ import {
   FOCAL_Y_MIN,
   computeBannerFraming,
 } from '../src/world/banner-framing.ts';
-import { PanoramicWorldShell } from '../src/world/shell.ts';
+import {
+  BANNER_DBLCLICK_EXCLUDE_SELECTOR,
+  PanoramicWorldShell,
+  isBannerStageDoubleClickTarget,
+} from '../src/world/shell.ts';
 
 function createMockClassList() {
   const set = new Set();
@@ -562,5 +566,285 @@ test('v0.10.0 banner mode hides redundant in-canvas bottom skilling progress bar
     const hasBottomBar = (rects) => rects.some((r) => r.y === LOGICAL_HEIGHT - 22 && r.w === 184);
     assert.equal(hasBottomBar(bannerRects), false, `${scene.atlasId} must hide bottom progress bar in banner mode`);
     assert.equal(hasBottomBar(fullRects), true, `${scene.atlasId} must render bottom progress bar in fullscreen mode`);
+  }
+});
+
+test('v0.13.1 isBannerStageDoubleClickTarget: pure guard allows empty viewport stage & blocks interactive/HUD regions', () => {
+  const viewportRect = { left: 660, right: 1200, top: 0, bottom: 120, width: 540, height: 120 };
+
+  const makeEl = (matchedSelector = null) => ({
+    closest(sel) {
+      assert.equal(sel, BANNER_DBLCLICK_EXCLUDE_SELECTOR);
+      return matchedSelector ? { matchedSelector } : null;
+    },
+  });
+
+  // 1. Inside viewport on non-excluded header stage -> TRUE
+  assert.equal(isBannerStageDoubleClickTarget(makeEl(null), 900, 60, viewportRect), true);
+
+  // 2. Text node inside non-excluded header stage -> TRUE
+  assert.equal(
+    isBannerStageDoubleClickTarget({ parentElement: makeEl(null) }, 900, 60, viewportRect),
+    true,
+  );
+
+  // 3. Text node inside excluded HUD region -> FALSE
+  assert.equal(
+    isBannerStageDoubleClickTarget({ parentElement: makeEl('button') }, 900, 60, viewportRect),
+    false,
+  );
+
+  // 4. Inside excluded interactive / native HUD targets -> FALSE
+  for (const blocked of [
+    'button',
+    '[class*="Header_myActions"]',
+    '[class*="Header_rightHeader"]',
+    '[class*="Header_communityBuffs"]',
+    '[class*="Header_navLogoAndPlayerCount"]',
+    '#mwi-pw-top-controls',
+  ]) {
+    assert.equal(
+      isBannerStageDoubleClickTarget(makeEl(blocked), 900, 60, viewportRect),
+      false,
+      `Expected blocked target ${blocked} to return false`,
+    );
+  }
+
+  // 5. Outside viewport rect -> FALSE
+  assert.equal(isBannerStageDoubleClickTarget(makeEl(null), 400, 60, viewportRect), false);
+  assert.equal(isBannerStageDoubleClickTarget(makeEl(null), 1300, 60, viewportRect), false);
+  assert.equal(isBannerStageDoubleClickTarget(makeEl(null), 900, 140, viewportRect), false);
+
+  // 6. Missing or zero-size viewport rect -> FALSE
+  assert.equal(isBannerStageDoubleClickTarget(makeEl(null), 900, 60, null), false);
+  assert.equal(
+    isBannerStageDoubleClickTarget(makeEl(null), 900, 60, {
+      left: 0,
+      right: 0,
+      top: 0,
+      bottom: 0,
+      width: 0,
+      height: 0,
+    }),
+    false,
+  );
+});
+
+test('v0.13.1 shell: double-click empty banner stage expands to fullscreen, ignores interactive HUD, and cleans up on destroy', () => {
+  const prevDoc = globalThis.document;
+  const prevWin = globalThis.window;
+  const prevRO = globalThis.ResizeObserver;
+  const prevIO = globalThis.IntersectionObserver;
+  const prevMO = globalThis.MutationObserver;
+
+  const head = createMockElement('head');
+  const body = createMockElement('body');
+  const header = createMockElement('header', { class: 'Header_header__abc' });
+  header.clientWidth = 1440;
+  header.clientHeight = 120;
+  const myActions = createMockElement('div', { class: 'Header_myActions__abc' });
+  const stopBtn = createMockElement('button', { class: 'Header_stopBtn__abc' });
+  myActions.appendChild(stopBtn);
+  const rightHeader = createMockElement('div', { class: 'Header_rightHeader__abc' });
+  header.append(myActions, rightHeader);
+  body.appendChild(header);
+
+  const attachClosest = (node) => {
+    node.closest = (selector) => {
+      const parts = selector.split(',').map((s) => s.trim());
+      let cur = node;
+      while (cur) {
+        for (const p of parts) {
+          if (p === 'button' && cur.tagName === 'BUTTON') return cur;
+          if (p.startsWith('#') && cur.id === p.slice(1)) return cur;
+          const m = p.match(/^\[class\*="([^"]+)"\]$/);
+          if (m && cur.className.includes(m[1])) return cur;
+        }
+        cur = cur.parentElement;
+      }
+      return null;
+    };
+    return node;
+  };
+  for (const n of [header, myActions, stopBtn, rightHeader]) attachClosest(n);
+
+  const headerDblClickListeners = new Set();
+  const origAdd = header.addEventListener.bind(header);
+  const origRemove = header.removeEventListener.bind(header);
+  header.addEventListener = (type, fn) => {
+    if (type === 'dblclick') headerDblClickListeners.add(fn);
+    origAdd(type, fn);
+  };
+  header.removeEventListener = (type, fn) => {
+    if (type === 'dblclick') headerDblClickListeners.delete(fn);
+    origRemove(type, fn);
+  };
+  const fireDblClick = (target, clientX, clientY) => {
+    for (const fn of headerDblClickListeners) {
+      fn({ target, clientX, clientY });
+    }
+  };
+
+  globalThis.document = {
+    head,
+    body,
+    documentElement: body,
+    createElement: (tag) => attachClosest(createMockElement(tag)),
+    getElementById: (id) => {
+      const search = (root) => {
+        if (root.id === id) return root;
+        for (const c of root.children ?? []) {
+          const found = search(c);
+          if (found) return found;
+        }
+        return null;
+      };
+      return search(body) ?? search(head);
+    },
+    querySelector: (sel) => body.querySelector(sel),
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  globalThis.window = {
+    innerWidth: 1440,
+    getComputedStyle: () => ({ position: 'relative' }),
+  };
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+  };
+  globalThis.IntersectionObserver = class {
+    observe() {}
+    disconnect() {}
+  };
+  globalThis.MutationObserver = undefined;
+
+  const mockEngine = {
+    mount() {},
+    setState() {},
+    setTargetFps() {},
+    setLayoutMode() {},
+    setViewportVisible() {},
+    syncLayout() {},
+    start() {},
+    stop() {},
+    destroy() {},
+  };
+
+  try {
+    const shell = new PanoramicWorldShell(mockEngine, 'fullscreen', { onModeChange() {} });
+    shell.mount();
+    assert.equal(shell.getPresentationMode(), 'banner');
+    assert.equal(headerDblClickListeners.size, 1);
+
+    // Give banner viewport an explicit bounding rect in the middle of the header
+    const viewport = globalThis.document.getElementById('mwi-pw-banner-underlay').children[0];
+    viewport.getBoundingClientRect = () => ({
+      left: 500,
+      right: 980,
+      top: 0,
+      bottom: 120,
+      width: 480,
+      height: 120,
+    });
+
+    // Double-click inside Header_myActions, Header_rightHeader, or a <button> -> MUST NOT expand
+    fireDblClick(myActions, 700, 60);
+    assert.equal(shell.getPresentationMode(), 'banner');
+    fireDblClick(stopBtn, 700, 60);
+    assert.equal(shell.getPresentationMode(), 'banner');
+    fireDblClick(rightHeader, 700, 60);
+    assert.equal(shell.getPresentationMode(), 'banner');
+    const toggleBtn = globalThis.document.getElementById('mwi-pw-toggle-btn');
+    fireDblClick(toggleBtn, 700, 60);
+    assert.equal(shell.getPresentationMode(), 'banner');
+
+    // Double-click outside banner viewport -> MUST NOT expand
+    fireDblClick(header, 200, 60);
+    assert.equal(shell.getPresentationMode(), 'banner');
+
+    // Double-click empty banner stage area inside viewport -> EXPANDS to fullscreen!
+    fireDblClick(header, 740, 60);
+    assert.equal(shell.getPresentationMode(), 'fullscreen');
+
+    // In 'off' mode, double-click MUST NOT expand
+    shell.turnOff();
+    fireDblClick(header, 740, 60);
+    assert.equal(shell.getPresentationMode(), 'off');
+
+    // Destroy removes dblclick listener cleanly
+    shell.destroy();
+    assert.equal(headerDblClickListeners.size, 0);
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.window = prevWin;
+    globalThis.ResizeObserver = prevRO;
+    globalThis.IntersectionObserver = prevIO;
+    globalThis.MutationObserver = prevMO;
+  }
+});
+
+test('v0.13.1 shell: .mwi-pw-floating fallback is used ONLY when no Header_header exists in DOM', () => {
+  const prevDoc = globalThis.document;
+  const prevWin = globalThis.window;
+  const prevRO = globalThis.ResizeObserver;
+  const prevIO = globalThis.IntersectionObserver;
+  const prevMO = globalThis.MutationObserver;
+
+  const head = createMockElement('head');
+  const body = createMockElement('body');
+
+  globalThis.document = {
+    head,
+    body,
+    documentElement: body,
+    createElement: (tag) => createMockElement(tag),
+    getElementById: (id) => {
+      const search = (root) => {
+        if (root.id === id) return root;
+        for (const c of root.children ?? []) {
+          const found = search(c);
+          if (found) return found;
+        }
+        return null;
+      };
+      return search(body) ?? search(head);
+    },
+    querySelector: () => null,
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  globalThis.window = { innerWidth: 1440, getComputedStyle: () => ({ position: 'static' }) };
+  globalThis.ResizeObserver = undefined;
+  globalThis.IntersectionObserver = undefined;
+  globalThis.MutationObserver = undefined;
+
+  const mockEngine = {
+    mount() {},
+    setState() {},
+    setTargetFps() {},
+    setLayoutMode() {},
+    setViewportVisible() {},
+    syncLayout() {},
+    start() {},
+    stop() {},
+    destroy() {},
+  };
+
+  try {
+    const shell = new PanoramicWorldShell(mockEngine, 'fullscreen', { onModeChange() {} });
+    shell.mount();
+    const btn = globalThis.document.getElementById('mwi-pw-toggle-btn');
+    assert.ok(btn);
+    assert.equal(btn.parentElement, body);
+    assert.equal(btn.classList.contains('mwi-pw-floating'), true);
+    assert.equal(globalThis.document.getElementById('mwi-pw-top-controls'), null);
+    shell.destroy();
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.window = prevWin;
+    globalThis.ResizeObserver = prevRO;
+    globalThis.IntersectionObserver = prevIO;
+    globalThis.MutationObserver = prevMO;
   }
 });

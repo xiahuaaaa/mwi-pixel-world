@@ -294,6 +294,35 @@ const ALLY_CAPE_TINTS: readonly (readonly [number, number, number])[] = [
   [1.0, 0.88, 0.56],
 ];
 
+export const COMBAT_UNIT_BAR_WIDTH = 36;
+
+export interface CombatUnitBarLayout {
+  readonly x: number;
+  readonly barY: number;
+  readonly hpY: number;
+  readonly mpY: number;
+  readonly castY: number;
+  readonly width: number;
+}
+
+export function computeCombatUnitBarLayout(
+  slot: FormationSlot,
+  shakeX = 0,
+  shakeY = 0,
+): CombatUnitBarLayout {
+  const width = COMBAT_UNIT_BAR_WIDTH;
+  const x = Math.round(slot.x - width / 2) + shakeX;
+  const barY = Math.min(LOGICAL_HEIGHT - 10, Math.round(slot.y + 4) + shakeY);
+  return {
+    x,
+    barY,
+    hpY: barY,
+    mpY: barY + 5,
+    castY: barY + 8,
+    width,
+  };
+}
+
 export function computeFormationSlots(
   count: number,
   side: 'ally' | 'enemy',
@@ -1724,41 +1753,43 @@ export class BossArenaScene implements SceneInstance {
     sy: number,
   ): void {
     const drawUnitBar = (actor: CombatActor, slot: FormationSlot): void => {
-      const barW = 36;
-      const bx = Math.round(slot.x - barW / 2) + sx;
-      const by = Math.round(slot.y - 53) + sy;
+      const { x: bx, barY: by, hpY, mpY, castY, width: barW } = computeCombatUnitBarLayout(
+        slot,
+        sx,
+        sy,
+      );
       const hpRatio = actor.maxHp > 0 ? Math.min(1, Math.max(0, actor.hp / actor.maxHp)) : 0;
       const mpRatio = actor.maxMp > 0 ? Math.min(1, Math.max(0, actor.mp / actor.maxMp)) : 0;
 
-      // Dark pixel frame
+      // Dark pixel frame underneath the actor's feet (below ground contact shadow)
       batcher.drawRect(bx - 1, by - 1, barW + 2, 9, 0.05, 0.07, 0.14, 0.92);
       // HP track
-      batcher.drawRect(bx, by, barW, 4, 0.16, 0.10, 0.18, 1.0);
+      batcher.drawRect(bx, hpY, barW, 4, 0.16, 0.10, 0.18, 1.0);
       const hpW = Math.round(barW * hpRatio);
       if (hpW > 0) {
         if (actor.isAlly) {
-          batcher.drawRect(bx, by, hpW, 4, 0.24, 0.86, 0.54, 1.0);
-          batcher.drawRect(bx, by, hpW, 1, 0.62, 1.0, 0.78, 1.0);
+          batcher.drawRect(bx, hpY, hpW, 4, 0.24, 0.86, 0.54, 1.0);
+          batcher.drawRect(bx, hpY, hpW, 1, 0.62, 1.0, 0.78, 1.0);
         } else {
-          batcher.drawRect(bx, by, hpW, 4, 0.90, 0.26, 0.42, 1.0);
-          batcher.drawRect(bx, by, hpW, 1, 1.0, 0.58, 0.66, 1.0);
+          batcher.drawRect(bx, hpY, hpW, 4, 0.90, 0.26, 0.42, 1.0);
+          batcher.drawRect(bx, hpY, hpW, 1, 1.0, 0.58, 0.66, 1.0);
         }
       }
       // MP track
-      batcher.drawRect(bx, by + 5, barW, 2, 0.08, 0.14, 0.28, 1.0);
+      batcher.drawRect(bx, mpY, barW, 2, 0.08, 0.14, 0.28, 1.0);
       const mpW = Math.round(barW * mpRatio);
       if (mpW > 0 && actor.alive) {
-        batcher.drawRect(bx, by + 5, mpW, 2, 0.28, 0.66, 1.0, 1.0);
+        batcher.drawRect(bx, mpY, mpW, 2, 0.28, 0.66, 1.0, 1.0);
       }
-      // Active cast progress bar below MP when casting
+      // Active cast progress bar stacked cleanly below HP/MP when casting
       if (actor.alive && actor.castingAbilityName && actor.castProgress > 0.02) {
-        batcher.drawRect(bx, by + 8, barW, 2, 0.08, 0.16, 0.12, 0.9);
+        batcher.drawRect(bx, castY, barW, 2, 0.08, 0.16, 0.12, 0.9);
         const castW = Math.round(barW * Math.min(1, actor.castProgress));
         if (castW > 0) {
           const isSkill = !isAutoAttackName(actor.castingAbilityName);
           batcher.drawRect(
             bx,
-            by + 8,
+            castY,
             castW,
             2,
             isSkill ? 0.34 : 0.96,

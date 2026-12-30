@@ -384,13 +384,22 @@ test('v0.11.0 shell: zero DOM reparenting, buff progressive disclosure toggle, c
     assert.equal(myActions.parentElement, actionInfo);
     assert.equal(communityBuffs.parentElement, actionInfo);
 
-    // 2. Compact HUD active by default in banner mode, buff pill shows ×6 and starts collapsed
+    // 2. Compact HUD active by default in banner mode, buff pill & toggle button share #mwi-pw-top-controls
     assert.equal(shell.getCompactHud(), true);
     assert.equal(header.classList.contains('mwi-pw-compact-hud'), true);
     assert.equal(header.classList.contains('mwi-pw-buffs-expanded'), false);
+    const topControls = globalThis.document.getElementById('mwi-pw-top-controls');
     const pill = globalThis.document.getElementById('mwi-pw-buff-pill');
-    assert.ok(pill, 'Expected #mwi-pw-buff-pill sibling button');
-    assert.equal(pill.parentElement, header);
+    const toggleBtn = globalThis.document.getElementById('mwi-pw-toggle-btn');
+    assert.ok(topControls, 'Expected #mwi-pw-top-controls unified capsule wrapper');
+    assert.equal(topControls.parentElement, header);
+    assert.ok(pill, 'Expected #mwi-pw-buff-pill inside #mwi-pw-top-controls');
+    assert.ok(toggleBtn, 'Expected #mwi-pw-toggle-btn inside #mwi-pw-top-controls');
+    assert.equal(pill.parentElement, topControls);
+    assert.equal(toggleBtn.parentElement, topControls);
+    assert.equal(topControls.children[0], pill, 'Buff pill must precede toggle button');
+    assert.equal(topControls.children[1], toggleBtn, 'Toggle button must sit beside buff pill');
+    assert.equal(toggleBtn.classList.contains('mwi-pw-floating'), false);
     assert.equal(pill.textContent, '✦ Buff ×6');
 
     // 3. Clear-zone framing placed viewport strictly between myActions (654+8=662) and rightHeader (1340-8=1332)
@@ -423,11 +432,14 @@ test('v0.11.0 shell: zero DOM reparenting, buff progressive disclosure toggle, c
     assert.equal(header.classList.contains('mwi-pw-compact-hud'), false);
     assert.equal(header.classList.contains('mwi-pw-buffs-expanded'), false);
 
-    // 8. Toggling compactHud off removes .mwi-pw-compact-hud and falls back to centered framing
+    // 8. Toggling compactHud off removes .mwi-pw-compact-hud and falls back to centered framing,
+    //    while #mwi-pw-toggle-btn remains in #mwi-pw-top-controls (never jumping to bottom-right Quest card)
     shell.setPresentationMode('banner');
     shell.setCompactHud(false);
     assert.equal(header.classList.contains('mwi-pw-compact-hud'), false);
     assert.equal(shell.getLastBannerFraming()?.clearZoneApplied, false);
+    assert.equal(toggleBtn.parentElement, topControls);
+    assert.equal(toggleBtn.classList.contains('mwi-pw-floating'), false);
     assert.deepEqual(compactHudLog, [false]);
 
     shell.destroy();
@@ -474,6 +486,28 @@ test('v0.11.1 CSS rules: desktop left-docking (justify-content: flex-start !impo
     SHELL_CSS,
     /\.mwi-pw-header-host\.mwi-pw-compact-hud\.mwi-pw-hud-overlap\.mwi-pw-actions-awake\s+\[class\*="Header_myActions"\][\s\S]*?opacity:\s*1/,
     'Expected .mwi-pw-actions-awake wake rule restoring opacity: 1',
+  );
+  assert.match(
+    SHELL_CSS,
+    /:where\(\.mwi-pw-header-host > :not\(#mwi-pw-banner-underlay\):not\(#mwi-pw-top-controls\)/,
+    'Expected #mwi-pw-top-controls excluded from :where(.mwi-pw-header-host > ...) z-index rule',
+  );
+  assert.match(
+    SHELL_CSS,
+    /#mwi-pw-top-controls\s*\{[^}]*position:\s*absolute;[^}]*top:\s*6px;[^}]*right:\s*var\(--mwi-pw-buff-right,\s*260px\);[^}]*z-index:\s*4;[^}]*display:\s*inline-flex;[^}]*pointer-events:\s*none;/,
+    'Expected desktop #mwi-pw-top-controls docked at top-right of Clear Zone',
+  );
+  assert.match(
+    SHELL_CSS,
+    /@media\s*\(max-width:\s*819px\)[\s\S]*?#mwi-pw-top-controls\s*\{[^}]*top:\s*4px;[^}]*left:\s*6px;[^}]*right:\s*auto;/,
+    'Expected mobile #mwi-pw-top-controls docked at top-left',
+  );
+  const toggleRule = SHELL_CSS.match(/#mwi-pw-toggle-btn\s*\{([^}]*)\}/);
+  assert.ok(toggleRule, 'Expected #mwi-pw-toggle-btn CSS rule');
+  assert.equal(
+    /bottom\s*:/i.test(toggleRule[1]),
+    false,
+    '#mwi-pw-toggle-btn base rule must NOT dock at bottom-right over Quest card',
   );
 });
 
