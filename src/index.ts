@@ -88,7 +88,7 @@ function bootstrap(): void {
   mirror.start();
 
   window.__MWI_PIXEL_WORLD__ = {
-    version: typeof __MWI_PW_VERSION__ === 'string' ? __MWI_PW_VERSION__ : '0.13.1',
+    version: typeof __MWI_PW_VERSION__ === 'string' ? __MWI_PW_VERSION__ : '0.13.2',
     openWorld: () => shell.openWorld(),
     closeWorld: () => shell.close(),
     toggleWorld: () => shell.toggleWorld(),

@@ -59,10 +59,13 @@ export function checkArchitecture() {
       errors.push(`Userscript @version (${versionMatch[1]}) does not match package.json (${pkg.version})`);
     }
 
-    // 3. Required @match and @grant metadata
+    // 3. Required @match, @grant, and GreasyFork metadata
     const requiredMeta = [
+      '@license      MIT',
       '@match        https://www.milkywayidle.com/*',
       '@match        https://test.milkywayidle.com/*',
+      '@match        https://www.milkywayidlecn.com/*',
+      '@match        https://test.milkywayidlecn.com/*',
       '@grant        GM_addStyle',
       '@grant        GM_getValue',
       '@grant        GM_setValue',
@@ -212,10 +215,10 @@ export function checkArchitecture() {
   }
 
   const distBytes = statSync(distPath).size;
-  const maxBundleBytes = 300 * 1024;
+  const maxBundleBytes = 480 * 1024;
   if (distBytes > maxBundleBytes) {
     errors.push(
-      `Bundle size ${(distBytes / 1024).toFixed(1)}KB exceeds 300KB Phase 6 budget`,
+      `Bundle size ${(distBytes / 1024).toFixed(1)}KB exceeds 480KB GreasyFork unminified budget`,
     );
   }
 

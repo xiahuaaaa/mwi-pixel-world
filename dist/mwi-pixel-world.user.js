@@ -1,10 +1,18 @@
 // ==UserScript==
-// @name         MWI · Pixel World
-// @namespace    mwi-pixel-world
-// @version      0.13.1
-// @description  Milky Way Idle — State-Driven Multi-Scene Router & All 13 MWI Skill + Idle Hi-Bit WebGL2 Scenes
+// @name         MWI · Bifrost
+// @name:zh-CN   MWI · Bifrost（彩虹桥 · 像素世界）
+// @namespace    https://milkywayidle.com/mwi-bifrost
+// @version      0.13.2
+// @description  Hi-Bit WebGL2 live pixel world for Milky Way Idle — 1:1 real-time mirror of all 13 skills, combat, labyrinth & 8-layer paper-doll gear. Zero UI skinning, strictly read-only (0 ws.send).
+// @description:zh-CN 银河奶牛放置（Milky Way Idle）高精像素世界插件（MWI · Hugunn 姐妹套件）——WebGL2 原生渲染，1:1 实时同步全部 13 项技能、战斗、迷宫与 8 层纸娃娃装备，零侵入原生 UI，严格只读安全（0 ws.send）。
+// @author       adudu
+// @license      MIT
+// @homepageURL  https://github.com/xiahuaaaa/mwi-pixel-world
+// @icon         data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20width%3D%2216%22%20height%3D%2216%22%20rx%3D%223%22%20fill%3D%22%23121426%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%222%22%20width%3D%221%22%20height%3D%223%22%20fill%3D%22%23fff4c2%22%2F%3E%3Crect%20x%3D%2210%22%20y%3D%223%22%20width%3D%223%22%20height%3D%221%22%20fill%3D%22%23fff4c2%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%223%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%2393c5fd%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%227%22%20width%3D%226%22%20height%3D%221%22%20fill%3D%22%23ff5c77%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%228%22%20width%3D%222%22%20height%3D%221%22%20fill%3D%22%23ff5c77%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%228%22%20width%3D%222%22%20height%3D%221%22%20fill%3D%22%23ff5c77%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%229%22%20width%3D%221%22%20height%3D%222%22%20fill%3D%22%23ff5c77%22%2F%3E%3Crect%20x%3D%2213%22%20y%3D%229%22%20width%3D%221%22%20height%3D%222%22%20fill%3D%22%23ff5c77%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%228%22%20width%3D%226%22%20height%3D%221%22%20fill%3D%22%23ffd166%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%229%22%20width%3D%222%22%20height%3D%221%22%20fill%3D%22%23ffd166%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%229%22%20width%3D%222%22%20height%3D%221%22%20fill%3D%22%23ffd166%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%2210%22%20width%3D%221%22%20height%3D%222%22%20fill%3D%22%23ffd166%22%2F%3E%3Crect%20x%3D%2212%22%20y%3D%2210%22%20width%3D%221%22%20height%3D%222%22%20fill%3D%22%23ffd166%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%229%22%20width%3D%226%22%20height%3D%221%22%20fill%3D%22%234ade80%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%2210%22%20width%3D%221%22%20height%3D%222%22%20fill%3D%22%234ade80%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%2210%22%20width%3D%221%22%20height%3D%222%22%20fill%3D%22%234ade80%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%2210%22%20width%3D%226%22%20height%3D%221%22%20fill%3D%22%2338bdf8%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%2211%22%20width%3D%221%22%20height%3D%222%22%20fill%3D%22%2338bdf8%22%2F%3E%3Crect%20x%3D%2210%22%20y%3D%2211%22%20width%3D%221%22%20height%3D%222%22%20fill%3D%22%2338bdf8%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%2211%22%20width%3D%224%22%20height%3D%221%22%20fill%3D%22%23a78bfa%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%2212%22%20width%3D%223%22%20height%3D%222%22%20fill%3D%22%232a2f52%22%2F%3E%3Crect%20x%3D%2212%22%20y%3D%2212%22%20width%3D%223%22%20height%3D%222%22%20fill%3D%22%232a2f52%22%2F%3E%3C%2Fsvg%3E
 // @match        https://www.milkywayidle.com/*
 // @match        https://test.milkywayidle.com/*
+// @match        https://www.milkywayidlecn.com/*
+// @match        https://test.milkywayidlecn.com/*
 // @grant        GM_addStyle
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -14,7 +22,4107 @@
 // @run-at       document-idle
 // ==/UserScript==
 
-"use strict";(()=>{var fr=Object.defineProperty;var h=(a,e)=>fr(a,"name",{value:e,configurable:!0});var O={reactRoot:["#root",'[class*="GamePage_gamePage"]','[class*="GamePage_"]'],gamePage:['[class*="GamePage_gamePage"]','[class*="GamePage_"]'],header:['[class*="Header_header__"]','[class*="Header_header"]','[class*="Header_"]'],headerLeftHeader:['[class*="Header_leftHeader"]'],headerNavLogo:['[class*="Header_navLogoAndPlayerCount"]'],headerActionInfo:['[class*="Header_actionInfo"]'],headerMyActions:['[class*="Header_myActions"]'],headerCommunityBuffs:['[class*="Header_communityBuffs"]'],headerRightHeader:['[class*="Header_rightHeader"]'],questModalContainer:['[class*="QuestModal_questModalContainer"]'],headerAction:['[class*="Header_action"]','[class*="Header_currentAction"]'],headerActionName:['[class*="Header_actionName"]','[class*="Header_action"] [class*="ActionName_"]','[class*="SkillActionDetail_name"]','[class*="CombatPanel_zoneName"]'],combatMonsterName:['[class*="CombatUnit_name"]','[class*="CombatPanel_monsterName"]','[class*="Monster_name"]',"[data-mwi-monster]"],battlePanel:['[class*="BattlePanel_battleArea"]','[class*="BattlePanel_"]','[class*="CombatPanel_combatPanel"]'],battlePlayersArea:['[class*="BattlePanel_playersArea"]','[class*="BattlePanel_players"]',"[data-mwi-allies]"],battleMonstersArea:['[class*="BattlePanel_monstersArea"]','[class*="BattlePanel_monsters"]',"[data-mwi-enemies]"],combatUnit:['[class*="CombatUnit_combatUnit"]','[class*="CombatUnit_unit"]',"[data-mwi-combat-unit]"],combatUnitName:['[class*="CombatUnit_name"]','[class*="CharacterName_name"]',"[data-mwi-unit-name]"],combatUnitHp:['[class*="CombatUnit_hp"]','[class*="HitpointsBar_"]',"[data-mwi-unit-hp]"],combatUnitMp:['[class*="CombatUnit_mp"]','[class*="ManapointsBar_"]',"[data-mwi-unit-mp]"],combatUnitCastName:['[class*="ProgressBar_text"]','[class*="CombatUnit_cast"]','[class*="CombatUnit_ability"]','[class*="CombatUnit_action"]',"[data-mwi-unit-cast]"],combatUnitSplatsContainer:['[class*="CombatUnit_splatsContainer"]'],combatUnitSplat:['[class*="CombatUnit_splat"]'],characterName:['[class*="Header_characterName"]','[class*="CharacterName_name"]','[class*="CharacterName_"]'],progressBar:['[class*="Header_action"] [class*="ProgressBar_"]','[class*="SkillActionDetail_"] [class*="ProgressBar_"]','[class*="ProgressBar_progressBar"]','[class*="ProgressBar_"]'],progressFill:['[class*="ProgressBar_innerBar"]','[class*="ProgressBar_fill"]','[class*="ProgressBar_bar"]','[class*="ProgressBar_inner"]'],lootEntry:['[class*="LootLog_entry"]','[class*="Loot_item"]',"[data-mwi-loot]"],xpEntry:['[class*="XpTracker_entry"]',"[data-mwi-xp]"],combatPlayerHp:['[class*="CombatUnit_player"] [class*="HitpointsBar_"]',"[data-mwi-player-hp]"],combatMonsterHp:['[class*="CombatUnit_monster"] [class*="HitpointsBar_"]',"[data-mwi-boss-hp]"],combatDamagePopup:['[class*="CombatUnit_damage"]',"[data-mwi-damage]"],equippedWeapon:['[class*="EquipmentPanel_mainHand"]',"[data-mwi-weapon]"],equippedArmor:['[class*="EquipmentPanel_body"]',"[data-mwi-armor]"],labyrinthPanel:['[class*="LabyrinthPanel_"]',"[data-mwi-labyrinth]"]};function F(a,e=document){for(let t of a)try{let n=e.querySelector(t);if(n)return n}catch{}return null}h(F,"queryFirst");var gi=Object.freeze(["smelly_planet","swamp_planet","aqua_planet","jungle_planet","gobo_planet","planet_of_the_eyes","sorcerers_tower","bear_with_it","golem_cave","twilight_zone","infernal_abyss","dragon_planet","chimerical_den","sinister_circus","enchanted_fortress","pirate_cove","constellation_temple","labyrinth_chamber"]),Xt=Object.freeze({smelly_planet:{id:"smelly_planet",nameEn:"Smelly Planet",nameCn:"臭味星球",isDungeon:!1,backdropArchetype:"outdoor",clearColor:[.06,.09,.05],skyTint:[.68,.86,.54],floorTint:[.76,.84,.62],pillarTint:[.66,.78,.56],runeColor:[.58,.92,.34],primaryLightColor:[.62,.86,.28],secondaryLightColor:[.85,.95,.45],ambientColor:[.68,.96,.42],propStyle:"bog",defaultMonsters:["fly","skunk","slimy"]},swamp_planet:{id:"swamp_planet",nameEn:"Swamp Planet",nameCn:"沼泽星球",isDungeon:!1,backdropArchetype:"outdoor",clearColor:[.03,.08,.06],skyTint:[.46,.82,.64],floorTint:[.54,.78,.62],pillarTint:[.48,.72,.58],runeColor:[.28,.92,.58],primaryLightColor:[.24,.78,.46],secondaryLightColor:[.62,.98,.42],ambientColor:[.42,.95,.58],propStyle:"bog",defaultMonsters:["frog","venomous_frog","swamp_giant"]},aqua_planet:{id:"aqua_planet",nameEn:"Aqua Planet",nameCn:"海洋星球",isDungeon:!1,backdropArchetype:"outdoor",clearColor:[.02,.07,.13],skyTint:[.42,.82,1],floorTint:[.56,.86,.98],pillarTint:[.48,.84,.96],runeColor:[.22,.88,1],primaryLightColor:[.18,.72,.98],secondaryLightColor:[.48,.98,.92],ambientColor:[.52,.94,1],propStyle:"coral",defaultMonsters:["crab","turuto","leviathan"]},jungle_planet:{id:"jungle_planet",nameEn:"Jungle Planet",nameCn:"丛林星球",isDungeon:!1,backdropArchetype:"outdoor",clearColor:[.03,.09,.04],skyTint:[.52,.92,.52],floorTint:[.62,.88,.56],pillarTint:[.54,.76,.48],runeColor:[.36,.96,.46],primaryLightColor:[.34,.86,.44],secondaryLightColor:[.84,.98,.42],ambientColor:[.58,.98,.52],propStyle:"vines",defaultMonsters:["jungle_sprite","treant","panther"]},gobo_planet:{id:"gobo_planet",nameEn:"Gobo Planet",nameCn:"哥布林星球",isDungeon:!1,backdropArchetype:"outdoor",clearColor:[.08,.07,.04],skyTint:[.88,.82,.58],floorTint:[.92,.84,.64],pillarTint:[.84,.74,.54],runeColor:[.96,.74,.28],primaryLightColor:[.92,.62,.22],secondaryLightColor:[.66,.92,.36],ambientColor:[.98,.78,.38],propStyle:"tents",defaultMonsters:["gobo_stabby","gobo_slashy","gobo_chieftain"]},planet_of_the_eyes:{id:"planet_of_the_eyes",nameEn:"Planet of the Eyes",nameCn:"眼球星球",isDungeon:!1,backdropArchetype:"astral_arena",clearColor:[.07,.03,.11],skyTint:[.82,.56,.98],floorTint:[.76,.62,.94],pillarTint:[.72,.52,.92],runeColor:[.86,.38,.98],primaryLightColor:[.82,.28,.88],secondaryLightColor:[.42,.92,1],ambientColor:[.92,.54,1],propStyle:"eyes",defaultMonsters:["eye","veyes","the_watcher"]},sorcerers_tower:{id:"sorcerers_tower",nameEn:"Sorcerer's Tower",nameCn:"法师塔",isDungeon:!1,backdropArchetype:"astral_arena",clearColor:[.04,.05,.13],skyTint:[.64,.72,1],floorTint:[.72,.78,.98],pillarTint:[.66,.74,.98],runeColor:[.38,.82,1],primaryLightColor:[.48,.36,.98],secondaryLightColor:[.34,.94,1],ambientColor:[.58,.88,1],propStyle:"stars",defaultMonsters:["ice_sorcerer","flame_sorcerer","archmage"]},bear_with_it:{id:"bear_with_it",nameEn:"Bear With It",nameCn:"熊出没",isDungeon:!1,backdropArchetype:"outdoor",clearColor:[.05,.08,.1],skyTint:[.74,.88,.94],floorTint:[.82,.88,.84],pillarTint:[.76,.84,.86],runeColor:[.56,.88,.98],primaryLightColor:[.76,.64,.44],secondaryLightColor:[.58,.92,1],ambientColor:[.84,.94,1],propStyle:"vines",defaultMonsters:["black_bear","grizzly_bear","polar_bear"]},golem_cave:{id:"golem_cave",nameEn:"Golem Cave",nameCn:"魔像洞穴",isDungeon:!1,backdropArchetype:"cavern",clearColor:[.04,.05,.08],skyTint:[.96,.98,1],floorTint:[.92,.96,1],pillarTint:[.64,.74,.88],runeColor:[.26,.88,.98],primaryLightColor:[.24,.82,.96],secondaryLightColor:[.98,.72,.28],ambientColor:[.46,.92,1],propStyle:"crystals",defaultMonsters:["magnetic_golem","granite_golem","stalactite_golem"]},twilight_zone:{id:"twilight_zone",nameEn:"Twilight Zone",nameCn:"暮光之地",isDungeon:!1,backdropArchetype:"cavern",clearColor:[.05,.03,.09],skyTint:[.66,.52,.86],floorTint:[.68,.58,.82],pillarTint:[.62,.52,.78],runeColor:[.78,.34,.92],primaryLightColor:[.88,.22,.46],secondaryLightColor:[.62,.44,.96],ambientColor:[.86,.48,.92],propStyle:"ruins",defaultMonsters:["vampire","werewolf","vampire_lord"]},infernal_abyss:{id:"infernal_abyss",nameEn:"Infernal Abyss",nameCn:"炼狱深渊",isDungeon:!1,backdropArchetype:"volcanic_abyss",clearColor:[.1,.03,.03],skyTint:[1,.94,.9],floorTint:[1,.92,.86],pillarTint:[.86,.48,.42],runeColor:[1,.44,.16],primaryLightColor:[1,.32,.14],secondaryLightColor:[1,.78,.22],ambientColor:[1,.58,.24],propStyle:"lava",defaultMonsters:["imp","flame_elemental","balrog"]},dragon_planet:{id:"dragon_planet",nameEn:"Dragon Planet",nameCn:"巨龙星球",isDungeon:!1,backdropArchetype:"astral_arena",clearColor:[.03,.03,.08],skyTint:[1,1,1],floorTint:[1,1,1],pillarTint:[1,1,1],runeColor:[.24,.74,1],primaryLightColor:[.56,.24,.95],secondaryLightColor:[.18,.75,1],ambientColor:[.56,.84,1],propStyle:"stars",defaultMonsters:["frostfire_dragon","elder_dragon","ancient_dragon"]},chimerical_den:{id:"chimerical_den",nameEn:"Chimerical Den",nameCn:"奇美拉巢穴",isDungeon:!0,backdropArchetype:"cavern",clearColor:[.08,.06,.04],skyTint:[.96,.82,.56],floorTint:[.94,.84,.64],pillarTint:[.88,.76,.54],runeColor:[.98,.78,.32],primaryLightColor:[.96,.62,.26],secondaryLightColor:[.46,.92,.74],ambientColor:[1,.84,.44],propStyle:"ruins",defaultMonsters:["jackalope","manticore","griffin"]},sinister_circus:{id:"sinister_circus",nameEn:"Sinister Circus",nameCn:"邪恶马戏团",isDungeon:!0,backdropArchetype:"outdoor",clearColor:[.09,.03,.07],skyTint:[.98,.56,.78],floorTint:[.92,.68,.82],pillarTint:[.94,.58,.72],runeColor:[.98,.32,.58],primaryLightColor:[.96,.26,.48],secondaryLightColor:[1,.84,.28],ambientColor:[1,.54,.76],propStyle:"tents",defaultMonsters:["juggler","ringmaster","wicked_clown"]},enchanted_fortress:{id:"enchanted_fortress",nameEn:"Enchanted Fortress",nameCn:"附魔堡垒",isDungeon:!0,backdropArchetype:"astral_arena",clearColor:[.04,.05,.11],skyTint:[.76,.82,1],floorTint:[.84,.88,.98],pillarTint:[.78,.84,.98],runeColor:[.48,.74,1],primaryLightColor:[.62,.46,.98],secondaryLightColor:[.44,.92,1],ambientColor:[.72,.86,1],propStyle:"ruins",defaultMonsters:["enchanted_rook","enchanted_knight","enchanted_queen"]},pirate_cove:{id:"pirate_cove",nameEn:"Pirate Cove",nameCn:"海盗湾",isDungeon:!0,backdropArchetype:"outdoor",clearColor:[.03,.07,.09],skyTint:[.58,.84,.92],floorTint:[.84,.76,.62],pillarTint:[.76,.66,.52],runeColor:[.96,.78,.34],primaryLightColor:[.22,.74,.88],secondaryLightColor:[.98,.78,.32],ambientColor:[.96,.84,.48],propStyle:"coral",defaultMonsters:["pirate_buccaneer","pirate_cannoneer","pirate_captain"]},constellation_temple:{id:"constellation_temple",nameEn:"Constellation Temple",nameCn:"星象神殿",isDungeon:!0,backdropArchetype:"astral_arena",clearColor:[.03,.04,.11],skyTint:[.82,.86,1],floorTint:[.88,.9,1],pillarTint:[.86,.88,1],runeColor:[.98,.86,.42],primaryLightColor:[.44,.66,1],secondaryLightColor:[1,.86,.44],ambientColor:[1,.92,.58],propStyle:"stars",defaultMonsters:["star_guardian","solar_archon","celestial_sovereign"]},labyrinth_chamber:{id:"labyrinth_chamber",nameEn:"Labyrinth Chamber",nameCn:"迷宫石室",isDungeon:!0,backdropArchetype:"cavern",clearColor:[.03,.03,.06],skyTint:[.56,.52,.68],floorTint:[.58,.56,.68],pillarTint:[.48,.46,.6],runeColor:[.28,.86,1],primaryLightColor:[1,.54,.18],secondaryLightColor:[.24,.86,1],ambientColor:[1,.72,.36],propStyle:"labyrinth_sconces",defaultMonsters:["shadow_archer","mimic","cyclops"]}});function Ie(a){return a&&a in Xt?Xt[a]:Xt.dragon_planet}h(Ie,"getCombatBiome");var Ze=Object.freeze({active:!1,floor:1,roomType:"portal",skillZone:null,monsterId:null,monsterName:null,monsterLevel:null,roomProgress:0,remainingSec:null,doubleProgressSeq:0}),br=Object.freeze({actionHrid:null,targetSlug:null,targetItemHrid:null,activeToolHrid:null,tierPalette:"standard",currentCount:0,maxCount:0,queueLength:0,durationSec:0,enhancingLevel:null,enhancingOutcome:"none",alchemyMode:null,recentYieldLabel:null}),In=Object.freeze({slots:Object.freeze({}),maxEnhancement:0,avgEnhancement:0,weaponEnhancement:0}),gr=Object.freeze({weaponTier:"holy",armorTier:"plate",weaponHrid:null,armorHrid:null}),yr=Object.freeze({mode:"live",combatZoneId:"dragon_planet",allies:Object.freeze([]),enemies:Object.freeze([]),actionEvents:Object.freeze([]),events:Object.freeze([]),swingSeq:0,bossSwingSeq:0,playerHp:null,playerMaxHp:null,bossHp:null,bossMaxHp:null,equipment:gr,aoeTelegraph:null}),bt=Object.freeze({zone:"idle",actionName:"Idle",actionHrid:null,progress:0,currentCount:null,maxCount:null,primaryItemHash:null,monsterName:null,characterName:"Adventurer",recentLoot:Object.freeze([]),recentXp:Object.freeze([]),completionCount:0,equipment:In,combat:yr,skilling:br,labyrinth:Ze,updatedAt:0,source:"idle"}),vr=[{zone:"milking",patterns:[/\/actions\/milking\b/i]},{zone:"foraging",patterns:[/\/actions\/foraging\b/i]},{zone:"woodcutting",patterns:[/\/actions\/woodcutting\b/i]},{zone:"cheesesmithing",patterns:[/\/actions\/cheesesmithing\b/i]},{zone:"crafting",patterns:[/\/actions\/crafting\b/i]},{zone:"tailoring",patterns:[/\/actions\/tailoring\b/i]},{zone:"cooking",patterns:[/\/actions\/cooking\b/i]},{zone:"brewing",patterns:[/\/actions\/brewing\b/i]},{zone:"alchemy",patterns:[/\/actions\/alchemy\b/i]},{zone:"enhancing",patterns:[/\/actions\/enhancing\b/i]},{zone:"labyrinth",patterns:[/\/actions\/labyrinth\b/i]},{zone:"market",patterns:[/\/actions\/market/i]},{zone:"combat",patterns:[/\/actions\/combat\b/i]}],xr=[{zone:"enhancing",patterns:[/\benhanc(?:ing|e)\b/i,/强化/,/增幅/]},{zone:"alchemy",patterns:[/\balchemy\b/i,/\b(?:coinify|decompose|transmute)\b/i,/炼金/,/点金/,/分解/,/转化/]},{zone:"labyrinth",patterns:[/\blabyrinth\b/i,/\bshroud\b/i,/\bmaze\b/i,/迷宫/]},{zone:"market",patterns:[/\bmarketplace\b/i,/\bmarket\b/i,/\border[_ ]?book\b/i,/\bauction\b/i,/市场/,/交易所/,/挂单/,/求购/,/拍卖/]},{zone:"cheesesmithing",patterns:[/\bcheesesmithing\b/i,/\bsmelt(?:ing)?\b/i,/\bsmith(?:ing)?\b/i,/奶酪锻造/,/锻造/]},{zone:"tailoring",patterns:[/\btailoring\b/i,/\bsew(?:ing)?\b/i,/裁缝/,/缝纫/]},{zone:"cooking",patterns:[/\bcooking\b/i,/\bcook\b/i,/烹饪/,/料理/]},{zone:"brewing",patterns:[/\bbrewing\b/i,/\bbrew\b/i,/冲泡/,/泡茶/,/酿造/]},{zone:"crafting",patterns:[/\bcrafting\b/i,/\bcraft\b/i,/制作/,/手工/]},{zone:"combat",patterns:[/\bcombat\b/i,/\bfighting\b/i,/\bbattle(?:\s*#\d+)?\b/i,/\bdungeon\b/i,/\(T[0-5]\)/i,/\((?:队伍|Party)\)/i,/交战\s*#\d+/,/战斗/,/副本/,/狩猎/]},{zone:"milking",patterns:[/\bmilking\b/i,/\bmilk\b/i,/挤奶/,/牧场/]},{zone:"foraging",patterns:[/\bforaging\b/i,/\bforage\b/i,/采摘/,/采集/]},{zone:"woodcutting",patterns:[/\bwoodcutting\b/i,/\bwoodcut\b/i,/伐木/,/砍树/]}],wr=[{zone:"milking",patterns:[/\b(?:verdant|azure|burble|crimson|rainbow|holy|radiant|starlight|cosmic)?[_ ]?cow\b/i,/奶牛/]},{zone:"foraging",patterns:[/\b(?:asteroid|meteorite|star_fruit|olympus|mooberry|marshmallows|gummy_bear|arabica|cotton|flax|bamboo|cocoon|radiant_fiber|burble_tea)\b/i,/光辉纤维/,/星果/,/陨石/,/星光花圃/]},{zone:"woodcutting",patterns:[/\b(?:tree|log|lumber|birch|cedar|purpleheart|ginkgo|redwood|arcane_tree|arcane_log|starlight_tree|radiant_tree|celestial_tree)\b/i,/星辰树/,/光辉树/,/星光树/,/奥术树/,/远古林地/]},{zone:"combat",patterns:[/\bboss\b/i,/\b(?:slime|monster|arena|hunting)\b/i,/魔像洞穴|傀儡洞穴/,/臭味星球|沼泽星球|海洋星球|水之星球|丛林星球|哥布林星球|眼球星球/,/法师塔|巫师塔|熊出没|熊之谷|暮光之地|暮光区|炼狱深渊/,/龙星|龙之星|巨龙星球|星象神殿|星座神殿|星辰神殿/,/奇美拉|马戏团|附魔堡垒|海盗湾/]}],_r=[{id:"golem_cave",pattern:/(?:golem[_ ]?cave|魔像洞穴|傀儡洞穴)/i},{id:"smelly_planet",pattern:/(?:smelly[_ ]?planet|臭味星球)/i},{id:"swamp_planet",pattern:/(?:swamp[_ ]?planet|沼泽星球)/i},{id:"aqua_planet",pattern:/(?:aqua[_ ]?planet|海洋星球|水之星球)/i},{id:"jungle_planet",pattern:/(?:jungle[_ ]?planet|丛林星球)/i},{id:"gobo_planet",pattern:/(?:gobo[_ ]?planet|哥布林星球)/i},{id:"planet_of_the_eyes",pattern:/(?:planet[_ ]?of[_ ]?the[_ ]?eyes|眼球星球)/i},{id:"sorcerers_tower",pattern:/(?:sorcerers?['’]?s?[_ ]?tower|法师塔|巫师塔)/i},{id:"bear_with_it",pattern:/(?:bear[_ ]?with[_ ]?it|熊出没|熊之谷|忍受熊)/i},{id:"twilight_zone",pattern:/(?:twilight[_ ]?zone|暮光之地|暮光区)/i},{id:"infernal_abyss",pattern:/(?:infernal[_ ]?abyss|炼狱深渊)/i},{id:"dragon_planet",pattern:/(?:dragon[_ ]?planet|巨龙星球|龙之星|龙星)/i},{id:"chimerical_den",pattern:/(?:chimerical[_ ]?den|奇美拉巢穴|奇美拉)/i},{id:"sinister_circus",pattern:/(?:sinister[_ ]?circus|邪恶马戏团|诡异马戏团|马戏团)/i},{id:"enchanted_fortress",pattern:/(?:enchanted[_ ]?fortress|附魔堡垒)/i},{id:"pirate_cove",pattern:/(?:pirate[_ ]?cove|海盗湾)/i},{id:"constellation_temple",pattern:/(?:constellation[_ ]?temple|星象神殿|星座神殿|星辰神殿)/i}];function Ke(a){if(!a)return null;let e=a.trim();if(!e)return null;for(let t of _r)if(t.pattern.test(e))return t.id;return null}h(Ke,"classifyCombatZone");var Sr=Object.freeze({磁力魔像:"magnetic_golem",花岗岩魔像:"granite_golem",钟乳石魔像:"stalactite_golem",黑曜石魔像:"obsidian_golem",水晶巨像:"crystal_colossus",熔岩魔像:"lava_golem",钢铁魔像:"iron_golem",冰火巨龙:"frostfire_dragon",远古巨龙:"ancient_dragon",远古星龙:"ancient_dragon",长老龙:"elder_dragon",红龙:"red_dragon",蓝龙:"blue_dragon",绿龙:"green_dragon",黑龙:"black_dragon",吸血鬼:"vampire",吸血鬼领主:"vampire_lord",狼人:"werewolf",奶牛:"cow",史莱姆:"slimy",青蛙:"frog",毒蛙:"venomous_frog",螃蟹:"crab",海妖:"leviathan",树人:"treant",远古树人:"ancient_treant",哥布林酋长:"gobo_chieftain",眼球:"eye",凝视者:"the_watcher",大法师:"archmage",黑熊:"black_bear",灰熊:"grizzly_bear",北极熊:"polar_bear",熊猫:"panda",炎魔:"balrog",狮鹫:"griffin",蝎尾狮:"manticore",邪恶小丑:"wicked_clown",附魔皇后:"enchanted_queen",海盗船长:"pirate_captain",星辰主宰:"celestial_sovereign"});function Ut(a,e="dragon_planet"){if(!a)return Ie(e).defaultMonsters[0]??"ancient_dragon";let t=a.trim();if(!t)return Ie(e).defaultMonsters[0]??"ancient_dragon";for(let[i,o]of Object.entries(Sr))if(t.includes(i))return o;let r=(t.includes("/")?t.split("/").filter(Boolean).pop()??t:t).replace(/\[.*?\]/g,"").replace(/\(.*?\)/g,"").trim().toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");return r?r==="ancient_star_dragon"?"ancient_dragon":r:Ie(e).defaultMonsters[0]??"ancient_dragon"}h(Ut,"normalizeMonsterId");function Ye(a){if(!a)return"slash";let e=a.toLowerCase();return/(?:nature[_ ]?staff|entangle|vine|thorn|heal|缠绕|自然|治疗|荆棘)/.test(e)?"magic_nature":/(?:water[_ ]?staff|frost|ice|aqua|水杖|冰杖|水击|冰箭)/.test(e)?"magic_water":/(?:fire[_ ]?staff|flame|pyro|fireball|meteor|火杖|火球|烈焰|流星)/.test(e)?"magic_fire":/(?:bow|crossbow|arrow|bolt|ranged|shot|弓|弩|箭|远程)/.test(e)?"ranged":/(?:mace|hammer|club|bulwark|shield|flail|smash|锤|盾|钝击)/.test(e)?"smash":/(?:spear|lance|dagger|rapier|trident|stab|poke|impale|长矛|匕首|刺击|突刺)/.test(e)?"stab":"slash"}h(Ye,"classifyCombatStyle");function Vt(a){if(!a||typeof a!="object")return null;let e=a,t=Array.isArray(e.combatStyleHrids)?e.combatStyleHrids.filter(i=>typeof i=="string").map(i=>i.toLowerCase()):[];if(t.length===0)return null;let n=typeof e.damageType=="string"?e.damageType.toLowerCase():"",r=t.join(" ");return r.includes("magic")?n.includes("fire")?"magic_fire":n.includes("water")?"magic_water":(n.includes("nature"),"magic_nature"):r.includes("ranged")?"ranged":r.includes("smash")?"smash":r.includes("stab")?"stab":r.includes("slash")?"slash":null}h(Vt,"classifyCombatStyleFromStats");function Gt(a){if(typeof a!="string")return null;let e=a.trim();return e&&(e.split("/").filter(Boolean).pop()??e).trim()||null}h(Gt,"extractAbilitySlug");function ht(a){return a?/^(?:auto[_ ]?attack|自动攻击|普通攻击)$/i.test(a.trim()):!0}h(ht,"isAutoAttackLabel");var Cr=/^(?:\s*|idle|none|resting|doing nothing|no active action|空闲|待机|休息|无动作)$/i;function pt(a){if(!a)return"idle";let e=a.trim();if(!e||Cr.test(e))return"idle";for(let t of[vr,xr])for(let n of t)for(let r of n.patterns)if(r.test(e))return n.zone;if(Ke(e)!==null)return"combat";for(let t of wr)for(let n of t.patterns)if(n.test(e))return t.zone;return"idle"}h(pt,"classifyActionCategory");function we(a){if(!a)return"";let e=a.split("::")[0]??a,t=e.split("/").filter(Boolean);return(t[t.length-1]??e).split("_").filter(Boolean).map(r=>r.charAt(0).toUpperCase()+r.slice(1)).join(" ")}h(we,"humanizeHridSegment");function K(a){return Number.isFinite(a)?a>1&&a<=100?Math.min(1,Math.max(0,a/100)):Math.min(1,Math.max(0,a)):0}h(K,"clampProgress");function Pn(a){if(!a)return 0;let e=a.getAttribute("aria-valuenow"),t=a.getAttribute("aria-valuemax");if(e!==null){let l=Number.parseFloat(e),d=t!==null?Number.parseFloat(t):100;if(Number.isFinite(l)&&Number.isFinite(d)&&d>0)return K(l/d)}let n=a.getAttribute("data-progress");if(n!==null){let l=Number.parseFloat(n);if(Number.isFinite(l))return K(l)}let r=F(O.progressFill,a)??a;if(typeof getComputedStyle=="function")try{let d=getComputedStyle(r)?.transform;if(d&&d!=="none"){let s=d.match(/^matrix\(\s*([0-9.eE+-]+)\s*,\s*([0-9.eE+-]+)/);if(s){let u=Number.parseFloat(s[1]),p=Number.parseFloat(s[2]);if(Number.isFinite(u)&&Math.abs(p)<1e-4&&u>=0&&u<.999)return K(u)}}}catch{}let i=r.style?.width,o=null;if(i&&i.endsWith("%")){let l=Number.parseFloat(i);if(Number.isFinite(l)){if(l>0&&l<99.9)return K(l/100);o=l}}if(r!==a&&typeof a.getBoundingClientRect=="function"&&typeof r.getBoundingClientRect=="function"){let l=a.getBoundingClientRect(),d=r.getBoundingClientRect();if(l.width>0&&d.width>=0)return K(d.width/l.width)}if(o!==null)return K(o/100);let c=(a.textContent??"").match(/(\d+(?:\.\d+)?)\s*%/);return c?K(Number.parseFloat(c[1])/100):0}h(Pn,"parseProgressFromElement");function jt(a){if(!a)return"holy";let e=a.toLowerCase();return/(radiant|solar|astral|sun|eternal|mythic|光辉|耀阳|永恒)/.test(e)?"radiant":/(celestial|starlight|cosmic|dragon|arcane|void|天界|星辰|巨龙|奥术)/.test(e)?"celestial":/(holy|rainbow|crimson|paladin|gold|神圣|彩虹|猩红)/.test(e)?"holy":"novice"}h(jt,"classifyWeaponTier");function yn(a){if(!a)return"plate";let e=a.toLowerCase();return/(celestial|radiant|astral|cosmic|天界|光辉|星辰)/.test(e)?"celestial":/(plate|cheese|holy|crimson|iron|steel|铠甲|板甲|神圣)/.test(e)?"plate":/(leather|hide|scale|皮甲|龙鳞)/.test(e)?"leather":"cloth"}h(yn,"classifyArmorTier");function qt(a){if(!a)return null;let e=a.split("::")[0].split("/").filter(Boolean),t=e[e.length-1]?.trim();return t?t.toLowerCase():null}h(qt,"extractTargetSlug");function vn(a,e,t){let n=`${a??""} ${e??""} ${t??""}`.toLowerCase();return/(eternal|starlight|celestial|永恒|星光|天界)/.test(n)?"eternal":/(holy|radiant|star_|cosmic|astral|mythic|solar|sun|神圣|光辉|星辰)/.test(n)?"holy":/(rainbow|prismatic|彩虹|棱镜)/.test(n)?"rainbow":/(arcane|void|abyssal|purpleheart|ginkgo|mystic|sorcerer|obsidian|奥术|神秘|虚空|深渊|紫心)/.test(n)?"arcane":/(crimson|redwood|infernal|lava|ruby|volcanic|flame|fire|绛红|猩红|红木|熔岩|烈焰)/.test(n)?"crimson":/(burble|purple|深紫)/.test(n)?"burble":/(azure|frost|ice|aqua|sapphire|crystal|cobalt|birch|cedar|蔚蓝|冰霜|水晶|天蓝|白桦)/.test(n)?"azure":/(verdant|emerald|jade|nature|bamboo|moss|forest|翡翠|翠绿|自然|竹)/.test(n)?"verdant":"standard"}h(vn,"classifyMaterialTier");function xn(a,e){if(a){let t=a.match(/::\+?(\d+)\s*$/);if(t)return Number.parseInt(t[1],10);if(a.includes("/items/"))return 0}if(e){let t=e.match(/\+(\d+)\b/);if(t)return Number.parseInt(t[1],10)}return null}h(xn,"parseEnhancingLevel");function wn(a,e){let t=`${a??""} ${e??""}`.toLowerCase();return/(coinify|点金)/.test(t)?"coinify":/(decompose|分解)/.test(t)?"decompose":/(transmute|转化)/.test(t)?"transmute":null}h(wn,"classifyAlchemyMode");function Ar(a){if(!a)return 0;let e=F(O.progressFill,a);for(let n of e&&e!==a?[a,e]:[a]){let r=n.style?.getPropertyValue?.("--duration")?.trim()??"";if(r){let c=Number.parseFloat(r);if(Number.isFinite(c)&&c>0)return c}let o=(n.getAttribute?.("style")??"").match(/--duration\s*:\s*([0-9]+(?:\.[0-9]+)?)/);if(o){let c=Number.parseFloat(o[1]);if(Number.isFinite(c)&&c>0)return c}}let t=(a.textContent??"").match(/(\d+(?:\.\d+)?)\s*s\b/i);if(t){let n=Number.parseFloat(t[1]);if(Number.isFinite(n)&&n>0)return n}return 0}h(Ar,"parseDurationFromProgressElement");var Mr=new Set(["back","head","body","legs","hands","feet","main_hand","off_hand","milking_tool","foraging_tool","woodcutting_tool","cheesesmithing_tool","crafting_tool","tailoring_tool","cooking_tool","brewing_tool","alchemy_tool","enhancing_tool","belt","pouch","neck","earrings","ring","charm","trinket"]),kr=Object.freeze({milking:"milking_tool",foraging:"foraging_tool",woodcutting:"woodcutting_tool",cheesesmithing:"cheesesmithing_tool",crafting:"crafting_tool",tailoring:"tailoring_tool",cooking:"cooking_tool",brewing:"brewing_tool",alchemy:"alchemy_tool",enhancing:"enhancing_tool"});function Wt(a){let e=a.replace(/^\/item_locations\//,"").trim().toLowerCase();return e==="two_hand"?"main_hand":Mr.has(e)?e:null}h(Wt,"normalizeLocationSlotId");function Je(a){if(!a||typeof a!="object")return null;if(a instanceof Map){for(let t of a.values()){let n=Je(t);if(n)return n}return null}if(Array.isArray(a)){for(let t of a){let n=Je(t);if(n)return n}return null}let e=a;if(typeof e.itemHrid=="string"&&e.itemHrid.trim()){let t=typeof e.enhancementLevel=="number"&&Number.isFinite(e.enhancementLevel)?Math.max(0,Math.floor(e.enhancementLevel)):0;return Object.freeze({itemHrid:e.itemHrid.trim(),enhancementLevel:t})}for(let t of Object.values(e))if(t&&typeof t=="object"&&typeof t.itemHrid=="string")return Je(t);return null}h(Je,"extractEquippedEntry");function Tr(a,e){let t={};if(a instanceof Map)for(let[o,c]of a.entries()){if(typeof o!="string")continue;let l=Wt(o);if(!l)continue;let d=Je(c);d&&(t[l]=d)}else if(a&&typeof a=="object"&&!Array.isArray(a))for(let[o,c]of Object.entries(a)){let l=Wt(o);if(!l)continue;let d=Je(c);d&&(t[l]=d)}if(Array.isArray(e))for(let o of e){if(!o||typeof o!="object")continue;let c=o;if(typeof c.itemLocationHrid!="string")continue;let l=Wt(c.itemLocationHrid);if(!l||t[l])continue;let d=Je(c);d&&(t[l]=d)}let n=0,r=0,i=0;for(let o of Object.values(t))o&&(o.enhancementLevel>n&&(n=o.enhancementLevel),r+=o.enhancementLevel,i+=1);return Object.freeze({slots:Object.freeze(t),maxEnhancement:n,avgEnhancement:i>0?Number((r/i).toFixed(2)):0,weaponEnhancement:t.main_hand?.enhancementLevel??0})}h(Tr,"parseCharacterEquipmentMap");function _n(a,e,t){let n=t?.active&&t.roomType==="skilling"&&t.skillZone?t.skillZone:a,r=kr[n];return r?e?.slots[r]?.itemHrid??null:null}h(_n,"selectActiveSkillingTool");var We;function Lr(){if(We!==void 0)return We;try{if(typeof localStorage>"u")return We=null,null;let a=localStorage.getItem("initClientData");if(!a)return We=null,null;let t=JSON.parse(a)?.actionDetailMap;We=t&&typeof t=="object"?t:null}catch{We=null}return We}h(Lr,"getCachedInitClientActionDetailMap");function Sn(a){if(a.primaryItemHash){let t=a.primaryItemHash.match(/(\/items\/[a-z0-9_]+)/i);if(t?.[1])return t[1].toLowerCase()}let e=a.actionHrid?.trim()??"";if(e){let n=(a.actionDetailMap??Lr())?.[e];if(n&&typeof n=="object"){let o=(Array.isArray(n.outputItems)?n.outputItems:null)?.[0]?.itemHrid;if(typeof o=="string"&&o.trim())return o.trim().toLowerCase();let l=(Array.isArray(n.dropTable)?n.dropTable:null)?.[0]?.itemHrid;if(typeof l=="string"&&l.trim())return l.trim().toLowerCase()}let r=qt(e);if(r){if(!a.knownSlugs||a.knownSlugs.size===0||a.knownSlugs.has(r))return`/items/${r}`;let i=[r.replace(/_tree$/,"_log"),r.replace(/_cow$/,"_milk"),r==="cow"?"milk":""].filter(Boolean);for(let o of i)if(a.knownSlugs.has(o))return`/items/${o}`}}return null}h(Sn,"resolveTargetItemHrid");function $t(a,e){return typeof a.castingAbilityName=="string"&&a.castingAbilityName.trim()||Gt(e.preparingAbilityHrid)||(typeof a.abilityHrid=="string"?we(a.abilityHrid):null)||(e.isPreparingAutoAttack?"Auto Attack":null)}h($t,"readActorCastName");function j(a){return typeof a=="number"&&Number.isFinite(a)}h(j,"isFin");function be(a){return typeof a=="string"&&a.trim()?a.trim():null}h(be,"nonEmptyStr");function et(a,e){return j(a)&&a>0?a:e}h(et,"numPos");function tt(a,e){return j(a)?Math.max(0,a):e}h(tt,"numNonNeg");function Cn(a,e){let t=a.combatDetails,n=typeof t?.name=="string"&&t.name.trim()||typeof a.name=="string"&&a.name.trim()||`Hero ${e+1}`,r=et(t?.maxHitpoints??a.maxHitpoints,1e3),i=tt(t?.currentHitpoints??a.currentHitpoints,r),o=et(t?.maxManapoints??a.maxManapoints,300),c=tt(t?.currentManapoints??a.currentManapoints,o),l=Zt(a),d=$t(a,l),s=typeof a.weaponHrid=="string"&&a.weaponHrid||d||"";return{id:`ally_${e}_${n}`,name:n,isAlly:!0,monsterId:null,hp:i,maxHp:r,mp:c,maxMp:o,alive:i>0,combatStyle:Vt(t?.combatStats??a.combatStats)??Ye(s),weaponTier:jt(s),castingAbilityName:d,castProgress:typeof a.castProgress=="number"?K(a.castProgress):0,castSeq:typeof a.castSeq=="number"?a.castSeq:0,...l}}h(Cn,"parsePlayerCombatActor");function Hn(a){let e=(Array.isArray(a.labyrinthBattlePlayers)&&a.labyrinthBattlePlayers.length>0?a.labyrinthBattlePlayers:null)??(Array.isArray(a.players)&&a.players.length>0?a.players:null);if(e){let n=[];for(let r=0;r<Math.min(5,e.length);r++)e[r]&&typeof e[r]=="object"&&n.push(Cn(e[r],r));return n}let t=(a.combatPlayer&&typeof a.combatPlayer=="object"?a.combatPlayer:null)??(a.combatUnit&&typeof a.combatUnit=="object"&&a.combatUnit.isPlayer===!0?a.combatUnit:null);return t?[Cn(t,0)]:[]}h(Hn,"extractBattleAllies");function Zt(a){let e={};return typeof a.preparingAbilityHrid=="string"&&a.preparingAbilityHrid.trim()&&(e.preparingAbilityHrid=a.preparingAbilityHrid.trim()),typeof a.isPreparingAutoAttack=="boolean"&&(e.isPreparingAutoAttack=a.isPreparingAutoAttack),typeof a.attackAttemptCounter=="number"&&(e.attackAttemptCounter=a.attackAttemptCounter),typeof a.damageSplatCounter=="number"&&(e.damageSplatCounter=a.damageSplatCounter),typeof a.criticalDamageSplatCounter=="number"&&(e.criticalDamageSplatCounter=a.criticalDamageSplatCounter),e}h(Zt,"readActorFiberExtras");function Qe(a){if(!a||typeof a!="object")return null;let e=a,t=e.state&&typeof e.state=="object"?e.state:e,n={},r=t.characterActions;if(Array.isArray(r)&&r.length>0){n.queueLength=r.length;let d=r[0];if(d&&typeof d=="object"){let s=be(d.actionHrid);s&&(n.actionHrid=s),j(d.currentCount)&&(n.currentCount=d.currentCount),j(d.maxCount)&&(n.maxCount=d.maxCount);let u=be(d.primaryItemHash);u&&(n.primaryItemHash=u);let p=be(d.updatedAt);p&&(n.actionUpdatedAt=p),j(d.progress)&&(n.progress=K(d.progress))}}j(t.recentLootCounter)&&(n.recentLootCounter=t.recentLootCounter),Array.isArray(t.recentLootItems)&&(n.recentLootItems=t.recentLootItems);let i=(Array.isArray(t.monsters)?t.monsters:null)??(Array.isArray(t.combatMonsters)?t.combatMonsters:null);if(i&&i.length>0){let d=Ke(n.actionHrid??n.actionName)??"dragon_planet",s=[];for(let u=0;u<Math.min(5,i.length);u++){let p=i[u];if(!p||typeof p!="object")continue;let m=p,f=m.combatDetails,b=be(f?.name)||be(m.name)||(typeof m.hrid=="string"?we(m.hrid):`Enemy ${u+1}`),g=et(f?.maxHitpoints??m.maxHitpoints,1e3),v=tt(f?.currentHitpoints??m.currentHitpoints,g),w=et(f?.maxManapoints??m.maxManapoints,200),x=tt(f?.currentManapoints??m.currentManapoints,w),y=Zt(m),E=$t(m,y),S=Ut(typeof m.hrid=="string"?m.hrid:b,d);s.push({id:`enemy_${u}_${S}`,name:b,isAlly:!1,monsterId:S,hp:v,maxHp:g,mp:x,maxMp:w,alive:v>0,combatStyle:Vt(f?.combatStats??m.combatStats)??Ye(E??S),weaponTier:"novice",castingAbilityName:E,castProgress:typeof m.castProgress=="number"?K(m.castProgress):0,castSeq:typeof m.castSeq=="number"?m.castSeq:0,...y})}if(s.length>0){n.enemies=s;let u=s.find(p=>p.alive)??s[0];n.monsterName=u.name,n.bossHp=u.hp,n.bossMaxHp=u.maxHp}}else if(t.combatUnit&&typeof t.combatUnit=="object"){let d=t.combatUnit,s=d.target??d.monster??d,u=s.combatDetails,p=be(s.monsterName)||be(u?.name)||(typeof s.hrid=="string"?we(s.hrid):"");p&&s.isPlayer!==!0&&(n.monsterName=p);let m=u?.currentHitpoints??s.currentHitpoints,f=u?.maxHitpoints??s.maxHitpoints;j(m)&&(n.bossHp=Math.max(0,m)),j(f)&&f>0&&(n.bossMaxHp=f)}let o=Hn(t);o.length>0&&(n.allies=o,n.playerHp=o[0].hp,n.playerMaxHp=o[0].maxHp);let c=Array.isArray(t.characterItems)?t.characterItems:null,l=t.characterItemByLocationMap;if(l||c){let d=Tr(l,c);Object.keys(d.slots).length>0&&(n.equipment=d,d.slots.main_hand?.itemHrid&&(n.weaponHrid=d.slots.main_hand.itemHrid),d.slots.body?.itemHrid&&(n.armorHrid=d.slots.body.itemHrid))}if(t.actionDetailMaps&&typeof t.actionDetailMaps=="object"?n.actionDetailMap=t.actionDetailMaps:t.actionDetailMap&&typeof t.actionDetailMap=="object"&&(n.actionDetailMap=t.actionDetailMap),t.character&&typeof t.character=="object"){let d=t.character;typeof d.name=="string"&&d.name.trim()&&(n.characterName=d.name.trim())}return Object.keys(n).length>0?n:null}h(Qe,"extractGameCoreState");function An(a){if(!a||typeof a!="object")return-1;let e=a,t=Array.isArray(e.monsters)?e.monsters:Array.isArray(e.labyrinthBattleMonsters)?e.labyrinthBattleMonsters:null;if(!Array.isArray(e.players)||!t)return-1;let n=e.players,r=t;if(n.length===0&&r.length===0)return-1;let i=n.length+r.length;for(let o of[n,r])for(let c of o){if(!c||typeof c!="object")continue;let l=c;i+=(typeof l.attackAttemptCounter=="number"?l.attackAttemptCounter:0)+(typeof l.damageSplatCounter=="number"?l.damageSplatCounter:0)+(typeof l.criticalDamageSplatCounter=="number"?l.criticalDamageSplatCounter:0)}return i}h(An,"scoreBattleProps");function Er(a){let e=a.alternate,t=An(a.memoizedProps),n=e?An(e.memoizedProps):-1;return t<0&&n<0?null:e&&n>t?{props:e.memoizedProps,fiber:e}:t>=0?{props:a.memoizedProps,fiber:a}:e?{props:e.memoizedProps,fiber:e}:null}h(Er,"pickFreshestBattleFiber");function Kt(a,e,t,n){try{if(e&&typeof e=="object"){let u=n(e);if(u)return u}if(!a)return null;let r=a,i=r._reactRootContainer,o=i?._internalRoot,c=!i&&!o?Object.keys(r).find(u=>u.startsWith("__reactContainer$")):void 0,l=i?.current??o?.current??(c?r[c]:void 0);if(!l||typeof l!="object")return null;let d=[l],s=new Set;for(let u=0;u<d.length&&s.size<t;u++){let p=d[u];if(!p||s.has(p))continue;s.add(p);let m=n(p);if(m)return m;for(let f of[p.child,p.sibling])f&&typeof f=="object"&&!s.has(f)&&d.push(f)}return null}catch{return null}}h(Kt,"bfsReactRootFiber");function Ir(a,e,t=6e3){return Kt(a,e,t,Er)}h(Ir,"findLiveBattleFiberProps");function Pr(a){if(!a||typeof a!="object")return-1;let e=a;if(!Array.isArray(e.characterActions))return-1;let t=e.characterActions[0],n=e.characterActions.length>0?10:1;if(t&&typeof t=="object"&&(typeof t.actionHrid=="string"&&t.actionHrid.trim()&&(n+=100),typeof t.currentCount=="number"&&Number.isFinite(t.currentCount)&&(n+=t.currentCount),typeof t.updatedAt=="string")){let r=Date.parse(t.updatedAt);Number.isFinite(r)&&(n+=r%1e9*1e-6)}return typeof e.recentLootCounter=="number"&&Number.isFinite(e.recentLootCounter)&&(n+=e.recentLootCounter*.5),n}h(Pr,"scoreSkillingState");function Rn(a,e,t,n=!1){let r=null;for(let i of[a,a.alternate]){if(!i||typeof i!="object")continue;let o=i.stateNode?.state;for(let c of n?[i.memoizedProps,o]:[o,i.memoizedProps]){let l=e(c);if(l>=0&&(!r||l>r.score)){let d=t(c);d!==null&&(r={val:d,fiber:i,score:l})}}}return r?{val:r.val,fiber:r.fiber}:null}h(Rn,"pickFreshestFiber");function Hr(a,e,t=300){let n=Kt(a,e,t,r=>Rn(r,Pr,i=>i));return n?{state:n.val,fiber:n.fiber}:null}h(Hr,"findLiveSkillingFiberState");var ft=Object.freeze({shadow_archer:"ranged",pyre_hunter:"ranged",frost_sniper:"ranged",siren:"magic_water",salamander:"magic_fire",dryad:"magic_nature",mimic:"stab",giant_mantis:"slash",cyclops:"smash",giant_scorpion:"smash"}),Ge=Object.freeze({shadow_archer:"暗影弓手",pyre_hunter:"火焰猎手",frost_sniper:"霜冻狙击手",siren:"海妖",salamander:"火蜥蜴",dryad:"树精",giant_scorpion:"巨蝎",giant_mantis:"巨螳螂",cyclops:"独眼巨人",mimic:"宝箱怪"}),Yt=Object.freeze(["milking","foraging","woodcutting","cheesesmithing","crafting","tailoring","cooking","brewing","alchemy","enhancing"]);function Bn(a){if(!a)return null;let e=a.toLowerCase().trim(),t=e.match(/\/(?:skills|actions)\/([a-z_]+)/);if(t){let i=t[1];if(Yt.includes(i))return i}let n=e;if(Yt.includes(n))return n;let r=pt(a);return Yt.includes(r)?r:null}h(Bn,"classifyLabyrinthSkillZone");function Qt(a){let e=typeof a=="string"?a.toLowerCase():"";return e.includes("combat")||e.includes("battle")||e.includes("fight")||e.includes("战斗")?"combat":e.includes("skill")||e.includes("gather")||e.includes("craft")||e.includes("生活")||e.includes("技能")?"skilling":e.includes("treasure")||e.includes("chest")||e.includes("loot")||e.includes("宝藏")||e.includes("宝箱")?"treasure":e.includes("descend")||e.includes("stair")||e.includes("exit")||e.includes("传送")||e.includes("下层")?"descend":"portal"}h(Qt,"normalizeLabyrinthRoomType");function Jt(a){if(!a)return null;let e=a.trim();if(!e)return null;let t=e.replace(/^\/monsters\//i,"").replace(/^.*\//,"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");if(t&&t in ft)return t;for(let[n,r]of Object.entries(Ge))if(e.includes(r)||e.toLowerCase().includes(n.replace(/_/g," ")))return n;return t||null}h(Jt,"normalizeLabyrinthMonsterSlug");function Mn(a){return a&&a in ft?ft[a]:"smash"}h(Mn,"getLabyrinthMonsterCombatStyle");function Rr(a){let e=a;if(typeof e=="string")try{e=JSON.parse(e)}catch{return[]}if(!Array.isArray(e))return[];let t=[];for(let n of e)if(Array.isArray(n)&&typeof n[0]=="number"&&typeof n[1]=="number")t.push({x:n[0],y:n[1]});else if(n&&typeof n=="object"){let r=n;typeof r.x=="number"&&typeof r.y=="number"&&t.push({x:r.x,y:r.y})}return t}h(Rr,"parseLabyrinthPathData");function kn(a,e,t){if(Array.isArray(a)){let n=a[t];if(Array.isArray(n)&&n[e]&&typeof n[e]=="object")return n[e]}else if(a&&typeof a=="object"){let n=a[`${e},${t}`];if(n&&typeof n=="object")return n}return null}h(kn,"lookupLabyrinthCell");function Br(a,e=!1){let t=a.roomData;if(typeof t=="string")try{t=JSON.parse(t)}catch{t=null}let n=Rr(a.pathData);if(n.length>0){let c=kn(t,n[0].x,n[0].y);if(c)return c}for(let c of[a.currentRoom,a.activeRoom,a.room])if(c&&typeof c=="object"&&!Array.isArray(c)){let l=c;if(l.roomType||l.monsterHrid||l.skillHrid)return l}let r=a.currentPos??a.currentPosition??a.playerPos;if(r&&typeof r.x=="number"&&typeof r.y=="number"){let c=kn(t,r.x,r.y);if(c)return c}let i=h(c=>!!(c.isCurrent||c.active||c.inProgress||c.isActive),"isMarked"),o=h(c=>{let l=c.find(i);if(l)return l;if(e){let d=c.find(s=>{let u=Qt(s.roomType);return(u==="skilling"||u==="combat")&&!s.cleared});if(d)return d}return c.find(d=>typeof d.roomType=="string"&&!String(d.roomType).includes("empty")&&!d.cleared)??c.find(d=>typeof d.roomType=="string")??c[0]??null},"pickFromList");if(t&&typeof t=="object"&&!Array.isArray(t)){let c=t;return c.roomType||c.monsterHrid||c.skillHrid?c:o(Object.values(c).filter(l=>!!(l&&typeof l=="object")))}if(Array.isArray(t)){let c=[];for(let l of t)if(Array.isArray(l))for(let d of l)d&&typeof d=="object"&&c.push(d);else l&&typeof l=="object"&&c.push(l);return o(c)}return null}h(Br,"findActiveLabyrinthRoom");function Dr(a,e,t){if(!Array.isArray(a))return[];let n=[];return a.forEach((r,i)=>{if(!r||typeof r!="object")return;let o=r,c=typeof o.hrid=="string"&&o.hrid||typeof o.monsterHrid=="string"&&o.monsterHrid||null,l=Jt(c)??e,s=(typeof o.name=="string"&&o.name.trim()?o.name.trim():null)??(l&&Ge[l])??(l?we(l):`Labyrinth Foe ${i+1}`),u=o.combatDetails??{},p=et(u.maxHitpoints??o.maxHitpoints??o.maxHp,Math.max(1200,(t??100)*18)),m=tt(u.currentHitpoints??o.currentHitpoints??o.hp,p),f=et(u.maxManapoints??o.maxManapoints,300),b=tt(u.currentManapoints??o.currentManapoints,f),g=Zt(o),v=$t(o,g),w=l&&l in ft?ft[l]:Vt(u.combatStats??o.combatStats)??Ye(v??l??"");n.push({id:`labyrinth_enemy_${i}_${l??"foe"}`,name:s,isAlly:!1,monsterId:l,hp:Math.max(0,Math.round(m)),maxHp:Math.max(1,Math.round(p)),mp:Math.max(0,Math.round(b)),maxMp:Math.max(1,Math.round(f)),alive:m>0,combatStyle:w,weaponTier:"novice",castingAbilityName:v,castProgress:typeof o.castProgress=="number"?K(o.castProgress):0,castSeq:typeof o.castSeq=="number"?o.castSeq:0,...g})}),n}h(Dr,"parseLabyrinthBattleMonsters");function Or(a){if(!a||typeof a!="object")return null;let e=a,t=e.state&&typeof e.state=="object"?e.state:e,n=t.characterLabyrinth,r=t.labyrinthRoomProgress,i=t.labyrinthBattleMonsters,o=!!(n&&typeof n=="object"),c=Array.isArray(i)&&i.length>0,l=j(r)||!!(r&&typeof r=="object");if(!o&&!c&&!l)return null;let d=n?.currentFloor??n?.floor,s=j(d)&&d>=1?Math.round(d):1,u=o?Br(n,c||l):null,p=u?.roomType??n?.roomType??(c?"/labyrinth_room_types/combat":void 0),m=c?"combat":Qt(p),f=Bn(be(u?.skillHrid)||be(n?.skillHrid)),b=c&&i[0]&&typeof i[0]=="object"?i[0]:null,g=Jt(be(u?.monsterHrid)||be(b?.hrid)||be(b?.monsterHrid)),v=u?.recommendedLevel??u?.targetLevel??u?.monsterLevel??b?.level??b?.targetLevel,w=j(v)&&v>0?Math.round(v):null,x=Dr(i,g,w),y=Hn(t),E=x[0]?.name??be(b?.name)??(g&&Ge[g])??(g?we(g):null),S=0,I=null,A=null,R=!1;if(j(r))S=K(r>1?r/100:r);else if(r&&typeof r=="object"){let C=r;j(C.currentWorkValue)&&j(C.targetWorkValue)&&C.targetWorkValue>0?S=K(C.currentWorkValue/C.targetWorkValue):j(C.targetLevel)&&C.targetLevel>0?(S=K((j(C.currentEnhLevel)?C.currentEnhLevel:0)/C.targetLevel),c||(m="skilling",f||(f="enhancing"))):j(C.progress)?S=K(C.progress>1?C.progress/100:C.progress):j(C.currentProgress)?S=j(C.maxProgress)&&C.maxProgress>0?K(C.currentProgress/C.maxProgress):K(C.currentProgress):j(C.current)&&j(C.target)&&C.target>0&&(S=K(C.current/C.target));let T=C.remainingSec??C.remainingSeconds??C.remainingTime??C.timeRemaining;if(j(T)&&T>=0)I=T>1e3?Math.round(T/1e3):Math.round(T);else if(typeof C.endTime=="string"||typeof C.expiresAt=="string"){let M=Date.parse(String(C.endTime??C.expiresAt));Number.isFinite(M)&&(I=Math.max(0,Math.round((M-Date.now())/1e3)))}else j(C.actionCounter)&&j(C.actionTimeMs)&&C.actionTimeMs>0&&(I=Math.max(0,Math.round(120-C.actionCounter*C.actionTimeMs/1e3)));j(C.doubleProgressCount)&&(A=C.doubleProgressCount),(C.isDoubleProgress===!0||C.doubleProgress===!0)&&(R=!0)}!c&&(m==="portal"||m==="descend")&&(l||m==="portal"&&f)&&(m="skilling");let D=!!(c||l||o&&(n.isActive===!0||n.inLabyrinth===!0)||u&&(u.inProgress===!0||u.isActive===!0));return{telemetry:Object.freeze({active:D,floor:s,roomType:m,skillZone:f,monsterId:g,monsterName:E,monsterLevel:w,roomProgress:S,remainingSec:I,doubleProgressSeq:0}),battleAllies:y,battleMonsters:x,doubleProgressCount:A,isDoubleProgress:R,hasLiveBattleMonsters:c,hasLiveRoomProgress:l}}h(Or,"extractLabyrinthState");function Fr(a){if(!a||typeof a!="object")return-1;let e=a,t=-1;if(e.characterLabyrinth&&typeof e.characterLabyrinth=="object"){t=Math.max(t,20);let n=e.characterLabyrinth;typeof n.currentFloor=="number"&&(t+=20),(n.roomData||n.currentRoom)&&(t+=30)}return e.labyrinthRoomProgress!==void 0&&e.labyrinthRoomProgress!==null&&(t=Math.max(t,10)+25),Array.isArray(e.labyrinthBattleMonsters)&&e.labyrinthBattleMonsters.length>0&&(t=Math.max(t,10)+40),t}h(Fr,"scoreLabyrinthCandidate");function Nr(a,e,t=6e3){let n=Kt(a,e,t,r=>Rn(r,Fr,Or,!0));return n?{data:n.val,fiber:n.fiber}:null}h(Nr,"findLiveLabyrinthFiberState");function zr(a){let e=F(O.labyrinthPanel,a);if(!e||typeof e.offsetParent<"u"&&e.offsetParent===null)return null;let t=(e.textContent??"").trim(),n=t.match(/(?:Floor|F|第)\s*(\d+)/i),r=n?Math.max(1,Number.parseInt(n[1],10)):1,i=t.match(/(\d+)\s*s\b/i),o=i?Number.parseInt(i[1],10):null,c=t.match(/(\d+(?:\.\d+)?)\s*%/),l=c?K(Number.parseFloat(c[1])/100):0,d=Bn(t),s=Jt(t),u=s?"combat":d?"skilling":Qt(t);return Object.freeze({active:!0,floor:r,roomType:u,skillZone:d,monsterId:s,monsterName:s?Ge[s]??we(s):null,monsterLevel:null,roomProgress:l,remainingSec:o,doubleProgressSeq:0})}h(zr,"readDomLabyrinthFallback");function Tn(a,e=45){if(!a)return null;try{let t=a,n=Object.keys(t).find(l=>/^__react(?:Fiber|Container|Props)\$/.test(l)),r=n?t[n]:void 0;if(!r||typeof r!="object")return null;let i=r.memoizedProps??r,o={};for(let l of["actionHrid","actionName","primaryItemHash","monsterName"])typeof i[l]=="string"&&(o[l]=i[l]);typeof i.progress=="number"&&(o.progress=K(i.progress)),typeof i.currentCount=="number"&&(o.currentCount=i.currentCount),typeof i.maxCount=="number"&&(o.maxCount=i.maxCount);let c=h(l=>{let d=l.stateNode,s=l.memoizedProps;return(d&&typeof d=="object"?Qe(d.gameCore)??Qe(d.state):null)??(s&&typeof s=="object"?Qe(s.gameCore)??Qe(s):null)},"inspectNode");for(let[l,d]of[["return",e],["child",Math.min(20,e)]]){let s=r;for(let u=0;u<d&&s;u++){let p=c(s);if(p)return{...o,...p};s=s[l]}}return Object.keys(o).length>0?o:null}catch{return null}}h(Tn,"readFiberSnapshot");function Xr(a,e){return e.zone==="idle"||a.zone!==e.zone||!(a.actionHrid&&e.actionHrid?a.actionHrid===e.actionHrid:a.actionName===e.actionName)?!1:typeof e.currentCount=="number"&&typeof a.currentCount=="number"?e.currentCount>a.currentCount?!0:a.progress>.85&&e.progress<.15:a.progress>.65&&e.progress<.35||a.progress<.99&&e.progress>=.99}h(Xr,"detectActionCompletion");function Wr(a){let e=[];for(let t of O.lootEntry)try{let n=a.querySelectorAll(t);for(let r of n){let i=r.getAttribute("data-mwi-loot")??(r.textContent??"").trim(),o=r.getAttribute("data-amount"),c=o?Number.parseInt(o,10):1;if(i&&e.push({item:i,amount:Number.isFinite(c)?c:1,timestamp:Date.now()}),e.length>=6)return e}}catch{}return e}h(Wr,"readLootDeltas");function Yr(a){let e=[];for(let t of O.xpEntry)try{let n=a.querySelectorAll(t);for(let r of n){let i=r.getAttribute("data-mwi-xp")??(r.textContent??"").trim(),o=r.getAttribute("data-amount"),c=o?Number.parseFloat(o):0;if(i&&e.push({skill:i,amount:Number.isFinite(c)?c:0,timestamp:Date.now()}),e.length>=6)return e}}catch{}return e}h(Yr,"readXpDeltas");function At(a){if(!a)return{current:null,max:null};let e=a.getAttribute("aria-valuenow")??a.getAttribute("data-hp"),t=a.getAttribute("aria-valuemax")??a.getAttribute("data-max-hp");if(e!==null){let r=Number.parseFloat(e),i=t!==null?Number.parseFloat(t):null;if(Number.isFinite(r))return{current:Math.max(0,r),max:i!==null&&Number.isFinite(i)&&i>0?i:null}}let n=(a.textContent??"").match(/(\d+(?:,\d+)*)\s*\/\s*(\d+(?:,\d+)*)/);if(n){let r=Number.parseInt(n[1].replace(/,/g,""),10),i=Number.parseInt(n[2].replace(/,/g,""),10);if(Number.isFinite(r)&&Number.isFinite(i)&&i>0)return{current:Math.max(0,r),max:i}}return{current:null,max:null}}h(At,"parseHpPair");function Gr(a){let e=F(O.combatUnitSplatsContainer,a)??a,t=[];for(let n of O.combatUnitSplat)try{for(let r of e.querySelectorAll(n)){let i=typeof r.className=="string"?r.className:r.getAttribute("class")??"",o=i.includes("CombatUnit_damage")?"damage":i.includes("CombatUnit_heal")?"heal":i.includes("CombatUnit_miss")?"miss":null;if(!o)continue;let c=(r.textContent??"").replace(/[^0-9]/g,""),l=c?Number.parseInt(c,10):0;Number.isFinite(l)&&t.push({kind:o,amount:l})}if(t.length>0)break}catch{}return t}h(Gr,"readUnitDomSplats");function Ln(a,e,t,n,r,i,o){let c=F(a,r);if(!c)return[];let l=[];for(let s of O.combatUnit)try{let u=c.querySelectorAll(s);if(u.length>0){for(let p=0;p<Math.min(5,u.length);p++)l.push(u[p]);break}}catch{}let d=[];for(let s=0;s<l.length;s++){let u=l[s],p=F(O.combatUnitName,u),m=u.getAttribute("data-mwi-unit-name")??(p?.textContent??"").trim()??(e?`Hero ${s+1}`:`Monster ${s+1}`),f=F(O.combatUnitHp,u),b=F(O.combatUnitMp,u),g=F(O.combatUnitCastName,u),v=F(O.progressBar,u),w=At(f),x=At(b),y=w.max??1e3,E=w.current??y,S=x.max??300,I=x.current??S,A=u.getAttribute("data-mwi-unit-cast")??((g?.textContent??"").trim()||null),R=e?null:Ut(u.getAttribute("data-mwi-monster-id")??m,t),D=`${e?"ally":"enemy"}_${s}_${R??m}`,C=u.getAttribute("data-mwi-style"),T;if(C)T=Ye(C),i?.set(D,T);else if(A&&!ht(A)){let k=Ye(A);k!=="slash"&&i?.set(D,k),T=k!=="slash"?k:i?.get(D)??"slash"}else T=i?.get(D)??Ye(m);let M=Gr(u);o&&M.length>0&&o.set(D,M),d.push({id:D,name:m||(e?`Hero ${s+1}`:`Monster ${s+1}`),isAlly:e,monsterId:R,hp:E,maxHp:y,mp:I,maxMp:S,alive:E>0,combatStyle:T,weaponTier:e?n:"novice",castingAbilityName:A,castProgress:Pn(v),castSeq:Number.parseInt(u.getAttribute("data-mwi-cast-seq")??"0",10)||0})}return d}h(Ln,"readDomCombatActors");function En(a,e,t,n,r,i,o,c){let l=Ie(a),d=r&&r>0?r:1200,s=n!==null?Math.max(0,n):d,u=o&&o>0?o:5e3,p=i!==null?Math.max(0,i):u,m=t?Ut(t,a):l.defaultMonsters[0]??"ancient_dragon",f=t||we(m);return{allies:[{id:`ally_0_${e}`,name:e||"Adventurer",isAlly:!0,monsterId:null,hp:s,maxHp:d,mp:360,maxMp:400,alive:s>0,combatStyle:Ye(c.weaponHrid),weaponTier:c.weaponTier,castingAbilityName:"Auto Attack",castProgress:0,castSeq:0}],enemies:[{id:`enemy_0_${m}`,name:f,isAlly:!1,monsterId:m,hp:p,maxHp:u,mp:200,maxMp:200,alive:p>0,combatStyle:"slash",weaponTier:"novice",castingAbilityName:null,castProgress:0,castSeq:0}]}}h(En,"buildFallbackActors");var Mt=class{static{h(this,"MwiStateMirror")}pollIntervalMs;root;listeners=new Set;state=bt;overrideState=null;timerId=null;running=!1;nextCombatEventId=1;pendingCombatEvents=[];swingSeq=0;bossSwingSeq=0;combatMode="live";cachedBattleFiber=null;cachedSkillingFiber=null;cachedLabyrinthFiber=null;prevLabyrinthRoomKey=null;prevLabyrinthProgress=0;prevLabyrinthStepDelta=0;prevDoubleProgressCount=null;labyrinthDoubleProgressSeq=0;lastLabyrinthDoubleCount=null;lastLabyrinthIsDouble=!1;prevRecentLootCounter=null;lastRecentLootCounter=null;prevEnhancingLevel=null;prevEnhancingItemBase=null;localCycleActionKey=null;localCycleStartMs=0;localCycleLastCount=null;stickyActorStyles=new Map;prevDomSplatSigs=new Map;pendingDomSplats=new Map;handleVisibilityChange=h(()=>{this.running&&(typeof document<"u"&&document.hidden?this.clearTimer():(this.pollOnce(),this.scheduleTimer()))},"handleVisibilityChange");constructor(e){this.pollIntervalMs=Math.max(250,e?.pollIntervalMs??500),this.root=e?.root??document}getState(){return this.state}subscribe(e){return this.listeners.add(e),e(this.state),()=>{this.listeners.delete(e)}}start(){this.running||(this.running=!0,typeof document<"u"&&document.addEventListener("visibilitychange",this.handleVisibilityChange),this.pollOnce(),(typeof document>"u"||!document.hidden)&&this.scheduleTimer())}stop(){this.running=!1,this.clearTimer(),typeof document<"u"&&document.removeEventListener("visibilitychange",this.handleVisibilityChange)}setDemoMode(e){this.combatMode=e?"demo":"live",this.pollOnce()}pushCombatEvent(e){let t=this.nextCombatEventId++,n=Object.freeze({id:t,source:e.source,amount:Math.max(0,Math.round(e.amount)),isCrit:!!e.isCrit,isAoE:!!e.isAoE,timestamp:e.timestamp??Date.now()});this.pendingCombatEvents.push(n),this.pendingCombatEvents.length>12&&this.pendingCombatEvents.splice(0,this.pendingCombatEvents.length-12),n.source==="player"?this.swingSeq+=1:this.bossSwingSeq+=1,this.pollOnce()}setOverrideState(e){this.overrideState=e,this.pollOnce()}setMockLabyrinthState(e){if(!e){this.setOverrideState(null);return}let t={...Ze,active:!0,...e},n=t.active&&t.roomType==="combat",r=t.monsterId??(n?"shadow_archer":null),i=t.monsterName??(r?Ge[r]??we(r):null);this.setOverrideState({zone:"labyrinth",actionName:n?`Labyrinth F${t.floor} · ${i??"Combat"}`:t.roomType==="skilling"?`Labyrinth F${t.floor} · ${t.skillZone??"Skilling"}`:`Labyrinth F${t.floor} · ${t.roomType}`,actionHrid:t.roomType==="skilling"&&t.skillZone?`/actions/${t.skillZone}/labyrinth_challenge`:"/actions/labyrinth/explore",progress:t.roomProgress,monsterName:i,labyrinth:{...t,monsterId:r,monsterName:i}})}pollOnce(){let e=this.readSnapshot(),n=e.zone!=="idle"&&e.zone===this.state.zone&&(this.state.actionHrid&&e.actionHrid?this.state.actionHrid===e.actionHrid:this.state.actionName===e.actionName)&&this.lastRecentLootCounter!==null&&this.prevRecentLootCounter!==null&&this.lastRecentLootCounter>this.prevRecentLootCounter;this.prevRecentLootCounter=this.lastRecentLootCounter;let r=Xr(this.state,e)||n,i=r?this.state.completionCount+1:e.zone!==this.state.zone?0:this.state.completionCount,o=e.skilling.enhancingOutcome,c=e.skilling.enhancingLevel;if(e.zone==="enhancing"){let T=e.primaryItemHash?e.primaryItemHash.split("::")[0]:e.actionHrid;o==="none"&&c!==null&&this.prevEnhancingLevel!==null&&T===this.prevEnhancingItemBase&&(c>this.prevEnhancingLevel?o="success":c<this.prevEnhancingLevel&&(o="fail")),this.prevEnhancingLevel=c,this.prevEnhancingItemBase=T??null}else this.prevEnhancingLevel=null,this.prevEnhancingItemBase=null;let l=e.skilling.recentYieldLabel;!l&&r&&(e.skilling.maxCount>0&&e.skilling.currentCount>0?l=`${e.skilling.currentCount}/${e.skilling.maxCount}`:l="+1");let d=Object.freeze({...e.skilling,enhancingOutcome:o,recentYieldLabel:l}),s=e.labyrinth,u=s.doubleProgressSeq;if(s.active){let T=`${s.floor}:${s.roomType}:${s.skillZone??""}:${s.monsterId??""}`;if(this.prevLabyrinthRoomKey!==T)this.prevLabyrinthRoomKey=T,this.prevLabyrinthProgress=s.roomProgress,this.prevLabyrinthStepDelta=0,this.prevDoubleProgressCount=this.lastLabyrinthDoubleCount,u>this.labyrinthDoubleProgressSeq&&(this.labyrinthDoubleProgressSeq=u);else{let M=s.roomProgress-this.prevLabyrinthProgress,k=this.lastLabyrinthDoubleCount!==null&&this.prevDoubleProgressCount!==null&&this.lastLabyrinthDoubleCount>this.prevDoubleProgressCount,_=M>=.15||this.prevLabyrinthStepDelta>.005&&M>=this.prevLabyrinthStepDelta*1.75&&M>=.04;(k||this.lastLabyrinthIsDouble||_)&&(this.labyrinthDoubleProgressSeq+=1),M>.005&&!_&&(this.prevLabyrinthStepDelta=M),this.prevLabyrinthProgress=s.roomProgress,this.prevDoubleProgressCount=this.lastLabyrinthDoubleCount}u=Math.max(u,this.labyrinthDoubleProgressSeq)}else this.prevLabyrinthRoomKey=null,this.prevLabyrinthProgress=0,this.prevLabyrinthStepDelta=0,this.prevDoubleProgressCount=null;let p=Object.freeze({...s,doubleProgressSeq:u}),m=this.state.combat,f=e.combat,b=[],g=!1,v=!1,w=h(T=>{b.push(Object.freeze({id:this.nextCombatEventId++,...T,timestamp:e.updatedAt}))},"pushActEv"),x=e.zone==="combat"||p.active&&p.roomType==="combat";if(x){let T=new Map([...m.allies,...m.enemies].map(_=>[_.id,_])),M=f.enemies.find(_=>_.alive)??f.enemies[0]??null,k=f.allies.find(_=>_.alive)??f.allies[0]??null;for(let _ of[...f.allies,...f.enemies]){let P=T.get(_.id),X=_.isAlly?M:k,Q=typeof _.attackAttemptCounter=="number"&&typeof P?.attackAttemptCounter=="number"?_.attackAttemptCounter-P.attackAttemptCounter:0,ee=P!==void 0&&(_.castSeq>P.castSeq||P.castProgress>.72&&_.castProgress<.25);if(_.alive&&(Q>0||ee)){let H=Gt(_.preparingAbilityHrid)??Gt(P?.preparingAbilityHrid)??(ht(_.castingAbilityName)?null:_.castingAbilityName)??(ht(P?.castingAbilityName)?null:P?.castingAbilityName)??"Auto Attack";_.isAlly?this.swingSeq+=1:this.bossSwingSeq+=1,w({actorId:_.id,targetId:X?.id??null,isAlly:_.isAlly,abilityName:H,combatStyle:_.combatStyle,amount:0,isCrit:!1,kind:ht(H)?"auto_attack":"ability_cast"})}let G=typeof _.criticalDamageSplatCounter=="number"&&typeof P?.criticalDamageSplatCounter=="number"?Math.max(0,_.criticalDamageSplatCounter-P.criticalDamageSplatCounter):0,U=typeof _.damageSplatCounter=="number"&&typeof P?.damageSplatCounter=="number"?Math.max(0,_.damageSplatCounter-P.damageSplatCounter):0,Z=P?Math.max(0,Math.round(P.hp-_.hp)):0,ae=this.pendingDomSplats.get(_.id)??[],L=ae.find(H=>H.kind==="damage"&&H.amount>0)?.amount??0;if(G>0||U>0){let H=G>0,B=_.isAlly?M:k;w({actorId:B?.id??_.id,targetId:_.id,isAlly:!_.isAlly,abilityName:B?.castingAbilityName??"Auto Attack",combatStyle:B?.combatStyle??"slash",amount:Z>0?Z:L,isCrit:H,kind:H?"crit":"damage"}),!_.isAlly&&_.id===f.enemies[0]?.id&&(g=!0),_.isAlly&&_.id===f.allies[0]?.id&&(v=!0)}if(ae.length>0){let H=ae.map(B=>`${B.kind}:${B.amount}`).join("|");if(this.prevDomSplatSigs.get(_.id)!==H){this.prevDomSplatSigs.set(_.id,H);for(let B of ae)if(B.kind==="heal"&&B.amount>0)w({actorId:_.id,targetId:_.id,isAlly:_.isAlly,abilityName:_.castingAbilityName??"Heal",combatStyle:_.combatStyle,amount:B.amount,isCrit:!1,kind:"heal"});else if(B.kind==="damage"&&B.amount>0&&U===0&&G===0){let te=_.isAlly?M:k;w({actorId:te?.id??_.id,targetId:_.id,isAlly:!_.isAlly,abilityName:te?.castingAbilityName??"Auto Attack",combatStyle:te?.combatStyle??"slash",amount:B.amount,isCrit:!1,kind:"damage"})}}}else this.prevDomSplatSigs.delete(_.id)}}let y=[];if(x&&!g&&m.bossHp!==null&&f.bossHp!==null&&f.bossHp<m.bossHp){let T=Math.round(m.bossHp-f.bossHp);T>0&&(this.swingSeq+=1,y.push(Object.freeze({id:this.nextCombatEventId++,source:"player",amount:T,isCrit:f.bossMaxHp?T>=f.bossMaxHp*.14:T>=450,isAoE:!1,timestamp:e.updatedAt})))}if(x&&!v&&m.playerHp!==null&&f.playerHp!==null&&f.playerHp<m.playerHp){let T=Math.round(m.playerHp-f.playerHp);T>0&&(this.bossSwingSeq+=1,y.push(Object.freeze({id:this.nextCombatEventId++,source:"boss",amount:T,isCrit:!1,isAoE:!!f.aoeTelegraph?.active,timestamp:e.updatedAt})))}let E=Object.freeze([...f.events.length>0?f.events:[],...this.pendingCombatEvents,...y].slice(-12));this.pendingCombatEvents=[];let S=Object.freeze([...f.actionEvents,...b].slice(-16)),I=Object.freeze({mode:f.mode,combatZoneId:f.combatZoneId,allies:Object.freeze(f.allies.map(T=>Object.freeze({...T}))),enemies:Object.freeze(f.enemies.map(T=>Object.freeze({...T}))),actionEvents:S,events:E,swingSeq:Math.max(f.swingSeq,this.swingSeq),bossSwingSeq:Math.max(f.bossSwingSeq,this.bossSwingSeq),playerHp:f.playerHp,playerMaxHp:f.playerMaxHp,bossHp:f.bossHp,bossMaxHp:f.bossMaxHp,equipment:Object.freeze({...f.equipment}),aoeTelegraph:f.aoeTelegraph?Object.freeze({...f.aoeTelegraph}):null}),A=Object.freeze({...e,recentLoot:Object.freeze([...e.recentLoot]),recentXp:Object.freeze([...e.recentXp]),completionCount:i,combat:I,skilling:d,labyrinth:p}),R=h((T,M)=>!M||T.id!==M.id||T.hp!==M.hp||T.combatStyle!==M.combatStyle||T.castingAbilityName!==M.castingAbilityName||T.attackAttemptCounter!==M.attackAttemptCounter||T.damageSplatCounter!==M.damageSplatCounter||T.criticalDamageSplatCounter!==M.criticalDamageSplatCounter,"actorDiff"),D=A.combat.allies.some((T,M)=>R(T,this.state.combat.allies[M]))||A.combat.enemies.some((T,M)=>R(T,this.state.combat.enemies[M])),C=r||D||A.zone!==this.state.zone||A.actionName!==this.state.actionName||A.actionHrid!==this.state.actionHrid||Math.abs(A.progress-this.state.progress)>.005||A.currentCount!==this.state.currentCount||A.maxCount!==this.state.maxCount||A.primaryItemHash!==this.state.primaryItemHash||A.monsterName!==this.state.monsterName||A.characterName!==this.state.characterName||A.recentLoot.length!==this.state.recentLoot.length||A.recentXp.length!==this.state.recentXp.length||A.combat.mode!==this.state.combat.mode||A.combat.combatZoneId!==this.state.combat.combatZoneId||A.combat.allies.length!==this.state.combat.allies.length||A.combat.enemies.length!==this.state.combat.enemies.length||A.combat.actionEvents.length>0||A.combat.swingSeq!==this.state.combat.swingSeq||A.combat.bossSwingSeq!==this.state.combat.bossSwingSeq||A.combat.bossHp!==this.state.combat.bossHp||A.combat.playerHp!==this.state.combat.playerHp||A.combat.equipment.weaponTier!==this.state.combat.equipment.weaponTier||A.combat.equipment.armorTier!==this.state.combat.equipment.armorTier||A.combat.aoeTelegraph?.active!==this.state.combat.aoeTelegraph?.active||(A.combat.aoeTelegraph?.progress??-1)!==(this.state.combat.aoeTelegraph?.progress??-1)||A.combat.events.length>0||A.skilling.tierPalette!==this.state.skilling.tierPalette||A.skilling.targetItemHrid!==this.state.skilling.targetItemHrid||A.skilling.activeToolHrid!==this.state.skilling.activeToolHrid||A.skilling.enhancingOutcome!==this.state.skilling.enhancingOutcome||A.skilling.enhancingLevel!==this.state.skilling.enhancingLevel||A.skilling.queueLength!==this.state.skilling.queueLength||A.skilling.alchemyMode!==this.state.skilling.alchemyMode||A.equipment.maxEnhancement!==this.state.equipment.maxEnhancement||A.equipment.weaponEnhancement!==this.state.equipment.weaponEnhancement||Object.keys(A.equipment.slots).length!==Object.keys(this.state.equipment.slots).length||A.labyrinth.active!==this.state.labyrinth.active||A.labyrinth.floor!==this.state.labyrinth.floor||A.labyrinth.roomType!==this.state.labyrinth.roomType||A.labyrinth.skillZone!==this.state.labyrinth.skillZone||A.labyrinth.monsterId!==this.state.labyrinth.monsterId||Math.abs(A.labyrinth.roomProgress-this.state.labyrinth.roomProgress)>.005||A.labyrinth.remainingSec!==this.state.labyrinth.remainingSec||A.labyrinth.doubleProgressSeq!==this.state.labyrinth.doubleProgressSeq;if(this.state=A,C)for(let T of this.listeners)try{T(this.state)}catch{}return this.state}scheduleTimer(){this.clearTimer(),this.timerId=setInterval(()=>{if(typeof document<"u"&&document.hidden){this.clearTimer();return}this.pollOnce()},this.pollIntervalMs)}clearTimer(){this.timerId!==null&&(clearInterval(this.timerId),this.timerId=null)}readSnapshot(){let e=Date.now();if(this.overrideState){this.lastLabyrinthDoubleCount=null,this.lastLabyrinthIsDouble=!1;let W=this.overrideState.actionName??this.state.actionName??"Idle",de=this.overrideState.actionHrid!==void 0?this.overrideState.actionHrid:null,se=this.overrideState.labyrinth,Ae=this.overrideState.zone??(se?.active?"labyrinth":pt(de??W)),J=se?{...Ze,...se,active:se.active??!0,roomProgress:K(se.roomProgress??this.overrideState.progress??0)}:Ae==="labyrinth"?{...Ze,active:!0,roomType:"portal"}:Ze,xe=J.active&&J.roomType==="combat",Y=this.overrideState.combat,dn=Y?.equipment?.weaponHrid??this.state.combat.equipment.weaponHrid,mn=Y?.equipment?.armorHrid??this.state.combat.equipment.armorHrid,hn={weaponTier:Y?.equipment?.weaponTier??jt(dn),armorTier:Y?.equipment?.armorTier??yn(mn),weaponHrid:dn,armorHrid:mn},pn=Y?.combatZoneId??(xe?"labyrinth_chamber":Ke(de)??Ke(W)??"dragon_planet"),mt=J.monsterId??"shadow_archer",zt=J.monsterName??Ge[mt]??we(mt),fn=(Ae==="combat"||xe)&&(!Y?.allies?.length||!Y?.enemies?.length)?En(pn,this.overrideState.characterName??this.state.characterName,xe?zt:this.overrideState.monsterName??null,Y?.playerHp??null,Y?.playerMaxHp??null,Y?.bossHp??null,Y?.bossMaxHp??null,hn):null,ur=Y?.enemies?.length?Y.enemies:xe?[{id:`labyrinth_enemy_0_${mt}`,name:zt,isAlly:!1,monsterId:mt,hp:Y?.bossHp??Math.max(1800,(J.monsterLevel??200)*16),maxHp:Y?.bossMaxHp??Math.max(1800,(J.monsterLevel??200)*16),mp:300,maxMp:300,alive:!0,combatStyle:Mn(mt),weaponTier:"novice",castingAbilityName:null,castProgress:0,castSeq:0}]:fn?.enemies??[],le=this.overrideState.skilling,bn=le?.targetSlug??qt(de),gn=this.overrideState.equipment??this.state.equipment,dr=le?.targetItemHrid!==void 0?le.targetItemHrid:Sn({primaryItemHash:this.overrideState.primaryItemHash??null,actionHrid:de}),mr=le?.activeToolHrid!==void 0?le.activeToolHrid:_n(Ae,gn,J),hr=le?.currentCount??this.overrideState.currentCount??0,pr=le?.maxCount??this.overrideState.maxCount??0;return{zone:Ae,actionName:W,actionHrid:de,progress:K(this.overrideState.progress??(J.active?J.roomProgress:0)),currentCount:this.overrideState.currentCount??null,maxCount:this.overrideState.maxCount??null,primaryItemHash:this.overrideState.primaryItemHash??null,monsterName:this.overrideState.monsterName??(xe?zt:null),characterName:this.overrideState.characterName??this.state.characterName,recentLoot:this.overrideState.recentLoot??this.state.recentLoot,recentXp:this.overrideState.recentXp??this.state.recentXp,completionCount:this.state.completionCount,equipment:gn,combat:{mode:Y?.mode??this.combatMode,combatZoneId:pn,allies:Y?.allies?.length?Y.allies:fn?.allies??[],enemies:ur,actionEvents:Y?.actionEvents??[],events:Y?.events??[],swingSeq:Y?.swingSeq??this.swingSeq,bossSwingSeq:Y?.bossSwingSeq??this.bossSwingSeq,playerHp:Y?.playerHp??null,playerMaxHp:Y?.playerMaxHp??null,bossHp:Y?.bossHp??null,bossMaxHp:Y?.bossMaxHp??null,equipment:hn,aoeTelegraph:Y?.aoeTelegraph??null},skilling:{actionHrid:le?.actionHrid??de,targetSlug:bn,targetItemHrid:dr,activeToolHrid:mr,tierPalette:le?.tierPalette??vn(de,bn,W),currentCount:hr,maxCount:pr,queueLength:le?.queueLength??(Ae==="idle"?0:1),durationSec:le?.durationSec??0,enhancingLevel:le?.enhancingLevel!==void 0?le.enhancingLevel:xn(this.overrideState.primaryItemHash??null,W),enhancingOutcome:le?.enhancingOutcome??"none",alchemyMode:le?.alchemyMode??wn(de,W),recentYieldLabel:le?.recentYieldLabel??null},labyrinth:J,updatedAt:e,source:"override"}}let t=F(O.headerAction,this.root),n=F(O.headerActionName,this.root),r=F(O.combatMonsterName,this.root),i=F(O.characterName,this.root),o=F(O.progressBar,this.root),c=F(O.reactRoot,this.root),l=F(O.combatPlayerHp,this.root),d=F(O.combatMonsterHp,this.root),s=F(O.equippedWeapon,this.root),u=F(O.equippedArmor,this.root),p=Tn(t??n)??Tn(c),m=Hr(c,this.cachedSkillingFiber);this.cachedSkillingFiber=m?m.fiber:null;let f=m?Qe(m.state):null,b=Ir(c,this.cachedBattleFiber);this.cachedBattleFiber=b?b.fiber:null;let g=b?Qe(b.props):null,v=Nr(c,this.cachedLabyrinthFiber);this.cachedLabyrinthFiber=v?v.fiber:null,this.lastLabyrinthDoubleCount=v?v.data.doubleProgressCount:null,this.lastLabyrinthIsDouble=v?v.data.isDoubleProgress:!1;let w=v?null:zr(this.root),x=v?v.data.telemetry:w??Ze,y=p||f||g?{...p??{},...g??{},...f??{}}:null;this.lastRecentLootCounter=typeof y?.recentLootCounter=="number"?y.recentLootCounter:null;let E=n?.getAttribute("data-action-hrid")??t?.getAttribute("data-action-hrid")??null,S=y?.actionHrid??E,I=(n?.textContent??"").trim(),A=r?.getAttribute("data-mwi-monster")??(r?.textContent??"").trim(),R=y?.monsterName??(A||null),D=y?.primaryItemHash??null,C=y?.actionName??I;!C&&S&&(C=(D?we(D):"")||R||we(S)||"Idle"),C||(C="Idle");let T=F(O.battlePanel,this.root),M=!!(T&&(typeof T.offsetParent>"u"||T.offsetParent!==null)),k=pt(S??C);k==="idle"&&S&&C&&(k=pt(C)),k==="idle"&&typeof document<"u"&&document.title&&(k=pt(document.title)),k==="idle"&&x.active&&(k="labyrinth"),k==="idle"&&(M||(y?.allies?.length||y?.enemies?.length))&&(k="combat"),k==="labyrinth"?x.active||(x=Object.freeze({...x,active:!0})):k!=="idle"&&x.active&&!v?.data.hasLiveBattleMonsters&&!v?.data.hasLiveRoomProgress&&(x=Object.freeze({...x,active:!1}));let _=x.active&&x.roomType==="combat",P=_?"labyrinth_chamber":Ke(S)??Ke(C)??"dragon_planet",X=Ar(o),Q=Pn(o),ee=k==="idle"?null:S??C,G=y?.currentCount??null;if(ee===null)this.localCycleActionKey=null,this.localCycleStartMs=0,this.localCycleLastCount=null;else if(ee!==this.localCycleActionKey){this.localCycleActionKey=ee,this.localCycleLastCount=G;let W=y?.actionUpdatedAt?Date.parse(y.actionUpdatedAt):NaN;this.localCycleStartMs=Number.isFinite(W)&&W<=e?W:e}else G!==null&&this.localCycleLastCount!==null&&G>this.localCycleLastCount?(this.localCycleLastCount=G,this.localCycleStartMs=e):G!==null&&(this.localCycleLastCount=G);let U=y?.progress??Q;if(y?.progress===void 0&&ee!==null&&(Q<=0||Q>=.995)){let W=X>0?X:Q>=.995&&k!=="combat"&&!_&&k!=="market"?4:0;if(W>0){let de=W*1e3;U=Math.max(0,e-this.localCycleStartMs)%de/de}}let Z=y?.characterName??((i?.textContent??"").trim()||"Adventurer"),ae=At(l),L=At(d),H=y?.weaponHrid??s?.getAttribute("data-mwi-weapon")??((s?.textContent??"").trim()||null),B=y?.armorHrid??u?.getAttribute("data-mwi-armor")??((u?.textContent??"").trim()||null),te={weaponTier:jt(H),armorTier:yn(B),weaponHrid:H,armorHrid:B},oe=new Map,ne=k==="combat"||_?Ln(O.battlePlayersArea,!0,P,te.weaponTier,this.root,this.stickyActorStyles,oe):[],ce=k==="combat"||_?Ln(O.battleMonstersArea,!1,P,"novice",this.root,this.stickyActorStyles,oe):[],Se=h((W,de)=>W?.length?W.map((se,Ae)=>{let J=de[Ae];if(J){let xe=oe.get(J.id);if(xe&&oe.set(se.id,xe),(!se.castingAbilityName||ht(se.castingAbilityName))&&J.castingAbilityName)return{...se,castingAbilityName:J.castingAbilityName,castProgress:J.castProgress}}return se}):de,"mergeDomCastAndSplats"),Ee=v?.data.battleAllies??[],me=Se(y?.allies?.length?y.allies:Ee,ne),ye=v?.data.battleMonsters??[],re=ye.length?Se(ye,ce):Se(y?.enemies,ce);this.pendingDomSplats=oe;let q=(k==="combat"||_)&&(!me.length||!re.length)?En(P,Z,_?x.monsterName??R:R,y?.playerHp??ae.current,y?.playerMaxHp??ae.max,y?.bossHp??L.current,y?.bossMaxHp??L.max,te):null,Ce=re.length?re:_&&x.monsterId?[{id:`labyrinth_enemy_0_${x.monsterId}`,name:x.monsterName??Ge[x.monsterId]??we(x.monsterId),isAlly:!1,monsterId:x.monsterId,hp:Math.max(1800,(x.monsterLevel??200)*16),maxHp:Math.max(1800,(x.monsterLevel??200)*16),mp:300,maxMp:300,alive:!0,combatStyle:Mn(x.monsterId),weaponTier:"novice",castingAbilityName:null,castProgress:0,castSeq:0}]:q?.enemies??[],Xe=Wr(this.root),ue=Yr(this.root),Ve=qt(S),$e=y?.equipment??In,pe=Sn({primaryItemHash:D,actionHrid:S,actionDetailMap:y?.actionDetailMap??null}),fe=_n(k,$e,x),ve=y?.recentLootItems?.[0],he=ve&&typeof ve=="object"&&typeof ve.count=="number"?`+${Math.max(1,Math.round(ve.count))}`:null;return{zone:k,actionName:C,actionHrid:S,progress:U,currentCount:y?.currentCount??null,maxCount:y?.maxCount??null,primaryItemHash:D,monsterName:R,characterName:Z,recentLoot:Xe,recentXp:ue,completionCount:this.state.completionCount,equipment:$e,combat:{mode:this.combatMode,combatZoneId:P,allies:me.length?me:q?.allies??[],enemies:Ce,actionEvents:[],events:[],swingSeq:this.swingSeq,bossSwingSeq:this.bossSwingSeq,playerHp:y?.playerHp??ae.current??me[0]?.hp??null,playerMaxHp:y?.playerMaxHp??ae.max??me[0]?.maxHp??null,bossHp:y?.bossHp??L.current??(re.find(W=>W.alive)??re[0])?.hp??null,bossMaxHp:y?.bossMaxHp??L.max??(re.find(W=>W.alive)??re[0])?.maxHp??null,equipment:te,aoeTelegraph:null},skilling:{actionHrid:S,targetSlug:Ve,targetItemHrid:pe,activeToolHrid:fe,tierPalette:vn(S,Ve,C),currentCount:y?.currentCount??0,maxCount:y?.maxCount??0,queueLength:y?.queueLength??(S?1:0),durationSec:X,enhancingLevel:xn(D,C),enhancingOutcome:"none",alchemyMode:wn(S,C),recentYieldLabel:he},labyrinth:x,updatedAt:e,source:y||v?"fiber":I||M||w?"dom":"idle"}}};var en=[.7,.45,1,0],Dn="mwi_pixel_world_prefs_v1",jr=28*1024;function qr(a){return typeof TextEncoder<"u"?new TextEncoder().encode(a).byteLength:a.length*2}h(qr,"getUtf8ByteLength");var _e=Object.freeze({mode:"banner",bannerOpacity:.7,compactHud:!0,worldMode:"fullscreen",fps:60}),Ur=12,Vr=60;function gt(a){return typeof a=="number"&&Number.isFinite(a)?Math.round(Math.min(1,Math.max(0,a))*100)/100:_e.bannerOpacity}h(gt,"normalizeBannerOpacity");function On(a,e="banner"){let t=e==="off"?0:gt(a),n=en.findIndex(i=>Math.abs(i-t)<.03);n<0&&(n=0);let r=en[(n+1)%en.length];return r<=0?{mode:"off",bannerOpacity:0}:{mode:e==="fullscreen"?"fullscreen":"banner",bannerOpacity:r}}h(On,"cycleBannerOpacityValue");function Fn(a){let e=a?.mode==="banner"||a?.mode==="fullscreen"||a?.mode==="off"?a.mode:_e.mode,t=gt(a?.bannerOpacity),n=typeof a?.compactHud=="boolean"?a.compactHud:_e.compactHud,r=a?.worldMode==="halfscreen"||a?.worldMode==="fullscreen"?a.worldMode:_e.worldMode,i=_e.fps;return typeof a?.fps=="number"&&Number.isFinite(a.fps)&&(i=Math.min(Vr,Math.max(Ur,Math.round(a.fps)))),{mode:e,bannerOpacity:t,compactHud:n,worldMode:r,fps:i}}h(Fn,"normalizePreferences");function $r(){let a=new Map;return{getItem(e){return a.has(e)?a.get(e)??null:null},setItem(e,t){a.set(e,t)}}}h($r,"createMemoryBackend");function kt(a){let e=a?.gm?.getValue??(typeof GM_getValue=="function"?GM_getValue:void 0),t=a?.gm?.setValue??(typeof GM_setValue=="function"?GM_setValue:void 0);if(typeof e=="function"&&typeof t=="function")return{getItem(r){try{let i=e(r);return typeof i=="string"?i:null}catch{return null}},setItem(r,i){if(!(qr(i)>=jr))try{t(r,i)}catch{}}};let n=a&&"localStorage"in a?a.localStorage:typeof globalThis<"u"&&"localStorage"in globalThis?globalThis.localStorage:null;if(n)try{let r="__mwi_pw_probe__";if(n.setItem(r,"1"),n.getItem(r)==="1")return{getItem(i){try{return n.getItem(i)}catch{return null}},setItem(i,o){try{n.setItem(i,o)}catch{}}}}catch{}return $r()}h(kt,"createStorageAdapter");function tn(a=kt()){try{let e=a.getItem(Dn);if(!e)return{..._e};let t=JSON.parse(e);return Fn(t)}catch{return{..._e}}}h(tn,"loadPreferences");function yt(a,e=kt()){let t=tn(e),n=Fn({...t,...a});try{e.setItem(Dn,JSON.stringify(n))}catch{}return n}h(yt,"savePreferences");var Zr="https://raw.githubusercontent.com/xiahuaaaa/mwi-pixel-world/main/assets/atlases",Kr=Object.freeze({"boss-arena":2,monsters:2,"vfx-flipbooks":1,"hero-paperdoll":1,"arcane-sanctuary":3,"indoor-workshop":4,"wilds-town":3}),Qr=Object.freeze({"boss-arena":Object.freeze(["backdrop_cavern","hero_magic_idle_0"]),monsters:Object.freeze(["magnetic_golem","shadow_archer","mimic","siren","cyclops"]),"vfx-flipbooks":Object.freeze(["vfx_vine_eruption_0","vfx_toxic_bloom_0","vfx_crescent_slash_0","vfx_heal_pillar_0","vfx_hit_spark_0"]),"hero-paperdoll":Object.freeze(["hero_base_f0","hero_base_f2","layer_cape_f0","layer_legs_f0","layer_feet_f0","layer_torso_plate_f0","layer_torso_robe_f0","layer_hands_f0","layer_head_helm","layer_head_hood","layer_head_chef","layer_head_crown","layer_head_hat"]),"arcane-sanctuary":Object.freeze(["hero_enhancing_0","hero_enhancing_2","hero_alchemy_0","hero_alchemy_2","burst_celestial_0","burst_crack_0"]),"indoor-workshop":Object.freeze(["hero_smithing_0","hero_cheesemaking_0","hero_crafting_0","hero_tailoring_0","hero_cooking_0","hero_brewing_0","station_cheese_press","cheese_burble","cheese_eternal","burst_spark_0"]),"wilds-town":Object.freeze(["hero_woodcutting_0","hero_foraging_0","hero_milking_0","burst_spark_0"])});function Xn(a,e){return e?.expectedVersion??Kr[a]??1}h(Xn,"getExpectedAtlasVersion");function Nn(a,e,t){if(!e||typeof e!="object"||!e.frames)return!1;let n=Xn(a,t);if(typeof e.version!="number"||e.version<n)return!1;let r=t?.requiredFrames??Qr[a]??[];for(let i of r)if(!e.frames[i])return!1;return!0}h(Nn,"isManifestCompatible");var Jr="mwi_pixel_world_atlas_cache_v1",nt="atlases",Pe="item_pixels",ea=2;function ta(a){return(a??(typeof window<"u"?window.__MWI_PIXEL_WORLD_ATLAS_BASE__:void 0)??Zr).replace(/\/+$/,"")}h(ta,"resolveAtlasBaseUrl");function Wn(a,e){return new Promise((t,n)=>{if(typeof GM_xmlhttpRequest!="function"){n(new Error("GM_xmlhttpRequest unavailable"));return}GM_xmlhttpRequest({method:"GET",url:a,responseType:e,onload(r){r.status>=200&&r.status<300?t(e==="text"?r.responseText??String(r.response??""):r.response):n(new Error(`GM_xmlhttpRequest HTTP ${r.status} for ${a}`))},onerror(r){n(r instanceof Error?r:new Error(`GM_xmlhttpRequest failed for ${a}`))}})})}h(Wn,"gmRequest");async function na(a){if(typeof GM_xmlhttpRequest=="function")try{return await Wn(a,"text")}catch{}let e=await fetch(a,{cache:"no-cache"});if(!e.ok)throw new Error(`HTTP ${e.status} loading ${a}`);return e.text()}h(na,"fetchTextSafe");async function ra(a){if(typeof GM_xmlhttpRequest=="function")try{let t=await Wn(a,"blob");if(t&&t.size>0)return t}catch{}let e=await fetch(a,{cache:"no-cache"});if(!e.ok)throw new Error(`HTTP ${e.status} loading ${a}`);return e.blob()}h(ra,"fetchBlobSafe");async function zn(a){if(typeof createImageBitmap=="function")try{return await createImageBitmap(a)}catch{}if(typeof Image<"u"&&typeof URL<"u"&&typeof URL.createObjectURL=="function")return new Promise((e,t)=>{let n=URL.createObjectURL(a),r=new Image;r.onload=()=>{URL.revokeObjectURL(n),e(r)},r.onerror=i=>{URL.revokeObjectURL(n),t(i)},r.src=n});throw new Error("No image decoder available (createImageBitmap / Image missing)")}h(zn,"decodeImageBlob");function vt(){return typeof indexedDB>"u"?Promise.resolve(null):new Promise(a=>{try{let e=indexedDB.open(Jr,ea);e.onupgradeneeded=()=>{let t=e.result;t.objectStoreNames.contains(nt)||t.createObjectStore(nt,{keyPath:"key"}),t.objectStoreNames.contains(Pe)||t.createObjectStore(Pe,{keyPath:"slug"})},e.onsuccess=()=>a(e.result),e.onerror=()=>a(null)}catch{a(null)}})}h(vt,"openAtlasDb");async function aa(a){let e=await vt();return e?new Promise(t=>{try{let i=e.transaction(nt,"readonly").objectStore(nt).get(a);i.onsuccess=()=>{e.close(),t(i.result??null)},i.onerror=()=>{e.close(),t(null)}}catch{e.close(),t(null)}}):null}h(aa,"readFromIdb");async function ia(a){let e=await vt();if(e)return new Promise(t=>{try{let n=e.transaction(nt,"readwrite");n.objectStore(nt).put(a),n.oncomplete=()=>{e.close(),t()},n.onerror=()=>{e.close(),t()}}catch{e.close(),t()}})}h(ia,"writeToIdb");var Tt=class{static{h(this,"AtlasCache")}baseUrlOverride;memoryCache=new Map;gpuTextures=new Map;inflight=new Map;lastLoadSource=null;deletedTextureCount=0;idbHits=0;networkLoads=0;constructor(e){this.baseUrlOverride=e?.baseUrl}getBaseUrl(){return ta(this.baseUrlOverride)}getDiagnostics(){return Object.freeze({lastLoadSource:this.lastLoadSource,loadedScenes:Object.freeze([...this.memoryCache.keys()]),activeGpuScenes:Object.freeze([...this.gpuTextures.keys()]),deletedTextureCount:this.deletedTextureCount,idbHits:this.idbHits,networkLoads:this.networkLoads})}async loadAtlas(e,t){let n=this.memoryCache.get(e);if(n&&Nn(e,n.manifest,t))return this.lastLoadSource="memory",n;let r=this.inflight.get(e);if(r)return r;let i=this.loadAtlasInternal(e,t).finally(()=>{this.inflight.delete(e)});return this.inflight.set(e,i),i}async loadAtlasInternal(e,t){let n=Xn(e,t),r=`${e}:v${n}`,i=await aa(r);if(i&&i.blob&&Nn(e,i.manifest,t))try{let b=await zn(i.blob),g={sceneId:e,manifest:i.manifest,image:b,source:"idb"};return this.memoryCache.set(e,g),this.lastLoadSource="idb",this.idbHits+=1,g}catch{}let o=this.getBaseUrl(),c=`${o}/${e}.json?v=${n}`,l=await na(c),d=JSON.parse(l),s=d.image||`${e}.webp`,u=`${o}/${s}?v=${n}`,p=await ra(u);await ia({key:r,sceneId:e,manifest:d,blob:p,cachedAt:Date.now()});let m=await zn(p),f={sceneId:e,manifest:d,image:m,source:"network"};return this.memoryCache.set(e,f),this.lastLoadSource="network",this.networkLoads+=1,f}getOrCreateWebGLTexture(e,t){let n=this.gpuTextures.get(t.sceneId);if(n)return n;let r=e.createTexture();return r?(e.bindTexture(e.TEXTURE_2D,r),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MIN_FILTER,e.NEAREST),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MAG_FILTER,e.NEAREST),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_WRAP_S,e.CLAMP_TO_EDGE),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_WRAP_T,e.CLAMP_TO_EDGE),e.texImage2D(e.TEXTURE_2D,0,e.RGBA,e.RGBA,e.UNSIGNED_BYTE,t.image),e.bindTexture(e.TEXTURE_2D,null),this.gpuTextures.set(t.sceneId,r),r):null}registerGpuTexture(e,t){this.gpuTextures.set(e,t)}evictScene(e,t){let n=!1,r=this.gpuTextures.get(t);r&&(e&&e.deleteTexture(r),this.gpuTextures.delete(t),this.deletedTextureCount+=1,n=!0);let i=this.memoryCache.get(t);if(i){if(typeof ImageBitmap<"u"&&i.image instanceof ImageBitmap)try{i.image.close()}catch{}this.memoryCache.delete(t),n=!0}return n}evictExcept(e,t){let n=new Set([...this.gpuTextures.keys(),...this.memoryCache.keys()]);if(typeof t=="string")n.delete(t);else if(Array.isArray(t))for(let i of t)n.delete(i);let r=0;for(let i of n)this.evictScene(e,i)&&(r+=1);return r}disposeAll(e){this.evictExcept(e,null)}};var ie=24,je=512,Yn=Math.floor(je/ie),Li=Yn*Yn,oa=110,qe=Object.freeze([16,19,34,255]),Gn=Object.freeze({primary:Object.freeze([.52,.58,.74]),highlight:Object.freeze([.78,.84,.96]),shadow:Object.freeze([.26,.3,.42])}),sa=[-.375,.125,.375,-.125];function rt(a){if(!a||typeof a!="string")return null;let e=a.trim().split("::")[0]?.replace(/^\/items\//,"").trim()??"";return e?e.toLowerCase():null}h(rt,"normalizeItemSlug");function la(a=typeof document<"u"?document:null){if(!a||typeof a.querySelectorAll!="function")return null;let e=a.querySelectorAll("svg use");for(let t=0;t<e.length;t++){let n=e[t],r=n.getAttribute("href")??n.getAttribute("xlink:href")??n.href?.baseVal??"";if(!r||!r.includes("items_sprite"))continue;let i=r.split("#")[0]?.trim();if(i)return i}return null}h(la,"discoverItemsSpriteUrl");function ca(a){let e=new Map;if(!a||typeof a!="string")return e;let t=/<symbol\b([^>]*)>([\s\S]*?)<\/symbol>/gi,n;for(;(n=t.exec(a))!==null;){let r=n[1]??"",i=n[2]??"",o=r.match(/\bid\s*=\s*["']([^"']+)["']/i);if(!o?.[1])continue;let c=o[1].trim();if(!c)continue;let d=r.match(/\bviewBox\s*=\s*["']([^"']+)["']/i)?.[1]?.trim()||"0 0 40 40";e.set(c,{id:c,viewBox:d,innerHTML:i})}return e}h(ca,"extractSvgSymbols");function ua(a,e=ie,t=ie){let n=e*t,r=new Uint8ClampedArray(n*4),i=new Uint8Array(n),o=24;for(let c=0;c<t;c++)for(let l=0;l<e;l++){let d=c*e+l,s=d*4;if((a[s+3]??0)<oa)continue;i[d]=1;let p=sa[(c&1)<<1|l&1]*o;r[s]=Math.max(0,Math.min(255,Math.round((a[s]+p)/o)*o)),r[s+1]=Math.max(0,Math.min(255,Math.round((a[s+1]+p)/o)*o)),r[s+2]=Math.max(0,Math.min(255,Math.round((a[s+2]+p)/o)*o)),r[s+3]=255}for(let c=0;c<t;c++)for(let l=0;l<e;l++){let d=c*e+l;if(i[d])continue;if(l>0&&i[d-1]===1||l+1<e&&i[d+1]===1||c>0&&i[d-e]===1||c+1<t&&i[d+e]===1){let u=d*4;r[u]=qe[0],r[u+1]=qe[1],r[u+2]=qe[2],r[u+3]=qe[3]}}return r}h(ua,"pixelizeRgbaBuffer");function jn(a,e=ie,t=ie){let n=new Map,r=e*t;for(let d=0;d<r;d++){let s=d*4;if((a[s+3]??0)<200)continue;let u=a[s],p=a[s+1],m=a[s+2];if(u===qe[0]&&p===qe[1]&&m===qe[2])continue;let f=u>>4<<8|p>>4<<4|m>>4,b=Math.max(u,p,m),g=Math.min(u,p,m),v=b>0?(b-g)/b:0,w=(.299*u+.587*p+.114*m)/255,x=n.get(f);x?(x.count+=1,x.r+=u,x.g+=p,x.b+=m):n.set(f,{count:1,r:u,g:p,b:m,sat:v,lum:w})}if(n.size===0)return Gn;let i=null;for(let d of n.values()){let s=d.count*(.45+d.sat*1.15)*(d.lum<.08?.3:1);(!i||s>i.score)&&(i={score:s,r:d.r/d.count/255,g:d.g/d.count/255,b:d.b/d.count/255})}if(!i)return Gn;let o=He(i.r),c=He(i.g),l=He(i.b);return Object.freeze({primary:Object.freeze([o,c,l]),highlight:Object.freeze([He(o*.72+.28),He(c*.72+.28),He(l*.72+.28)]),shadow:Object.freeze([He(o*.52),He(c*.52),He(l*.52)])})}h(jn,"extractDominantPalette");function He(a){return Math.max(0,Math.min(1,Number(a.toFixed(4))))}h(He,"clamp01");var nn=class{static{h(this,"ItemAtlasLru")}atlasSize;cellSize;cols;capacity;entries=new Map;freeSlots=[];nextFreshSlot=0;evictions=0;constructor(e=je,t=ie){this.atlasSize=e,this.cellSize=t,this.cols=Math.max(1,Math.floor(e/t)),this.capacity=this.cols*this.cols}get size(){return this.entries.size}getEvictionCount(){return this.evictions}get(e){let t=this.entries.get(e);return t?(this.entries.delete(e),this.entries.set(e,t),t):null}peek(e){return this.entries.get(e)??null}allocate(e,t){let n=this.entries.get(e);if(n){let p={...n,palette:t};return this.entries.delete(e),this.entries.set(e,p),{slot:p,evictedSlug:null}}let r,i=null;if(this.freeSlots.length>0)r=this.freeSlots.pop();else if(this.nextFreshSlot<this.capacity)r=this.nextFreshSlot++;else{let p=this.entries.entries().next().value;p?(i=p[0],r=p[1].slotIndex,this.entries.delete(i),this.evictions+=1):r=0}let o=r%this.cols,c=Math.floor(r/this.cols),l=o*this.cellSize,d=c*this.cellSize,s=1/this.atlasSize,u=Object.freeze({slug:e,slotIndex:r,x:l,y:d,w:this.cellSize,h:this.cellSize,u0:l*s,v0:d*s,u1:(l+this.cellSize)*s,v1:(d+this.cellSize)*s,palette:t});return this.entries.set(e,u),{slot:u,evictedSlug:i}}clear(){this.entries.clear(),this.freeSlots.length=0,this.nextFreshSlot=0}};async function da(a){let e=await vt();return e?new Promise(t=>{try{if(!e.objectStoreNames.contains(Pe)){e.close(),t(null);return}let r=e.transaction(Pe,"readonly").objectStore(Pe).get(a);r.onsuccess=()=>{e.close(),t(r.result??null)},r.onerror=()=>{e.close(),t(null)}}catch{e.close(),t(null)}}):null}h(da,"readItemPixelIdb");async function ma(a){let e=await vt();if(e)return new Promise(t=>{try{if(!e.objectStoreNames.contains(Pe)){e.close(),t();return}let n=e.transaction(Pe,"readwrite");n.objectStore(Pe).put(a),n.oncomplete=()=>{e.close(),t()},n.onerror=()=>{e.close(),t()}}catch{e.close(),t()}})}h(ma,"writeItemPixelIdb");function qn(a,e){if(typeof OffscreenCanvas<"u")try{return new OffscreenCanvas(a,e)}catch{}if(typeof document<"u"&&typeof document.createElement=="function"){let t=document.createElement("canvas");return t.width=a,t.height=e,t}return null}h(qn,"createWorkCanvas");async function ha(a,e=ie){if(typeof Blob>"u"||typeof URL>"u"||typeof URL.createObjectURL!="function")return null;let t=e-2,n=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${a.viewBox}" width="${t}" height="${t}">${a.innerHTML}</svg>`,r=new Blob([n],{type:"image/svg+xml;charset=utf-8"}),i=URL.createObjectURL(r);try{let o=null;if(typeof Image<"u"?o=await new Promise((p,m)=>{let f=new Image;f.onload=()=>p(f),f.onerror=b=>m(b),f.src=i}):typeof createImageBitmap=="function"&&(o=await createImageBitmap(r)),!o)return null;let c=qn(e,e);if(!c)return null;let l=c.getContext("2d");if(!l)return null;l.clearRect(0,0,e,e),l.imageSmoothingEnabled=!1,l.drawImage(o,1,1,t,t);let d=l.getImageData(0,0,e,e),s=ua(d.data,e,e),u=jn(s,e,e);return{rgba:s,palette:u}}catch{return null}finally{URL.revokeObjectURL(i)}}h(ha,"rasterizeSvgSymbolToPixels");var Lt=class{static{h(this,"ItemPixelAtlas")}lru=new nn(je,ie);pixelsBySlug=new Map;pendingSlugs=new Set;failedSlugs=new Set;dirtyUploadSlugs=new Set;spriteUrl=null;symbols=new Map;spriteFetchPromise=null;gpuTexture=null;gpuGl=null;backingCanvas=null;deletedTextureCount=0;getKnownSymbolSlugs(){return new Set(this.symbols.keys())}hasSymbol(e){return this.symbols.has(e)}getDiagnostics(){return Object.freeze({spriteUrl:this.spriteUrl,symbolCount:this.symbols.size,cachedSlots:this.lru.size,capacity:this.lru.capacity,evictions:this.lru.getEvictionCount(),deletedTextureCount:this.deletedTextureCount,hasGpuTexture:this.gpuTexture!==null})}ensureSpriteSheetLoaded(e){if(this.symbols.size>0)return Promise.resolve();if(this.spriteFetchPromise)return this.spriteFetchPromise;let t=e??this.spriteUrl??la();return!t||typeof fetch!="function"?Promise.resolve():(this.spriteUrl=t,this.spriteFetchPromise=(async()=>{try{let n=await fetch(t,{credentials:"same-origin"});if(!n.ok)return;let r=await n.text();this.symbols=ca(r),this.failedSlugs.clear()}catch{}finally{this.symbols.size===0&&(this.spriteFetchPromise=null)}})(),this.spriteFetchPromise)}putPixelizedItem(e,t,n){let r=rt(e);if(!r)return null;let i=n??jn(t,ie,ie),{slot:o,evictedSlug:c}=this.lru.allocate(r,i);return c&&(this.pixelsBySlug.delete(c),this.dirtyUploadSlugs.delete(c)),this.pixelsBySlug.set(r,t),this.dirtyUploadSlugs.add(r),this.blitToBackingCanvas(o,t),o}requestItem(e){let t=rt(e);if(!t)return null;let n=this.lru.get(t);return n||(!this.pendingSlugs.has(t)&&!this.failedSlugs.has(t)&&(this.pendingSlugs.add(t),this.hydrateOrRasterize(t)),null)}getItemPalette(e){return this.requestItem(e)?.palette??null}async hydrateOrRasterize(e){try{let t=await da(e);if(t&&t.rgba&&t.rgba.length===ie*ie*4){let i=new Uint8ClampedArray(t.rgba.buffer,t.rgba.byteOffset,t.rgba.byteLength);this.putPixelizedItem(e,i,t.palette);return}await this.ensureSpriteSheetLoaded();let n=this.symbols.get(e);if(!n){this.failedSlugs.add(e);return}let r=await ha(n,ie);if(!r){this.failedSlugs.add(e);return}this.putPixelizedItem(e,r.rgba,r.palette),ma({slug:e,rgba:new Uint8Array(r.rgba.buffer,r.rgba.byteOffset,r.rgba.byteLength),palette:r.palette,cachedAt:Date.now()})}finally{this.pendingSlugs.delete(e)}}blitToBackingCanvas(e,t){if(this.backingCanvas||(this.backingCanvas=qn(je,je)),!this.backingCanvas)return;let n=this.backingCanvas.getContext("2d");if(!n||typeof ImageData>"u")return;let r=new ImageData(new Uint8ClampedArray(t),ie,ie);n.putImageData(r,e.x,e.y)}getBackingCanvas(){return this.backingCanvas}syncWebGLTexture(e){if(this.gpuGl!==e){this.gpuTexture=null,this.gpuGl=e;for(let t of this.pixelsBySlug.keys())this.dirtyUploadSlugs.add(t)}if(!this.gpuTexture){let t=e.createTexture();if(!t)return null;e.bindTexture(e.TEXTURE_2D,t),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MIN_FILTER,e.NEAREST),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MAG_FILTER,e.NEAREST),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_WRAP_S,e.CLAMP_TO_EDGE),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_WRAP_T,e.CLAMP_TO_EDGE),e.texImage2D(e.TEXTURE_2D,0,e.RGBA,je,je,0,e.RGBA,e.UNSIGNED_BYTE,null),this.gpuTexture=t}if(this.dirtyUploadSlugs.size>0){e.bindTexture(e.TEXTURE_2D,this.gpuTexture);for(let t of this.dirtyUploadSlugs){let n=this.lru.peek(t),r=this.pixelsBySlug.get(t);!n||!r||e.texSubImage2D(e.TEXTURE_2D,0,n.x,n.y,ie,ie,e.RGBA,e.UNSIGNED_BYTE,r)}e.bindTexture(e.TEXTURE_2D,null),this.dirtyUploadSlugs.clear()}return this.gpuTexture}dispose(e){this.gpuTexture&&(e&&e.deleteTexture(this.gpuTexture),this.gpuTexture=null,this.deletedTextureCount+=1),this.gpuGl=null,this.dirtyUploadSlugs.clear(),this.pixelsBySlug.clear(),this.lru.clear(),this.backingCanvas=null}};function Un(a,e,t=480,n=270){let r=Math.max(t,Math.floor(a)),i=Math.max(n,Math.floor(e)),o=Math.max(1,Math.min(Math.floor(r/t),Math.floor(i/n)));return{logicalWidth:t,logicalHeight:n,scale:o,cssWidth:t*o,cssHeight:n*o}}h(Un,"computeIntegerScale");var Vn=`#version 300 es
+"use strict";
+(() => {
+  var __defProp = Object.defineProperty;
+  var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
+
+  // src/core/selectors.ts
+  var MWI_SELECTORS = {
+    reactRoot: ["#root", '[class*="GamePage_gamePage"]', '[class*="GamePage_"]'],
+    gamePage: [
+      '[class*="GamePage_gamePage"]',
+      '[class*="GamePage_"]'
+    ],
+    header: [
+      '[class*="Header_header__"]',
+      '[class*="Header_header"]',
+      '[class*="Header_"]'
+    ],
+    headerLeftHeader: ['[class*="Header_leftHeader"]'],
+    headerNavLogo: ['[class*="Header_navLogoAndPlayerCount"]'],
+    headerActionInfo: ['[class*="Header_actionInfo"]'],
+    headerMyActions: ['[class*="Header_myActions"]'],
+    headerCommunityBuffs: ['[class*="Header_communityBuffs"]'],
+    headerRightHeader: ['[class*="Header_rightHeader"]'],
+    questModalContainer: ['[class*="QuestModal_questModalContainer"]'],
+    headerAction: [
+      '[class*="Header_action"]',
+      '[class*="Header_currentAction"]'
+    ],
+    headerActionName: [
+      '[class*="Header_actionName"]',
+      '[class*="Header_action"] [class*="ActionName_"]',
+      '[class*="SkillActionDetail_name"]',
+      '[class*="CombatPanel_zoneName"]'
+    ],
+    combatMonsterName: [
+      '[class*="CombatUnit_name"]',
+      '[class*="CombatPanel_monsterName"]',
+      '[class*="Monster_name"]',
+      "[data-mwi-monster]"
+    ],
+    battlePanel: [
+      '[class*="BattlePanel_battleArea"]',
+      '[class*="BattlePanel_"]',
+      '[class*="CombatPanel_combatPanel"]'
+    ],
+    battlePlayersArea: [
+      '[class*="BattlePanel_playersArea"]',
+      '[class*="BattlePanel_players"]',
+      "[data-mwi-allies]"
+    ],
+    battleMonstersArea: [
+      '[class*="BattlePanel_monstersArea"]',
+      '[class*="BattlePanel_monsters"]',
+      "[data-mwi-enemies]"
+    ],
+    combatUnit: [
+      '[class*="CombatUnit_combatUnit"]',
+      '[class*="CombatUnit_unit"]',
+      "[data-mwi-combat-unit]"
+    ],
+    combatUnitName: [
+      '[class*="CombatUnit_name"]',
+      '[class*="CharacterName_name"]',
+      "[data-mwi-unit-name]"
+    ],
+    combatUnitHp: [
+      '[class*="CombatUnit_hp"]',
+      '[class*="HitpointsBar_"]',
+      "[data-mwi-unit-hp]"
+    ],
+    combatUnitMp: [
+      '[class*="CombatUnit_mp"]',
+      '[class*="ManapointsBar_"]',
+      "[data-mwi-unit-mp]"
+    ],
+    combatUnitCastName: [
+      '[class*="ProgressBar_text"]',
+      '[class*="CombatUnit_cast"]',
+      '[class*="CombatUnit_ability"]',
+      '[class*="CombatUnit_action"]',
+      "[data-mwi-unit-cast]"
+    ],
+    combatUnitSplatsContainer: [
+      '[class*="CombatUnit_splatsContainer"]'
+    ],
+    combatUnitSplat: [
+      '[class*="CombatUnit_splat"]'
+    ],
+    characterName: [
+      '[class*="Header_characterName"]',
+      '[class*="CharacterName_name"]',
+      '[class*="CharacterName_"]'
+    ],
+    progressBar: [
+      '[class*="Header_action"] [class*="ProgressBar_"]',
+      '[class*="SkillActionDetail_"] [class*="ProgressBar_"]',
+      '[class*="ProgressBar_progressBar"]',
+      '[class*="ProgressBar_"]'
+    ],
+    progressFill: [
+      '[class*="ProgressBar_innerBar"]',
+      '[class*="ProgressBar_fill"]',
+      '[class*="ProgressBar_bar"]',
+      '[class*="ProgressBar_inner"]'
+    ],
+    lootEntry: [
+      '[class*="LootLog_entry"]',
+      '[class*="Loot_item"]',
+      "[data-mwi-loot]"
+    ],
+    xpEntry: [
+      '[class*="XpTracker_entry"]',
+      "[data-mwi-xp]"
+    ],
+    combatPlayerHp: [
+      '[class*="CombatUnit_player"] [class*="HitpointsBar_"]',
+      "[data-mwi-player-hp]"
+    ],
+    combatMonsterHp: [
+      '[class*="CombatUnit_monster"] [class*="HitpointsBar_"]',
+      "[data-mwi-boss-hp]"
+    ],
+    combatDamagePopup: [
+      '[class*="CombatUnit_damage"]',
+      "[data-mwi-damage]"
+    ],
+    equippedWeapon: [
+      '[class*="EquipmentPanel_mainHand"]',
+      "[data-mwi-weapon]"
+    ],
+    equippedArmor: [
+      '[class*="EquipmentPanel_body"]',
+      "[data-mwi-armor]"
+    ],
+    labyrinthPanel: [
+      '[class*="LabyrinthPanel_"]',
+      "[data-mwi-labyrinth]"
+    ]
+  };
+  function queryFirst(selectors, root = document) {
+    for (const selector of selectors) {
+      try {
+        const el = root.querySelector(selector);
+        if (el) return el;
+      } catch {
+      }
+    }
+    return null;
+  }
+  __name(queryFirst, "queryFirst");
+
+  // src/scenes/combat-biomes.ts
+  var ALL_COMBAT_ZONES = Object.freeze([
+    "smelly_planet",
+    "swamp_planet",
+    "aqua_planet",
+    "jungle_planet",
+    "gobo_planet",
+    "planet_of_the_eyes",
+    "sorcerers_tower",
+    "bear_with_it",
+    "golem_cave",
+    "twilight_zone",
+    "infernal_abyss",
+    "dragon_planet",
+    "chimerical_den",
+    "sinister_circus",
+    "enchanted_fortress",
+    "pirate_cove",
+    "constellation_temple",
+    "labyrinth_chamber"
+  ]);
+  var COMBAT_BIOMES = Object.freeze({
+    smelly_planet: {
+      id: "smelly_planet",
+      nameEn: "Smelly Planet",
+      nameCn: "臭味星球",
+      isDungeon: false,
+      backdropArchetype: "outdoor",
+      clearColor: [0.06, 0.09, 0.05],
+      skyTint: [0.68, 0.86, 0.54],
+      floorTint: [0.76, 0.84, 0.62],
+      pillarTint: [0.66, 0.78, 0.56],
+      runeColor: [0.58, 0.92, 0.34],
+      primaryLightColor: [0.62, 0.86, 0.28],
+      secondaryLightColor: [0.85, 0.95, 0.45],
+      ambientColor: [0.68, 0.96, 0.42],
+      propStyle: "bog",
+      defaultMonsters: ["fly", "skunk", "slimy"]
+    },
+    swamp_planet: {
+      id: "swamp_planet",
+      nameEn: "Swamp Planet",
+      nameCn: "沼泽星球",
+      isDungeon: false,
+      backdropArchetype: "outdoor",
+      clearColor: [0.03, 0.08, 0.06],
+      skyTint: [0.46, 0.82, 0.64],
+      floorTint: [0.54, 0.78, 0.62],
+      pillarTint: [0.48, 0.72, 0.58],
+      runeColor: [0.28, 0.92, 0.58],
+      primaryLightColor: [0.24, 0.78, 0.46],
+      secondaryLightColor: [0.62, 0.98, 0.42],
+      ambientColor: [0.42, 0.95, 0.58],
+      propStyle: "bog",
+      defaultMonsters: ["frog", "venomous_frog", "swamp_giant"]
+    },
+    aqua_planet: {
+      id: "aqua_planet",
+      nameEn: "Aqua Planet",
+      nameCn: "海洋星球",
+      isDungeon: false,
+      backdropArchetype: "outdoor",
+      clearColor: [0.02, 0.07, 0.13],
+      skyTint: [0.42, 0.82, 1],
+      floorTint: [0.56, 0.86, 0.98],
+      pillarTint: [0.48, 0.84, 0.96],
+      runeColor: [0.22, 0.88, 1],
+      primaryLightColor: [0.18, 0.72, 0.98],
+      secondaryLightColor: [0.48, 0.98, 0.92],
+      ambientColor: [0.52, 0.94, 1],
+      propStyle: "coral",
+      defaultMonsters: ["crab", "turuto", "leviathan"]
+    },
+    jungle_planet: {
+      id: "jungle_planet",
+      nameEn: "Jungle Planet",
+      nameCn: "丛林星球",
+      isDungeon: false,
+      backdropArchetype: "outdoor",
+      clearColor: [0.03, 0.09, 0.04],
+      skyTint: [0.52, 0.92, 0.52],
+      floorTint: [0.62, 0.88, 0.56],
+      pillarTint: [0.54, 0.76, 0.48],
+      runeColor: [0.36, 0.96, 0.46],
+      primaryLightColor: [0.34, 0.86, 0.44],
+      secondaryLightColor: [0.84, 0.98, 0.42],
+      ambientColor: [0.58, 0.98, 0.52],
+      propStyle: "vines",
+      defaultMonsters: ["jungle_sprite", "treant", "panther"]
+    },
+    gobo_planet: {
+      id: "gobo_planet",
+      nameEn: "Gobo Planet",
+      nameCn: "哥布林星球",
+      isDungeon: false,
+      backdropArchetype: "outdoor",
+      clearColor: [0.08, 0.07, 0.04],
+      skyTint: [0.88, 0.82, 0.58],
+      floorTint: [0.92, 0.84, 0.64],
+      pillarTint: [0.84, 0.74, 0.54],
+      runeColor: [0.96, 0.74, 0.28],
+      primaryLightColor: [0.92, 0.62, 0.22],
+      secondaryLightColor: [0.66, 0.92, 0.36],
+      ambientColor: [0.98, 0.78, 0.38],
+      propStyle: "tents",
+      defaultMonsters: ["gobo_stabby", "gobo_slashy", "gobo_chieftain"]
+    },
+    planet_of_the_eyes: {
+      id: "planet_of_the_eyes",
+      nameEn: "Planet of the Eyes",
+      nameCn: "眼球星球",
+      isDungeon: false,
+      backdropArchetype: "astral_arena",
+      clearColor: [0.07, 0.03, 0.11],
+      skyTint: [0.82, 0.56, 0.98],
+      floorTint: [0.76, 0.62, 0.94],
+      pillarTint: [0.72, 0.52, 0.92],
+      runeColor: [0.86, 0.38, 0.98],
+      primaryLightColor: [0.82, 0.28, 0.88],
+      secondaryLightColor: [0.42, 0.92, 1],
+      ambientColor: [0.92, 0.54, 1],
+      propStyle: "eyes",
+      defaultMonsters: ["eye", "veyes", "the_watcher"]
+    },
+    sorcerers_tower: {
+      id: "sorcerers_tower",
+      nameEn: "Sorcerer's Tower",
+      nameCn: "法师塔",
+      isDungeon: false,
+      backdropArchetype: "astral_arena",
+      clearColor: [0.04, 0.05, 0.13],
+      skyTint: [0.64, 0.72, 1],
+      floorTint: [0.72, 0.78, 0.98],
+      pillarTint: [0.66, 0.74, 0.98],
+      runeColor: [0.38, 0.82, 1],
+      primaryLightColor: [0.48, 0.36, 0.98],
+      secondaryLightColor: [0.34, 0.94, 1],
+      ambientColor: [0.58, 0.88, 1],
+      propStyle: "stars",
+      defaultMonsters: ["ice_sorcerer", "flame_sorcerer", "archmage"]
+    },
+    bear_with_it: {
+      id: "bear_with_it",
+      nameEn: "Bear With It",
+      nameCn: "熊出没",
+      isDungeon: false,
+      backdropArchetype: "outdoor",
+      clearColor: [0.05, 0.08, 0.1],
+      skyTint: [0.74, 0.88, 0.94],
+      floorTint: [0.82, 0.88, 0.84],
+      pillarTint: [0.76, 0.84, 0.86],
+      runeColor: [0.56, 0.88, 0.98],
+      primaryLightColor: [0.76, 0.64, 0.44],
+      secondaryLightColor: [0.58, 0.92, 1],
+      ambientColor: [0.84, 0.94, 1],
+      propStyle: "vines",
+      defaultMonsters: ["black_bear", "grizzly_bear", "polar_bear"]
+    },
+    golem_cave: {
+      id: "golem_cave",
+      nameEn: "Golem Cave",
+      nameCn: "魔像洞穴",
+      isDungeon: false,
+      backdropArchetype: "cavern",
+      clearColor: [0.04, 0.05, 0.08],
+      skyTint: [0.96, 0.98, 1],
+      floorTint: [0.92, 0.96, 1],
+      pillarTint: [0.64, 0.74, 0.88],
+      runeColor: [0.26, 0.88, 0.98],
+      primaryLightColor: [0.24, 0.82, 0.96],
+      secondaryLightColor: [0.98, 0.72, 0.28],
+      ambientColor: [0.46, 0.92, 1],
+      propStyle: "crystals",
+      defaultMonsters: ["magnetic_golem", "granite_golem", "stalactite_golem"]
+    },
+    twilight_zone: {
+      id: "twilight_zone",
+      nameEn: "Twilight Zone",
+      nameCn: "暮光之地",
+      isDungeon: false,
+      backdropArchetype: "cavern",
+      clearColor: [0.05, 0.03, 0.09],
+      skyTint: [0.66, 0.52, 0.86],
+      floorTint: [0.68, 0.58, 0.82],
+      pillarTint: [0.62, 0.52, 0.78],
+      runeColor: [0.78, 0.34, 0.92],
+      primaryLightColor: [0.88, 0.22, 0.46],
+      secondaryLightColor: [0.62, 0.44, 0.96],
+      ambientColor: [0.86, 0.48, 0.92],
+      propStyle: "ruins",
+      defaultMonsters: ["vampire", "werewolf", "vampire_lord"]
+    },
+    infernal_abyss: {
+      id: "infernal_abyss",
+      nameEn: "Infernal Abyss",
+      nameCn: "炼狱深渊",
+      isDungeon: false,
+      backdropArchetype: "volcanic_abyss",
+      clearColor: [0.1, 0.03, 0.03],
+      skyTint: [1, 0.94, 0.9],
+      floorTint: [1, 0.92, 0.86],
+      pillarTint: [0.86, 0.48, 0.42],
+      runeColor: [1, 0.44, 0.16],
+      primaryLightColor: [1, 0.32, 0.14],
+      secondaryLightColor: [1, 0.78, 0.22],
+      ambientColor: [1, 0.58, 0.24],
+      propStyle: "lava",
+      defaultMonsters: ["imp", "flame_elemental", "balrog"]
+    },
+    dragon_planet: {
+      id: "dragon_planet",
+      nameEn: "Dragon Planet",
+      nameCn: "巨龙星球",
+      isDungeon: false,
+      backdropArchetype: "astral_arena",
+      clearColor: [0.03, 0.03, 0.08],
+      skyTint: [1, 1, 1],
+      floorTint: [1, 1, 1],
+      pillarTint: [1, 1, 1],
+      runeColor: [0.24, 0.74, 1],
+      primaryLightColor: [0.56, 0.24, 0.95],
+      secondaryLightColor: [0.18, 0.75, 1],
+      ambientColor: [0.56, 0.84, 1],
+      propStyle: "stars",
+      defaultMonsters: ["frostfire_dragon", "elder_dragon", "ancient_dragon"]
+    },
+    chimerical_den: {
+      id: "chimerical_den",
+      nameEn: "Chimerical Den",
+      nameCn: "奇美拉巢穴",
+      isDungeon: true,
+      backdropArchetype: "cavern",
+      clearColor: [0.08, 0.06, 0.04],
+      skyTint: [0.96, 0.82, 0.56],
+      floorTint: [0.94, 0.84, 0.64],
+      pillarTint: [0.88, 0.76, 0.54],
+      runeColor: [0.98, 0.78, 0.32],
+      primaryLightColor: [0.96, 0.62, 0.26],
+      secondaryLightColor: [0.46, 0.92, 0.74],
+      ambientColor: [1, 0.84, 0.44],
+      propStyle: "ruins",
+      defaultMonsters: ["jackalope", "manticore", "griffin"]
+    },
+    sinister_circus: {
+      id: "sinister_circus",
+      nameEn: "Sinister Circus",
+      nameCn: "邪恶马戏团",
+      isDungeon: true,
+      backdropArchetype: "outdoor",
+      clearColor: [0.09, 0.03, 0.07],
+      skyTint: [0.98, 0.56, 0.78],
+      floorTint: [0.92, 0.68, 0.82],
+      pillarTint: [0.94, 0.58, 0.72],
+      runeColor: [0.98, 0.32, 0.58],
+      primaryLightColor: [0.96, 0.26, 0.48],
+      secondaryLightColor: [1, 0.84, 0.28],
+      ambientColor: [1, 0.54, 0.76],
+      propStyle: "tents",
+      defaultMonsters: ["juggler", "ringmaster", "wicked_clown"]
+    },
+    enchanted_fortress: {
+      id: "enchanted_fortress",
+      nameEn: "Enchanted Fortress",
+      nameCn: "附魔堡垒",
+      isDungeon: true,
+      backdropArchetype: "astral_arena",
+      clearColor: [0.04, 0.05, 0.11],
+      skyTint: [0.76, 0.82, 1],
+      floorTint: [0.84, 0.88, 0.98],
+      pillarTint: [0.78, 0.84, 0.98],
+      runeColor: [0.48, 0.74, 1],
+      primaryLightColor: [0.62, 0.46, 0.98],
+      secondaryLightColor: [0.44, 0.92, 1],
+      ambientColor: [0.72, 0.86, 1],
+      propStyle: "ruins",
+      defaultMonsters: ["enchanted_rook", "enchanted_knight", "enchanted_queen"]
+    },
+    pirate_cove: {
+      id: "pirate_cove",
+      nameEn: "Pirate Cove",
+      nameCn: "海盗湾",
+      isDungeon: true,
+      backdropArchetype: "outdoor",
+      clearColor: [0.03, 0.07, 0.09],
+      skyTint: [0.58, 0.84, 0.92],
+      floorTint: [0.84, 0.76, 0.62],
+      pillarTint: [0.76, 0.66, 0.52],
+      runeColor: [0.96, 0.78, 0.34],
+      primaryLightColor: [0.22, 0.74, 0.88],
+      secondaryLightColor: [0.98, 0.78, 0.32],
+      ambientColor: [0.96, 0.84, 0.48],
+      propStyle: "coral",
+      defaultMonsters: ["pirate_buccaneer", "pirate_cannoneer", "pirate_captain"]
+    },
+    constellation_temple: {
+      id: "constellation_temple",
+      nameEn: "Constellation Temple",
+      nameCn: "星象神殿",
+      isDungeon: true,
+      backdropArchetype: "astral_arena",
+      clearColor: [0.03, 0.04, 0.11],
+      skyTint: [0.82, 0.86, 1],
+      floorTint: [0.88, 0.9, 1],
+      pillarTint: [0.86, 0.88, 1],
+      runeColor: [0.98, 0.86, 0.42],
+      primaryLightColor: [0.44, 0.66, 1],
+      secondaryLightColor: [1, 0.86, 0.44],
+      ambientColor: [1, 0.92, 0.58],
+      propStyle: "stars",
+      defaultMonsters: ["star_guardian", "solar_archon", "celestial_sovereign"]
+    },
+    labyrinth_chamber: {
+      id: "labyrinth_chamber",
+      nameEn: "Labyrinth Chamber",
+      nameCn: "迷宫石室",
+      isDungeon: true,
+      backdropArchetype: "cavern",
+      clearColor: [0.03, 0.03, 0.06],
+      skyTint: [0.56, 0.52, 0.68],
+      floorTint: [0.58, 0.56, 0.68],
+      pillarTint: [0.48, 0.46, 0.6],
+      runeColor: [0.28, 0.86, 1],
+      primaryLightColor: [1, 0.54, 0.18],
+      secondaryLightColor: [0.24, 0.86, 1],
+      ambientColor: [1, 0.72, 0.36],
+      propStyle: "labyrinth_sconces",
+      defaultMonsters: ["shadow_archer", "mimic", "cyclops"]
+    }
+  });
+  function getCombatBiome(zoneId) {
+    if (zoneId && zoneId in COMBAT_BIOMES) {
+      return COMBAT_BIOMES[zoneId];
+    }
+    return COMBAT_BIOMES.dragon_planet;
+  }
+  __name(getCombatBiome, "getCombatBiome");
+
+  // src/core/state-mirror.ts
+  var INITIAL_LABYRINTH_TELEMETRY = Object.freeze({
+    active: false,
+    floor: 1,
+    roomType: "portal",
+    skillZone: null,
+    monsterId: null,
+    monsterName: null,
+    monsterLevel: null,
+    roomProgress: 0,
+    remainingSec: null,
+    doubleProgressSeq: 0
+  });
+  var INITIAL_SKILLING_TELEMETRY = Object.freeze({
+    actionHrid: null,
+    targetSlug: null,
+    targetItemHrid: null,
+    activeToolHrid: null,
+    tierPalette: "standard",
+    currentCount: 0,
+    maxCount: 0,
+    queueLength: 0,
+    durationSec: 0,
+    enhancingLevel: null,
+    enhancingOutcome: "none",
+    alchemyMode: null,
+    recentYieldLabel: null
+  });
+  var INITIAL_EQUIPMENT_STATE = Object.freeze({
+    slots: Object.freeze({}),
+    maxEnhancement: 0,
+    avgEnhancement: 0,
+    weaponEnhancement: 0
+  });
+  var DEFAULT_EQUIPMENT = Object.freeze({
+    weaponTier: "holy",
+    armorTier: "plate",
+    weaponHrid: null,
+    armorHrid: null
+  });
+  var INITIAL_COMBAT_TELEMETRY = Object.freeze({
+    mode: "live",
+    combatZoneId: "dragon_planet",
+    allies: Object.freeze([]),
+    enemies: Object.freeze([]),
+    actionEvents: Object.freeze([]),
+    events: Object.freeze([]),
+    swingSeq: 0,
+    bossSwingSeq: 0,
+    playerHp: null,
+    playerMaxHp: null,
+    bossHp: null,
+    bossMaxHp: null,
+    equipment: DEFAULT_EQUIPMENT,
+    aoeTelegraph: null
+  });
+  var INITIAL_MIRROR_STATE = Object.freeze({
+    zone: "idle",
+    actionName: "Idle",
+    actionHrid: null,
+    progress: 0,
+    currentCount: null,
+    maxCount: null,
+    primaryItemHash: null,
+    monsterName: null,
+    characterName: "Adventurer",
+    recentLoot: Object.freeze([]),
+    recentXp: Object.freeze([]),
+    completionCount: 0,
+    equipment: INITIAL_EQUIPMENT_STATE,
+    combat: INITIAL_COMBAT_TELEMETRY,
+    skilling: INITIAL_SKILLING_TELEMETRY,
+    labyrinth: INITIAL_LABYRINTH_TELEMETRY,
+    updatedAt: 0,
+    source: "idle"
+  });
+  var HRID_RULES = [
+    { zone: "milking", patterns: [/\/actions\/milking\b/i] },
+    { zone: "foraging", patterns: [/\/actions\/foraging\b/i] },
+    { zone: "woodcutting", patterns: [/\/actions\/woodcutting\b/i] },
+    { zone: "cheesesmithing", patterns: [/\/actions\/cheesesmithing\b/i] },
+    { zone: "crafting", patterns: [/\/actions\/crafting\b/i] },
+    { zone: "tailoring", patterns: [/\/actions\/tailoring\b/i] },
+    { zone: "cooking", patterns: [/\/actions\/cooking\b/i] },
+    { zone: "brewing", patterns: [/\/actions\/brewing\b/i] },
+    { zone: "alchemy", patterns: [/\/actions\/alchemy\b/i] },
+    { zone: "enhancing", patterns: [/\/actions\/enhancing\b/i] },
+    { zone: "labyrinth", patterns: [/\/actions\/labyrinth\b/i] },
+    { zone: "market", patterns: [/\/actions\/market/i] },
+    { zone: "combat", patterns: [/\/actions\/combat\b/i] }
+  ];
+  var SKILL_VERB_RULES = [
+    {
+      zone: "enhancing",
+      patterns: [/\benhanc(?:ing|e)\b/i, /强化/, /增幅/]
+    },
+    {
+      zone: "alchemy",
+      patterns: [
+        /\balchemy\b/i,
+        /\b(?:coinify|decompose|transmute)\b/i,
+        /炼金/,
+        /点金/,
+        /分解/,
+        /转化/
+      ]
+    },
+    {
+      zone: "labyrinth",
+      patterns: [/\blabyrinth\b/i, /\bshroud\b/i, /\bmaze\b/i, /迷宫/]
+    },
+    {
+      zone: "market",
+      patterns: [
+        /\bmarketplace\b/i,
+        /\bmarket\b/i,
+        /\border[_ ]?book\b/i,
+        /\bauction\b/i,
+        /市场/,
+        /交易所/,
+        /挂单/,
+        /求购/,
+        /拍卖/
+      ]
+    },
+    {
+      zone: "cheesesmithing",
+      patterns: [
+        /\bcheesesmithing\b/i,
+        /\bsmelt(?:ing)?\b/i,
+        /\bsmith(?:ing)?\b/i,
+        /奶酪锻造/,
+        /锻造/
+      ]
+    },
+    {
+      zone: "tailoring",
+      patterns: [/\btailoring\b/i, /\bsew(?:ing)?\b/i, /裁缝/, /缝纫/]
+    },
+    {
+      zone: "cooking",
+      patterns: [/\bcooking\b/i, /\bcook\b/i, /烹饪/, /料理/]
+    },
+    {
+      zone: "brewing",
+      patterns: [/\bbrewing\b/i, /\bbrew\b/i, /冲泡/, /泡茶/, /酿造/]
+    },
+    {
+      zone: "crafting",
+      patterns: [/\bcrafting\b/i, /\bcraft\b/i, /制作/, /手工/]
+    },
+    {
+      zone: "combat",
+      patterns: [
+        /\bcombat\b/i,
+        /\bfighting\b/i,
+        /\bbattle(?:\s*#\d+)?\b/i,
+        /\bdungeon\b/i,
+        /\(T[0-5]\)/i,
+        /\((?:队伍|Party)\)/i,
+        /交战\s*#\d+/,
+        /战斗/,
+        /副本/,
+        /狩猎/
+      ]
+    },
+    {
+      zone: "milking",
+      patterns: [/\bmilking\b/i, /\bmilk\b/i, /挤奶/, /牧场/]
+    },
+    {
+      zone: "foraging",
+      patterns: [/\bforaging\b/i, /\bforage\b/i, /采摘/, /采集/]
+    },
+    {
+      zone: "woodcutting",
+      patterns: [/\bwoodcutting\b/i, /\bwoodcut\b/i, /伐木/, /砍树/]
+    }
+  ];
+  var NOUN_FALLBACK_RULES = [
+    {
+      zone: "milking",
+      patterns: [
+        /\b(?:verdant|azure|burble|crimson|rainbow|holy|radiant|starlight|cosmic)?[_ ]?cow\b/i,
+        /奶牛/
+      ]
+    },
+    {
+      zone: "foraging",
+      patterns: [
+        /\b(?:asteroid|meteorite|star_fruit|olympus|mooberry|marshmallows|gummy_bear|arabica|cotton|flax|bamboo|cocoon|radiant_fiber|burble_tea)\b/i,
+        /光辉纤维/,
+        /星果/,
+        /陨石/,
+        /星光花圃/
+      ]
+    },
+    {
+      zone: "woodcutting",
+      patterns: [
+        /\b(?:tree|log|lumber|birch|cedar|purpleheart|ginkgo|redwood|arcane_tree|arcane_log|starlight_tree|radiant_tree|celestial_tree)\b/i,
+        /星辰树/,
+        /光辉树/,
+        /星光树/,
+        /奥术树/,
+        /远古林地/
+      ]
+    },
+    {
+      zone: "combat",
+      patterns: [
+        /\bboss\b/i,
+        /\b(?:slime|monster|arena|hunting)\b/i,
+        /魔像洞穴|傀儡洞穴/,
+        /臭味星球|沼泽星球|海洋星球|水之星球|丛林星球|哥布林星球|眼球星球/,
+        /法师塔|巫师塔|熊出没|熊之谷|暮光之地|暮光区|炼狱深渊/,
+        /龙星|龙之星|巨龙星球|星象神殿|星座神殿|星辰神殿/,
+        /奇美拉|马戏团|附魔堡垒|海盗湾/
+      ]
+    }
+  ];
+  var COMBAT_ZONE_RULES = [
+    { id: "golem_cave", pattern: /(?:golem[_ ]?cave|魔像洞穴|傀儡洞穴)/i },
+    { id: "smelly_planet", pattern: /(?:smelly[_ ]?planet|臭味星球)/i },
+    { id: "swamp_planet", pattern: /(?:swamp[_ ]?planet|沼泽星球)/i },
+    { id: "aqua_planet", pattern: /(?:aqua[_ ]?planet|海洋星球|水之星球)/i },
+    { id: "jungle_planet", pattern: /(?:jungle[_ ]?planet|丛林星球)/i },
+    { id: "gobo_planet", pattern: /(?:gobo[_ ]?planet|哥布林星球)/i },
+    { id: "planet_of_the_eyes", pattern: /(?:planet[_ ]?of[_ ]?the[_ ]?eyes|眼球星球)/i },
+    { id: "sorcerers_tower", pattern: /(?:sorcerers?['’]?s?[_ ]?tower|法师塔|巫师塔)/i },
+    { id: "bear_with_it", pattern: /(?:bear[_ ]?with[_ ]?it|熊出没|熊之谷|忍受熊)/i },
+    { id: "twilight_zone", pattern: /(?:twilight[_ ]?zone|暮光之地|暮光区)/i },
+    { id: "infernal_abyss", pattern: /(?:infernal[_ ]?abyss|炼狱深渊)/i },
+    { id: "dragon_planet", pattern: /(?:dragon[_ ]?planet|巨龙星球|龙之星|龙星)/i },
+    { id: "chimerical_den", pattern: /(?:chimerical[_ ]?den|奇美拉巢穴|奇美拉)/i },
+    { id: "sinister_circus", pattern: /(?:sinister[_ ]?circus|邪恶马戏团|诡异马戏团|马戏团)/i },
+    { id: "enchanted_fortress", pattern: /(?:enchanted[_ ]?fortress|附魔堡垒)/i },
+    { id: "pirate_cove", pattern: /(?:pirate[_ ]?cove|海盗湾)/i },
+    { id: "constellation_temple", pattern: /(?:constellation[_ ]?temple|星象神殿|星座神殿|星辰神殿)/i }
+  ];
+  function classifyCombatZone(actionTextOrHrid) {
+    if (!actionTextOrHrid) return null;
+    const s = actionTextOrHrid.trim();
+    if (!s) return null;
+    for (const rule of COMBAT_ZONE_RULES) {
+      if (rule.pattern.test(s)) {
+        return rule.id;
+      }
+    }
+    return null;
+  }
+  __name(classifyCombatZone, "classifyCombatZone");
+  var CN_MONSTER_SLUGS = Object.freeze({
+    磁力魔像: "magnetic_golem",
+    花岗岩魔像: "granite_golem",
+    钟乳石魔像: "stalactite_golem",
+    黑曜石魔像: "obsidian_golem",
+    水晶巨像: "crystal_colossus",
+    熔岩魔像: "lava_golem",
+    钢铁魔像: "iron_golem",
+    冰火巨龙: "frostfire_dragon",
+    远古巨龙: "ancient_dragon",
+    远古星龙: "ancient_dragon",
+    长老龙: "elder_dragon",
+    红龙: "red_dragon",
+    蓝龙: "blue_dragon",
+    绿龙: "green_dragon",
+    黑龙: "black_dragon",
+    吸血鬼: "vampire",
+    吸血鬼领主: "vampire_lord",
+    狼人: "werewolf",
+    奶牛: "cow",
+    史莱姆: "slimy",
+    青蛙: "frog",
+    毒蛙: "venomous_frog",
+    螃蟹: "crab",
+    海妖: "leviathan",
+    树人: "treant",
+    远古树人: "ancient_treant",
+    哥布林酋长: "gobo_chieftain",
+    眼球: "eye",
+    凝视者: "the_watcher",
+    大法师: "archmage",
+    黑熊: "black_bear",
+    灰熊: "grizzly_bear",
+    北极熊: "polar_bear",
+    熊猫: "panda",
+    炎魔: "balrog",
+    狮鹫: "griffin",
+    蝎尾狮: "manticore",
+    邪恶小丑: "wicked_clown",
+    附魔皇后: "enchanted_queen",
+    海盗船长: "pirate_captain",
+    星辰主宰: "celestial_sovereign"
+  });
+  function normalizeMonsterId(nameOrHrid, fallbackZone = "dragon_planet") {
+    if (!nameOrHrid) {
+      return getCombatBiome(fallbackZone).defaultMonsters[0] ?? "ancient_dragon";
+    }
+    const trimmed = nameOrHrid.trim();
+    if (!trimmed) {
+      return getCombatBiome(fallbackZone).defaultMonsters[0] ?? "ancient_dragon";
+    }
+    for (const [cn, slug] of Object.entries(CN_MONSTER_SLUGS)) {
+      if (trimmed.includes(cn)) return slug;
+    }
+    const tail = trimmed.includes("/") ? trimmed.split("/").filter(Boolean).pop() ?? trimmed : trimmed;
+    const cleaned = tail.replace(/\[.*?\]/g, "").replace(/\(.*?\)/g, "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+    if (!cleaned) {
+      return getCombatBiome(fallbackZone).defaultMonsters[0] ?? "ancient_dragon";
+    }
+    if (cleaned === "ancient_star_dragon") return "ancient_dragon";
+    return cleaned;
+  }
+  __name(normalizeMonsterId, "normalizeMonsterId");
+  function classifyCombatStyle(weaponOrAbility) {
+    if (!weaponOrAbility) return "slash";
+    const s = weaponOrAbility.toLowerCase();
+    if (/(?:nature[_ ]?staff|entangle|vine|thorn|heal|缠绕|自然|治疗|荆棘)/.test(s)) {
+      return "magic_nature";
+    }
+    if (/(?:water[_ ]?staff|frost|ice|aqua|水杖|冰杖|水击|冰箭)/.test(s)) {
+      return "magic_water";
+    }
+    if (/(?:fire[_ ]?staff|flame|pyro|fireball|meteor|火杖|火球|烈焰|流星)/.test(s)) {
+      return "magic_fire";
+    }
+    if (/(?:bow|crossbow|arrow|bolt|ranged|shot|弓|弩|箭|远程)/.test(s)) {
+      return "ranged";
+    }
+    if (/(?:mace|hammer|club|bulwark|shield|flail|smash|锤|盾|钝击)/.test(s)) {
+      return "smash";
+    }
+    if (/(?:spear|lance|dagger|rapier|trident|stab|poke|impale|长矛|匕首|刺击|突刺)/.test(s)) {
+      return "stab";
+    }
+    return "slash";
+  }
+  __name(classifyCombatStyle, "classifyCombatStyle");
+  function classifyCombatStyleFromStats(combatStats) {
+    if (!combatStats || typeof combatStats !== "object") return null;
+    const stats = combatStats;
+    const hrids = Array.isArray(stats.combatStyleHrids) ? stats.combatStyleHrids.filter((v) => typeof v === "string").map((v) => v.toLowerCase()) : [];
+    if (hrids.length === 0) return null;
+    const dmgType = typeof stats.damageType === "string" ? stats.damageType.toLowerCase() : "";
+    const joined = hrids.join(" ");
+    if (joined.includes("magic")) {
+      if (dmgType.includes("fire")) return "magic_fire";
+      if (dmgType.includes("water")) return "magic_water";
+      if (dmgType.includes("nature")) return "magic_nature";
+      return "magic_nature";
+    }
+    if (joined.includes("ranged")) return "ranged";
+    if (joined.includes("smash")) return "smash";
+    if (joined.includes("stab")) return "stab";
+    if (joined.includes("slash")) return "slash";
+    return null;
+  }
+  __name(classifyCombatStyleFromStats, "classifyCombatStyleFromStats");
+  function extractAbilitySlug(hrid) {
+    if (typeof hrid !== "string") return null;
+    const trimmed = hrid.trim();
+    if (!trimmed) return null;
+    const tail = trimmed.split("/").filter(Boolean).pop() ?? trimmed;
+    return tail.trim() || null;
+  }
+  __name(extractAbilitySlug, "extractAbilitySlug");
+  function isAutoAttackLabel(name) {
+    if (!name) return true;
+    return /^(?:auto[_ ]?attack|自动攻击|普通攻击)$/i.test(name.trim());
+  }
+  __name(isAutoAttackLabel, "isAutoAttackLabel");
+  var IDLE_PATTERN = /^(?:\s*|idle|none|resting|doing nothing|no active action|空闲|待机|休息|无动作)$/i;
+  function classifyActionCategory(actionTextOrHrid) {
+    if (!actionTextOrHrid) return "idle";
+    const normalized = actionTextOrHrid.trim();
+    if (!normalized || IDLE_PATTERN.test(normalized)) {
+      return "idle";
+    }
+    for (const pass of [HRID_RULES, SKILL_VERB_RULES]) {
+      for (const rule of pass) {
+        for (const pattern of rule.patterns) {
+          if (pattern.test(normalized)) {
+            return rule.zone;
+          }
+        }
+      }
+    }
+    if (classifyCombatZone(normalized) !== null) {
+      return "combat";
+    }
+    for (const rule of NOUN_FALLBACK_RULES) {
+      for (const pattern of rule.patterns) {
+        if (pattern.test(normalized)) {
+          return rule.zone;
+        }
+      }
+    }
+    return "idle";
+  }
+  __name(classifyActionCategory, "classifyActionCategory");
+  function humanizeHridSegment(hrid) {
+    if (!hrid) return "";
+    const cleaned = hrid.split("::")[0] ?? hrid;
+    const parts = cleaned.split("/").filter(Boolean);
+    const tail = parts[parts.length - 1] ?? cleaned;
+    return tail.split("_").filter(Boolean).map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
+  }
+  __name(humanizeHridSegment, "humanizeHridSegment");
+  function clampProgress(value) {
+    if (!Number.isFinite(value)) return 0;
+    if (value > 1 && value <= 100) return Math.min(1, Math.max(0, value / 100));
+    return Math.min(1, Math.max(0, value));
+  }
+  __name(clampProgress, "clampProgress");
+  function parseProgressFromElement(el) {
+    if (!el) return 0;
+    const ariaNow = el.getAttribute("aria-valuenow");
+    const ariaMax = el.getAttribute("aria-valuemax");
+    if (ariaNow !== null) {
+      const now = Number.parseFloat(ariaNow);
+      const max = ariaMax !== null ? Number.parseFloat(ariaMax) : 100;
+      if (Number.isFinite(now) && Number.isFinite(max) && max > 0) {
+        return clampProgress(now / max);
+      }
+    }
+    const dataProgress = el.getAttribute("data-progress");
+    if (dataProgress !== null) {
+      const parsed = Number.parseFloat(dataProgress);
+      if (Number.isFinite(parsed)) return clampProgress(parsed);
+    }
+    const fill = queryFirst(MWI_SELECTORS.progressFill, el) ?? el;
+    if (typeof getComputedStyle === "function") {
+      try {
+        const cs = getComputedStyle(fill);
+        const tf = cs?.transform;
+        if (tf && tf !== "none") {
+          const m = tf.match(/^matrix\(\s*([0-9.eE+-]+)\s*,\s*([0-9.eE+-]+)/);
+          if (m) {
+            const scaleX = Number.parseFloat(m[1]);
+            const skewY = Number.parseFloat(m[2]);
+            if (Number.isFinite(scaleX) && Math.abs(skewY) < 1e-4 && scaleX >= 0 && scaleX < 0.999) {
+              return clampProgress(scaleX);
+            }
+          }
+        }
+      } catch {
+      }
+    }
+    const widthStyle = fill.style?.width;
+    let inlineWidthPct = null;
+    if (widthStyle && widthStyle.endsWith("%")) {
+      const pct = Number.parseFloat(widthStyle);
+      if (Number.isFinite(pct)) {
+        if (pct > 0 && pct < 99.9) return clampProgress(pct / 100);
+        inlineWidthPct = pct;
+      }
+    }
+    if (fill !== el && typeof el.getBoundingClientRect === "function" && typeof fill.getBoundingClientRect === "function") {
+      const outerRect = el.getBoundingClientRect();
+      const innerRect = fill.getBoundingClientRect();
+      if (outerRect.width > 0 && innerRect.width >= 0) {
+        return clampProgress(innerRect.width / outerRect.width);
+      }
+    }
+    if (inlineWidthPct !== null) {
+      return clampProgress(inlineWidthPct / 100);
+    }
+    const textMatch = (el.textContent ?? "").match(/(\d+(?:\.\d+)?)\s*%/);
+    if (textMatch) {
+      return clampProgress(Number.parseFloat(textMatch[1]) / 100);
+    }
+    return 0;
+  }
+  __name(parseProgressFromElement, "parseProgressFromElement");
+  function classifyWeaponTier(hridOrName) {
+    if (!hridOrName) return "holy";
+    const s = hridOrName.toLowerCase();
+    if (/(radiant|solar|astral|sun|eternal|mythic|光辉|耀阳|永恒)/.test(s)) {
+      return "radiant";
+    }
+    if (/(celestial|starlight|cosmic|dragon|arcane|void|天界|星辰|巨龙|奥术)/.test(s)) {
+      return "celestial";
+    }
+    if (/(holy|rainbow|crimson|paladin|gold|神圣|彩虹|猩红)/.test(s)) {
+      return "holy";
+    }
+    return "novice";
+  }
+  __name(classifyWeaponTier, "classifyWeaponTier");
+  function classifyArmorTier(hridOrName) {
+    if (!hridOrName) return "plate";
+    const s = hridOrName.toLowerCase();
+    if (/(celestial|radiant|astral|cosmic|天界|光辉|星辰)/.test(s)) return "celestial";
+    if (/(plate|cheese|holy|crimson|iron|steel|铠甲|板甲|神圣)/.test(s)) return "plate";
+    if (/(leather|hide|scale|皮甲|龙鳞)/.test(s)) return "leather";
+    return "cloth";
+  }
+  __name(classifyArmorTier, "classifyArmorTier");
+  function extractTargetSlug(actionHrid) {
+    if (!actionHrid) return null;
+    const parts = actionHrid.split("::")[0].split("/").filter(Boolean);
+    const tail = parts[parts.length - 1]?.trim();
+    return tail ? tail.toLowerCase() : null;
+  }
+  __name(extractTargetSlug, "extractTargetSlug");
+  function classifyMaterialTier(actionHrid, targetSlug, actionName) {
+    const s = `${actionHrid ?? ""} ${targetSlug ?? ""} ${actionName ?? ""}`.toLowerCase();
+    if (/(eternal|starlight|celestial|永恒|星光|天界)/.test(s)) {
+      return "eternal";
+    }
+    if (/(holy|radiant|star_|cosmic|astral|mythic|solar|sun|神圣|光辉|星辰)/.test(s)) {
+      return "holy";
+    }
+    if (/(rainbow|prismatic|彩虹|棱镜)/.test(s)) return "rainbow";
+    if (/(arcane|void|abyssal|purpleheart|ginkgo|mystic|sorcerer|obsidian|奥术|神秘|虚空|深渊|紫心)/.test(s)) {
+      return "arcane";
+    }
+    if (/(crimson|redwood|infernal|lava|ruby|volcanic|flame|fire|绛红|猩红|红木|熔岩|烈焰)/.test(s)) {
+      return "crimson";
+    }
+    if (/(burble|purple|深紫)/.test(s)) {
+      return "burble";
+    }
+    if (/(azure|frost|ice|aqua|sapphire|crystal|cobalt|birch|cedar|蔚蓝|冰霜|水晶|天蓝|白桦)/.test(s)) {
+      return "azure";
+    }
+    if (/(verdant|emerald|jade|nature|bamboo|moss|forest|翡翠|翠绿|自然|竹)/.test(s)) {
+      return "verdant";
+    }
+    return "standard";
+  }
+  __name(classifyMaterialTier, "classifyMaterialTier");
+  function parseEnhancingLevel(primaryItemHash, actionName) {
+    if (primaryItemHash) {
+      const m = primaryItemHash.match(/::\+?(\d+)\s*$/);
+      if (m) return Number.parseInt(m[1], 10);
+      if (primaryItemHash.includes("/items/")) return 0;
+    }
+    if (actionName) {
+      const m = actionName.match(/\+(\d+)\b/);
+      if (m) return Number.parseInt(m[1], 10);
+    }
+    return null;
+  }
+  __name(parseEnhancingLevel, "parseEnhancingLevel");
+  function classifyAlchemyMode(actionHrid, actionName) {
+    const s = `${actionHrid ?? ""} ${actionName ?? ""}`.toLowerCase();
+    if (/(coinify|点金)/.test(s)) return "coinify";
+    if (/(decompose|分解)/.test(s)) return "decompose";
+    if (/(transmute|转化)/.test(s)) return "transmute";
+    return null;
+  }
+  __name(classifyAlchemyMode, "classifyAlchemyMode");
+  function parseDurationFromProgressElement(el) {
+    if (!el) return 0;
+    const fill = queryFirst(MWI_SELECTORS.progressFill, el);
+    for (const node of fill && fill !== el ? [el, fill] : [el]) {
+      const cssVar = node.style?.getPropertyValue?.("--duration")?.trim() ?? "";
+      if (cssVar) {
+        const parsed = Number.parseFloat(cssVar);
+        if (Number.isFinite(parsed) && parsed > 0) return parsed;
+      }
+      const styleAttr = node.getAttribute?.("style") ?? "";
+      const styleMatch = styleAttr.match(/--duration\s*:\s*([0-9]+(?:\.[0-9]+)?)/);
+      if (styleMatch) {
+        const parsed = Number.parseFloat(styleMatch[1]);
+        if (Number.isFinite(parsed) && parsed > 0) return parsed;
+      }
+    }
+    const textMatch = (el.textContent ?? "").match(/(\d+(?:\.\d+)?)\s*s\b/i);
+    if (textMatch) {
+      const parsed = Number.parseFloat(textMatch[1]);
+      if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    }
+    return 0;
+  }
+  __name(parseDurationFromProgressElement, "parseDurationFromProgressElement");
+  var KNOWN_EQUIPMENT_SLOTS = /* @__PURE__ */ new Set([
+    "back",
+    "head",
+    "body",
+    "legs",
+    "hands",
+    "feet",
+    "main_hand",
+    "off_hand",
+    "milking_tool",
+    "foraging_tool",
+    "woodcutting_tool",
+    "cheesesmithing_tool",
+    "crafting_tool",
+    "tailoring_tool",
+    "cooking_tool",
+    "brewing_tool",
+    "alchemy_tool",
+    "enhancing_tool",
+    "belt",
+    "pouch",
+    "neck",
+    "earrings",
+    "ring",
+    "charm",
+    "trinket"
+  ]);
+  var ZONE_TO_TOOL_SLOT = Object.freeze({
+    milking: "milking_tool",
+    foraging: "foraging_tool",
+    woodcutting: "woodcutting_tool",
+    cheesesmithing: "cheesesmithing_tool",
+    crafting: "crafting_tool",
+    tailoring: "tailoring_tool",
+    cooking: "cooking_tool",
+    brewing: "brewing_tool",
+    alchemy: "alchemy_tool",
+    enhancing: "enhancing_tool"
+  });
+  function normalizeLocationSlotId(locKey) {
+    const raw = locKey.replace(/^\/item_locations\//, "").trim().toLowerCase();
+    if (raw === "two_hand") return "main_hand";
+    return KNOWN_EQUIPMENT_SLOTS.has(raw) ? raw : null;
+  }
+  __name(normalizeLocationSlotId, "normalizeLocationSlotId");
+  function extractEquippedEntry(val) {
+    if (!val || typeof val !== "object") return null;
+    if (val instanceof Map) {
+      for (const v of val.values()) {
+        const hit = extractEquippedEntry(v);
+        if (hit) return hit;
+      }
+      return null;
+    }
+    if (Array.isArray(val)) {
+      for (const v of val) {
+        const hit = extractEquippedEntry(v);
+        if (hit) return hit;
+      }
+      return null;
+    }
+    const rec = val;
+    if (typeof rec.itemHrid === "string" && rec.itemHrid.trim()) {
+      const enh = typeof rec.enhancementLevel === "number" && Number.isFinite(rec.enhancementLevel) ? Math.max(0, Math.floor(rec.enhancementLevel)) : 0;
+      return Object.freeze({ itemHrid: rec.itemHrid.trim(), enhancementLevel: enh });
+    }
+    for (const v of Object.values(rec)) {
+      if (v && typeof v === "object" && typeof v.itemHrid === "string") {
+        return extractEquippedEntry(v);
+      }
+    }
+    return null;
+  }
+  __name(extractEquippedEntry, "extractEquippedEntry");
+  function parseCharacterEquipmentMap(rawMap, fallbackItems) {
+    const slots = {};
+    if (rawMap instanceof Map) {
+      for (const [locKey, rawVal] of rawMap.entries()) {
+        if (typeof locKey !== "string") continue;
+        const slotId = normalizeLocationSlotId(locKey);
+        if (!slotId) continue;
+        const entry = extractEquippedEntry(rawVal);
+        if (entry) slots[slotId] = entry;
+      }
+    } else if (rawMap && typeof rawMap === "object" && !Array.isArray(rawMap)) {
+      for (const [locKey, rawVal] of Object.entries(rawMap)) {
+        const slotId = normalizeLocationSlotId(locKey);
+        if (!slotId) continue;
+        const entry = extractEquippedEntry(rawVal);
+        if (entry) slots[slotId] = entry;
+      }
+    }
+    if (Array.isArray(fallbackItems)) {
+      for (const raw of fallbackItems) {
+        if (!raw || typeof raw !== "object") continue;
+        const item = raw;
+        if (typeof item.itemLocationHrid !== "string") continue;
+        const slotId = normalizeLocationSlotId(item.itemLocationHrid);
+        if (!slotId || slots[slotId]) continue;
+        const entry = extractEquippedEntry(item);
+        if (entry) slots[slotId] = entry;
+      }
+    }
+    let maxEnh = 0;
+    let sumEnh = 0;
+    let count = 0;
+    for (const entry of Object.values(slots)) {
+      if (!entry) continue;
+      if (entry.enhancementLevel > maxEnh) maxEnh = entry.enhancementLevel;
+      sumEnh += entry.enhancementLevel;
+      count += 1;
+    }
+    return Object.freeze({
+      slots: Object.freeze(slots),
+      maxEnhancement: maxEnh,
+      avgEnhancement: count > 0 ? Number((sumEnh / count).toFixed(2)) : 0,
+      weaponEnhancement: slots.main_hand?.enhancementLevel ?? 0
+    });
+  }
+  __name(parseCharacterEquipmentMap, "parseCharacterEquipmentMap");
+  function selectActiveSkillingTool(zone, equipment, labyrinth) {
+    const effectiveZone = labyrinth?.active && labyrinth.roomType === "skilling" && labyrinth.skillZone ? labyrinth.skillZone : zone;
+    const toolSlot = ZONE_TO_TOOL_SLOT[effectiveZone];
+    if (!toolSlot) return null;
+    return equipment?.slots[toolSlot]?.itemHrid ?? null;
+  }
+  __name(selectActiveSkillingTool, "selectActiveSkillingTool");
+  var cachedInitClientActionDetailMap;
+  function getCachedInitClientActionDetailMap() {
+    if (cachedInitClientActionDetailMap !== void 0) return cachedInitClientActionDetailMap;
+    try {
+      if (typeof localStorage === "undefined") {
+        cachedInitClientActionDetailMap = null;
+        return null;
+      }
+      const raw = localStorage.getItem("initClientData");
+      if (!raw) {
+        cachedInitClientActionDetailMap = null;
+        return null;
+      }
+      const parsed = JSON.parse(raw);
+      const map = parsed?.actionDetailMap;
+      cachedInitClientActionDetailMap = map && typeof map === "object" ? map : null;
+    } catch {
+      cachedInitClientActionDetailMap = null;
+    }
+    return cachedInitClientActionDetailMap;
+  }
+  __name(getCachedInitClientActionDetailMap, "getCachedInitClientActionDetailMap");
+  function resolveTargetItemHrid(opts) {
+    if (opts.primaryItemHash) {
+      const m = opts.primaryItemHash.match(/(\/items\/[a-z0-9_]+)/i);
+      if (m?.[1]) return m[1].toLowerCase();
+    }
+    const hrid = opts.actionHrid?.trim() ?? "";
+    if (hrid) {
+      const detailMap = opts.actionDetailMap ?? getCachedInitClientActionDetailMap();
+      const detail = detailMap?.[hrid];
+      if (detail && typeof detail === "object") {
+        const outputs = Array.isArray(detail.outputItems) ? detail.outputItems : null;
+        const outHrid = outputs?.[0]?.itemHrid;
+        if (typeof outHrid === "string" && outHrid.trim()) return outHrid.trim().toLowerCase();
+        const drops = Array.isArray(detail.dropTable) ? detail.dropTable : null;
+        const dropHrid = drops?.[0]?.itemHrid;
+        if (typeof dropHrid === "string" && dropHrid.trim()) return dropHrid.trim().toLowerCase();
+      }
+      const slug = extractTargetSlug(hrid);
+      if (slug) {
+        if (!opts.knownSlugs || opts.knownSlugs.size === 0 || opts.knownSlugs.has(slug)) {
+          return `/items/${slug}`;
+        }
+        const candidates = [
+          slug.replace(/_tree$/, "_log"),
+          slug.replace(/_cow$/, "_milk"),
+          slug === "cow" ? "milk" : ""
+        ].filter(Boolean);
+        for (const c of candidates) {
+          if (opts.knownSlugs.has(c)) return `/items/${c}`;
+        }
+      }
+    }
+    return null;
+  }
+  __name(resolveTargetItemHrid, "resolveTargetItemHrid");
+  function readActorCastName(rec, extras) {
+    return typeof rec.castingAbilityName === "string" && rec.castingAbilityName.trim() || extractAbilitySlug(extras.preparingAbilityHrid) || (typeof rec.abilityHrid === "string" ? humanizeHridSegment(rec.abilityHrid) : null) || (extras.isPreparingAutoAttack ? "Auto Attack" : null);
+  }
+  __name(readActorCastName, "readActorCastName");
+  function isFin(v) {
+    return typeof v === "number" && Number.isFinite(v);
+  }
+  __name(isFin, "isFin");
+  function nonEmptyStr(v) {
+    return typeof v === "string" && v.trim() ? v.trim() : null;
+  }
+  __name(nonEmptyStr, "nonEmptyStr");
+  function numPos(v, fb) {
+    return isFin(v) && v > 0 ? v : fb;
+  }
+  __name(numPos, "numPos");
+  function numNonNeg(v, fb) {
+    return isFin(v) ? Math.max(0, v) : fb;
+  }
+  __name(numNonNeg, "numNonNeg");
+  function parsePlayerCombatActor(pRec, idx) {
+    const d = pRec.combatDetails;
+    const name = typeof d?.name === "string" && d.name.trim() || typeof pRec.name === "string" && pRec.name.trim() || `Hero ${idx + 1}`;
+    const maxHp = numPos(d?.maxHitpoints ?? pRec.maxHitpoints, 1e3);
+    const hp = numNonNeg(d?.currentHitpoints ?? pRec.currentHitpoints, maxHp);
+    const maxMp = numPos(d?.maxManapoints ?? pRec.maxManapoints, 300);
+    const mp = numNonNeg(d?.currentManapoints ?? pRec.currentManapoints, maxMp);
+    const extras = readActorFiberExtras(pRec);
+    const castName = readActorCastName(pRec, extras);
+    const weaponHint = typeof pRec.weaponHrid === "string" && pRec.weaponHrid || castName || "";
+    return {
+      id: `ally_${idx}_${name}`,
+      name,
+      isAlly: true,
+      monsterId: null,
+      hp,
+      maxHp,
+      mp,
+      maxMp,
+      alive: hp > 0,
+      combatStyle: classifyCombatStyleFromStats(d?.combatStats ?? pRec.combatStats) ?? classifyCombatStyle(weaponHint),
+      weaponTier: classifyWeaponTier(weaponHint),
+      castingAbilityName: castName,
+      castProgress: typeof pRec.castProgress === "number" ? clampProgress(pRec.castProgress) : 0,
+      castSeq: typeof pRec.castSeq === "number" ? pRec.castSeq : 0,
+      ...extras
+    };
+  }
+  __name(parsePlayerCombatActor, "parsePlayerCombatActor");
+  function extractBattleAllies(obj) {
+    const list = (Array.isArray(obj.labyrinthBattlePlayers) && obj.labyrinthBattlePlayers.length > 0 ? obj.labyrinthBattlePlayers : null) ?? (Array.isArray(obj.players) && obj.players.length > 0 ? obj.players : null);
+    if (list) {
+      const out = [];
+      for (let i = 0; i < Math.min(5, list.length); i++) {
+        if (list[i] && typeof list[i] === "object") out.push(parsePlayerCombatActor(list[i], i));
+      }
+      return out;
+    }
+    const single = (obj.combatPlayer && typeof obj.combatPlayer === "object" ? obj.combatPlayer : null) ?? (obj.combatUnit && typeof obj.combatUnit === "object" && obj.combatUnit.isPlayer === true ? obj.combatUnit : null);
+    return single ? [parsePlayerCombatActor(single, 0)] : [];
+  }
+  __name(extractBattleAllies, "extractBattleAllies");
+  function readActorFiberExtras(rec) {
+    const out = {};
+    if (typeof rec.preparingAbilityHrid === "string" && rec.preparingAbilityHrid.trim()) {
+      out.preparingAbilityHrid = rec.preparingAbilityHrid.trim();
+    }
+    if (typeof rec.isPreparingAutoAttack === "boolean") out.isPreparingAutoAttack = rec.isPreparingAutoAttack;
+    if (typeof rec.attackAttemptCounter === "number") out.attackAttemptCounter = rec.attackAttemptCounter;
+    if (typeof rec.damageSplatCounter === "number") out.damageSplatCounter = rec.damageSplatCounter;
+    if (typeof rec.criticalDamageSplatCounter === "number") {
+      out.criticalDamageSplatCounter = rec.criticalDamageSplatCounter;
+    }
+    return out;
+  }
+  __name(readActorFiberExtras, "readActorFiberExtras");
+  function extractGameCoreState(candidate) {
+    if (!candidate || typeof candidate !== "object") return null;
+    const root = candidate;
+    const stateObj = root.state && typeof root.state === "object" ? root.state : root;
+    const snapshot = {};
+    const actions = stateObj.characterActions;
+    if (Array.isArray(actions) && actions.length > 0) {
+      snapshot.queueLength = actions.length;
+      const first = actions[0];
+      if (first && typeof first === "object") {
+        const hrid = nonEmptyStr(first.actionHrid);
+        if (hrid) snapshot.actionHrid = hrid;
+        if (isFin(first.currentCount)) snapshot.currentCount = first.currentCount;
+        if (isFin(first.maxCount)) snapshot.maxCount = first.maxCount;
+        const itemHash = nonEmptyStr(first.primaryItemHash);
+        if (itemHash) snapshot.primaryItemHash = itemHash;
+        const updated = nonEmptyStr(first.updatedAt);
+        if (updated) snapshot.actionUpdatedAt = updated;
+        if (isFin(first.progress)) snapshot.progress = clampProgress(first.progress);
+      }
+    }
+    if (isFin(stateObj.recentLootCounter)) snapshot.recentLootCounter = stateObj.recentLootCounter;
+    if (Array.isArray(stateObj.recentLootItems)) snapshot.recentLootItems = stateObj.recentLootItems;
+    const monsters = (Array.isArray(stateObj.monsters) ? stateObj.monsters : null) ?? (Array.isArray(stateObj.combatMonsters) ? stateObj.combatMonsters : null);
+    if (monsters && monsters.length > 0) {
+      const zoneHint = classifyCombatZone(snapshot.actionHrid ?? snapshot.actionName) ?? "dragon_planet";
+      const parsedEnemies = [];
+      for (let i = 0; i < Math.min(5, monsters.length); i++) {
+        const m = monsters[i];
+        if (!m || typeof m !== "object") continue;
+        const mRec = m;
+        const details = mRec.combatDetails;
+        const rawName = nonEmptyStr(details?.name) || nonEmptyStr(mRec.name) || (typeof mRec.hrid === "string" ? humanizeHridSegment(mRec.hrid) : `Enemy ${i + 1}`);
+        const maxHp = numPos(details?.maxHitpoints ?? mRec.maxHitpoints, 1e3);
+        const hp = numNonNeg(details?.currentHitpoints ?? mRec.currentHitpoints, maxHp);
+        const maxMp = numPos(details?.maxManapoints ?? mRec.maxManapoints, 200);
+        const mp = numNonNeg(details?.currentManapoints ?? mRec.currentManapoints, maxMp);
+        const extras = readActorFiberExtras(mRec);
+        const castName = readActorCastName(mRec, extras);
+        const mSlug = normalizeMonsterId(typeof mRec.hrid === "string" ? mRec.hrid : rawName, zoneHint);
+        parsedEnemies.push({
+          id: `enemy_${i}_${mSlug}`,
+          name: rawName,
+          isAlly: false,
+          monsterId: mSlug,
+          hp,
+          maxHp,
+          mp,
+          maxMp,
+          alive: hp > 0,
+          combatStyle: classifyCombatStyleFromStats(details?.combatStats ?? mRec.combatStats) ?? classifyCombatStyle(castName ?? mSlug),
+          weaponTier: "novice",
+          castingAbilityName: castName,
+          castProgress: typeof mRec.castProgress === "number" ? clampProgress(mRec.castProgress) : 0,
+          castSeq: typeof mRec.castSeq === "number" ? mRec.castSeq : 0,
+          ...extras
+        });
+      }
+      if (parsedEnemies.length > 0) {
+        snapshot.enemies = parsedEnemies;
+        const primary = parsedEnemies.find((e) => e.alive) ?? parsedEnemies[0];
+        snapshot.monsterName = primary.name;
+        snapshot.bossHp = primary.hp;
+        snapshot.bossMaxHp = primary.maxHp;
+      }
+    } else if (stateObj.combatUnit && typeof stateObj.combatUnit === "object") {
+      const unit = stateObj.combatUnit;
+      const target = unit.target ?? unit.monster ?? unit;
+      const details = target.combatDetails;
+      const rawName = nonEmptyStr(target.monsterName) || nonEmptyStr(details?.name) || (typeof target.hrid === "string" ? humanizeHridSegment(target.hrid) : "");
+      if (rawName && target.isPlayer !== true) snapshot.monsterName = rawName;
+      const bHp = details?.currentHitpoints ?? target.currentHitpoints;
+      const bMaxHp = details?.maxHitpoints ?? target.maxHitpoints;
+      if (isFin(bHp)) snapshot.bossHp = Math.max(0, bHp);
+      if (isFin(bMaxHp) && bMaxHp > 0) snapshot.bossMaxHp = bMaxHp;
+    }
+    const parsedAllies = extractBattleAllies(stateObj);
+    if (parsedAllies.length > 0) {
+      snapshot.allies = parsedAllies;
+      snapshot.playerHp = parsedAllies[0].hp;
+      snapshot.playerMaxHp = parsedAllies[0].maxHp;
+    }
+    const charItems = Array.isArray(stateObj.characterItems) ? stateObj.characterItems : null;
+    const locMap = stateObj.characterItemByLocationMap;
+    if (locMap || charItems) {
+      const parsedEq = parseCharacterEquipmentMap(locMap, charItems);
+      if (Object.keys(parsedEq.slots).length > 0) {
+        snapshot.equipment = parsedEq;
+        if (parsedEq.slots.main_hand?.itemHrid) snapshot.weaponHrid = parsedEq.slots.main_hand.itemHrid;
+        if (parsedEq.slots.body?.itemHrid) snapshot.armorHrid = parsedEq.slots.body.itemHrid;
+      }
+    }
+    if (stateObj.actionDetailMaps && typeof stateObj.actionDetailMaps === "object") {
+      snapshot.actionDetailMap = stateObj.actionDetailMaps;
+    } else if (stateObj.actionDetailMap && typeof stateObj.actionDetailMap === "object") {
+      snapshot.actionDetailMap = stateObj.actionDetailMap;
+    }
+    if (stateObj.character && typeof stateObj.character === "object") {
+      const charRec = stateObj.character;
+      if (typeof charRec.name === "string" && charRec.name.trim()) {
+        snapshot.characterName = charRec.name.trim();
+      }
+    }
+    return Object.keys(snapshot).length > 0 ? snapshot : null;
+  }
+  __name(extractGameCoreState, "extractGameCoreState");
+  function scoreBattleProps(p) {
+    if (!p || typeof p !== "object") return -1;
+    const r = p;
+    const rawMonsters = Array.isArray(r.monsters) ? r.monsters : Array.isArray(r.labyrinthBattleMonsters) ? r.labyrinthBattleMonsters : null;
+    if (!Array.isArray(r.players) || !rawMonsters) return -1;
+    const players = r.players;
+    const monsters = rawMonsters;
+    if (players.length === 0 && monsters.length === 0) return -1;
+    let score = players.length + monsters.length;
+    for (const list of [players, monsters]) {
+      for (const item of list) {
+        if (!item || typeof item !== "object") continue;
+        const o = item;
+        score += (typeof o.attackAttemptCounter === "number" ? o.attackAttemptCounter : 0) + (typeof o.damageSplatCounter === "number" ? o.damageSplatCounter : 0) + (typeof o.criticalDamageSplatCounter === "number" ? o.criticalDamageSplatCounter : 0);
+      }
+    }
+    return score;
+  }
+  __name(scoreBattleProps, "scoreBattleProps");
+  function pickFreshestBattleFiber(fiber) {
+    const alt = fiber.alternate;
+    const curScore = scoreBattleProps(fiber.memoizedProps);
+    const altScore = alt ? scoreBattleProps(alt.memoizedProps) : -1;
+    if (curScore < 0 && altScore < 0) return null;
+    if (alt && altScore > curScore) {
+      return { props: alt.memoizedProps, fiber: alt };
+    }
+    return curScore >= 0 ? { props: fiber.memoizedProps, fiber } : alt ? { props: alt.memoizedProps, fiber: alt } : null;
+  }
+  __name(pickFreshestBattleFiber, "pickFreshestBattleFiber");
+  function bfsReactRootFiber(rootEl, cachedFiber, maxNodes, picker) {
+    try {
+      if (cachedFiber && typeof cachedFiber === "object") {
+        const hit = picker(cachedFiber);
+        if (hit) return hit;
+      }
+      if (!rootEl) return null;
+      const rec = rootEl;
+      const c = rec._reactRootContainer;
+      const ir = c?._internalRoot;
+      const ck = !c && !ir ? Object.keys(rec).find((k) => k.startsWith("__reactContainer$")) : void 0;
+      const startNode = c?.current ?? ir?.current ?? (ck ? rec[ck] : void 0);
+      if (!startNode || typeof startNode !== "object") return null;
+      const queue = [startNode];
+      const visited = /* @__PURE__ */ new Set();
+      for (let head = 0; head < queue.length && visited.size < maxNodes; head++) {
+        const node = queue[head];
+        if (!node || visited.has(node)) continue;
+        visited.add(node);
+        const hit = picker(node);
+        if (hit) return hit;
+        for (const next of [node.child, node.sibling]) {
+          if (next && typeof next === "object" && !visited.has(next)) {
+            queue.push(next);
+          }
+        }
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+  __name(bfsReactRootFiber, "bfsReactRootFiber");
+  function findLiveBattleFiberProps(rootEl, cachedFiber, maxNodes = 6e3) {
+    return bfsReactRootFiber(rootEl, cachedFiber, maxNodes, pickFreshestBattleFiber);
+  }
+  __name(findLiveBattleFiberProps, "findLiveBattleFiberProps");
+  function scoreSkillingState(obj) {
+    if (!obj || typeof obj !== "object") return -1;
+    const r = obj;
+    if (!Array.isArray(r.characterActions)) return -1;
+    const first = r.characterActions[0];
+    let score = r.characterActions.length > 0 ? 10 : 1;
+    if (first && typeof first === "object") {
+      if (typeof first.actionHrid === "string" && first.actionHrid.trim()) score += 100;
+      if (typeof first.currentCount === "number" && Number.isFinite(first.currentCount)) score += first.currentCount;
+      if (typeof first.updatedAt === "string") {
+        const ts = Date.parse(first.updatedAt);
+        if (Number.isFinite(ts)) score += ts % 1e9 * 1e-6;
+      }
+    }
+    if (typeof r.recentLootCounter === "number" && Number.isFinite(r.recentLootCounter)) score += r.recentLootCounter * 0.5;
+    return score;
+  }
+  __name(scoreSkillingState, "scoreSkillingState");
+  function pickFreshestFiber(fiber, scoreFn, extractFn, propsFirst = false) {
+    let best = null;
+    for (const f of [fiber, fiber.alternate]) {
+      if (!f || typeof f !== "object") continue;
+      const st = f.stateNode?.state;
+      for (const cand of propsFirst ? [f.memoizedProps, st] : [st, f.memoizedProps]) {
+        const s = scoreFn(cand);
+        if (s >= 0 && (!best || s > best.score)) {
+          const val = extractFn(cand);
+          if (val !== null) best = { val, fiber: f, score: s };
+        }
+      }
+    }
+    return best ? { val: best.val, fiber: best.fiber } : null;
+  }
+  __name(pickFreshestFiber, "pickFreshestFiber");
+  function findLiveSkillingFiberState(rootEl, cachedFiber, maxNodes = 300) {
+    const hit = bfsReactRootFiber(
+      rootEl,
+      cachedFiber,
+      maxNodes,
+      (f) => pickFreshestFiber(f, scoreSkillingState, (c) => c)
+    );
+    return hit ? { state: hit.val, fiber: hit.fiber } : null;
+  }
+  __name(findLiveSkillingFiberState, "findLiveSkillingFiberState");
+  var LABYRINTH_MONSTER_STYLES = Object.freeze({
+    shadow_archer: "ranged",
+    pyre_hunter: "ranged",
+    frost_sniper: "ranged",
+    siren: "magic_water",
+    salamander: "magic_fire",
+    dryad: "magic_nature",
+    mimic: "stab",
+    giant_mantis: "slash",
+    cyclops: "smash",
+    giant_scorpion: "smash"
+  });
+  var LABYRINTH_MONSTER_NAMES = Object.freeze({
+    shadow_archer: "暗影弓手",
+    pyre_hunter: "火焰猎手",
+    frost_sniper: "霜冻狙击手",
+    siren: "海妖",
+    salamander: "火蜥蜴",
+    dryad: "树精",
+    giant_scorpion: "巨蝎",
+    giant_mantis: "巨螳螂",
+    cyclops: "独眼巨人",
+    mimic: "宝箱怪"
+  });
+  var LABYRINTH_SKILLING_ZONES = Object.freeze([
+    "milking",
+    "foraging",
+    "woodcutting",
+    "cheesesmithing",
+    "crafting",
+    "tailoring",
+    "cooking",
+    "brewing",
+    "alchemy",
+    "enhancing"
+  ]);
+  function classifyLabyrinthSkillZone(input) {
+    if (!input) return null;
+    const lower = input.toLowerCase().trim();
+    const hridMatch = lower.match(/\/(?:skills|actions)\/([a-z_]+)/);
+    if (hridMatch) {
+      const slug = hridMatch[1];
+      if (LABYRINTH_SKILLING_ZONES.includes(slug)) return slug;
+    }
+    const direct = lower;
+    if (LABYRINTH_SKILLING_ZONES.includes(direct)) return direct;
+    const classified = classifyActionCategory(input);
+    return LABYRINTH_SKILLING_ZONES.includes(classified) ? classified : null;
+  }
+  __name(classifyLabyrinthSkillZone, "classifyLabyrinthSkillZone");
+  function normalizeLabyrinthRoomType(raw) {
+    const s = typeof raw === "string" ? raw.toLowerCase() : "";
+    if (s.includes("combat") || s.includes("battle") || s.includes("fight") || s.includes("战斗")) {
+      return "combat";
+    }
+    if (s.includes("skill") || s.includes("gather") || s.includes("craft") || s.includes("生活") || s.includes("技能")) {
+      return "skilling";
+    }
+    if (s.includes("treasure") || s.includes("chest") || s.includes("loot") || s.includes("宝藏") || s.includes("宝箱")) {
+      return "treasure";
+    }
+    if (s.includes("descend") || s.includes("stair") || s.includes("exit") || s.includes("传送") || s.includes("下层")) {
+      return "descend";
+    }
+    return "portal";
+  }
+  __name(normalizeLabyrinthRoomType, "normalizeLabyrinthRoomType");
+  function normalizeLabyrinthMonsterSlug(hridOrName) {
+    if (!hridOrName) return null;
+    const trimmed = hridOrName.trim();
+    if (!trimmed) return null;
+    const slug = trimmed.replace(/^\/monsters\//i, "").replace(/^.*\//, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+    if (slug && slug in LABYRINTH_MONSTER_STYLES) return slug;
+    for (const [k, cn] of Object.entries(LABYRINTH_MONSTER_NAMES)) {
+      if (trimmed.includes(cn) || trimmed.toLowerCase().includes(k.replace(/_/g, " "))) {
+        return k;
+      }
+    }
+    return slug || null;
+  }
+  __name(normalizeLabyrinthMonsterSlug, "normalizeLabyrinthMonsterSlug");
+  function getLabyrinthMonsterCombatStyle(monsterId) {
+    if (monsterId && monsterId in LABYRINTH_MONSTER_STYLES) {
+      return LABYRINTH_MONSTER_STYLES[monsterId];
+    }
+    return "smash";
+  }
+  __name(getLabyrinthMonsterCombatStyle, "getLabyrinthMonsterCombatStyle");
+  function parseLabyrinthPathData(raw) {
+    let parsed = raw;
+    if (typeof parsed === "string") {
+      try {
+        parsed = JSON.parse(parsed);
+      } catch {
+        return [];
+      }
+    }
+    if (!Array.isArray(parsed)) return [];
+    const out = [];
+    for (const pt of parsed) {
+      if (Array.isArray(pt) && typeof pt[0] === "number" && typeof pt[1] === "number") {
+        out.push({ x: pt[0], y: pt[1] });
+      } else if (pt && typeof pt === "object") {
+        const r = pt;
+        if (typeof r.x === "number" && typeof r.y === "number") out.push({ x: r.x, y: r.y });
+      }
+    }
+    return out;
+  }
+  __name(parseLabyrinthPathData, "parseLabyrinthPathData");
+  function lookupLabyrinthCell(rd, x, y) {
+    if (Array.isArray(rd)) {
+      const row = rd[y];
+      if (Array.isArray(row) && row[x] && typeof row[x] === "object") return row[x];
+    } else if (rd && typeof rd === "object") {
+      const cell = rd[`${x},${y}`];
+      if (cell && typeof cell === "object") return cell;
+    }
+    return null;
+  }
+  __name(lookupLabyrinthCell, "lookupLabyrinthCell");
+  function findActiveLabyrinthRoom(cl, preferNonPortal = false) {
+    let rd = cl.roomData;
+    if (typeof rd === "string") {
+      try {
+        rd = JSON.parse(rd);
+      } catch {
+        rd = null;
+      }
+    }
+    const path = parseLabyrinthPathData(cl.pathData);
+    if (path.length > 0) {
+      const atPath = lookupLabyrinthCell(rd, path[0].x, path[0].y);
+      if (atPath) return atPath;
+    }
+    for (const cand of [cl.currentRoom, cl.activeRoom, cl.room]) {
+      if (cand && typeof cand === "object" && !Array.isArray(cand)) {
+        const rec = cand;
+        if (rec.roomType || rec.monsterHrid || rec.skillHrid) return rec;
+      }
+    }
+    const pos = cl.currentPos ?? cl.currentPosition ?? cl.playerPos;
+    if (pos && typeof pos.x === "number" && typeof pos.y === "number") {
+      const atPos = lookupLabyrinthCell(rd, pos.x, pos.y);
+      if (atPos) return atPos;
+    }
+    const isMarked = /* @__PURE__ */ __name((r) => Boolean(r.isCurrent || r.active || r.inProgress || r.isActive), "isMarked");
+    const pickFromList = /* @__PURE__ */ __name((list) => {
+      const marked = list.find(isMarked);
+      if (marked) return marked;
+      if (preferNonPortal) {
+        const live = list.find((r) => {
+          const rt = normalizeLabyrinthRoomType(r.roomType);
+          return (rt === "skilling" || rt === "combat") && !r.cleared;
+        });
+        if (live) return live;
+      }
+      return list.find((r) => typeof r.roomType === "string" && !String(r.roomType).includes("empty") && !r.cleared) ?? list.find((r) => typeof r.roomType === "string") ?? list[0] ?? null;
+    }, "pickFromList");
+    if (rd && typeof rd === "object" && !Array.isArray(rd)) {
+      const rec = rd;
+      if (rec.roomType || rec.monsterHrid || rec.skillHrid) return rec;
+      return pickFromList(Object.values(rec).filter((v) => Boolean(v && typeof v === "object")));
+    }
+    if (Array.isArray(rd)) {
+      const flat = [];
+      for (const item of rd) {
+        if (Array.isArray(item)) {
+          for (const sub of item) if (sub && typeof sub === "object") flat.push(sub);
+        } else if (item && typeof item === "object") {
+          flat.push(item);
+        }
+      }
+      return pickFromList(flat);
+    }
+    return null;
+  }
+  __name(findActiveLabyrinthRoom, "findActiveLabyrinthRoom");
+  function parseLabyrinthBattleMonsters(rawMonsters, fallbackMonsterId, fallbackLevel) {
+    if (!Array.isArray(rawMonsters)) return [];
+    const out = [];
+    rawMonsters.forEach((raw, idx) => {
+      if (!raw || typeof raw !== "object") return;
+      const rec = raw;
+      const hrid = typeof rec.hrid === "string" && rec.hrid || typeof rec.monsterHrid === "string" && rec.monsterHrid || null;
+      const monsterId = normalizeLabyrinthMonsterSlug(hrid) ?? fallbackMonsterId;
+      const rawName = typeof rec.name === "string" && rec.name.trim() ? rec.name.trim() : null;
+      const displayName = rawName ?? (monsterId && LABYRINTH_MONSTER_NAMES[monsterId]) ?? (monsterId ? humanizeHridSegment(monsterId) : `Labyrinth Foe ${idx + 1}`);
+      const details = rec.combatDetails ?? {};
+      const maxHp = numPos(
+        details.maxHitpoints ?? rec.maxHitpoints ?? rec.maxHp,
+        Math.max(1200, (fallbackLevel ?? 100) * 18)
+      );
+      const hp = numNonNeg(details.currentHitpoints ?? rec.currentHitpoints ?? rec.hp, maxHp);
+      const maxMp = numPos(details.maxManapoints ?? rec.maxManapoints, 300);
+      const mp = numNonNeg(details.currentManapoints ?? rec.currentManapoints, maxMp);
+      const extras = readActorFiberExtras(rec);
+      const castName = readActorCastName(rec, extras);
+      const combatStyle = monsterId && monsterId in LABYRINTH_MONSTER_STYLES ? LABYRINTH_MONSTER_STYLES[monsterId] : classifyCombatStyleFromStats(details.combatStats ?? rec.combatStats) ?? classifyCombatStyle(castName ?? monsterId ?? "");
+      out.push({
+        id: `labyrinth_enemy_${idx}_${monsterId ?? "foe"}`,
+        name: displayName,
+        isAlly: false,
+        monsterId,
+        hp: Math.max(0, Math.round(hp)),
+        maxHp: Math.max(1, Math.round(maxHp)),
+        mp: Math.max(0, Math.round(mp)),
+        maxMp: Math.max(1, Math.round(maxMp)),
+        alive: hp > 0,
+        combatStyle,
+        weaponTier: "novice",
+        castingAbilityName: castName,
+        castProgress: typeof rec.castProgress === "number" ? clampProgress(rec.castProgress) : 0,
+        castSeq: typeof rec.castSeq === "number" ? rec.castSeq : 0,
+        ...extras
+      });
+    });
+    return out;
+  }
+  __name(parseLabyrinthBattleMonsters, "parseLabyrinthBattleMonsters");
+  function extractLabyrinthState(candidate) {
+    if (!candidate || typeof candidate !== "object") return null;
+    const root = candidate;
+    const obj = root.state && typeof root.state === "object" ? root.state : root;
+    const cl = obj.characterLabyrinth;
+    const lrp = obj.labyrinthRoomProgress;
+    const lbm = obj.labyrinthBattleMonsters;
+    const hasCl = Boolean(cl && typeof cl === "object");
+    const hasLbm = Array.isArray(lbm) && lbm.length > 0;
+    const hasLrp = isFin(lrp) || Boolean(lrp && typeof lrp === "object");
+    if (!hasCl && !hasLbm && !hasLrp) return null;
+    const floorRaw = cl?.currentFloor ?? cl?.floor;
+    const floor = isFin(floorRaw) && floorRaw >= 1 ? Math.round(floorRaw) : 1;
+    const activeRoom = hasCl ? findActiveLabyrinthRoom(cl, hasLbm || hasLrp) : null;
+    const rawRoomType = activeRoom?.roomType ?? cl?.roomType ?? (hasLbm ? "/labyrinth_room_types/combat" : void 0);
+    let roomType = hasLbm ? "combat" : normalizeLabyrinthRoomType(rawRoomType);
+    let skillZone = classifyLabyrinthSkillZone(nonEmptyStr(activeRoom?.skillHrid) || nonEmptyStr(cl?.skillHrid));
+    const firstMonsterRec = hasLbm && lbm[0] && typeof lbm[0] === "object" ? lbm[0] : null;
+    const monsterId = normalizeLabyrinthMonsterSlug(
+      nonEmptyStr(activeRoom?.monsterHrid) || nonEmptyStr(firstMonsterRec?.hrid) || nonEmptyStr(firstMonsterRec?.monsterHrid)
+    );
+    const rawLevel = activeRoom?.recommendedLevel ?? activeRoom?.targetLevel ?? activeRoom?.monsterLevel ?? firstMonsterRec?.level ?? firstMonsterRec?.targetLevel;
+    const monsterLevel = isFin(rawLevel) && rawLevel > 0 ? Math.round(rawLevel) : null;
+    const battleMonsters = parseLabyrinthBattleMonsters(lbm, monsterId, monsterLevel);
+    const battleAllies = extractBattleAllies(obj);
+    const monsterName = battleMonsters[0]?.name ?? nonEmptyStr(firstMonsterRec?.name) ?? (monsterId && LABYRINTH_MONSTER_NAMES[monsterId]) ?? (monsterId ? humanizeHridSegment(monsterId) : null);
+    let roomProgress = 0;
+    let remainingSec = null;
+    let doubleProgressCount = null;
+    let isDoubleProgress = false;
+    if (isFin(lrp)) {
+      roomProgress = clampProgress(lrp > 1 ? lrp / 100 : lrp);
+    } else if (lrp && typeof lrp === "object") {
+      const pr = lrp;
+      if (isFin(pr.currentWorkValue) && isFin(pr.targetWorkValue) && pr.targetWorkValue > 0) {
+        roomProgress = clampProgress(pr.currentWorkValue / pr.targetWorkValue);
+      } else if (isFin(pr.targetLevel) && pr.targetLevel > 0) {
+        roomProgress = clampProgress((isFin(pr.currentEnhLevel) ? pr.currentEnhLevel : 0) / pr.targetLevel);
+        if (!hasLbm) {
+          roomType = "skilling";
+          if (!skillZone) skillZone = "enhancing";
+        }
+      } else if (isFin(pr.progress)) {
+        roomProgress = clampProgress(pr.progress > 1 ? pr.progress / 100 : pr.progress);
+      } else if (isFin(pr.currentProgress)) {
+        roomProgress = isFin(pr.maxProgress) && pr.maxProgress > 0 ? clampProgress(pr.currentProgress / pr.maxProgress) : clampProgress(pr.currentProgress);
+      } else if (isFin(pr.current) && isFin(pr.target) && pr.target > 0) {
+        roomProgress = clampProgress(pr.current / pr.target);
+      }
+      const rem = pr.remainingSec ?? pr.remainingSeconds ?? pr.remainingTime ?? pr.timeRemaining;
+      if (isFin(rem) && rem >= 0) {
+        remainingSec = rem > 1e3 ? Math.round(rem / 1e3) : Math.round(rem);
+      } else if (typeof pr.endTime === "string" || typeof pr.expiresAt === "string") {
+        const endMs = Date.parse(String(pr.endTime ?? pr.expiresAt));
+        if (Number.isFinite(endMs)) remainingSec = Math.max(0, Math.round((endMs - Date.now()) / 1e3));
+      } else if (isFin(pr.actionCounter) && isFin(pr.actionTimeMs) && pr.actionTimeMs > 0) {
+        remainingSec = Math.max(0, Math.round(120 - pr.actionCounter * pr.actionTimeMs / 1e3));
+      }
+      if (isFin(pr.doubleProgressCount)) doubleProgressCount = pr.doubleProgressCount;
+      if (pr.isDoubleProgress === true || pr.doubleProgress === true) isDoubleProgress = true;
+    }
+    if (!hasLbm && (roomType === "portal" || roomType === "descend") && (hasLrp || roomType === "portal" && skillZone)) {
+      roomType = "skilling";
+    }
+    const active = Boolean(
+      hasLbm || hasLrp || hasCl && (cl.isActive === true || cl.inLabyrinth === true) || activeRoom && (activeRoom.inProgress === true || activeRoom.isActive === true)
+    );
+    return {
+      telemetry: Object.freeze({
+        active,
+        floor,
+        roomType,
+        skillZone,
+        monsterId,
+        monsterName,
+        monsterLevel,
+        roomProgress,
+        remainingSec,
+        doubleProgressSeq: 0
+      }),
+      battleAllies,
+      battleMonsters,
+      doubleProgressCount,
+      isDoubleProgress,
+      hasLiveBattleMonsters: hasLbm,
+      hasLiveRoomProgress: hasLrp
+    };
+  }
+  __name(extractLabyrinthState, "extractLabyrinthState");
+  function scoreLabyrinthCandidate(obj) {
+    if (!obj || typeof obj !== "object") return -1;
+    const r = obj;
+    let score = -1;
+    if (r.characterLabyrinth && typeof r.characterLabyrinth === "object") {
+      score = Math.max(score, 20);
+      const cl = r.characterLabyrinth;
+      if (typeof cl.currentFloor === "number") score += 20;
+      if (cl.roomData || cl.currentRoom) score += 30;
+    }
+    if (r.labyrinthRoomProgress !== void 0 && r.labyrinthRoomProgress !== null) {
+      score = Math.max(score, 10) + 25;
+    }
+    if (Array.isArray(r.labyrinthBattleMonsters) && r.labyrinthBattleMonsters.length > 0) {
+      score = Math.max(score, 10) + 40;
+    }
+    return score;
+  }
+  __name(scoreLabyrinthCandidate, "scoreLabyrinthCandidate");
+  function findLiveLabyrinthFiberState(rootEl, cachedFiber, maxNodes = 6e3) {
+    const hit = bfsReactRootFiber(
+      rootEl,
+      cachedFiber,
+      maxNodes,
+      (f) => pickFreshestFiber(f, scoreLabyrinthCandidate, extractLabyrinthState, true)
+    );
+    return hit ? { data: hit.val, fiber: hit.fiber } : null;
+  }
+  __name(findLiveLabyrinthFiberState, "findLiveLabyrinthFiberState");
+  function readDomLabyrinthFallback(root) {
+    const panel = queryFirst(MWI_SELECTORS.labyrinthPanel, root);
+    if (!panel) return null;
+    if (typeof panel.offsetParent !== "undefined" && panel.offsetParent === null) return null;
+    const text = (panel.textContent ?? "").trim();
+    const floorMatch = text.match(/(?:Floor|F|第)\s*(\d+)/i);
+    const floor = floorMatch ? Math.max(1, Number.parseInt(floorMatch[1], 10)) : 1;
+    const remMatch = text.match(/(\d+)\s*s\b/i);
+    const remainingSec = remMatch ? Number.parseInt(remMatch[1], 10) : null;
+    const pctMatch = text.match(/(\d+(?:\.\d+)?)\s*%/);
+    const roomProgress = pctMatch ? clampProgress(Number.parseFloat(pctMatch[1]) / 100) : 0;
+    const skillZone = classifyLabyrinthSkillZone(text);
+    const monsterId = normalizeLabyrinthMonsterSlug(text);
+    const roomType = monsterId ? "combat" : skillZone ? "skilling" : normalizeLabyrinthRoomType(text);
+    return Object.freeze({
+      active: true,
+      floor,
+      roomType,
+      skillZone,
+      monsterId,
+      monsterName: monsterId ? LABYRINTH_MONSTER_NAMES[monsterId] ?? humanizeHridSegment(monsterId) : null,
+      monsterLevel: null,
+      roomProgress,
+      remainingSec,
+      doubleProgressSeq: 0
+    });
+  }
+  __name(readDomLabyrinthFallback, "readDomLabyrinthFallback");
+  function readFiberSnapshot(el, maxSteps = 45) {
+    if (!el) return null;
+    try {
+      const record = el;
+      const fiberKey = Object.keys(record).find((k) => /^__react(?:Fiber|Container|Props)\$/.test(k));
+      const startNode = fiberKey ? record[fiberKey] : void 0;
+      if (!startNode || typeof startNode !== "object") return null;
+      const dp = startNode.memoizedProps ?? startNode;
+      const merged = {};
+      for (const k of ["actionHrid", "actionName", "primaryItemHash", "monsterName"]) {
+        if (typeof dp[k] === "string") merged[k] = dp[k];
+      }
+      if (typeof dp.progress === "number") merged.progress = clampProgress(dp.progress);
+      if (typeof dp.currentCount === "number") merged.currentCount = dp.currentCount;
+      if (typeof dp.maxCount === "number") merged.maxCount = dp.maxCount;
+      const inspectNode = /* @__PURE__ */ __name((node) => {
+        const sn = node.stateNode;
+        const mp = node.memoizedProps;
+        return (sn && typeof sn === "object" ? extractGameCoreState(sn.gameCore) ?? extractGameCoreState(sn.state) : null) ?? (mp && typeof mp === "object" ? extractGameCoreState(mp.gameCore) ?? extractGameCoreState(mp) : null);
+      }, "inspectNode");
+      for (const [dir, limit] of [["return", maxSteps], ["child", Math.min(20, maxSteps)]]) {
+        let cur = startNode;
+        for (let i = 0; i < limit && cur; i++) {
+          const found = inspectNode(cur);
+          if (found) return { ...merged, ...found };
+          cur = cur[dir];
+        }
+      }
+      return Object.keys(merged).length > 0 ? merged : null;
+    } catch {
+      return null;
+    }
+  }
+  __name(readFiberSnapshot, "readFiberSnapshot");
+  function detectActionCompletion(prev, next) {
+    if (next.zone === "idle" || prev.zone !== next.zone) {
+      return false;
+    }
+    const sameAction = prev.actionHrid && next.actionHrid ? prev.actionHrid === next.actionHrid : prev.actionName === next.actionName;
+    if (!sameAction) {
+      return false;
+    }
+    if (typeof next.currentCount === "number" && typeof prev.currentCount === "number") {
+      if (next.currentCount > prev.currentCount) {
+        return true;
+      }
+      return prev.progress > 0.85 && next.progress < 0.15;
+    }
+    if (prev.progress > 0.65 && next.progress < 0.35) {
+      return true;
+    }
+    if (prev.progress < 0.99 && next.progress >= 0.99) {
+      return true;
+    }
+    return false;
+  }
+  __name(detectActionCompletion, "detectActionCompletion");
+  function readLootDeltas(root) {
+    const results = [];
+    for (const selector of MWI_SELECTORS.lootEntry) {
+      try {
+        const nodes = root.querySelectorAll(selector);
+        for (const node of nodes) {
+          const item = node.getAttribute("data-mwi-loot") ?? (node.textContent ?? "").trim();
+          const amountAttr = node.getAttribute("data-amount");
+          const amount = amountAttr ? Number.parseInt(amountAttr, 10) : 1;
+          if (item) {
+            results.push({
+              item,
+              amount: Number.isFinite(amount) ? amount : 1,
+              timestamp: Date.now()
+            });
+          }
+          if (results.length >= 6) return results;
+        }
+      } catch {
+      }
+    }
+    return results;
+  }
+  __name(readLootDeltas, "readLootDeltas");
+  function readXpDeltas(root) {
+    const results = [];
+    for (const selector of MWI_SELECTORS.xpEntry) {
+      try {
+        const nodes = root.querySelectorAll(selector);
+        for (const node of nodes) {
+          const skill = node.getAttribute("data-mwi-xp") ?? (node.textContent ?? "").trim();
+          const amountAttr = node.getAttribute("data-amount");
+          const amount = amountAttr ? Number.parseFloat(amountAttr) : 0;
+          if (skill) {
+            results.push({
+              skill,
+              amount: Number.isFinite(amount) ? amount : 0,
+              timestamp: Date.now()
+            });
+          }
+          if (results.length >= 6) return results;
+        }
+      } catch {
+      }
+    }
+    return results;
+  }
+  __name(readXpDeltas, "readXpDeltas");
+  function parseHpPair(el) {
+    if (!el) return { current: null, max: null };
+    const nowAttr = el.getAttribute("aria-valuenow") ?? el.getAttribute("data-hp");
+    const maxAttr = el.getAttribute("aria-valuemax") ?? el.getAttribute("data-max-hp");
+    if (nowAttr !== null) {
+      const cur = Number.parseFloat(nowAttr);
+      const max = maxAttr !== null ? Number.parseFloat(maxAttr) : null;
+      if (Number.isFinite(cur)) {
+        return {
+          current: Math.max(0, cur),
+          max: max !== null && Number.isFinite(max) && max > 0 ? max : null
+        };
+      }
+    }
+    const textMatch = (el.textContent ?? "").match(/(\d+(?:,\d+)*)\s*\/\s*(\d+(?:,\d+)*)/);
+    if (textMatch) {
+      const cur = Number.parseInt(textMatch[1].replace(/,/g, ""), 10);
+      const max = Number.parseInt(textMatch[2].replace(/,/g, ""), 10);
+      if (Number.isFinite(cur) && Number.isFinite(max) && max > 0) {
+        return { current: Math.max(0, cur), max };
+      }
+    }
+    return { current: null, max: null };
+  }
+  __name(parseHpPair, "parseHpPair");
+  function readUnitDomSplats(unitEl) {
+    const container = queryFirst(MWI_SELECTORS.combatUnitSplatsContainer, unitEl) ?? unitEl;
+    const results = [];
+    for (const sel of MWI_SELECTORS.combatUnitSplat) {
+      try {
+        for (const node of container.querySelectorAll(sel)) {
+          const cls = typeof node.className === "string" ? node.className : node.getAttribute("class") ?? "";
+          const kind = cls.includes("CombatUnit_damage") ? "damage" : cls.includes("CombatUnit_heal") ? "heal" : cls.includes("CombatUnit_miss") ? "miss" : null;
+          if (!kind) continue;
+          const digits = (node.textContent ?? "").replace(/[^0-9]/g, "");
+          const amount = digits ? Number.parseInt(digits, 10) : 0;
+          if (Number.isFinite(amount)) results.push({ kind, amount });
+        }
+        if (results.length > 0) break;
+      } catch {
+      }
+    }
+    return results;
+  }
+  __name(readUnitDomSplats, "readUnitDomSplats");
+  function readDomCombatActors(areaSelectors, isAlly, combatZoneId, defaultWeaponTier, root, stickyStyles, splatsOut) {
+    const area = queryFirst(areaSelectors, root);
+    if (!area) return [];
+    const units = [];
+    for (const sel of MWI_SELECTORS.combatUnit) {
+      try {
+        const found = area.querySelectorAll(sel);
+        if (found.length > 0) {
+          for (let i = 0; i < Math.min(5, found.length); i++) {
+            units.push(found[i]);
+          }
+          break;
+        }
+      } catch {
+      }
+    }
+    const actors = [];
+    for (let i = 0; i < units.length; i++) {
+      const el = units[i];
+      const nameEl = queryFirst(MWI_SELECTORS.combatUnitName, el);
+      const name = el.getAttribute("data-mwi-unit-name") ?? (nameEl?.textContent ?? "").trim() ?? (isAlly ? `Hero ${i + 1}` : `Monster ${i + 1}`);
+      const hpEl = queryFirst(MWI_SELECTORS.combatUnitHp, el);
+      const mpEl = queryFirst(MWI_SELECTORS.combatUnitMp, el);
+      const castEl = queryFirst(MWI_SELECTORS.combatUnitCastName, el);
+      const progEl = queryFirst(MWI_SELECTORS.progressBar, el);
+      const hpPair = parseHpPair(hpEl);
+      const mpPair = parseHpPair(mpEl);
+      const maxHp = hpPair.max ?? 1e3;
+      const hp = hpPair.current ?? maxHp;
+      const maxMp = mpPair.max ?? 300;
+      const mp = mpPair.current ?? maxMp;
+      const castName = el.getAttribute("data-mwi-unit-cast") ?? ((castEl?.textContent ?? "").trim() || null);
+      const monsterId = isAlly ? null : normalizeMonsterId(el.getAttribute("data-mwi-monster-id") ?? name, combatZoneId);
+      const actorId = `${isAlly ? "ally" : "enemy"}_${i}_${monsterId ?? name}`;
+      const explicitStyle = el.getAttribute("data-mwi-style");
+      let combatStyle;
+      if (explicitStyle) {
+        combatStyle = classifyCombatStyle(explicitStyle);
+        stickyStyles?.set(actorId, combatStyle);
+      } else if (castName && !isAutoAttackLabel(castName)) {
+        const inferred = classifyCombatStyle(castName);
+        if (inferred !== "slash") {
+          stickyStyles?.set(actorId, inferred);
+        }
+        combatStyle = inferred !== "slash" ? inferred : stickyStyles?.get(actorId) ?? "slash";
+      } else {
+        combatStyle = stickyStyles?.get(actorId) ?? classifyCombatStyle(name);
+      }
+      const splats = readUnitDomSplats(el);
+      if (splatsOut && splats.length > 0) {
+        splatsOut.set(actorId, splats);
+      }
+      actors.push({
+        id: actorId,
+        name: name || (isAlly ? `Hero ${i + 1}` : `Monster ${i + 1}`),
+        isAlly,
+        monsterId,
+        hp,
+        maxHp,
+        mp,
+        maxMp,
+        alive: hp > 0,
+        combatStyle,
+        weaponTier: isAlly ? defaultWeaponTier : "novice",
+        castingAbilityName: castName,
+        castProgress: parseProgressFromElement(progEl),
+        castSeq: Number.parseInt(el.getAttribute("data-mwi-cast-seq") ?? "0", 10) || 0
+      });
+    }
+    return actors;
+  }
+  __name(readDomCombatActors, "readDomCombatActors");
+  function buildFallbackActors(combatZoneId, characterName, monsterName, playerHp, playerMaxHp, bossHp, bossMaxHp, equipment) {
+    const biome = getCombatBiome(combatZoneId);
+    const pMax = playerMaxHp && playerMaxHp > 0 ? playerMaxHp : 1200;
+    const pCur = playerHp !== null ? Math.max(0, playerHp) : pMax;
+    const bMax = bossMaxHp && bossMaxHp > 0 ? bossMaxHp : 5e3;
+    const bCur = bossHp !== null ? Math.max(0, bossHp) : bMax;
+    const mSlug = monsterName ? normalizeMonsterId(monsterName, combatZoneId) : biome.defaultMonsters[0] ?? "ancient_dragon";
+    const mLabel = monsterName || humanizeHridSegment(mSlug);
+    return {
+      allies: [
+        {
+          id: `ally_0_${characterName}`,
+          name: characterName || "Adventurer",
+          isAlly: true,
+          monsterId: null,
+          hp: pCur,
+          maxHp: pMax,
+          mp: 360,
+          maxMp: 400,
+          alive: pCur > 0,
+          combatStyle: classifyCombatStyle(equipment.weaponHrid),
+          weaponTier: equipment.weaponTier,
+          castingAbilityName: "Auto Attack",
+          castProgress: 0,
+          castSeq: 0
+        }
+      ],
+      enemies: [
+        {
+          id: `enemy_0_${mSlug}`,
+          name: mLabel,
+          isAlly: false,
+          monsterId: mSlug,
+          hp: bCur,
+          maxHp: bMax,
+          mp: 200,
+          maxMp: 200,
+          alive: bCur > 0,
+          combatStyle: "slash",
+          weaponTier: "novice",
+          castingAbilityName: null,
+          castProgress: 0,
+          castSeq: 0
+        }
+      ]
+    };
+  }
+  __name(buildFallbackActors, "buildFallbackActors");
+  var MwiStateMirror = class {
+    static {
+      __name(this, "MwiStateMirror");
+    }
+    pollIntervalMs;
+    root;
+    listeners = /* @__PURE__ */ new Set();
+    state = INITIAL_MIRROR_STATE;
+    overrideState = null;
+    timerId = null;
+    running = false;
+    nextCombatEventId = 1;
+    pendingCombatEvents = [];
+    swingSeq = 0;
+    bossSwingSeq = 0;
+    combatMode = "live";
+    cachedBattleFiber = null;
+    cachedSkillingFiber = null;
+    cachedLabyrinthFiber = null;
+    prevLabyrinthRoomKey = null;
+    prevLabyrinthProgress = 0;
+    prevLabyrinthStepDelta = 0;
+    prevDoubleProgressCount = null;
+    labyrinthDoubleProgressSeq = 0;
+    lastLabyrinthDoubleCount = null;
+    lastLabyrinthIsDouble = false;
+    prevRecentLootCounter = null;
+    lastRecentLootCounter = null;
+    prevEnhancingLevel = null;
+    prevEnhancingItemBase = null;
+    localCycleActionKey = null;
+    localCycleStartMs = 0;
+    localCycleLastCount = null;
+    stickyActorStyles = /* @__PURE__ */ new Map();
+    prevDomSplatSigs = /* @__PURE__ */ new Map();
+    pendingDomSplats = /* @__PURE__ */ new Map();
+    handleVisibilityChange = /* @__PURE__ */ __name(() => {
+      if (!this.running) return;
+      if (typeof document !== "undefined" && document.hidden) {
+        this.clearTimer();
+      } else {
+        this.pollOnce();
+        this.scheduleTimer();
+      }
+    }, "handleVisibilityChange");
+    constructor(options) {
+      this.pollIntervalMs = Math.max(250, options?.pollIntervalMs ?? 500);
+      this.root = options?.root ?? document;
+    }
+    getState() {
+      return this.state;
+    }
+    subscribe(listener) {
+      this.listeners.add(listener);
+      listener(this.state);
+      return () => {
+        this.listeners.delete(listener);
+      };
+    }
+    start() {
+      if (this.running) return;
+      this.running = true;
+      if (typeof document !== "undefined") {
+        document.addEventListener("visibilitychange", this.handleVisibilityChange);
+      }
+      this.pollOnce();
+      if (typeof document === "undefined" || !document.hidden) {
+        this.scheduleTimer();
+      }
+    }
+    stop() {
+      this.running = false;
+      this.clearTimer();
+      if (typeof document !== "undefined") {
+        document.removeEventListener(
+          "visibilitychange",
+          this.handleVisibilityChange
+        );
+      }
+    }
+    setDemoMode(enabled) {
+      this.combatMode = enabled ? "demo" : "live";
+      this.pollOnce();
+    }
+    pushCombatEvent(event) {
+      const id = this.nextCombatEventId++;
+      const full = Object.freeze({
+        id,
+        source: event.source,
+        amount: Math.max(0, Math.round(event.amount)),
+        isCrit: Boolean(event.isCrit),
+        isAoE: Boolean(event.isAoE),
+        timestamp: event.timestamp ?? Date.now()
+      });
+      this.pendingCombatEvents.push(full);
+      if (this.pendingCombatEvents.length > 12) {
+        this.pendingCombatEvents.splice(0, this.pendingCombatEvents.length - 12);
+      }
+      if (full.source === "player") {
+        this.swingSeq += 1;
+      } else {
+        this.bossSwingSeq += 1;
+      }
+      this.pollOnce();
+    }
+    setOverrideState(override) {
+      this.overrideState = override;
+      this.pollOnce();
+    }
+    setMockLabyrinthState(override) {
+      if (!override) {
+        this.setOverrideState(null);
+        return;
+      }
+      const mergedLab = {
+        ...INITIAL_LABYRINTH_TELEMETRY,
+        active: true,
+        ...override
+      };
+      const isCombat = mergedLab.active && mergedLab.roomType === "combat";
+      const monsterId = mergedLab.monsterId ?? (isCombat ? "shadow_archer" : null);
+      const monsterName = mergedLab.monsterName ?? (monsterId ? LABYRINTH_MONSTER_NAMES[monsterId] ?? humanizeHridSegment(monsterId) : null);
+      this.setOverrideState({
+        zone: "labyrinth",
+        actionName: isCombat ? `Labyrinth F${mergedLab.floor} · ${monsterName ?? "Combat"}` : mergedLab.roomType === "skilling" ? `Labyrinth F${mergedLab.floor} · ${mergedLab.skillZone ?? "Skilling"}` : `Labyrinth F${mergedLab.floor} · ${mergedLab.roomType}`,
+        actionHrid: mergedLab.roomType === "skilling" && mergedLab.skillZone ? `/actions/${mergedLab.skillZone}/labyrinth_challenge` : "/actions/labyrinth/explore",
+        progress: mergedLab.roomProgress,
+        monsterName,
+        labyrinth: {
+          ...mergedLab,
+          monsterId,
+          monsterName
+        }
+      });
+    }
+    pollOnce() {
+      const rawNext = this.readSnapshot();
+      const sameNonIdleAction = rawNext.zone !== "idle" && rawNext.zone === this.state.zone && (this.state.actionHrid && rawNext.actionHrid ? this.state.actionHrid === rawNext.actionHrid : this.state.actionName === rawNext.actionName);
+      const lootCounterTicked = sameNonIdleAction && this.lastRecentLootCounter !== null && this.prevRecentLootCounter !== null && this.lastRecentLootCounter > this.prevRecentLootCounter;
+      this.prevRecentLootCounter = this.lastRecentLootCounter;
+      const completed = detectActionCompletion(this.state, rawNext) || lootCounterTicked;
+      const completionCount = completed ? this.state.completionCount + 1 : rawNext.zone !== this.state.zone ? 0 : this.state.completionCount;
+      let enhancingOutcome = rawNext.skilling.enhancingOutcome;
+      const enhLevel = rawNext.skilling.enhancingLevel;
+      if (rawNext.zone === "enhancing") {
+        const itemBase = rawNext.primaryItemHash ? rawNext.primaryItemHash.split("::")[0] : rawNext.actionHrid;
+        if (enhancingOutcome === "none" && enhLevel !== null && this.prevEnhancingLevel !== null && itemBase === this.prevEnhancingItemBase) {
+          if (enhLevel > this.prevEnhancingLevel) enhancingOutcome = "success";
+          else if (enhLevel < this.prevEnhancingLevel) enhancingOutcome = "fail";
+        }
+        this.prevEnhancingLevel = enhLevel;
+        this.prevEnhancingItemBase = itemBase ?? null;
+      } else {
+        this.prevEnhancingLevel = null;
+        this.prevEnhancingItemBase = null;
+      }
+      let recentYieldLabel = rawNext.skilling.recentYieldLabel;
+      if (!recentYieldLabel && completed) {
+        if (rawNext.skilling.maxCount > 0 && rawNext.skilling.currentCount > 0) {
+          recentYieldLabel = `${rawNext.skilling.currentCount}/${rawNext.skilling.maxCount}`;
+        } else {
+          recentYieldLabel = "+1";
+        }
+      }
+      const skilling = Object.freeze({
+        ...rawNext.skilling,
+        enhancingOutcome,
+        recentYieldLabel
+      });
+      const rawLab = rawNext.labyrinth;
+      let doubleProgressSeq = rawLab.doubleProgressSeq;
+      if (rawLab.active) {
+        const roomKey = `${rawLab.floor}:${rawLab.roomType}:${rawLab.skillZone ?? ""}:${rawLab.monsterId ?? ""}`;
+        if (this.prevLabyrinthRoomKey !== roomKey) {
+          this.prevLabyrinthRoomKey = roomKey;
+          this.prevLabyrinthProgress = rawLab.roomProgress;
+          this.prevLabyrinthStepDelta = 0;
+          this.prevDoubleProgressCount = this.lastLabyrinthDoubleCount;
+          if (doubleProgressSeq > this.labyrinthDoubleProgressSeq) {
+            this.labyrinthDoubleProgressSeq = doubleProgressSeq;
+          }
+        } else {
+          const delta = rawLab.roomProgress - this.prevLabyrinthProgress;
+          const explicitCountUp = this.lastLabyrinthDoubleCount !== null && this.prevDoubleProgressCount !== null && this.lastLabyrinthDoubleCount > this.prevDoubleProgressCount;
+          const heuristicDoubleJump = delta >= 0.15 || this.prevLabyrinthStepDelta > 5e-3 && delta >= this.prevLabyrinthStepDelta * 1.75 && delta >= 0.04;
+          if (explicitCountUp || this.lastLabyrinthIsDouble || heuristicDoubleJump) {
+            this.labyrinthDoubleProgressSeq += 1;
+          }
+          if (delta > 5e-3 && !heuristicDoubleJump) {
+            this.prevLabyrinthStepDelta = delta;
+          }
+          this.prevLabyrinthProgress = rawLab.roomProgress;
+          this.prevDoubleProgressCount = this.lastLabyrinthDoubleCount;
+        }
+        doubleProgressSeq = Math.max(doubleProgressSeq, this.labyrinthDoubleProgressSeq);
+      } else {
+        this.prevLabyrinthRoomKey = null;
+        this.prevLabyrinthProgress = 0;
+        this.prevLabyrinthStepDelta = 0;
+        this.prevDoubleProgressCount = null;
+      }
+      const labyrinth = Object.freeze({
+        ...rawLab,
+        doubleProgressSeq
+      });
+      const prevCombat = this.state.combat;
+      const rawCombat = rawNext.combat;
+      const derivedActionEvents = [];
+      let coveredPrimaryEnemyHit = false;
+      let coveredPrimaryAllyHit = false;
+      const pushActEv = /* @__PURE__ */ __name((ev) => {
+        derivedActionEvents.push(
+          Object.freeze({ id: this.nextCombatEventId++, ...ev, timestamp: rawNext.updatedAt })
+        );
+      }, "pushActEv");
+      const isCombatActive = rawNext.zone === "combat" || labyrinth.active && labyrinth.roomType === "combat";
+      if (isCombatActive) {
+        const prevById = new Map(
+          [...prevCombat.allies, ...prevCombat.enemies].map((a) => [a.id, a])
+        );
+        const firstAliveEnemy = rawCombat.enemies.find((e) => e.alive) ?? rawCombat.enemies[0] ?? null;
+        const firstAliveAlly = rawCombat.allies.find((a) => a.alive) ?? rawCombat.allies[0] ?? null;
+        for (const actor of [...rawCombat.allies, ...rawCombat.enemies]) {
+          const prev = prevById.get(actor.id);
+          const target = actor.isAlly ? firstAliveEnemy : firstAliveAlly;
+          const atkDelta = typeof actor.attackAttemptCounter === "number" && typeof prev?.attackAttemptCounter === "number" ? actor.attackAttemptCounter - prev.attackAttemptCounter : 0;
+          const castWrapped = prev !== void 0 && (actor.castSeq > prev.castSeq || prev.castProgress > 0.72 && actor.castProgress < 0.25);
+          if (actor.alive && (atkDelta > 0 || castWrapped)) {
+            const abilityName = extractAbilitySlug(actor.preparingAbilityHrid) ?? extractAbilitySlug(prev?.preparingAbilityHrid) ?? (!isAutoAttackLabel(actor.castingAbilityName) ? actor.castingAbilityName : null) ?? (!isAutoAttackLabel(prev?.castingAbilityName) ? prev?.castingAbilityName : null) ?? "Auto Attack";
+            if (actor.isAlly) this.swingSeq += 1;
+            else this.bossSwingSeq += 1;
+            pushActEv({
+              actorId: actor.id,
+              targetId: target?.id ?? null,
+              isAlly: actor.isAlly,
+              abilityName,
+              combatStyle: actor.combatStyle,
+              amount: 0,
+              isCrit: false,
+              kind: isAutoAttackLabel(abilityName) ? "auto_attack" : "ability_cast"
+            });
+          }
+          const critDelta = typeof actor.criticalDamageSplatCounter === "number" && typeof prev?.criticalDamageSplatCounter === "number" ? Math.max(0, actor.criticalDamageSplatCounter - prev.criticalDamageSplatCounter) : 0;
+          const dmgDelta = typeof actor.damageSplatCounter === "number" && typeof prev?.damageSplatCounter === "number" ? Math.max(0, actor.damageSplatCounter - prev.damageSplatCounter) : 0;
+          const hpDrop = prev ? Math.max(0, Math.round(prev.hp - actor.hp)) : 0;
+          const unitSplats = this.pendingDomSplats.get(actor.id) ?? [];
+          const domDmgAmt = unitSplats.find((s) => s.kind === "damage" && s.amount > 0)?.amount ?? 0;
+          if (critDelta > 0 || dmgDelta > 0) {
+            const isCrit = critDelta > 0;
+            const attacker = actor.isAlly ? firstAliveEnemy : firstAliveAlly;
+            pushActEv({
+              actorId: attacker?.id ?? actor.id,
+              targetId: actor.id,
+              isAlly: !actor.isAlly,
+              abilityName: attacker?.castingAbilityName ?? "Auto Attack",
+              combatStyle: attacker?.combatStyle ?? "slash",
+              amount: hpDrop > 0 ? hpDrop : domDmgAmt,
+              isCrit,
+              kind: isCrit ? "crit" : "damage"
+            });
+            if (!actor.isAlly && actor.id === rawCombat.enemies[0]?.id) coveredPrimaryEnemyHit = true;
+            if (actor.isAlly && actor.id === rawCombat.allies[0]?.id) coveredPrimaryAllyHit = true;
+          }
+          if (unitSplats.length > 0) {
+            const sig = unitSplats.map((s) => `${s.kind}:${s.amount}`).join("|");
+            if (this.prevDomSplatSigs.get(actor.id) !== sig) {
+              this.prevDomSplatSigs.set(actor.id, sig);
+              for (const s of unitSplats) {
+                if (s.kind === "heal" && s.amount > 0) {
+                  pushActEv({
+                    actorId: actor.id,
+                    targetId: actor.id,
+                    isAlly: actor.isAlly,
+                    abilityName: actor.castingAbilityName ?? "Heal",
+                    combatStyle: actor.combatStyle,
+                    amount: s.amount,
+                    isCrit: false,
+                    kind: "heal"
+                  });
+                } else if (s.kind === "damage" && s.amount > 0 && dmgDelta === 0 && critDelta === 0) {
+                  const attacker = actor.isAlly ? firstAliveEnemy : firstAliveAlly;
+                  pushActEv({
+                    actorId: attacker?.id ?? actor.id,
+                    targetId: actor.id,
+                    isAlly: !actor.isAlly,
+                    abilityName: attacker?.castingAbilityName ?? "Auto Attack",
+                    combatStyle: attacker?.combatStyle ?? "slash",
+                    amount: s.amount,
+                    isCrit: false,
+                    kind: "damage"
+                  });
+                }
+              }
+            }
+          } else {
+            this.prevDomSplatSigs.delete(actor.id);
+          }
+        }
+      }
+      const derivedEvents = [];
+      if (isCombatActive && !coveredPrimaryEnemyHit && prevCombat.bossHp !== null && rawCombat.bossHp !== null && rawCombat.bossHp < prevCombat.bossHp) {
+        const dmg = Math.round(prevCombat.bossHp - rawCombat.bossHp);
+        if (dmg > 0) {
+          this.swingSeq += 1;
+          derivedEvents.push(
+            Object.freeze({
+              id: this.nextCombatEventId++,
+              source: "player",
+              amount: dmg,
+              isCrit: rawCombat.bossMaxHp ? dmg >= rawCombat.bossMaxHp * 0.14 : dmg >= 450,
+              isAoE: false,
+              timestamp: rawNext.updatedAt
+            })
+          );
+        }
+      }
+      if (isCombatActive && !coveredPrimaryAllyHit && prevCombat.playerHp !== null && rawCombat.playerHp !== null && rawCombat.playerHp < prevCombat.playerHp) {
+        const dmg = Math.round(prevCombat.playerHp - rawCombat.playerHp);
+        if (dmg > 0) {
+          this.bossSwingSeq += 1;
+          derivedEvents.push(
+            Object.freeze({
+              id: this.nextCombatEventId++,
+              source: "boss",
+              amount: dmg,
+              isCrit: false,
+              isAoE: Boolean(rawCombat.aoeTelegraph?.active),
+              timestamp: rawNext.updatedAt
+            })
+          );
+        }
+      }
+      const mergedEvents = Object.freeze([
+        ...rawCombat.events.length > 0 ? rawCombat.events : [],
+        ...this.pendingCombatEvents,
+        ...derivedEvents
+      ].slice(-12));
+      this.pendingCombatEvents = [];
+      const mergedActionEvents = Object.freeze(
+        [...rawCombat.actionEvents, ...derivedActionEvents].slice(-16)
+      );
+      const combat = Object.freeze({
+        mode: rawCombat.mode,
+        combatZoneId: rawCombat.combatZoneId,
+        allies: Object.freeze(rawCombat.allies.map((a) => Object.freeze({ ...a }))),
+        enemies: Object.freeze(rawCombat.enemies.map((e) => Object.freeze({ ...e }))),
+        actionEvents: mergedActionEvents,
+        events: mergedEvents,
+        swingSeq: Math.max(rawCombat.swingSeq, this.swingSeq),
+        bossSwingSeq: Math.max(rawCombat.bossSwingSeq, this.bossSwingSeq),
+        playerHp: rawCombat.playerHp,
+        playerMaxHp: rawCombat.playerMaxHp,
+        bossHp: rawCombat.bossHp,
+        bossMaxHp: rawCombat.bossMaxHp,
+        equipment: Object.freeze({ ...rawCombat.equipment }),
+        aoeTelegraph: rawCombat.aoeTelegraph ? Object.freeze({ ...rawCombat.aoeTelegraph }) : null
+      });
+      const next = Object.freeze({
+        ...rawNext,
+        recentLoot: Object.freeze([...rawNext.recentLoot]),
+        recentXp: Object.freeze([...rawNext.recentXp]),
+        completionCount,
+        combat,
+        skilling,
+        labyrinth
+      });
+      const actorDiff = /* @__PURE__ */ __name((a, p) => !p || a.id !== p.id || a.hp !== p.hp || a.combatStyle !== p.combatStyle || a.castingAbilityName !== p.castingAbilityName || a.attackAttemptCounter !== p.attackAttemptCounter || a.damageSplatCounter !== p.damageSplatCounter || a.criticalDamageSplatCounter !== p.criticalDamageSplatCounter, "actorDiff");
+      const actorsChanged = next.combat.allies.some((a, i) => actorDiff(a, this.state.combat.allies[i])) || next.combat.enemies.some((e, i) => actorDiff(e, this.state.combat.enemies[i]));
+      const changed = completed || actorsChanged || next.zone !== this.state.zone || next.actionName !== this.state.actionName || next.actionHrid !== this.state.actionHrid || Math.abs(next.progress - this.state.progress) > 5e-3 || next.currentCount !== this.state.currentCount || next.maxCount !== this.state.maxCount || next.primaryItemHash !== this.state.primaryItemHash || next.monsterName !== this.state.monsterName || next.characterName !== this.state.characterName || next.recentLoot.length !== this.state.recentLoot.length || next.recentXp.length !== this.state.recentXp.length || next.combat.mode !== this.state.combat.mode || next.combat.combatZoneId !== this.state.combat.combatZoneId || next.combat.allies.length !== this.state.combat.allies.length || next.combat.enemies.length !== this.state.combat.enemies.length || next.combat.actionEvents.length > 0 || next.combat.swingSeq !== this.state.combat.swingSeq || next.combat.bossSwingSeq !== this.state.combat.bossSwingSeq || next.combat.bossHp !== this.state.combat.bossHp || next.combat.playerHp !== this.state.combat.playerHp || next.combat.equipment.weaponTier !== this.state.combat.equipment.weaponTier || next.combat.equipment.armorTier !== this.state.combat.equipment.armorTier || next.combat.aoeTelegraph?.active !== this.state.combat.aoeTelegraph?.active || (next.combat.aoeTelegraph?.progress ?? -1) !== (this.state.combat.aoeTelegraph?.progress ?? -1) || next.combat.events.length > 0 || next.skilling.tierPalette !== this.state.skilling.tierPalette || next.skilling.targetItemHrid !== this.state.skilling.targetItemHrid || next.skilling.activeToolHrid !== this.state.skilling.activeToolHrid || next.skilling.enhancingOutcome !== this.state.skilling.enhancingOutcome || next.skilling.enhancingLevel !== this.state.skilling.enhancingLevel || next.skilling.queueLength !== this.state.skilling.queueLength || next.skilling.alchemyMode !== this.state.skilling.alchemyMode || next.equipment.maxEnhancement !== this.state.equipment.maxEnhancement || next.equipment.weaponEnhancement !== this.state.equipment.weaponEnhancement || Object.keys(next.equipment.slots).length !== Object.keys(this.state.equipment.slots).length || next.labyrinth.active !== this.state.labyrinth.active || next.labyrinth.floor !== this.state.labyrinth.floor || next.labyrinth.roomType !== this.state.labyrinth.roomType || next.labyrinth.skillZone !== this.state.labyrinth.skillZone || next.labyrinth.monsterId !== this.state.labyrinth.monsterId || Math.abs(next.labyrinth.roomProgress - this.state.labyrinth.roomProgress) > 5e-3 || next.labyrinth.remainingSec !== this.state.labyrinth.remainingSec || next.labyrinth.doubleProgressSeq !== this.state.labyrinth.doubleProgressSeq;
+      this.state = next;
+      if (changed) {
+        for (const listener of this.listeners) {
+          try {
+            listener(this.state);
+          } catch {
+          }
+        }
+      }
+      return this.state;
+    }
+    scheduleTimer() {
+      this.clearTimer();
+      this.timerId = setInterval(() => {
+        if (typeof document !== "undefined" && document.hidden) {
+          this.clearTimer();
+          return;
+        }
+        this.pollOnce();
+      }, this.pollIntervalMs);
+    }
+    clearTimer() {
+      if (this.timerId !== null) {
+        clearInterval(this.timerId);
+        this.timerId = null;
+      }
+    }
+    readSnapshot() {
+      const now = Date.now();
+      if (this.overrideState) {
+        this.lastLabyrinthDoubleCount = null;
+        this.lastLabyrinthIsDouble = false;
+        const actionName2 = this.overrideState.actionName ?? this.state.actionName ?? "Idle";
+        const actionHrid2 = this.overrideState.actionHrid !== void 0 ? this.overrideState.actionHrid : null;
+        const ovLab = this.overrideState.labyrinth;
+        const zone2 = this.overrideState.zone ?? (ovLab?.active ? "labyrinth" : classifyActionCategory(actionHrid2 ?? actionName2));
+        const labyrinth2 = ovLab ? {
+          ...INITIAL_LABYRINTH_TELEMETRY,
+          ...ovLab,
+          active: ovLab.active ?? true,
+          roomProgress: clampProgress(ovLab.roomProgress ?? this.overrideState.progress ?? 0)
+        } : zone2 === "labyrinth" ? { ...INITIAL_LABYRINTH_TELEMETRY, active: true, roomType: "portal" } : INITIAL_LABYRINTH_TELEMETRY;
+        const isLabCombat2 = labyrinth2.active && labyrinth2.roomType === "combat";
+        const ovCombat = this.overrideState.combat;
+        const weaponHrid2 = ovCombat?.equipment?.weaponHrid ?? this.state.combat.equipment.weaponHrid;
+        const armorHrid2 = ovCombat?.equipment?.armorHrid ?? this.state.combat.equipment.armorHrid;
+        const equipment2 = {
+          weaponTier: ovCombat?.equipment?.weaponTier ?? classifyWeaponTier(weaponHrid2),
+          armorTier: ovCombat?.equipment?.armorTier ?? classifyArmorTier(armorHrid2),
+          weaponHrid: weaponHrid2,
+          armorHrid: armorHrid2
+        };
+        const combatZoneId2 = ovCombat?.combatZoneId ?? (isLabCombat2 ? "labyrinth_chamber" : classifyCombatZone(actionHrid2) ?? classifyCombatZone(actionName2) ?? "dragon_planet");
+        const labMonsterId = labyrinth2.monsterId ?? "shadow_archer";
+        const labMonsterName = labyrinth2.monsterName ?? LABYRINTH_MONSTER_NAMES[labMonsterId] ?? humanizeHridSegment(labMonsterId);
+        const fallbackActors = (zone2 === "combat" || isLabCombat2) && (!ovCombat?.allies?.length || !ovCombat?.enemies?.length) ? buildFallbackActors(
+          combatZoneId2,
+          this.overrideState.characterName ?? this.state.characterName,
+          isLabCombat2 ? labMonsterName : this.overrideState.monsterName ?? null,
+          ovCombat?.playerHp ?? null,
+          ovCombat?.playerMaxHp ?? null,
+          ovCombat?.bossHp ?? null,
+          ovCombat?.bossMaxHp ?? null,
+          equipment2
+        ) : null;
+        const resolvedLabEnemies = ovCombat?.enemies?.length ? ovCombat.enemies : isLabCombat2 ? [
+          {
+            id: `labyrinth_enemy_0_${labMonsterId}`,
+            name: labMonsterName,
+            isAlly: false,
+            monsterId: labMonsterId,
+            hp: ovCombat?.bossHp ?? Math.max(1800, (labyrinth2.monsterLevel ?? 200) * 16),
+            maxHp: ovCombat?.bossMaxHp ?? Math.max(1800, (labyrinth2.monsterLevel ?? 200) * 16),
+            mp: 300,
+            maxMp: 300,
+            alive: true,
+            combatStyle: getLabyrinthMonsterCombatStyle(labMonsterId),
+            weaponTier: "novice",
+            castingAbilityName: null,
+            castProgress: 0,
+            castSeq: 0
+          }
+        ] : fallbackActors?.enemies ?? [];
+        const ovSk = this.overrideState.skilling;
+        const ovSlug = ovSk?.targetSlug ?? extractTargetSlug(actionHrid2);
+        const ovEq = this.overrideState.equipment ?? this.state.equipment;
+        const ovTargetItemHrid = ovSk?.targetItemHrid !== void 0 ? ovSk.targetItemHrid : resolveTargetItemHrid({
+          primaryItemHash: this.overrideState.primaryItemHash ?? null,
+          actionHrid: actionHrid2
+        });
+        const ovActiveToolHrid = ovSk?.activeToolHrid !== void 0 ? ovSk.activeToolHrid : selectActiveSkillingTool(zone2, ovEq, labyrinth2);
+        const ovCur = ovSk?.currentCount ?? this.overrideState.currentCount ?? 0;
+        const ovMax = ovSk?.maxCount ?? this.overrideState.maxCount ?? 0;
+        return {
+          zone: zone2,
+          actionName: actionName2,
+          actionHrid: actionHrid2,
+          progress: clampProgress(this.overrideState.progress ?? (labyrinth2.active ? labyrinth2.roomProgress : 0)),
+          currentCount: this.overrideState.currentCount ?? null,
+          maxCount: this.overrideState.maxCount ?? null,
+          primaryItemHash: this.overrideState.primaryItemHash ?? null,
+          monsterName: this.overrideState.monsterName ?? (isLabCombat2 ? labMonsterName : null),
+          characterName: this.overrideState.characterName ?? this.state.characterName,
+          recentLoot: this.overrideState.recentLoot ?? this.state.recentLoot,
+          recentXp: this.overrideState.recentXp ?? this.state.recentXp,
+          completionCount: this.state.completionCount,
+          equipment: ovEq,
+          combat: {
+            mode: ovCombat?.mode ?? this.combatMode,
+            combatZoneId: combatZoneId2,
+            allies: ovCombat?.allies?.length ? ovCombat.allies : fallbackActors?.allies ?? [],
+            enemies: resolvedLabEnemies,
+            actionEvents: ovCombat?.actionEvents ?? [],
+            events: ovCombat?.events ?? [],
+            swingSeq: ovCombat?.swingSeq ?? this.swingSeq,
+            bossSwingSeq: ovCombat?.bossSwingSeq ?? this.bossSwingSeq,
+            playerHp: ovCombat?.playerHp ?? null,
+            playerMaxHp: ovCombat?.playerMaxHp ?? null,
+            bossHp: ovCombat?.bossHp ?? null,
+            bossMaxHp: ovCombat?.bossMaxHp ?? null,
+            equipment: equipment2,
+            aoeTelegraph: ovCombat?.aoeTelegraph ?? null
+          },
+          skilling: {
+            actionHrid: ovSk?.actionHrid ?? actionHrid2,
+            targetSlug: ovSlug,
+            targetItemHrid: ovTargetItemHrid,
+            activeToolHrid: ovActiveToolHrid,
+            tierPalette: ovSk?.tierPalette ?? classifyMaterialTier(actionHrid2, ovSlug, actionName2),
+            currentCount: ovCur,
+            maxCount: ovMax,
+            queueLength: ovSk?.queueLength ?? (zone2 === "idle" ? 0 : 1),
+            durationSec: ovSk?.durationSec ?? 0,
+            enhancingLevel: ovSk?.enhancingLevel !== void 0 ? ovSk.enhancingLevel : parseEnhancingLevel(this.overrideState.primaryItemHash ?? null, actionName2),
+            enhancingOutcome: ovSk?.enhancingOutcome ?? "none",
+            alchemyMode: ovSk?.alchemyMode ?? classifyAlchemyMode(actionHrid2, actionName2),
+            recentYieldLabel: ovSk?.recentYieldLabel ?? null
+          },
+          labyrinth: labyrinth2,
+          updatedAt: now,
+          source: "override"
+        };
+      }
+      const headerActionEl = queryFirst(
+        MWI_SELECTORS.headerAction,
+        this.root
+      );
+      const actionNameEl = queryFirst(
+        MWI_SELECTORS.headerActionName,
+        this.root
+      );
+      const monsterNameEl = queryFirst(
+        MWI_SELECTORS.combatMonsterName,
+        this.root
+      );
+      const characterNameEl = queryFirst(
+        MWI_SELECTORS.characterName,
+        this.root
+      );
+      const progressEl = queryFirst(
+        MWI_SELECTORS.progressBar,
+        this.root
+      );
+      const reactRootEl = queryFirst(
+        MWI_SELECTORS.reactRoot,
+        this.root
+      );
+      const playerHpEl = queryFirst(
+        MWI_SELECTORS.combatPlayerHp,
+        this.root
+      );
+      const bossHpEl = queryFirst(
+        MWI_SELECTORS.combatMonsterHp,
+        this.root
+      );
+      const weaponEl = queryFirst(
+        MWI_SELECTORS.equippedWeapon,
+        this.root
+      );
+      const armorEl = queryFirst(
+        MWI_SELECTORS.equippedArmor,
+        this.root
+      );
+      const legacyFiber = readFiberSnapshot(headerActionEl ?? actionNameEl) ?? readFiberSnapshot(reactRootEl);
+      const liveSkillingHit = findLiveSkillingFiberState(reactRootEl, this.cachedSkillingFiber);
+      this.cachedSkillingFiber = liveSkillingHit ? liveSkillingHit.fiber : null;
+      const liveSkillingSnap = liveSkillingHit ? extractGameCoreState(liveSkillingHit.state) : null;
+      const liveBattleHit = findLiveBattleFiberProps(reactRootEl, this.cachedBattleFiber);
+      this.cachedBattleFiber = liveBattleHit ? liveBattleHit.fiber : null;
+      const liveBattleSnap = liveBattleHit ? extractGameCoreState(liveBattleHit.props) : null;
+      const liveLabHit = findLiveLabyrinthFiberState(reactRootEl, this.cachedLabyrinthFiber);
+      this.cachedLabyrinthFiber = liveLabHit ? liveLabHit.fiber : null;
+      this.lastLabyrinthDoubleCount = liveLabHit ? liveLabHit.data.doubleProgressCount : null;
+      this.lastLabyrinthIsDouble = liveLabHit ? liveLabHit.data.isDoubleProgress : false;
+      const domLab = !liveLabHit ? readDomLabyrinthFallback(this.root) : null;
+      let labyrinth = liveLabHit ? liveLabHit.data.telemetry : domLab ?? INITIAL_LABYRINTH_TELEMETRY;
+      const fiber = legacyFiber || liveSkillingSnap || liveBattleSnap ? { ...legacyFiber ?? {}, ...liveBattleSnap ?? {}, ...liveSkillingSnap ?? {} } : null;
+      this.lastRecentLootCounter = typeof fiber?.recentLootCounter === "number" ? fiber.recentLootCounter : null;
+      const domActionHrid = actionNameEl?.getAttribute("data-action-hrid") ?? headerActionEl?.getAttribute("data-action-hrid") ?? null;
+      const actionHrid = fiber?.actionHrid ?? domActionHrid;
+      const domActionText = (actionNameEl?.textContent ?? "").trim();
+      const domMonsterText = monsterNameEl?.getAttribute("data-mwi-monster") ?? (monsterNameEl?.textContent ?? "").trim();
+      const monsterName = fiber?.monsterName ?? (domMonsterText || null);
+      const primaryItemHash = fiber?.primaryItemHash ?? null;
+      let actionName = fiber?.actionName ?? domActionText;
+      if (!actionName && actionHrid) {
+        const targetName = (primaryItemHash ? humanizeHridSegment(primaryItemHash) : "") || monsterName || humanizeHridSegment(actionHrid);
+        actionName = targetName || "Idle";
+      }
+      if (!actionName) {
+        actionName = "Idle";
+      }
+      const battlePanelEl = queryFirst(MWI_SELECTORS.battlePanel, this.root);
+      const hasVisibleBattlePanel = Boolean(
+        battlePanelEl && (typeof battlePanelEl.offsetParent === "undefined" || battlePanelEl.offsetParent !== null)
+      );
+      let zone = classifyActionCategory(actionHrid ?? actionName);
+      if (zone === "idle" && actionHrid && actionName) {
+        zone = classifyActionCategory(actionName);
+      }
+      if (zone === "idle" && typeof document !== "undefined" && document.title) {
+        zone = classifyActionCategory(document.title);
+      }
+      if (zone === "idle" && labyrinth.active) {
+        zone = "labyrinth";
+      }
+      if (zone === "idle" && (hasVisibleBattlePanel || Boolean(fiber?.allies?.length || fiber?.enemies?.length))) {
+        zone = "combat";
+      }
+      if (zone === "labyrinth") {
+        if (!labyrinth.active) labyrinth = Object.freeze({ ...labyrinth, active: true });
+      } else if (zone !== "idle" && labyrinth.active && !liveLabHit?.data.hasLiveBattleMonsters && !liveLabHit?.data.hasLiveRoomProgress) {
+        labyrinth = Object.freeze({ ...labyrinth, active: false });
+      }
+      const isLabCombat = labyrinth.active && labyrinth.roomType === "combat";
+      const combatZoneId = isLabCombat ? "labyrinth_chamber" : classifyCombatZone(actionHrid) ?? classifyCombatZone(actionName) ?? "dragon_planet";
+      const durationSec = parseDurationFromProgressElement(progressEl);
+      const domProgress = parseProgressFromElement(progressEl);
+      const actionKey = zone === "idle" ? null : actionHrid ?? actionName;
+      const curCount = fiber?.currentCount ?? null;
+      if (actionKey === null) {
+        this.localCycleActionKey = null;
+        this.localCycleStartMs = 0;
+        this.localCycleLastCount = null;
+      } else if (actionKey !== this.localCycleActionKey) {
+        this.localCycleActionKey = actionKey;
+        this.localCycleLastCount = curCount;
+        const parsedUpdatedMs = fiber?.actionUpdatedAt ? Date.parse(fiber.actionUpdatedAt) : NaN;
+        this.localCycleStartMs = Number.isFinite(parsedUpdatedMs) && parsedUpdatedMs <= now ? parsedUpdatedMs : now;
+      } else if (curCount !== null && this.localCycleLastCount !== null && curCount > this.localCycleLastCount) {
+        this.localCycleLastCount = curCount;
+        this.localCycleStartMs = now;
+      } else if (curCount !== null) {
+        this.localCycleLastCount = curCount;
+      }
+      let progress = fiber?.progress ?? domProgress;
+      if (fiber?.progress === void 0 && actionKey !== null && (domProgress <= 0 || domProgress >= 0.995)) {
+        const effectiveDurationSec = durationSec > 0 ? durationSec : domProgress >= 0.995 && zone !== "combat" && !isLabCombat && zone !== "market" ? 4 : 0;
+        if (effectiveDurationSec > 0) {
+          const durationMs = effectiveDurationSec * 1e3;
+          const elapsedMs = Math.max(0, now - this.localCycleStartMs);
+          progress = elapsedMs % durationMs / durationMs;
+        }
+      }
+      const characterName = fiber?.characterName ?? ((characterNameEl?.textContent ?? "").trim() || "Adventurer");
+      const domPlayerHp = parseHpPair(playerHpEl);
+      const domBossHp = parseHpPair(bossHpEl);
+      const weaponHrid = fiber?.weaponHrid ?? weaponEl?.getAttribute("data-mwi-weapon") ?? ((weaponEl?.textContent ?? "").trim() || null);
+      const armorHrid = fiber?.armorHrid ?? armorEl?.getAttribute("data-mwi-armor") ?? ((armorEl?.textContent ?? "").trim() || null);
+      const equipment = {
+        weaponTier: classifyWeaponTier(weaponHrid),
+        armorTier: classifyArmorTier(armorHrid),
+        weaponHrid,
+        armorHrid
+      };
+      const domSplats = /* @__PURE__ */ new Map();
+      const domAllies = zone === "combat" || isLabCombat ? readDomCombatActors(
+        MWI_SELECTORS.battlePlayersArea,
+        true,
+        combatZoneId,
+        equipment.weaponTier,
+        this.root,
+        this.stickyActorStyles,
+        domSplats
+      ) : [];
+      const domEnemies = zone === "combat" || isLabCombat ? readDomCombatActors(
+        MWI_SELECTORS.battleMonstersArea,
+        false,
+        combatZoneId,
+        "novice",
+        this.root,
+        this.stickyActorStyles,
+        domSplats
+      ) : [];
+      const mergeDomCastAndSplats = /* @__PURE__ */ __name((fiberActors, domActors) => fiberActors?.length ? fiberActors.map((a, idx) => {
+        const d = domActors[idx];
+        if (d) {
+          const ms = domSplats.get(d.id);
+          if (ms) domSplats.set(a.id, ms);
+          if ((!a.castingAbilityName || isAutoAttackLabel(a.castingAbilityName)) && d.castingAbilityName) {
+            return { ...a, castingAbilityName: d.castingAbilityName, castProgress: d.castProgress };
+          }
+        }
+        return a;
+      }) : domActors, "mergeDomCastAndSplats");
+      const labBattleAllies = liveLabHit?.data.battleAllies ?? [];
+      const resolvedAllies = mergeDomCastAndSplats(
+        fiber?.allies?.length ? fiber.allies : labBattleAllies,
+        domAllies
+      );
+      const labBattleEnemies = liveLabHit?.data.battleMonsters ?? [];
+      const resolvedEnemies = labBattleEnemies.length ? mergeDomCastAndSplats(labBattleEnemies, domEnemies) : mergeDomCastAndSplats(fiber?.enemies, domEnemies);
+      this.pendingDomSplats = domSplats;
+      const fallback = (zone === "combat" || isLabCombat) && (!resolvedAllies.length || !resolvedEnemies.length) ? buildFallbackActors(
+        combatZoneId,
+        characterName,
+        isLabCombat ? labyrinth.monsterName ?? monsterName : monsterName,
+        fiber?.playerHp ?? domPlayerHp.current,
+        fiber?.playerMaxHp ?? domPlayerHp.max,
+        fiber?.bossHp ?? domBossHp.current,
+        fiber?.bossMaxHp ?? domBossHp.max,
+        equipment
+      ) : null;
+      const finalEnemies = resolvedEnemies.length ? resolvedEnemies : isLabCombat && labyrinth.monsterId ? [
+        {
+          id: `labyrinth_enemy_0_${labyrinth.monsterId}`,
+          name: labyrinth.monsterName ?? LABYRINTH_MONSTER_NAMES[labyrinth.monsterId] ?? humanizeHridSegment(labyrinth.monsterId),
+          isAlly: false,
+          monsterId: labyrinth.monsterId,
+          hp: Math.max(1800, (labyrinth.monsterLevel ?? 200) * 16),
+          maxHp: Math.max(1800, (labyrinth.monsterLevel ?? 200) * 16),
+          mp: 300,
+          maxMp: 300,
+          alive: true,
+          combatStyle: getLabyrinthMonsterCombatStyle(labyrinth.monsterId),
+          weaponTier: "novice",
+          castingAbilityName: null,
+          castProgress: 0,
+          castSeq: 0
+        }
+      ] : fallback?.enemies ?? [];
+      const recentLoot = readLootDeltas(this.root);
+      const recentXp = readXpDeltas(this.root);
+      const targetSlug = extractTargetSlug(actionHrid);
+      const fullEquipment = fiber?.equipment ?? INITIAL_EQUIPMENT_STATE;
+      const targetItemHrid = resolveTargetItemHrid({
+        primaryItemHash,
+        actionHrid,
+        actionDetailMap: fiber?.actionDetailMap ?? null
+      });
+      const activeToolHrid = selectActiveSkillingTool(zone, fullEquipment, labyrinth);
+      const firstLootItem = fiber?.recentLootItems?.[0];
+      const lootYield = firstLootItem && typeof firstLootItem === "object" && typeof firstLootItem.count === "number" ? `+${Math.max(1, Math.round(firstLootItem.count))}` : null;
+      return {
+        zone,
+        actionName,
+        actionHrid,
+        progress,
+        currentCount: fiber?.currentCount ?? null,
+        maxCount: fiber?.maxCount ?? null,
+        primaryItemHash,
+        monsterName,
+        characterName,
+        recentLoot,
+        recentXp,
+        completionCount: this.state.completionCount,
+        equipment: fullEquipment,
+        combat: {
+          mode: this.combatMode,
+          combatZoneId,
+          allies: resolvedAllies.length ? resolvedAllies : fallback?.allies ?? [],
+          enemies: finalEnemies,
+          actionEvents: [],
+          events: [],
+          swingSeq: this.swingSeq,
+          bossSwingSeq: this.bossSwingSeq,
+          playerHp: fiber?.playerHp ?? domPlayerHp.current ?? resolvedAllies[0]?.hp ?? null,
+          playerMaxHp: fiber?.playerMaxHp ?? domPlayerHp.max ?? resolvedAllies[0]?.maxHp ?? null,
+          bossHp: fiber?.bossHp ?? domBossHp.current ?? (resolvedEnemies.find((e) => e.alive) ?? resolvedEnemies[0])?.hp ?? null,
+          bossMaxHp: fiber?.bossMaxHp ?? domBossHp.max ?? (resolvedEnemies.find((e) => e.alive) ?? resolvedEnemies[0])?.maxHp ?? null,
+          equipment,
+          aoeTelegraph: null
+        },
+        skilling: {
+          actionHrid,
+          targetSlug,
+          targetItemHrid,
+          activeToolHrid,
+          tierPalette: classifyMaterialTier(actionHrid, targetSlug, actionName),
+          currentCount: fiber?.currentCount ?? 0,
+          maxCount: fiber?.maxCount ?? 0,
+          queueLength: fiber?.queueLength ?? (actionHrid ? 1 : 0),
+          durationSec,
+          enhancingLevel: parseEnhancingLevel(primaryItemHash, actionName),
+          enhancingOutcome: "none",
+          alchemyMode: classifyAlchemyMode(actionHrid, actionName),
+          recentYieldLabel: lootYield
+        },
+        labyrinth,
+        updatedAt: now,
+        source: fiber || liveLabHit ? "fiber" : domActionText || hasVisibleBattlePanel || domLab ? "dom" : "idle"
+      };
+    }
+  };
+
+  // src/core/storage.ts
+  var BANNER_OPACITY_STEPS = [0.7, 0.45, 1, 0];
+  var STORAGE_KEY = "mwi_pixel_world_prefs_v1";
+  var MAX_GM_STORAGE_BYTES = 28 * 1024;
+  function getUtf8ByteLength(value) {
+    if (typeof TextEncoder !== "undefined") {
+      return new TextEncoder().encode(value).byteLength;
+    }
+    return value.length * 2;
+  }
+  __name(getUtf8ByteLength, "getUtf8ByteLength");
+  var DEFAULT_PREFERENCES = Object.freeze({
+    mode: "banner",
+    bannerOpacity: 0.7,
+    compactHud: true,
+    worldMode: "fullscreen",
+    fps: 60
+  });
+  var MIN_FPS = 12;
+  var MAX_FPS = 60;
+  function normalizeBannerOpacity(value) {
+    if (typeof value === "number" && Number.isFinite(value)) {
+      return Math.round(Math.min(1, Math.max(0, value)) * 100) / 100;
+    }
+    return DEFAULT_PREFERENCES.bannerOpacity;
+  }
+  __name(normalizeBannerOpacity, "normalizeBannerOpacity");
+  function cycleBannerOpacityValue(currentOpacity, currentMode = "banner") {
+    const effectiveOpacity = currentMode === "off" ? 0 : normalizeBannerOpacity(currentOpacity);
+    let idx = BANNER_OPACITY_STEPS.findIndex((step) => Math.abs(step - effectiveOpacity) < 0.03);
+    if (idx < 0) idx = 0;
+    const nextOpacity = BANNER_OPACITY_STEPS[(idx + 1) % BANNER_OPACITY_STEPS.length];
+    if (nextOpacity <= 0) {
+      return { mode: "off", bannerOpacity: 0 };
+    }
+    return {
+      mode: currentMode === "fullscreen" ? "fullscreen" : "banner",
+      bannerOpacity: nextOpacity
+    };
+  }
+  __name(cycleBannerOpacityValue, "cycleBannerOpacityValue");
+  function normalizePreferences(raw) {
+    const mode = raw?.mode === "banner" || raw?.mode === "fullscreen" || raw?.mode === "off" ? raw.mode : DEFAULT_PREFERENCES.mode;
+    const bannerOpacity = normalizeBannerOpacity(raw?.bannerOpacity);
+    const compactHud = typeof raw?.compactHud === "boolean" ? raw.compactHud : DEFAULT_PREFERENCES.compactHud;
+    const worldMode = raw?.worldMode === "halfscreen" || raw?.worldMode === "fullscreen" ? raw.worldMode : DEFAULT_PREFERENCES.worldMode;
+    let fps = DEFAULT_PREFERENCES.fps;
+    if (typeof raw?.fps === "number" && Number.isFinite(raw.fps)) {
+      fps = Math.min(MAX_FPS, Math.max(MIN_FPS, Math.round(raw.fps)));
+    }
+    return { mode, bannerOpacity, compactHud, worldMode, fps };
+  }
+  __name(normalizePreferences, "normalizePreferences");
+  function createMemoryBackend() {
+    const map = /* @__PURE__ */ new Map();
+    return {
+      getItem(key) {
+        return map.has(key) ? map.get(key) ?? null : null;
+      },
+      setItem(key, value) {
+        map.set(key, value);
+      }
+    };
+  }
+  __name(createMemoryBackend, "createMemoryBackend");
+  function createStorageAdapter(options) {
+    const gmGet = options?.gm?.getValue ?? (typeof GM_getValue === "function" ? GM_getValue : void 0);
+    const gmSet = options?.gm?.setValue ?? (typeof GM_setValue === "function" ? GM_setValue : void 0);
+    if (typeof gmGet === "function" && typeof gmSet === "function") {
+      return {
+        getItem(key) {
+          try {
+            const val = gmGet(key);
+            return typeof val === "string" ? val : null;
+          } catch {
+            return null;
+          }
+        },
+        setItem(key, value) {
+          if (getUtf8ByteLength(value) >= MAX_GM_STORAGE_BYTES) {
+            return;
+          }
+          try {
+            gmSet(key, value);
+          } catch {
+          }
+        }
+      };
+    }
+    const ls = options && "localStorage" in options ? options.localStorage : typeof globalThis !== "undefined" && "localStorage" in globalThis ? globalThis.localStorage : null;
+    if (ls) {
+      try {
+        const probeKey = "__mwi_pw_probe__";
+        ls.setItem(probeKey, "1");
+        if (ls.getItem(probeKey) === "1") {
+          return {
+            getItem(key) {
+              try {
+                return ls.getItem(key);
+              } catch {
+                return null;
+              }
+            },
+            setItem(key, value) {
+              try {
+                ls.setItem(key, value);
+              } catch {
+              }
+            }
+          };
+        }
+      } catch {
+      }
+    }
+    return createMemoryBackend();
+  }
+  __name(createStorageAdapter, "createStorageAdapter");
+  function loadPreferences(backend = createStorageAdapter()) {
+    try {
+      const raw = backend.getItem(STORAGE_KEY);
+      if (!raw) return { ...DEFAULT_PREFERENCES };
+      const parsed = JSON.parse(raw);
+      return normalizePreferences(parsed);
+    } catch {
+      return { ...DEFAULT_PREFERENCES };
+    }
+  }
+  __name(loadPreferences, "loadPreferences");
+  function savePreferences(prefs, backend = createStorageAdapter()) {
+    const current = loadPreferences(backend);
+    const merged = normalizePreferences({ ...current, ...prefs });
+    try {
+      backend.setItem(STORAGE_KEY, JSON.stringify(merged));
+    } catch {
+    }
+    return merged;
+  }
+  __name(savePreferences, "savePreferences");
+
+  // src/assets/atlas-cache.ts
+  var DEFAULT_ATLAS_BASE_URL = "https://raw.githubusercontent.com/xiahuaaaa/mwi-pixel-world/main/assets/atlases";
+  var ATLAS_SCHEMA_VERSIONS = Object.freeze({
+    "boss-arena": 2,
+    monsters: 2,
+    "vfx-flipbooks": 1,
+    "hero-paperdoll": 1,
+    "arcane-sanctuary": 3,
+    "indoor-workshop": 4,
+    "wilds-town": 3
+  });
+  var ATLAS_REQUIRED_FRAMES = Object.freeze({
+    "boss-arena": Object.freeze(["backdrop_cavern", "hero_magic_idle_0"]),
+    monsters: Object.freeze(["magnetic_golem", "shadow_archer", "mimic", "siren", "cyclops"]),
+    "vfx-flipbooks": Object.freeze([
+      "vfx_vine_eruption_0",
+      "vfx_toxic_bloom_0",
+      "vfx_crescent_slash_0",
+      "vfx_heal_pillar_0",
+      "vfx_hit_spark_0"
+    ]),
+    "hero-paperdoll": Object.freeze([
+      "hero_base_f0",
+      "hero_base_f2",
+      "layer_cape_f0",
+      "layer_legs_f0",
+      "layer_feet_f0",
+      "layer_torso_plate_f0",
+      "layer_torso_robe_f0",
+      "layer_hands_f0",
+      "layer_head_helm",
+      "layer_head_hood",
+      "layer_head_chef",
+      "layer_head_crown",
+      "layer_head_hat"
+    ]),
+    "arcane-sanctuary": Object.freeze([
+      "hero_enhancing_0",
+      "hero_enhancing_2",
+      "hero_alchemy_0",
+      "hero_alchemy_2",
+      "burst_celestial_0",
+      "burst_crack_0"
+    ]),
+    "indoor-workshop": Object.freeze([
+      "hero_smithing_0",
+      "hero_cheesemaking_0",
+      "hero_crafting_0",
+      "hero_tailoring_0",
+      "hero_cooking_0",
+      "hero_brewing_0",
+      "station_cheese_press",
+      "cheese_burble",
+      "cheese_eternal",
+      "burst_spark_0"
+    ]),
+    "wilds-town": Object.freeze([
+      "hero_woodcutting_0",
+      "hero_foraging_0",
+      "hero_milking_0",
+      "burst_spark_0"
+    ])
+  });
+  function getExpectedAtlasVersion(sceneId, options) {
+    return options?.expectedVersion ?? ATLAS_SCHEMA_VERSIONS[sceneId] ?? 1;
+  }
+  __name(getExpectedAtlasVersion, "getExpectedAtlasVersion");
+  function isManifestCompatible(sceneId, manifest, options) {
+    if (!manifest || typeof manifest !== "object" || !manifest.frames) return false;
+    const expectedVersion = getExpectedAtlasVersion(sceneId, options);
+    if (typeof manifest.version !== "number" || manifest.version < expectedVersion) {
+      return false;
+    }
+    const required = options?.requiredFrames ?? ATLAS_REQUIRED_FRAMES[sceneId] ?? [];
+    for (const frameName of required) {
+      if (!manifest.frames[frameName]) {
+        return false;
+      }
+    }
+    return true;
+  }
+  __name(isManifestCompatible, "isManifestCompatible");
+  var IDB_NAME = "mwi_pixel_world_atlas_cache_v1";
+  var IDB_STORE = "atlases";
+  var ITEM_PIXELS_STORE = "item_pixels";
+  var IDB_VERSION = 2;
+  function resolveAtlasBaseUrl(explicitBase) {
+    const raw = explicitBase ?? (typeof window !== "undefined" ? window.__MWI_PIXEL_WORLD_ATLAS_BASE__ : void 0) ?? DEFAULT_ATLAS_BASE_URL;
+    return raw.replace(/\/+$/, "");
+  }
+  __name(resolveAtlasBaseUrl, "resolveAtlasBaseUrl");
+  function gmRequest(url, responseType) {
+    return new Promise((resolve, reject) => {
+      if (typeof GM_xmlhttpRequest !== "function") {
+        reject(new Error("GM_xmlhttpRequest unavailable"));
+        return;
+      }
+      GM_xmlhttpRequest({
+        method: "GET",
+        url,
+        responseType,
+        onload(res) {
+          if (res.status >= 200 && res.status < 300) {
+            if (responseType === "text") {
+              resolve(res.responseText ?? String(res.response ?? ""));
+            } else {
+              resolve(res.response);
+            }
+          } else {
+            reject(new Error(`GM_xmlhttpRequest HTTP ${res.status} for ${url}`));
+          }
+        },
+        onerror(err) {
+          reject(err instanceof Error ? err : new Error(`GM_xmlhttpRequest failed for ${url}`));
+        }
+      });
+    });
+  }
+  __name(gmRequest, "gmRequest");
+  async function fetchTextSafe(url) {
+    if (typeof GM_xmlhttpRequest === "function") {
+      try {
+        return await gmRequest(url, "text");
+      } catch {
+      }
+    }
+    const resp = await fetch(url, { cache: "no-cache" });
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status} loading ${url}`);
+    }
+    return resp.text();
+  }
+  __name(fetchTextSafe, "fetchTextSafe");
+  async function fetchBlobSafe(url) {
+    if (typeof GM_xmlhttpRequest === "function") {
+      try {
+        const blob = await gmRequest(url, "blob");
+        if (blob && blob.size > 0) return blob;
+      } catch {
+      }
+    }
+    const resp = await fetch(url, { cache: "no-cache" });
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status} loading ${url}`);
+    }
+    return resp.blob();
+  }
+  __name(fetchBlobSafe, "fetchBlobSafe");
+  async function decodeImageBlob(blob) {
+    if (typeof createImageBitmap === "function") {
+      try {
+        return await createImageBitmap(blob);
+      } catch {
+      }
+    }
+    if (typeof Image !== "undefined" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve(img);
+        };
+        img.onerror = (err) => {
+          URL.revokeObjectURL(url);
+          reject(err);
+        };
+        img.src = url;
+      });
+    }
+    throw new Error("No image decoder available (createImageBitmap / Image missing)");
+  }
+  __name(decodeImageBlob, "decodeImageBlob");
+  function openAtlasDb() {
+    if (typeof indexedDB === "undefined") {
+      return Promise.resolve(null);
+    }
+    return new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE, { keyPath: "key" });
+          }
+          if (!db.objectStoreNames.contains(ITEM_PIXELS_STORE)) {
+            db.createObjectStore(ITEM_PIXELS_STORE, { keyPath: "slug" });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+  __name(openAtlasDb, "openAtlasDb");
+  async function readFromIdb(key) {
+    const db = await openAtlasDb();
+    if (!db) return null;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDB_STORE, "readonly");
+        const store = tx.objectStore(IDB_STORE);
+        const req = store.get(key);
+        req.onsuccess = () => {
+          db.close();
+          resolve(req.result ?? null);
+        };
+        req.onerror = () => {
+          db.close();
+          resolve(null);
+        };
+      } catch {
+        db.close();
+        resolve(null);
+      }
+    });
+  }
+  __name(readFromIdb, "readFromIdb");
+  async function writeToIdb(record) {
+    const db = await openAtlasDb();
+    if (!db) return;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        const store = tx.objectStore(IDB_STORE);
+        store.put(record);
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => {
+          db.close();
+          resolve();
+        };
+      } catch {
+        db.close();
+        resolve();
+      }
+    });
+  }
+  __name(writeToIdb, "writeToIdb");
+  var AtlasCache = class {
+    static {
+      __name(this, "AtlasCache");
+    }
+    baseUrlOverride;
+    memoryCache = /* @__PURE__ */ new Map();
+    gpuTextures = /* @__PURE__ */ new Map();
+    inflight = /* @__PURE__ */ new Map();
+    lastLoadSource = null;
+    deletedTextureCount = 0;
+    idbHits = 0;
+    networkLoads = 0;
+    constructor(options) {
+      this.baseUrlOverride = options?.baseUrl;
+    }
+    getBaseUrl() {
+      return resolveAtlasBaseUrl(this.baseUrlOverride);
+    }
+    getDiagnostics() {
+      return Object.freeze({
+        lastLoadSource: this.lastLoadSource,
+        loadedScenes: Object.freeze([...this.memoryCache.keys()]),
+        activeGpuScenes: Object.freeze([...this.gpuTextures.keys()]),
+        deletedTextureCount: this.deletedTextureCount,
+        idbHits: this.idbHits,
+        networkLoads: this.networkLoads
+      });
+    }
+    async loadAtlas(sceneId, options) {
+      const cached = this.memoryCache.get(sceneId);
+      if (cached && isManifestCompatible(sceneId, cached.manifest, options)) {
+        this.lastLoadSource = "memory";
+        return cached;
+      }
+      const existing = this.inflight.get(sceneId);
+      if (existing) return existing;
+      const promise = this.loadAtlasInternal(sceneId, options).finally(() => {
+        this.inflight.delete(sceneId);
+      });
+      this.inflight.set(sceneId, promise);
+      return promise;
+    }
+    async loadAtlasInternal(sceneId, options) {
+      const expectedVersion = getExpectedAtlasVersion(sceneId, options);
+      const cacheKey = `${sceneId}:v${expectedVersion}`;
+      const idbRecord = await readFromIdb(cacheKey);
+      if (idbRecord && idbRecord.blob && isManifestCompatible(sceneId, idbRecord.manifest, options)) {
+        try {
+          const image2 = await decodeImageBlob(idbRecord.blob);
+          const loaded2 = {
+            sceneId,
+            manifest: idbRecord.manifest,
+            image: image2,
+            source: "idb"
+          };
+          this.memoryCache.set(sceneId, loaded2);
+          this.lastLoadSource = "idb";
+          this.idbHits += 1;
+          return loaded2;
+        } catch {
+        }
+      }
+      const base = this.getBaseUrl();
+      const jsonUrl = `${base}/${sceneId}.json?v=${expectedVersion}`;
+      const jsonText = await fetchTextSafe(jsonUrl);
+      const manifest = JSON.parse(jsonText);
+      const imgFile = manifest.image || `${sceneId}.webp`;
+      const imgUrl = `${base}/${imgFile}?v=${expectedVersion}`;
+      const blob = await fetchBlobSafe(imgUrl);
+      await writeToIdb({
+        key: cacheKey,
+        sceneId,
+        manifest,
+        blob,
+        cachedAt: Date.now()
+      });
+      const image = await decodeImageBlob(blob);
+      const loaded = {
+        sceneId,
+        manifest,
+        image,
+        source: "network"
+      };
+      this.memoryCache.set(sceneId, loaded);
+      this.lastLoadSource = "network";
+      this.networkLoads += 1;
+      return loaded;
+    }
+    /**
+     * Uploads (or reuses) a pixel-crisp GL_NEAREST WebGL2 texture for the scene.
+     */
+    getOrCreateWebGLTexture(gl, atlas) {
+      const existing = this.gpuTextures.get(atlas.sceneId);
+      if (existing) return existing;
+      const tex = gl.createTexture();
+      if (!tex) return null;
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        atlas.image
+      );
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      this.gpuTextures.set(atlas.sceneId, tex);
+      return tex;
+    }
+    /**
+     * Register a GPU texture externally (useful for unit testing eviction).
+     */
+    registerGpuTexture(sceneId, texture) {
+      this.gpuTextures.set(sceneId, texture);
+    }
+    /**
+     * Explicitly evicts and calls `gl.deleteTexture` on a scene's GPU texture
+     * and closes its decoded ImageBitmap to prevent VRAM/RAM leaks.
+     */
+    evictScene(gl, sceneId) {
+      let evicted = false;
+      const tex = this.gpuTextures.get(sceneId);
+      if (tex) {
+        if (gl) {
+          gl.deleteTexture(tex);
+        }
+        this.gpuTextures.delete(sceneId);
+        this.deletedTextureCount += 1;
+        evicted = true;
+      }
+      const mem = this.memoryCache.get(sceneId);
+      if (mem) {
+        if (typeof ImageBitmap !== "undefined" && mem.image instanceof ImageBitmap) {
+          try {
+            mem.image.close();
+          } catch {
+          }
+        }
+        this.memoryCache.delete(sceneId);
+        evicted = true;
+      }
+      return evicted;
+    }
+    /**
+     * Evicts all cached GPU textures & decoded bitmaps EXCEPT `keepSceneIds`.
+     * Called automatically on every scene switch.
+     */
+    evictExcept(gl, keepSceneIds) {
+      const toEvict = /* @__PURE__ */ new Set([
+        ...this.gpuTextures.keys(),
+        ...this.memoryCache.keys()
+      ]);
+      if (typeof keepSceneIds === "string") {
+        toEvict.delete(keepSceneIds);
+      } else if (Array.isArray(keepSceneIds)) {
+        for (const id of keepSceneIds) {
+          toEvict.delete(id);
+        }
+      }
+      let count = 0;
+      for (const id of toEvict) {
+        if (this.evictScene(gl, id)) {
+          count += 1;
+        }
+      }
+      return count;
+    }
+    disposeAll(gl) {
+      this.evictExcept(gl, null);
+    }
+  };
+
+  // src/assets/item-pixel-atlas.ts
+  var ITEM_CELL_SIZE = 24;
+  var ITEM_ATLAS_SIZE = 512;
+  var ITEM_ATLAS_COLS = Math.floor(ITEM_ATLAS_SIZE / ITEM_CELL_SIZE);
+  var ITEM_ATLAS_CAPACITY = ITEM_ATLAS_COLS * ITEM_ATLAS_COLS;
+  var ALPHA_THRESHOLD = 110;
+  var OUTLINE_RGBA = Object.freeze([16, 19, 34, 255]);
+  var DEFAULT_ITEM_PALETTE = Object.freeze({
+    primary: Object.freeze([0.52, 0.58, 0.74]),
+    highlight: Object.freeze([0.78, 0.84, 0.96]),
+    shadow: Object.freeze([0.26, 0.3, 0.42])
+  });
+  var BAYER_2X2 = [
+    -0.375,
+    0.125,
+    0.375,
+    -0.125
+  ];
+  function normalizeItemSlug(itemHridOrSlug) {
+    if (!itemHridOrSlug || typeof itemHridOrSlug !== "string") return null;
+    const cleaned = itemHridOrSlug.trim().split("::")[0]?.replace(/^\/items\//, "").trim() ?? "";
+    return cleaned ? cleaned.toLowerCase() : null;
+  }
+  __name(normalizeItemSlug, "normalizeItemSlug");
+  function discoverItemsSpriteUrl(root = typeof document !== "undefined" ? document : null) {
+    if (!root || typeof root.querySelectorAll !== "function") return null;
+    const uses = root.querySelectorAll("svg use");
+    for (let i = 0; i < uses.length; i++) {
+      const el = uses[i];
+      const href = el.getAttribute("href") ?? el.getAttribute("xlink:href") ?? el.href?.baseVal ?? "";
+      if (!href || !href.includes("items_sprite")) continue;
+      const base = href.split("#")[0]?.trim();
+      if (base) return base;
+    }
+    return null;
+  }
+  __name(discoverItemsSpriteUrl, "discoverItemsSpriteUrl");
+  function extractSvgSymbols(svgText) {
+    const map = /* @__PURE__ */ new Map();
+    if (!svgText || typeof svgText !== "string") return map;
+    const re = /<symbol\b([^>]*)>([\s\S]*?)<\/symbol>/gi;
+    let match;
+    while ((match = re.exec(svgText)) !== null) {
+      const attrs = match[1] ?? "";
+      const innerHTML = match[2] ?? "";
+      const idMatch = attrs.match(/\bid\s*=\s*["']([^"']+)["']/i);
+      if (!idMatch?.[1]) continue;
+      const id = idMatch[1].trim();
+      if (!id) continue;
+      const vbMatch = attrs.match(/\bviewBox\s*=\s*["']([^"']+)["']/i);
+      const viewBox = vbMatch?.[1]?.trim() || "0 0 40 40";
+      map.set(id, { id, viewBox, innerHTML });
+    }
+    return map;
+  }
+  __name(extractSvgSymbols, "extractSvgSymbols");
+  function pixelizeRgbaBuffer(src, width = ITEM_CELL_SIZE, height = ITEM_CELL_SIZE) {
+    const totalPx = width * height;
+    const out = new Uint8ClampedArray(totalPx * 4);
+    const opaque = new Uint8Array(totalPx);
+    const quantStep = 24;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const pIdx = y * width + x;
+        const i = pIdx * 4;
+        const a = src[i + 3] ?? 0;
+        if (a < ALPHA_THRESHOLD) continue;
+        opaque[pIdx] = 1;
+        const dither = BAYER_2X2[(y & 1) << 1 | x & 1] * quantStep;
+        out[i] = Math.max(0, Math.min(255, Math.round((src[i] + dither) / quantStep) * quantStep));
+        out[i + 1] = Math.max(0, Math.min(255, Math.round((src[i + 1] + dither) / quantStep) * quantStep));
+        out[i + 2] = Math.max(0, Math.min(255, Math.round((src[i + 2] + dither) / quantStep) * quantStep));
+        out[i + 3] = 255;
+      }
+    }
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const pIdx = y * width + x;
+        if (opaque[pIdx]) continue;
+        const hasNeighbor = x > 0 && opaque[pIdx - 1] === 1 || x + 1 < width && opaque[pIdx + 1] === 1 || y > 0 && opaque[pIdx - width] === 1 || y + 1 < height && opaque[pIdx + width] === 1;
+        if (hasNeighbor) {
+          const i = pIdx * 4;
+          out[i] = OUTLINE_RGBA[0];
+          out[i + 1] = OUTLINE_RGBA[1];
+          out[i + 2] = OUTLINE_RGBA[2];
+          out[i + 3] = OUTLINE_RGBA[3];
+        }
+      }
+    }
+    return out;
+  }
+  __name(pixelizeRgbaBuffer, "pixelizeRgbaBuffer");
+  function extractDominantPalette(rgba, width = ITEM_CELL_SIZE, height = ITEM_CELL_SIZE) {
+    const buckets = /* @__PURE__ */ new Map();
+    const totalPx = width * height;
+    for (let p = 0; p < totalPx; p++) {
+      const i = p * 4;
+      if ((rgba[i + 3] ?? 0) < 200) continue;
+      const r = rgba[i];
+      const g = rgba[i + 1];
+      const b = rgba[i + 2];
+      if (r === OUTLINE_RGBA[0] && g === OUTLINE_RGBA[1] && b === OUTLINE_RGBA[2]) continue;
+      const key = r >> 4 << 8 | g >> 4 << 4 | b >> 4;
+      const maxC = Math.max(r, g, b);
+      const minC = Math.min(r, g, b);
+      const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
+      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      const existing = buckets.get(key);
+      if (existing) {
+        existing.count += 1;
+        existing.r += r;
+        existing.g += g;
+        existing.b += b;
+      } else {
+        buckets.set(key, { count: 1, r, g, b, sat, lum });
+      }
+    }
+    if (buckets.size === 0) return DEFAULT_ITEM_PALETTE;
+    let best = null;
+    for (const entry of buckets.values()) {
+      const weight = entry.count * (0.45 + entry.sat * 1.15) * (entry.lum < 0.08 ? 0.3 : 1);
+      if (!best || weight > best.score) {
+        best = {
+          score: weight,
+          r: entry.r / entry.count / 255,
+          g: entry.g / entry.count / 255,
+          b: entry.b / entry.count / 255
+        };
+      }
+    }
+    if (!best) return DEFAULT_ITEM_PALETTE;
+    const pr = clamp01(best.r);
+    const pg = clamp01(best.g);
+    const pb = clamp01(best.b);
+    return Object.freeze({
+      primary: Object.freeze([pr, pg, pb]),
+      highlight: Object.freeze([
+        clamp01(pr * 0.72 + 0.28),
+        clamp01(pg * 0.72 + 0.28),
+        clamp01(pb * 0.72 + 0.28)
+      ]),
+      shadow: Object.freeze([
+        clamp01(pr * 0.52),
+        clamp01(pg * 0.52),
+        clamp01(pb * 0.52)
+      ])
+    });
+  }
+  __name(extractDominantPalette, "extractDominantPalette");
+  function clamp01(v) {
+    return Math.max(0, Math.min(1, Number(v.toFixed(4))));
+  }
+  __name(clamp01, "clamp01");
+  var ItemAtlasLru = class {
+    static {
+      __name(this, "ItemAtlasLru");
+    }
+    atlasSize;
+    cellSize;
+    cols;
+    capacity;
+    // JS Map preserves insertion order: oldest entry is first, most-recently-used is last.
+    entries = /* @__PURE__ */ new Map();
+    freeSlots = [];
+    nextFreshSlot = 0;
+    evictions = 0;
+    constructor(atlasSize = ITEM_ATLAS_SIZE, cellSize = ITEM_CELL_SIZE) {
+      this.atlasSize = atlasSize;
+      this.cellSize = cellSize;
+      this.cols = Math.max(1, Math.floor(atlasSize / cellSize));
+      this.capacity = this.cols * this.cols;
+    }
+    get size() {
+      return this.entries.size;
+    }
+    getEvictionCount() {
+      return this.evictions;
+    }
+    get(slug) {
+      const slot = this.entries.get(slug);
+      if (!slot) return null;
+      this.entries.delete(slug);
+      this.entries.set(slug, slot);
+      return slot;
+    }
+    peek(slug) {
+      return this.entries.get(slug) ?? null;
+    }
+    allocate(slug, palette) {
+      const existing = this.entries.get(slug);
+      if (existing) {
+        const updated = { ...existing, palette };
+        this.entries.delete(slug);
+        this.entries.set(slug, updated);
+        return { slot: updated, evictedSlug: null };
+      }
+      let slotIndex;
+      let evictedSlug = null;
+      if (this.freeSlots.length > 0) {
+        slotIndex = this.freeSlots.pop();
+      } else if (this.nextFreshSlot < this.capacity) {
+        slotIndex = this.nextFreshSlot++;
+      } else {
+        const oldest = this.entries.entries().next().value;
+        if (!oldest) {
+          slotIndex = 0;
+        } else {
+          evictedSlug = oldest[0];
+          slotIndex = oldest[1].slotIndex;
+          this.entries.delete(evictedSlug);
+          this.evictions += 1;
+        }
+      }
+      const col = slotIndex % this.cols;
+      const row = Math.floor(slotIndex / this.cols);
+      const x = col * this.cellSize;
+      const y = row * this.cellSize;
+      const inv = 1 / this.atlasSize;
+      const slot = Object.freeze({
+        slug,
+        slotIndex,
+        x,
+        y,
+        w: this.cellSize,
+        h: this.cellSize,
+        u0: x * inv,
+        v0: y * inv,
+        u1: (x + this.cellSize) * inv,
+        v1: (y + this.cellSize) * inv,
+        palette
+      });
+      this.entries.set(slug, slot);
+      return { slot, evictedSlug };
+    }
+    clear() {
+      this.entries.clear();
+      this.freeSlots.length = 0;
+      this.nextFreshSlot = 0;
+    }
+  };
+  async function readItemPixelIdb(slug) {
+    const db = await openAtlasDb();
+    if (!db) return null;
+    return new Promise((resolve) => {
+      try {
+        if (!db.objectStoreNames.contains(ITEM_PIXELS_STORE)) {
+          db.close();
+          resolve(null);
+          return;
+        }
+        const tx = db.transaction(ITEM_PIXELS_STORE, "readonly");
+        const req = tx.objectStore(ITEM_PIXELS_STORE).get(slug);
+        req.onsuccess = () => {
+          db.close();
+          resolve(req.result ?? null);
+        };
+        req.onerror = () => {
+          db.close();
+          resolve(null);
+        };
+      } catch {
+        db.close();
+        resolve(null);
+      }
+    });
+  }
+  __name(readItemPixelIdb, "readItemPixelIdb");
+  async function writeItemPixelIdb(record) {
+    const db = await openAtlasDb();
+    if (!db) return;
+    return new Promise((resolve) => {
+      try {
+        if (!db.objectStoreNames.contains(ITEM_PIXELS_STORE)) {
+          db.close();
+          resolve();
+          return;
+        }
+        const tx = db.transaction(ITEM_PIXELS_STORE, "readwrite");
+        tx.objectStore(ITEM_PIXELS_STORE).put(record);
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => {
+          db.close();
+          resolve();
+        };
+      } catch {
+        db.close();
+        resolve();
+      }
+    });
+  }
+  __name(writeItemPixelIdb, "writeItemPixelIdb");
+  function createWorkCanvas(w, h) {
+    if (typeof OffscreenCanvas !== "undefined") {
+      try {
+        return new OffscreenCanvas(w, h);
+      } catch {
+      }
+    }
+    if (typeof document !== "undefined" && typeof document.createElement === "function") {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      return c;
+    }
+    return null;
+  }
+  __name(createWorkCanvas, "createWorkCanvas");
+  async function rasterizeSvgSymbolToPixels(symbol, size = ITEM_CELL_SIZE) {
+    if (typeof Blob === "undefined" || typeof URL === "undefined" || typeof URL.createObjectURL !== "function") {
+      return null;
+    }
+    const innerSize = size - 2;
+    const svgDoc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${symbol.viewBox}" width="${innerSize}" height="${innerSize}">${symbol.innerHTML}</svg>`;
+    const blob = new Blob([svgDoc], { type: "image/svg+xml;charset=utf-8" });
+    const blobUrl = URL.createObjectURL(blob);
+    try {
+      let sourceImg = null;
+      if (typeof Image !== "undefined") {
+        sourceImg = await new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = (err) => reject(err);
+          img.src = blobUrl;
+        });
+      } else if (typeof createImageBitmap === "function") {
+        sourceImg = await createImageBitmap(blob);
+      }
+      if (!sourceImg) return null;
+      const canvas = createWorkCanvas(size, size);
+      if (!canvas) return null;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      ctx.clearRect(0, 0, size, size);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(sourceImg, 1, 1, innerSize, innerSize);
+      const imgData = ctx.getImageData(0, 0, size, size);
+      const pixelized = pixelizeRgbaBuffer(imgData.data, size, size);
+      const palette = extractDominantPalette(pixelized, size, size);
+      return { rgba: pixelized, palette };
+    } catch {
+      return null;
+    } finally {
+      URL.revokeObjectURL(blobUrl);
+    }
+  }
+  __name(rasterizeSvgSymbolToPixels, "rasterizeSvgSymbolToPixels");
+  var ItemPixelAtlas = class {
+    static {
+      __name(this, "ItemPixelAtlas");
+    }
+    lru = new ItemAtlasLru(ITEM_ATLAS_SIZE, ITEM_CELL_SIZE);
+    pixelsBySlug = /* @__PURE__ */ new Map();
+    pendingSlugs = /* @__PURE__ */ new Set();
+    failedSlugs = /* @__PURE__ */ new Set();
+    dirtyUploadSlugs = /* @__PURE__ */ new Set();
+    spriteUrl = null;
+    symbols = /* @__PURE__ */ new Map();
+    spriteFetchPromise = null;
+    gpuTexture = null;
+    gpuGl = null;
+    backingCanvas = null;
+    deletedTextureCount = 0;
+    getKnownSymbolSlugs() {
+      return new Set(this.symbols.keys());
+    }
+    hasSymbol(slug) {
+      return this.symbols.has(slug);
+    }
+    getDiagnostics() {
+      return Object.freeze({
+        spriteUrl: this.spriteUrl,
+        symbolCount: this.symbols.size,
+        cachedSlots: this.lru.size,
+        capacity: this.lru.capacity,
+        evictions: this.lru.getEvictionCount(),
+        deletedTextureCount: this.deletedTextureCount,
+        hasGpuTexture: this.gpuTexture !== null
+      });
+    }
+    /**
+     * Lazily discovers and fetches the same-origin `items_sprite.<hash>.svg` sheet once.
+     */
+    ensureSpriteSheetLoaded(explicitUrl) {
+      if (this.symbols.size > 0) return Promise.resolve();
+      if (this.spriteFetchPromise) return this.spriteFetchPromise;
+      const url = explicitUrl ?? this.spriteUrl ?? discoverItemsSpriteUrl();
+      if (!url || typeof fetch !== "function") {
+        return Promise.resolve();
+      }
+      this.spriteUrl = url;
+      this.spriteFetchPromise = (async () => {
+        try {
+          const resp = await fetch(url, { credentials: "same-origin" });
+          if (!resp.ok) return;
+          const text = await resp.text();
+          this.symbols = extractSvgSymbols(text);
+          this.failedSlugs.clear();
+        } catch {
+        } finally {
+          if (this.symbols.size === 0) {
+            this.spriteFetchPromise = null;
+          }
+        }
+      })();
+      return this.spriteFetchPromise;
+    }
+    /**
+     * Directly ingests a pre-rasterized 24x24 RGBA pixel buffer into the LRU atlas
+     * (used by IndexedDB hydration, SVG rasterizer, and deterministic unit tests).
+     */
+    putPixelizedItem(itemHridOrSlug, rgba, palette) {
+      const slug = normalizeItemSlug(itemHridOrSlug);
+      if (!slug) return null;
+      const resolvedPalette = palette ?? extractDominantPalette(rgba, ITEM_CELL_SIZE, ITEM_CELL_SIZE);
+      const { slot, evictedSlug } = this.lru.allocate(slug, resolvedPalette);
+      if (evictedSlug) {
+        this.pixelsBySlug.delete(evictedSlug);
+        this.dirtyUploadSlugs.delete(evictedSlug);
+      }
+      this.pixelsBySlug.set(slug, rgba);
+      this.dirtyUploadSlugs.add(slug);
+      this.blitToBackingCanvas(slot, rgba);
+      return slot;
+    }
+    /**
+     * Non-blocking synchronous lookup. Returns the atlas slot if already rasterized,
+     * otherwise triggers async IDB/SVG rasterization in the background and returns null.
+     */
+    requestItem(itemHridOrSlug) {
+      const slug = normalizeItemSlug(itemHridOrSlug);
+      if (!slug) return null;
+      const existing = this.lru.get(slug);
+      if (existing) return existing;
+      if (!this.pendingSlugs.has(slug) && !this.failedSlugs.has(slug)) {
+        this.pendingSlugs.add(slug);
+        void this.hydrateOrRasterize(slug);
+      }
+      return null;
+    }
+    /**
+     * Returns the auto-extracted palette for an item if already rasterized,
+     * kicking off background rasterization if not yet loaded.
+     */
+    getItemPalette(itemHridOrSlug) {
+      const slot = this.requestItem(itemHridOrSlug);
+      return slot?.palette ?? null;
+    }
+    async hydrateOrRasterize(slug) {
+      try {
+        const cached = await readItemPixelIdb(slug);
+        if (cached && cached.rgba && cached.rgba.length === ITEM_CELL_SIZE * ITEM_CELL_SIZE * 4) {
+          const clamped = new Uint8ClampedArray(cached.rgba.buffer, cached.rgba.byteOffset, cached.rgba.byteLength);
+          this.putPixelizedItem(slug, clamped, cached.palette);
+          return;
+        }
+        await this.ensureSpriteSheetLoaded();
+        const sym = this.symbols.get(slug);
+        if (!sym) {
+          this.failedSlugs.add(slug);
+          return;
+        }
+        const result = await rasterizeSvgSymbolToPixels(sym, ITEM_CELL_SIZE);
+        if (!result) {
+          this.failedSlugs.add(slug);
+          return;
+        }
+        this.putPixelizedItem(slug, result.rgba, result.palette);
+        void writeItemPixelIdb({
+          slug,
+          rgba: new Uint8Array(result.rgba.buffer, result.rgba.byteOffset, result.rgba.byteLength),
+          palette: result.palette,
+          cachedAt: Date.now()
+        });
+      } finally {
+        this.pendingSlugs.delete(slug);
+      }
+    }
+    blitToBackingCanvas(slot, rgba) {
+      if (!this.backingCanvas) {
+        this.backingCanvas = createWorkCanvas(ITEM_ATLAS_SIZE, ITEM_ATLAS_SIZE);
+      }
+      if (!this.backingCanvas) return;
+      const ctx = this.backingCanvas.getContext("2d");
+      if (!ctx || typeof ImageData === "undefined") return;
+      const imgData = new ImageData(new Uint8ClampedArray(rgba), ITEM_CELL_SIZE, ITEM_CELL_SIZE);
+      ctx.putImageData(imgData, slot.x, slot.y);
+    }
+    getBackingCanvas() {
+      return this.backingCanvas;
+    }
+    /**
+     * Allocates ONE fixed 512x512 RGBA WebGL2 texture on first use and uploads any newly
+     * rasterized cells via `gl.texSubImage2D` (NEVER `gl.createTexture` per item).
+     */
+    syncWebGLTexture(gl) {
+      if (this.gpuGl !== gl) {
+        this.gpuTexture = null;
+        this.gpuGl = gl;
+        for (const slug of this.pixelsBySlug.keys()) {
+          this.dirtyUploadSlugs.add(slug);
+        }
+      }
+      if (!this.gpuTexture) {
+        const tex = gl.createTexture();
+        if (!tex) return null;
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texImage2D(
+          gl.TEXTURE_2D,
+          0,
+          gl.RGBA,
+          ITEM_ATLAS_SIZE,
+          ITEM_ATLAS_SIZE,
+          0,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          null
+        );
+        this.gpuTexture = tex;
+      }
+      if (this.dirtyUploadSlugs.size > 0) {
+        gl.bindTexture(gl.TEXTURE_2D, this.gpuTexture);
+        for (const slug of this.dirtyUploadSlugs) {
+          const slot = this.lru.peek(slug);
+          const rgba = this.pixelsBySlug.get(slug);
+          if (!slot || !rgba) continue;
+          gl.texSubImage2D(
+            gl.TEXTURE_2D,
+            0,
+            slot.x,
+            slot.y,
+            ITEM_CELL_SIZE,
+            ITEM_CELL_SIZE,
+            gl.RGBA,
+            gl.UNSIGNED_BYTE,
+            rgba
+          );
+        }
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        this.dirtyUploadSlugs.clear();
+      }
+      return this.gpuTexture;
+    }
+    /**
+     * Releases the dynamic 512x512 WebGL2 texture via `gl.deleteTexture` on destroy / context teardown.
+     */
+    dispose(gl) {
+      if (this.gpuTexture) {
+        if (gl) {
+          gl.deleteTexture(this.gpuTexture);
+        }
+        this.gpuTexture = null;
+        this.deletedTextureCount += 1;
+      }
+      this.gpuGl = null;
+      this.dirtyUploadSlugs.clear();
+      this.pixelsBySlug.clear();
+      this.lru.clear();
+      this.backingCanvas = null;
+    }
+  };
+
+  // src/render/webgl2-batcher.ts
+  var LOGICAL_WIDTH = 480;
+  var LOGICAL_HEIGHT = 270;
+  var MAX_INSTANCES = 512;
+  var FLOATS_PER_INSTANCE = 12;
+  function computeIntegerScale(containerWidth, containerHeight, logicalWidth = LOGICAL_WIDTH, logicalHeight = LOGICAL_HEIGHT) {
+    const safeW = Math.max(logicalWidth, Math.floor(containerWidth));
+    const safeH = Math.max(logicalHeight, Math.floor(containerHeight));
+    const scale = Math.max(
+      1,
+      Math.min(Math.floor(safeW / logicalWidth), Math.floor(safeH / logicalHeight))
+    );
+    return {
+      logicalWidth,
+      logicalHeight,
+      scale,
+      cssWidth: logicalWidth * scale,
+      cssHeight: logicalHeight * scale
+    };
+  }
+  __name(computeIntegerScale, "computeIntegerScale");
+  var SPRITE_VS = `#version 300 es
 precision highp float;
 
 layout(location = 0) in vec2 a_corner;
@@ -34,7 +4142,8 @@ void main() {
   v_uv = mix(a_uvRect.xy, a_uvRect.zw, a_corner);
   v_color = a_color;
 }
-`,pa=`#version 300 es
+`;
+  var SPRITE_FS = `#version 300 es
 precision mediump float;
 
 uniform sampler2D u_tex;
@@ -53,7 +4162,8 @@ void main() {
   tinted = mix(tinted, vec3(1.0, 0.96, 0.9), clamp(flash, 0.0, 1.0));
   outColor = vec4(tinted, texel.a * v_color.a);
 }
-`,fa=`#version 300 es
+`;
+  var RAMP_SPRITE_FS = `#version 300 es
 precision mediump float;
 uniform sampler2D u_tex;
 uniform vec3 u_shadow, u_mid, u_highlight;
@@ -69,7 +4179,8 @@ void main(){
     :mix(u_mid,u_highlight,(clamp((l-0.25)/0.72,0.0,1.0)-0.5)*2.0));
   float f=max(0.0,max(v_color.r,max(v_color.g,v_color.b))-1.0);
   outColor=vec4(mix(c,vec3(1.0,0.96,0.9),clamp(f,0.0,1.0)),t.a*v_color.a);
-}`,ba=`#version 300 es
+}`;
+  var FX_VS = `#version 300 es
 precision highp float;
 
 layout(location = 0) in vec2 a_corner;
@@ -80,7 +4191,8 @@ void main() {
   vec2 clip = a_corner * 2.0 - 1.0;
   gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
 }
-`,ga=`#version 300 es
+`;
+  var FX_FS = `#version 300 es
 precision mediump float;
 
 uniform float u_time;
@@ -190,18 +4302,5584 @@ void main() {
   float alpha = clamp(max(col.r, max(col.g, col.b)), 0.0, 0.88);
   outColor = vec4(col, alpha);
 }
-`;function $n(a,e,t){let n=a.createShader(e);return n?(a.shaderSource(n,t),a.compileShader(n),a.getShaderParameter(n,a.COMPILE_STATUS)?n:(a.deleteShader(n),null)):null}h($n,"compileShader");function rn(a,e,t){let n=$n(a,a.VERTEX_SHADER,e),r=$n(a,a.FRAGMENT_SHADER,t);if(!n||!r)return n&&a.deleteShader(n),r&&a.deleteShader(r),null;let i=a.createProgram();return i?(a.attachShader(i,n),a.attachShader(i,r),a.linkProgram(i),a.deleteShader(n),a.deleteShader(r),a.getProgramParameter(i,a.LINK_STATUS)?i:(a.deleteProgram(i),null)):null}h(rn,"linkProgram");var Et=class{static{h(this,"WebGL2SpriteBatcher")}canvas=null;gl=null;ctx2d=null;backend="canvas2d";layout=Un(480,270);spriteProg=null;rampProg=null;fxProg=null;quadVbo=null;instanceVbo=null;spriteVao=null;fxVao=null;uSpriteRes=null;uSpriteTex=null;uRampRes=null;uRampTex=null;uRampShadow=null;uRampMid=null;uRampHighlight=null;singleInstanceData=new Float32Array(12);rampScratchCanvas=null;rampScratchCtx=null;fxUniforms={};alphaData=new Float32Array(512*12);alphaCount=0;addData=new Float32Array(512*12);addCount=0;itemData=new Float32Array(1536);itemCount=0;c2dAlphaQueue=[];c2dAddQueue=[];c2dItemQueue=[];activeAtlas=null;activeTexture=null;getBackend(){return this.backend}getWebGLContext(){return this.gl}getLayout(){return this.layout}mount(e){this.canvas=e,e.width=480,e.height=270;let t=e.getContext("webgl2",{alpha:!1,antialias:!1,depth:!1,stencil:!1,preserveDrawingBuffer:!0,powerPreference:"default"});return t&&this.initWebGL2(t)?(this.gl=t,this.ctx2d=null,this.backend="webgl2"):(this.gl=null,this.ctx2d=e.getContext("2d",{alpha:!1}),this.ctx2d&&(this.ctx2d.imageSmoothingEnabled=!1),this.backend="canvas2d"),this.backend}resizeToContainer(e,t){return this.layout=Un(e,t),this.canvas&&((this.canvas.width!==480||this.canvas.height!==270)&&(this.canvas.width=480,this.canvas.height=270),this.canvas.style.width=`${this.layout.cssWidth}px`,this.canvas.style.height=`${this.layout.cssHeight}px`),this.gl&&this.gl.viewport(0,0,480,270),this.layout}initWebGL2(e){let t=rn(e,Vn,pa),n=rn(e,Vn,fa),r=rn(e,ba,ga);if(!t||!n||!r)return t&&e.deleteProgram(t),n&&e.deleteProgram(n),r&&e.deleteProgram(r),!1;this.spriteProg=t,this.rampProg=n,this.fxProg=r,this.uSpriteRes=e.getUniformLocation(t,"u_resolution"),this.uSpriteTex=e.getUniformLocation(t,"u_tex"),this.uRampRes=e.getUniformLocation(n,"u_resolution"),this.uRampTex=e.getUniformLocation(n,"u_tex"),this.uRampShadow=e.getUniformLocation(n,"u_shadow"),this.uRampMid=e.getUniformLocation(n,"u_mid"),this.uRampHighlight=e.getUniformLocation(n,"u_highlight");for(let c of["u_time","u_resolution","u_arenaCenter","u_bossPos","u_playerPos","u_weaponGlow","u_bossAura","u_hitFlash","u_aoeActive","u_aoeProgress","u_aoeKind","u_aoeCenter","u_aoeRadius","u_runeIntensity","u_sconceIntensity","u_runeColor","u_primaryLightColor","u_secondaryLightColor"])this.fxUniforms[c]=e.getUniformLocation(r,c);let i=new Float32Array([0,0,1,0,0,1,1,1]);this.quadVbo=e.createBuffer(),e.bindBuffer(e.ARRAY_BUFFER,this.quadVbo),e.bufferData(e.ARRAY_BUFFER,i,e.STATIC_DRAW),this.instanceVbo=e.createBuffer(),e.bindBuffer(e.ARRAY_BUFFER,this.instanceVbo),e.bufferData(e.ARRAY_BUFFER,512*12*4,e.DYNAMIC_DRAW),this.spriteVao=e.createVertexArray(),e.bindVertexArray(this.spriteVao),e.bindBuffer(e.ARRAY_BUFFER,this.quadVbo),e.enableVertexAttribArray(0),e.vertexAttribPointer(0,2,e.FLOAT,!1,0,0);let o=48;return e.bindBuffer(e.ARRAY_BUFFER,this.instanceVbo),e.enableVertexAttribArray(1),e.vertexAttribPointer(1,4,e.FLOAT,!1,o,0),e.vertexAttribDivisor(1,1),e.enableVertexAttribArray(2),e.vertexAttribPointer(2,4,e.FLOAT,!1,o,16),e.vertexAttribDivisor(2,1),e.enableVertexAttribArray(3),e.vertexAttribPointer(3,4,e.FLOAT,!1,o,32),e.vertexAttribDivisor(3,1),this.fxVao=e.createVertexArray(),e.bindVertexArray(this.fxVao),e.bindBuffer(e.ARRAY_BUFFER,this.quadVbo),e.enableVertexAttribArray(0),e.vertexAttribPointer(0,2,e.FLOAT,!1,0,0),e.bindVertexArray(null),e.bindBuffer(e.ARRAY_BUFFER,null),e.viewport(0,0,480,270),!0}beginFrame(e=.03,t=.04,n=.09){this.alphaCount=0,this.addCount=0,this.itemCount=0,this.c2dAlphaQueue.length=0,this.c2dAddQueue.length=0,this.c2dItemQueue.length=0,this.gl?(this.gl.viewport(0,0,480,270),this.gl.clearColor(e,t,n,1),this.gl.clear(this.gl.COLOR_BUFFER_BIT)):this.ctx2d&&(this.ctx2d.imageSmoothingEnabled=!1,this.ctx2d.fillStyle=`rgb(${Math.round(e*255)}, ${Math.round(t*255)}, ${Math.round(n*255)})`,this.ctx2d.fillRect(0,0,480,270))}bindAtlas(e,t){this.activeAtlas=e,this.activeTexture=t}getActiveTexture(){return this.activeTexture}drawSprite(e){if(!this.activeAtlas)return;let t=this.activeAtlas.manifest,n=t.frames[e.frame];if(!n)return;if(this.backend==="canvas2d"){e.additive?this.c2dAddQueue.push(e):this.c2dAlphaQueue.push(e);return}let r=e.scaleX??1,i=e.scaleY??1,o=Math.round(e.w??n.w*r),c=Math.round(e.h??n.h*i),l=Math.round(e.x-n.anchorX*o),d=Math.round(e.y-n.anchorY*c),s=1/t.width,u=1/t.height,p=n.x*s,m=n.y*u,f=(n.x+n.w)*s,b=(n.y+n.h)*u;if(e.flipX){let x=p;p=f,f=x}let g=e.additive?this.addData:this.alphaData,v=e.additive?this.addCount:this.alphaCount;if(v>=512)return;let w=v*12;g[w]=l,g[w+1]=d,g[w+2]=o,g[w+3]=c,g[w+4]=p,g[w+5]=m,g[w+6]=f,g[w+7]=b,g[w+8]=e.r??1,g[w+9]=e.g??1,g[w+10]=e.b??1,g[w+11]=e.a??1,e.additive?this.addCount+=1:this.alphaCount+=1}drawRect(e,t,n,r,i,o,c,l=1,d=!1){this.drawSprite({frame:"white_px",x:Math.round(e),y:Math.round(t),w:Math.max(0,Math.round(n)),h:Math.max(0,Math.round(r)),r:i,g:o,b:c,a:l,additive:d})}drawPaperDollLayer(e){let t=e.atlas.manifest,n=t.frames[e.frame];if(!n)return;this.flushAlpha();let r=Math.round(n.w*(e.scaleX??1)),i=Math.round(n.h*(e.scaleY??1)),o=Math.round(e.x-n.anchorX*r),c=Math.round(e.y-n.anchorY*i),l=e.flash??1,d=e.alpha??1;if(this.gl&&this.spriteVao&&this.instanceVbo&&e.texture){let s=this.gl,u=e.colorRamp,p=u?this.rampProg:this.spriteProg;if(!p)return;let m=1/t.width,f=1/t.height,b=(e.flipX?n.x+n.w:n.x)*m,g=(e.flipX?n.x:n.x+n.w)*m;this.singleInstanceData.set([o,c,r,i,b,n.y*f,g,(n.y+n.h)*f,l,l,l,d]),s.useProgram(p),s.bindVertexArray(this.spriteVao),s.enable(s.BLEND),s.blendFunc(s.SRC_ALPHA,s.ONE_MINUS_SRC_ALPHA),s.activeTexture(s.TEXTURE0),s.bindTexture(s.TEXTURE_2D,e.texture),s.uniform1i(u?this.uRampTex:this.uSpriteTex,0),s.uniform2f(u?this.uRampRes:this.uSpriteRes,480,270),u&&(s.uniform3fv(this.uRampShadow,u.shadow),s.uniform3fv(this.uRampMid,u.mid),s.uniform3fv(this.uRampHighlight,u.highlight)),s.bindBuffer(s.ARRAY_BUFFER,this.instanceVbo),s.bufferSubData(s.ARRAY_BUFFER,0,this.singleInstanceData),s.drawArraysInstanced(s.TRIANGLE_STRIP,0,4,1),s.bindVertexArray(null);return}if(this.ctx2d){let s=this.ctx2d;s.save(),s.imageSmoothingEnabled=!1,s.globalAlpha=d;let u=e.atlas.image,p=n.x,m=n.y;if(e.colorRamp&&typeof document<"u"){let f=this.rampScratchCanvas??(this.rampScratchCanvas=document.createElement("canvas"));(f.width!==n.w||f.height!==n.h)&&(f.width=n.w,f.height=n.h);let b=this.rampScratchCtx??(this.rampScratchCtx=f.getContext("2d",{willReadFrequently:!0}));if(b){b.clearRect(0,0,n.w,n.h),b.drawImage(e.atlas.image,n.x,n.y,n.w,n.h,0,0,n.w,n.h);let g=b.getImageData(0,0,n.w,n.h),v=g.data,{shadow:w,mid:x,highlight:y}=e.colorRamp;for(let E=0;E<v.length;E+=4){if(v[E+3]<10)continue;let S=(.299*v[E]+.587*v[E+1]+.114*v[E+2])/255;if(S<.16)continue;let I=Math.max(0,Math.min(1,(S-.25)/.72)),A=I<.5?w:x,R=I<.5?x:y,D=I<.5?I*2:(I-.5)*2;for(let C=0;C<3;C++)v[E+C]=Math.min(255,Math.round((A[C]+(R[C]-A[C])*D)*255))}b.putImageData(g,0,0),u=f,p=m=0}}e.flipX?(s.translate(o+r,c),s.scale(-1,1),s.drawImage(u,p,m,n.w,n.h,0,0,r,i)):s.drawImage(u,p,m,n.w,n.h,o,c,r,i),s.restore()}}flushAlpha(){this.gl?(this.flushWebGLBuffer(this.alphaData,this.alphaCount,!1),this.alphaCount=0):this.ctx2d&&(this.flushCanvas2DQueue(this.c2dAlphaQueue,!1),this.c2dAlphaQueue.length=0)}flushAdditive(){this.gl?(this.flushWebGLBuffer(this.addData,this.addCount,!0),this.addCount=0):this.ctx2d&&(this.flushCanvas2DQueue(this.c2dAddQueue,!0),this.c2dAddQueue.length=0)}drawItemSprite(e){if(this.backend==="canvas2d"){this.c2dItemQueue.push(e);return}if(this.itemCount>=128)return;let{slot:t}=e,n=Math.round(e.w??t.w),r=Math.round(e.h??t.h),i=e.anchorX??.5,o=e.anchorY??.5,c=Math.round(e.x-i*n),l=Math.round(e.y-o*r),d=t.u0,s=t.u1;e.flipX&&(d=t.u1,s=t.u0);let u=this.itemCount*12;this.itemData[u]=c,this.itemData[u+1]=l,this.itemData[u+2]=n,this.itemData[u+3]=r,this.itemData[u+4]=d,this.itemData[u+5]=t.v0,this.itemData[u+6]=s,this.itemData[u+7]=t.v1,this.itemData[u+8]=e.r??1,this.itemData[u+9]=e.g??1,this.itemData[u+10]=e.b??1,this.itemData[u+11]=e.a??1,this.itemCount+=1}flushItems(e){if(!e){this.itemCount=0,this.c2dItemQueue.length=0;return}if(this.gl){if(this.itemCount<=0)return;let t=e.syncWebGLTexture(this.gl);if(t){let n=this.activeTexture;this.activeTexture=t,this.flushWebGLBuffer(this.itemData,this.itemCount,!1),this.activeTexture=n}this.itemCount=0;return}if(this.ctx2d&&this.c2dItemQueue.length>0){let t=e.getBackingCanvas();if(t){let n=this.ctx2d;n.save(),n.imageSmoothingEnabled=!1;for(let r of this.c2dItemQueue){let{slot:i}=r,o=Math.round(r.w??i.w),c=Math.round(r.h??i.h),l=Math.round(r.x-(r.anchorX??.5)*o),d=Math.round(r.y-(r.anchorY??.5)*c);n.globalAlpha=r.a??1,r.flipX?(n.save(),n.translate(l+o,d),n.scale(-1,1),n.drawImage(t,i.x,i.y,i.w,i.h,0,0,o,c),n.restore()):n.drawImage(t,i.x,i.y,i.w,i.h,l,d,o,c)}n.restore()}this.c2dItemQueue.length=0}}drawArenaShaderFx(e){if(this.gl&&this.fxProg&&this.fxVao){let t=this.gl;t.useProgram(this.fxProg),t.bindVertexArray(this.fxVao),t.enable(t.BLEND),t.blendFunc(t.SRC_ALPHA,t.ONE),t.uniform1f(this.fxUniforms.u_time,e.time),t.uniform2f(this.fxUniforms.u_resolution,480,270),t.uniform2f(this.fxUniforms.u_arenaCenter,e.arenaCenterX,e.arenaCenterY),t.uniform2f(this.fxUniforms.u_bossPos,e.bossX,e.bossY),t.uniform2f(this.fxUniforms.u_playerPos,e.playerX,e.playerY),t.uniform3f(this.fxUniforms.u_weaponGlow,e.weaponGlowR,e.weaponGlowG,e.weaponGlowB),t.uniform1f(this.fxUniforms.u_bossAura,e.bossAuraIntensity),t.uniform1f(this.fxUniforms.u_hitFlash,e.hitFlash),t.uniform1f(this.fxUniforms.u_aoeActive,e.aoeActive?1:0),t.uniform1f(this.fxUniforms.u_aoeProgress,e.aoeProgress),t.uniform1f(this.fxUniforms.u_aoeKind,e.aoeKind==="sector"?1:0),t.uniform2f(this.fxUniforms.u_aoeCenter,e.aoeCenterX,e.aoeCenterY),t.uniform1f(this.fxUniforms.u_aoeRadius,e.aoeRadius),t.uniform1f(this.fxUniforms.u_runeIntensity,e.runeIntensity??1),t.uniform1f(this.fxUniforms.u_sconceIntensity,e.sconceIntensity??1);let n=e.runeColor??[.24,.74,1],r=e.primaryLightColor??[.56,.24,.95],i=e.secondaryLightColor??[.18,.75,1];t.uniform3f(this.fxUniforms.u_runeColor,n[0],n[1],n[2]),t.uniform3f(this.fxUniforms.u_primaryLightColor,r[0],r[1],r[2]),t.uniform3f(this.fxUniforms.u_secondaryLightColor,i[0],i[1],i[2]),t.drawArrays(t.TRIANGLE_STRIP,0,4),t.bindVertexArray(null);return}if(this.ctx2d){let t=this.ctx2d;t.save(),t.globalCompositeOperation="lighter";let n=.25+.12*Math.sin(e.time*2.4);if(t.strokeStyle=`rgba(92, 198, 255, ${n.toFixed(3)})`,t.lineWidth=2,t.beginPath(),t.ellipse(e.arenaCenterX,e.arenaCenterY,76,31,0,0,Math.PI*2),t.stroke(),e.aoeActive){let r=e.aoeRadius,i=Math.round(e.aoeRadius/2.35);t.fillStyle="rgba(155, 58, 235, 0.28)",t.beginPath(),t.ellipse(e.aoeCenterX,e.aoeCenterY,r,i,0,0,Math.PI*2),t.fill(),t.strokeStyle="rgba(255, 206, 72, 0.85)",t.lineWidth=2,t.beginPath(),t.ellipse(e.aoeCenterX,e.aoeCenterY,Math.max(4,r*e.aoeProgress),Math.max(2,i*e.aoeProgress),0,0,Math.PI*2),t.stroke()}t.restore()}}drawPlaceholderBackdrop(e,t){if(this.gl&&this.fxProg&&this.fxVao){this.drawArenaShaderFx({time:e,arenaCenterX:480/2,arenaCenterY:270*.62,bossX:480/2,bossY:270*.44,playerX:480*.35,playerY:270*.62,weaponGlowR:.4,weaponGlowG:.78,weaponGlowB:1,bossAuraIntensity:.65,hitFlash:0,aoeActive:!1,aoeProgress:0,aoeKind:"ring",aoeCenterX:480/2,aoeCenterY:270/2,aoeRadius:60});return}if(this.ctx2d){let n=this.ctx2d;n.save(),n.strokeStyle=t,n.globalAlpha=.35,n.lineWidth=2,n.beginPath(),n.ellipse(480/2,270*.62,92,36,0,0,Math.PI*2),n.stroke(),n.restore()}}flushWebGLBuffer(e,t,n){let r=this.gl;!r||!this.spriteProg||!this.spriteVao||!this.instanceVbo||!this.activeTexture||t<=0||(r.useProgram(this.spriteProg),r.bindVertexArray(this.spriteVao),r.enable(r.BLEND),n?r.blendFunc(r.SRC_ALPHA,r.ONE):r.blendFunc(r.SRC_ALPHA,r.ONE_MINUS_SRC_ALPHA),r.activeTexture(r.TEXTURE0),r.bindTexture(r.TEXTURE_2D,this.activeTexture),r.uniform1i(this.uSpriteTex,0),r.uniform2f(this.uSpriteRes,480,270),r.bindBuffer(r.ARRAY_BUFFER,this.instanceVbo),r.bufferSubData(r.ARRAY_BUFFER,0,e.subarray(0,t*12)),r.drawArraysInstanced(r.TRIANGLE_STRIP,0,4,t),r.bindVertexArray(null))}flushCanvas2DQueue(e,t){let n=this.ctx2d,r=this.activeAtlas;if(!(!n||!r||e.length===0)){n.save(),n.imageSmoothingEnabled=!1,t&&(n.globalCompositeOperation="lighter");for(let i of e){let o=r.manifest.frames[i.frame];if(!o)continue;let c=i.scaleX??1,l=i.scaleY??1,d=Math.round(i.w??o.w*c),s=Math.round(i.h??o.h*l),u=Math.round(i.x-o.anchorX*d),p=Math.round(i.y-o.anchorY*s);if(n.globalAlpha=i.a??1,i.frame==="white_px"){let m=Math.min(255,Math.round((i.r??1)*255)),f=Math.min(255,Math.round((i.g??1)*255)),b=Math.min(255,Math.round((i.b??1)*255));n.fillStyle=`rgb(${m},${f},${b})`,n.fillRect(u,p,d,s);continue}i.flipX?(n.save(),n.translate(u+d,p),n.scale(-1,1),n.drawImage(r.image,o.x,o.y,o.w,o.h,0,0,d,s),n.restore()):n.drawImage(r.image,o.x,o.y,o.w,o.h,u,p,d,s)}n.restore()}}destroy(){let e=this.gl;e&&(this.spriteProg&&e.deleteProgram(this.spriteProg),this.rampProg&&e.deleteProgram(this.rampProg),this.fxProg&&e.deleteProgram(this.fxProg),this.quadVbo&&e.deleteBuffer(this.quadVbo),this.instanceVbo&&e.deleteBuffer(this.instanceVbo),this.spriteVao&&e.deleteVertexArray(this.spriteVao),this.fxVao&&e.deleteVertexArray(this.fxVao)),this.spriteProg=null,this.rampProg=null,this.fxProg=null,this.rampScratchCanvas=null,this.rampScratchCtx=null,this.quadVbo=null,this.instanceVbo=null,this.spriteVao=null,this.fxVao=null,this.gl=null,this.ctx2d=null,this.canvas=null,this.activeAtlas=null,this.activeTexture=null}};var ge=[{id:"milking",labelEn:"Pasture",labelCn:"神圣牧场",accent:"#8ad4ff",nx:.153125,ny:.5833333333333334},{id:"foraging",labelEn:"Garden",labelCn:"星光花圃",accent:"#9ef58c",nx:.196875,ny:.4222222222222222},{id:"woodcutting",labelEn:"Grove",labelCn:"远古林地",accent:"#5be095",nx:.30625,ny:.3388888888888889},{id:"cheesesmithing",labelEn:"Forge",labelCn:"奶酪铁砧",accent:"#ffad5c",nx:.425,ny:.3111111111111111},{id:"crafting",labelEn:"Bench",labelCn:"制作工台",accent:"#e6c27a",nx:.540625,ny:.3111111111111111},{id:"tailoring",labelEn:"Loom",labelCn:"缝纫纺车",accent:"#ff9ed2",nx:.65625,ny:.3277777777777778},{id:"cooking",labelEn:"Hearth",labelCn:"像素灶台",accent:"#ff8a5b",nx:.340625,ny:.49444444444444446},{id:"brewing",labelEn:"Tea Kiln",labelCn:"冲泡茶炉",accent:"#7ce8d0",nx:.403125,ny:.6722222222222223},{id:"alchemy",labelEn:"Cauldron",labelCn:"炼金坩埚",accent:"#b48cff",nx:.61875,ny:.49444444444444446},{id:"enhancing",labelEn:"Altar",labelCn:"强化祭坛",accent:"#7efce0",nx:.725,ny:.48333333333333334},{id:"labyrinth",labelEn:"Labyrinth",labelCn:"迷宫石门",accent:"#c792ff",nx:.784375,ny:.37777777777777777},{id:"combat",labelEn:"Boss Arena",labelCn:"Boss 战阵",accent:"#ff6b9d",nx:.846875,ny:.5833333333333334},{id:"market",labelEn:"Market",labelCn:"银河交易所",accent:"#f5c96b",nx:.571875,ny:.6833333333333333}],Te={milking:ge[0],foraging:ge[1],woodcutting:ge[2],cheesesmithing:ge[3],crafting:ge[4],tailoring:ge[5],cooking:ge[6],brewing:ge[7],alchemy:ge[8],enhancing:ge[9],labyrinth:ge[10],combat:ge[11],market:ge[12],idle:{id:"idle",labelEn:"Idle Camp",labelCn:"星光营地",accent:"#7ec8ff",nx:314/640,ny:198/360}};function an(a){let e=Te[a]??Te.idle;return`${e.labelCn} · ${e.labelEn}`}h(an,"getZoneLabel");function at(a,e,t,n=0){if(!t?.active||t.roomType!=="skilling")return;a.drawRect(0,0,480,22,.04,.04,.08,.62),a.drawRect(0,258,480,12,.04,.04,.08,.56),a.drawRect(0,22,18,236,.05,.05,.09,.68),a.drawRect(462,22,18,236,.05,.05,.09,.68);for(let m=36;m<246;m+=24)a.drawRect(2,m,14,2,.14,.14,.22,.52),a.drawRect(464,m+10,14,2,.14,.14,.22,.52);let r=.72+.28*Math.sin(e*11.2),i=.72+.28*Math.cos(e*10.4+1.1),o=h((m,f,b,g)=>{a.drawRect(m-2,f,4,14,.2,.16,.24,.96),a.drawRect(m-4,f-2,8,3,.36,.3,.42,.96);let v=Math.round(6+b*4);g?(a.drawRect(m-8,f-14,16,15,1,.48,.14,.28*b,!0),a.drawRect(m-3,f-v-1,6,v,1,.56,.18,.96),a.drawRect(m-1,f-v+1,2,Math.max(2,v-3),1,.92,.52,1)):(a.drawRect(m-8,f-14,16,15,.22,.8,1,.28*b,!0),a.drawRect(m-3,f-v-1,6,v,.26,.86,1,.96),a.drawRect(m-1,f-v+1,2,Math.max(2,v-3),.82,.98,1,1))},"drawTorch");o(26,112,r,!0),o(454,112,i,!1);let c=160,l=Math.floor((480-c)/2),d=30,s=Math.min(1,Math.max(0,t.roomProgress)),u=n>0?1:0;a.drawRect(l-2,d-2,c+4,9,.04,.04,.09,.92),a.drawRect(l-1,d-1,c+2,7,.42+u*.58,.58+u*.34,.86-u*.48,1),a.drawRect(l,d,c,5,.1,.09,.16,1);let p=Math.round(c*s);if(p>0&&(a.drawRect(l,d,p,5,u>0?1:.92,u>0?.86:.68,u>0?.3:.24,1),a.drawRect(l,d,p,2,1,.95,.62,1)),n>0){let m=Math.min(1,n/.55);a.drawRect(l-6,d-6,c+12,17,1,.86,.28,.28*m,!0)}}h(at,"drawLabyrinthRoomOverlay");function it(a,e,t){let r=Math.floor(296/2),i=248;a.drawRect(r-2,i-2,188,10,.05,.05,.1,.92),a.drawRect(r-1,i-1,186,8,t.primary[0]*.7,t.primary[1]*.7,t.primary[2]*.7,1),a.drawRect(r,i,184,6,.1,.09,.14,1);let o=Math.round(184*e);o>0&&(a.drawRect(r,i,o,6,t.bar[0],t.bar[1],t.bar[2],1),a.drawRect(r,i,o,2,t.barHighlight[0],t.barHighlight[1],t.barHighlight[2],1))}h(it,"drawSkillingProgressBar");function ot(a,e,t,n,r,i,o,c,l,d,s,u=0,p=0,m=s.secondary){a.drawArenaShaderFx({time:e,arenaCenterX:t,arenaCenterY:n,bossX:r,bossY:i,playerX:o,playerY:c,weaponGlowR:m[0],weaponGlowG:m[1],weaponGlowB:m[2],bossAuraIntensity:l,hitFlash:d,aoeActive:!1,aoeProgress:0,aoeKind:"ring",aoeCenterX:t,aoeCenterY:n,aoeRadius:48,runeIntensity:u,sconceIntensity:p,runeColor:s.primary,primaryLightColor:s.primary,secondaryLightColor:s.secondary})}h(ot,"drawSkillingShaderFx");var Me=h((a,e,t,n,r)=>Object.freeze({primary:a,secondary:e,bar:t,barHighlight:n,tint:r}),"mkPal"),Zn=Object.freeze({standard:Me([1,.745,.42],[1,.965,.878],[.92,.66,.32],[1,.965,.878],[1,.94,.84]),verdant:Me([.133,.773,.545],[.831,1,.933],[.133,.773,.545],[.831,1,.933],[.46,.96,.74]),azure:Me([.169,.584,1],[.847,.941,1],[.169,.584,1],[.847,.941,1],[.54,.86,1]),burble:Me([.494,.247,.839],[.89,.831,1],[.494,.247,.839],[.89,.831,1],[.72,.54,.98]),crimson:Me([.851,.22,.282],[1,.831,.855],[.851,.22,.282],[1,.831,.855],[.98,.48,.54]),arcane:Me([.608,.365,.898],[.784,.714,1],[.608,.365,.898],[.784,.714,1],[.76,.62,1]),rainbow:Me([1,.42,.839],[.392,.957,1],[.92,.44,.88],[.392,.957,1],[1,.84,1]),holy:Me([1,.616,.11],[1,.957,.831],[1,.616,.11],[1,.957,.831],[1,.86,.52]),eternal:Me([.306,.424,.949],[1,.847,.4],[.306,.424,.949],[1,.847,.4],[.58,.7,1])}),ya=Me([1,.84,.26],[1,.96,.64],[.94,.74,.22],[1,.96,.68],[1,.9,.48]),va=Me([.74,.36,1],[.94,.66,1],[.64,.3,.94],[.92,.76,1],[.84,.58,1]);function Re(a,e,t,n){if(n==="coinify")return ya;if(n==="decompose")return va;if(n==="transmute")return Zn.verdant;if(a==="standard")return t;if(a==="rainbow"){let r=.62+.38*Math.sin(e*3.4),i=.62+.38*Math.sin(e*3.4+2.094),o=.62+.38*Math.sin(e*3.4+4.188);return{primary:[r,i,o],secondary:[Math.min(1,r+.25),Math.min(1,i+.25),Math.min(1,o+.25)],bar:[r*.92,i*.92,o*.92],barHighlight:[1,.96,.84],tint:[Math.min(1,r+.2),Math.min(1,i+.2),Math.min(1,o+.2)]}}return Zn[a]}h(Re,"resolveSkillingPalette");var xa={brewing:"pour_stir",alchemy:"pour_stir",cooking:"toss_cook",tailoring:"weave_stitch",crafting:"carve_craft",enhancing:"channel_cast",woodcutting:"strike_forge",combat:"strike_forge",milking:"strike_forge",foraging:"strike_forge"};function st(a,e){return a==="cheesesmithing"?e?.isCheesePress?"press_cheese":"strike_forge":xa[a]??"idle"}h(st,"resolveSkillChoreography");var Oe=h((a,e,t,n,r,i=0,o=0,c=!1,l=!1)=>({choreography:a,frameIndex:e,capeLagFrame:(e+3)%4,bodyOffsetX:t,bodyOffsetY:0,toolOffsetX:n,toolOffsetY:r,offHandOffsetX:i,offHandOffsetY:o,allowPropShake:c,allowImpactSparks:l}),"mkPose");function It(a,e,t,n){if(!n||a==="idle"){let i=Math.floor(e*2.2)%2===0?0:1;return Oe("idle",i,0,0,Math.round(Math.sin(e*2.4)))}let r=t.frameIndex;switch(a){case"pour_stir":{let i=Math.sin(e*2.6)>.15?2:3;return Oe(a,i,1,Math.round(Math.sin(e*3)*4)+3,Math.round(Math.sin(e*6)*2)-2,0,Math.round(Math.cos(e*3)))}case"toss_cook":{let i=Math.max(0,Math.sin(e*5.2)),o=i>.55?1:i>.1?2:3;return Oe(a,o,i>.55?1:0,Math.round(Math.cos(e*5.2)*2)+2,-Math.round(i*7),0,-Math.round(i*2))}case"weave_stitch":{let i=Math.sin(e*5.8),o=i>.35?2:i<-.35?0:3;return Oe(a,o,Math.round(i),Math.round(i*6)+2,Math.round(Math.cos(e*2.9)*2)-1,Math.round(-i*2))}case"carve_craft":{let i=Math.sin(e*5.4),o=i>.25?2:i<-.4?1:3;return Oe(a,o,i>.25?2:0,Math.round(i*5)+2,Math.round(i*3),1,0,!0,!0)}case"press_cheese":{let i=Math.sin(e*3),o=i>.2?2:i<-.3?1:0;return Oe(a,o,i>.2?1:0,2,Math.round(i*4),0,Math.round(i*2))}case"channel_cast":{let i=Math.sin(e*4.2);return Oe(a,i>0?1:3,0,3,-6+Math.round(i*2),-1,-4+Math.round(Math.cos(e*4.2)*2))}default:return Oe("strike_forge",r,t.lungeX,r===1?-3:r===2?6:r===3?4:1,r===1?-7:r===2?3:r===3?2:0,r===2?-1:0,r===1?-1:0,!0,!0)}}h(It,"sampleChoreographyPose");function Ne(a,e,t,n){if(!n)return{stage:"idle",frameIndex:0,lungeX:0,isImpactFrame:!1,impactBucket:-1};if(t>.24)return{stage:"impact",frameIndex:2,lungeX:4,isImpactFrame:!0,impactBucket:99};if(t>0)return{stage:"collect",frameIndex:3,lungeX:1,isImpactFrame:!1,impactBucket:-1};let r=Math.min(1,Math.max(0,a)),i=e*1.8,o=Math.floor(i),c=i-o,l=c<.24?0:c<.48?1:c<.74?2:3,d=l===2?3:l===1?-1:0;if(r<.2){let s=e>0?l:r<.1?0:1;return{stage:"windup",frameIndex:s,lungeX:e>0?d:s===1?-1:0,isImpactFrame:e>0&&s===2,impactBucket:e>0&&s===2?o:-1}}if(r>=.92){let s=e>0?l:2;return{stage:"impact",frameIndex:s,lungeX:e>0?d:3,isImpactFrame:s===2,impactBucket:s===2?e>0?o:98:-1}}return{stage:"work",frameIndex:l,lungeX:d,isImpactFrame:l===2,impactBucket:l===2?o:-1}}h(Ne,"computeActionCycle");function lt(a,e,t,n){if(!e||!t)return!1;let r=e.requestItem(t);if(!r)return!1;let i=n.size??20,o=n.grounded??!1,c=o?n.isImpact?-1:0:Math.round(Math.sin(n.elapsed*3.6)*1.5)+(n.isImpact?-2:0),l=Math.round(n.x),d=Math.round(n.y+c),s=n.flashBoost??1,u=Math.min(1,Math.max(0,n.progress)),p=n.glowColor??r.palette.highlight;if(o&&a.drawRect(l-Math.floor(i*.42),Math.round(n.y+Math.floor(i*.36)),Math.max(8,Math.round(i*.84)),3,.06,.05,.1,.42),u>.04||s>1.05){let f=Math.min(o?.34:.55,(o?.08:.14)+u*(o?.18:.28)+(s-1)*.38);a.drawRect(l-Math.floor(i/2)-2,d-Math.floor(i/2)-2,i+4,i+4,p[0],p[1],p[2],f,!0)}return a.drawItemSprite({slot:r,x:l,y:d,w:i,h:i,r:s,g:s,b:s}),!0}h(lt,"drawWorkstationItem");var Fe=class{static{h(this,"SkillingJuiceController")}completionTimer=0;propRecoilTimer=0;propFlashTimer=0;shakeTimer=0;shakeIntensity=0;doubleBurstTimer=0;burstKind="spark";burstTimer=0;burstDuration=.42;lastImpactBucket=-1;displayProgress=0;targetProgress=0;durationSec=0;progressActive=!1;hasSyncedProgress=!1;popups=[];particles=[];reset(){this.completionTimer=this.propRecoilTimer=this.propFlashTimer=this.shakeTimer=this.shakeIntensity=this.burstTimer=this.doubleBurstTimer=0,this.lastImpactBucket=-1,this.displayProgress=0,this.targetProgress=0,this.durationSec=0,this.progressActive=!1,this.hasSyncedProgress=!1,this.popups.length=0,this.particles.length=0}syncProgress(e,t,n){let r=Math.min(.999,Math.max(0,Number.isFinite(e)?e:0));if(this.progressActive=n,this.durationSec=Number.isFinite(t)&&t>0?t:0,!n){this.displayProgress=0,this.targetProgress=0,this.hasSyncedProgress=!1;return}(!this.hasSyncedProgress||r<this.targetProgress-.35||Math.abs(r-this.displayProgress)>.45)&&(this.displayProgress=r,this.hasSyncedProgress=!0),this.targetProgress=r}getDisplayProgress(){return this.displayProgress}getPopupCount(){return this.popups.length}getParticleCount(){return this.particles.length}getPopups(){return this.popups}addParticle(e,t=44){this.particles.push(e),this.particles.length>t&&this.particles.splice(0,this.particles.length-t)}spawnRadialParticles(e,t,n,r,i,o=44){for(let c=0;c<n;c++){let l=Math.PI*2*c/n,d=22+c*17%36;this.particles.push({x:e,y:t,vx:Math.cos(l)*d,vy:Math.sin(l)*d-20,life:0,maxLife:.45+c%3*.14,frame:c%2===0?r:i})}this.particles.length>o&&this.particles.splice(0,this.particles.length-o)}update(e,t=1){if(this.completionTimer=Math.max(0,this.completionTimer-e),this.propRecoilTimer=Math.max(0,this.propRecoilTimer-e),this.propFlashTimer=Math.max(0,this.propFlashTimer-e),this.shakeTimer=Math.max(0,this.shakeTimer-e),this.burstTimer=Math.max(0,this.burstTimer-e),this.doubleBurstTimer=Math.max(0,this.doubleBurstTimer-e),this.progressActive)if(this.durationSec>0){this.displayProgress=(this.displayProgress+e/this.durationSec)%1;let n=this.targetProgress-this.displayProgress;Math.abs(n)<.35&&(this.displayProgress=Math.min(.999,Math.max(0,this.displayProgress+n*Math.min(1,e*4))))}else this.displayProgress+=(this.targetProgress-this.displayProgress)*Math.min(1,e*10);else this.displayProgress=0;for(let n=this.popups.length-1;n>=0;n--){let r=this.popups[n];r.life+=e,r.y-=16*e,r.life>=r.maxLife&&this.popups.splice(n,1)}for(let n=this.particles.length-1;n>=0;n--){let r=this.particles[n];r.life+=e,r.life>=r.maxLife?this.particles.splice(n,1):(r.x+=r.vx*e,r.y+=r.vy*e,t!==1&&(r.vy*=t))}}renderParticles(e,t,n=0,r=0){for(let i of this.particles){let o=Math.max(0,1-i.life/i.maxLife),c=i.frame==="steam_puff",l=c?1.1:1.45;e.drawSprite({frame:i.frame,x:Math.round(i.x+n),y:Math.round(i.y+r),scaleX:l,scaleY:l,r:c?1:Math.min(1,t[0]*1.15),g:c?1:Math.min(1,t[1]*1.15),b:c?1:Math.min(1,t[2]*1.15),a:c?o:Math.min(1,o*1.15),additive:!c})}}observeCycleImpact(e){return e.isImpactFrame&&e.impactBucket>=0&&e.impactBucket!==this.lastImpactBucket?(this.lastImpactBucket=e.impactBucket,this.propRecoilTimer=Math.max(this.propRecoilTimer,.14),this.propFlashTimer=Math.max(this.propFlashTimer,.1),!0):(!e.isImpactFrame&&e.stage==="windup"&&(this.lastImpactBucket=-1),!1)}triggerCompletion(e){this.completionTimer=.56,this.propRecoilTimer=.22,this.propFlashTimer=.18;let t=e.yieldLabel,n=e.color;e.enhancingOutcome==="success"?(this.burstKind="celestial",this.burstDuration=this.burstTimer=.58,t=e.enhancingLevel!=null?`+${e.enhancingLevel}!`:"+1!",n=[1,.9,.34]):e.enhancingOutcome==="fail"?(this.burstKind="crack",this.burstDuration=this.burstTimer=.52,this.shakeTimer=.28,this.shakeIntensity=2,t="FAIL",n=[.94,.42,.98]):(this.burstKind="spark",this.burstDuration=this.burstTimer=.44,t||=e.maxCount>0&&e.currentCount>0?`${e.currentCount}/${e.maxCount}`:"+1");let r=Math.max(66,Math.min(118,e.anchorY));for(let i of this.popups)Math.abs(i.y-r)<12&&(r=Math.max(62,i.y-12));this.popups.push({text:t.toUpperCase(),x:Math.max(76,Math.min(404,e.anchorX)),y:r,life:0,maxLife:1.05,color:n,itemHrid:e.itemHrid??null}),this.popups.length>5&&this.popups.shift()}triggerDoubleProgress(e,t){this.doubleBurstTimer=.65,this.completionTimer=Math.max(this.completionTimer,.5),this.propFlashTimer=Math.max(this.propFlashTimer,.22),this.burstKind="spark",this.burstDuration=this.burstTimer=.52,this.popups.push({text:"+2!",x:Math.max(76,Math.min(404,e)),y:Math.max(54,Math.min(112,t)),life:0,maxLife:1.15,color:[1,.9,.3]}),this.popups.length>5&&this.popups.shift()}getPropShakeX(e){return this.propRecoilTimer>0?Math.round(Math.sin(e*64)*2):0}getPropFlashBoost(){return this.propFlashTimer>0?1+this.propFlashTimer/.18*.38:1}getScreenShake(e){return this.shakeTimer>0&&this.shakeIntensity>0?[Math.round(Math.sin(e*78)*this.shakeIntensity),Math.round(Math.cos(e*62)*this.shakeIntensity*.5)]:[0,0]}renderBurst(e,t,n,r,i){if(this.burstTimer<=0)return;let o=Math.floor(Math.min(.999,Math.max(0,1-this.burstTimer/this.burstDuration))*4),c=this.burstKind==="spark",l=this.burstKind==="celestial"?1.9:1.8;e.drawSprite({frame:`burst_${this.burstKind}_${o}`,x:Math.round(t),y:Math.round(n),scaleX:l,scaleY:l,r:c?Math.min(1,r[0]*1.15):1,g:c?Math.min(1,r[1]*1.15):1,b:c?Math.min(1,r[2]*1.15):1,a:1,additive:!0})}renderPopups(e,t){for(let n of this.popups){let r=Math.min(1,Math.max(0,1-Math.max(0,n.life-.55)/(n.maxLife-.55))),i=[...n.text].filter(l=>/[0-9+\-!/CRITKMFAL]/.test(l)),o=Math.round(n.x-i.length*7/2),c=Math.round(n.y);if(n.itemHrid&&t){let l=t.requestItem(n.itemHrid);l&&e.drawItemSprite({slot:l,x:o-10,y:c+3,w:16,h:16,a:r})}for(let l of i)e.drawSprite({frame:`glyph_${l}`,x:o,y:c,r:n.color[0],g:n.color[1],b:n.color[2],a:r}),o+=7}}};var wa=Object.freeze(["back","base_body","legs","feet","body","hands","head","hand_items"]),_a=Object.freeze([Object.freeze({headDx:0,headDy:0,frontHandX:8,frontHandY:-18,backHandX:-9,backHandY:-18}),Object.freeze({headDx:-1,headDy:-1,frontHandX:5,frontHandY:-25,backHandX:-10,backHandY:-20}),Object.freeze({headDx:2,headDy:1,frontHandX:12,frontHandY:-17,backHandX:-7,backHandY:-19}),Object.freeze({headDx:1,headDy:0,frontHandX:10,frontHandY:-16,backHandX:-8,backHandY:-18})]),Sa=Object.freeze(["back","head","body","legs","hands","feet","main_hand","off_hand"]);function Be(a){return a<0?0:a>1?1:a}h(Be,"clamp01");function Ca(a){let[e,t,n]=a.primary,r=Object.freeze([Be(e*.44),Be(t*.48+.01),Be(n*.62+.06)]),i=Object.freeze([Be(e),Be(t),Be(n)]),o=Object.freeze([Be(Math.max(a.highlight[0],e*.74+.28)),Be(Math.max(a.highlight[1],t*.74+.24)),Be(Math.min(1,n*.68+.16))]);return Object.freeze({shadow:r,mid:i,highlight:o})}h(Ca,"computeThreeStopColorRamp");function Aa(a){let e=typeof a=="number"&&Number.isFinite(a)?Math.floor(a):0;return e>=16?"prismatic":e>=12?"golden":e>=7?"azure":"none"}h(Aa,"resolveEnhancementAuraTier");function Ma(a){let e=rt(a)??"";return e?/(?:chef|cook|baker|toque)/.test(e)?"chef":/(?:crown|tiara|circlet|diadem|halo)/.test(e)?"crown":/(?:hood|cowl|cloak|shroud|veil|bandana)/.test(e)?"hood":/(?:helm|helmet|plate|visage|greathelm|coif|mask|knight)/.test(e)?"helm":"hat":"hat"}h(Ma,"inferHeadArchetype");function ka(a){let e=rt(a)??"";return e&&/(?:robe|vestment|silk|linen|cotton|mage|wizard|sorcerer|arcane|priest|apron|tunic|cloak|shirt)/.test(e)?"robe":"plate"}h(ka,"inferTorsoArchetype");function Ta(a,e){let t=a?.slots??{},n=e?{itemHrid:e,enhancementLevel:Kn(t,e)}:t.main_hand,r={back:t.back,legs:t.legs,feet:t.feet,body:t.body,hands:t.hands,head:t.head,hand_items:n??t.off_hand};return wa.map((i,o)=>{let c=r[i];return Object.freeze({id:i,zIndex:o,itemHrid:c?.itemHrid??null,enhancementLevel:c?.enhancementLevel??0})})}h(Ta,"buildPaperDollLayers");function Kn(a,e){for(let t of Object.values(a))if(t&&t.itemHrid===e)return t.enhancementLevel;return 0}h(Kn,"findSlotEnhancement");function La(a,e){if(e)return!0;if(!a?.slots)return!1;for(let t of Sa)if(a.slots[t]?.itemHrid)return!0;return!1}h(La,"hasPaperDollEquipment");var Ea=[[/celestial|starlight|eternal|astral|cosmic/,[.36,.56,.98]],[/holy|radiant|sun|gold|solar|paladin/,[.96,.78,.3]],[/crimson|infernal|ruby|red|flame|fire|dragon/,[.84,.26,.3]],[/burble|purple|arcane|void|shadow|amethyst/,[.56,.34,.88]],[/azure|frost|ice|sapphire|aqua|cobalt/,[.24,.62,.96]],[/verdant|emerald|nature|jade|forest|bamboo/,[.22,.76,.48]],[/chef|linen|cotton|silk|white|milk/,[.9,.92,.96]],[/leather|beast|hide|brown|wood|oak|birch/,[.58,.38,.24]]];function Ia(a,e){let t=(rt(a)??"").toLowerCase(),n=e;for(let[r,i]of Ea)if(r.test(t)){n=i;break}return{primary:n,highlight:[Math.min(1,n[0]*.7+.3),Math.min(1,n[1]*.7+.3),Math.min(1,n[2]*.7+.3)],shadow:[n[0]*.52,n[1]*.52,n[2]*.52]}}h(Ia,"fallbackPaletteForSlug");function Qn(a,e,t){if(a&&e){let n=e.getItemPalette(a);if(n)return n}return Ia(a,t)}h(Qn,"resolvePalette");function De(a,e){let{equipment:t,itemAtlas:n,activeToolHrid:r}=e;if(!La(t,r))return!1;let i=t?.slots??{},o=e.elapsed,c=e.flash??1,l=e.alpha??1,d=e.scaleY??1,s=e.flipX?-1:1,u=!!e.isActing,p=e.swingPhase??0,m=e.choreography??(u?"strike_forge":"idle"),f=Ne(p,o,0,u),b=It(m,o,f,u),g=e.frameIndex??b.frameIndex,v=b.capeLagFrame,w=_a[g],x=Math.round(e.x+s*(e.choreography?b.bodyOffsetX:0)),y=Math.round(e.y+b.bodyOffsetY),E=e.paperDollAtlas??null,S=!!E?.atlas?.manifest?.frames?.hero_base_f0&&typeof a.drawPaperDollLayer=="function",I=Ta(t,r);if(S&&E){let C=h((M,k,_=0,P=0)=>{a.drawPaperDollLayer({atlas:E.atlas,texture:E.texture,frame:M,x:x+s*_,y:y+Math.round(P*d),scaleY:d,flipX:e.flipX,flash:c,alpha:l,colorRamp:k})},"draw"),T=h((M,k)=>Ca(Qn(M,n,k)),"rampOf");for(let M of I)M.id==="back"&&i.back?.itemHrid?C(`layer_cape_f${v}`,T(i.back.itemHrid,[.58,.24,.34])):M.id==="base_body"?C(`hero_base_f${g}`,null):M.id==="legs"?C(`layer_legs_f${g}`,T(i.legs?.itemHrid,[.28,.34,.5])):M.id==="feet"?C(`layer_feet_f${g}`,T(i.feet?.itemHrid,[.42,.28,.2])):M.id==="body"?C(`layer_torso_${ka(i.body?.itemHrid)}_f${g}`,T(i.body?.itemHrid,[.34,.48,.76])):M.id==="hands"?C(`layer_hands_f${g}`,T(i.hands?.itemHrid,[.48,.44,.58])):M.id==="head"&&i.head?.itemHrid?C(`layer_head_${Ma(i.head.itemHrid)}`,T(i.head.itemHrid,[.42,.52,.78]),w.headDx,w.headDy):M.id==="hand_items"&&Jn(a,e,x,y,d,s,c,l,w,b)}else Pa(a,e,x,y,d,s,c,l,w,b);let A=r?Kn(i,r):0,R=Math.max(A,t?.weaponEnhancement??0,t?.maxEnhancement??0),D=Aa(R);return D!=="none"&&Ha(a,x,y-Math.round(24*d),o,D,l),!0}h(De,"renderPaperDollHero");function Jn(a,e,t,n,r,i,o,c,l,d){let{equipment:s,itemAtlas:u,activeToolHrid:p}=e;if(!u)return;let m=s?.slots??{},f=h((b,g,v,w)=>{let x=b?u.requestItem(b):null;x&&a.drawItemSprite({slot:x,x:t+i*g,y:n+Math.round(v*r),w,h:w,flipX:e.flipX,r:o,g:o,b:o,a:c})},"drawSock");p||f(m.off_hand?.itemHrid,l.backHandX+d.offHandOffsetX-3,l.backHandY+d.offHandOffsetY,16),f(p??m.main_hand?.itemHrid,l.frontHandX+d.toolOffsetX+4,l.frontHandY+d.toolOffsetY-2,18)}h(Jn,"renderHandItemSockets");function Pa(a,e,t,n,r,i,o,c,l,d){let s=Qn(e.equipment?.slots?.body?.itemHrid,e.itemAtlas,[.34,.48,.72]).primary,u=[.06,.075,.13],p=[[-6,-40,12,12,u],[-5,-39,10,10,[.95,.8,.66]],[-7,-28,14,15,u],[-6,-27,12,13,s],[-6,-13,5,11,u],[1,-13,5,11,u]];for(let[m,f,b,g,v]of p)a.drawRect(i===1?t+m:t-m-b,n+Math.round(f*r),b,Math.max(1,Math.round(g*r)),v[0]*o,v[1]*o,v[2]*o,c,!1);Jn(a,e,t,n,r,i,o,c,l,d)}h(Pa,"renderLoadingFallback");function Ha(a,e,t,n,r,i){let o=r==="prismatic"?7:r==="golden"?5:4,c=r==="prismatic"?3.2:2.2,l=r==="prismatic"?18:15,d=r==="prismatic"?22:18;for(let s=0;s<o;s++){let u=n*c+s*Math.PI*2/o,p=(.55+.45*Math.sin(n*7+s*2.1))*i*.9,[m,f,b]=r==="azure"?s%2?[.68,.44,1]:[.38,.76,1]:r==="golden"?s%2?[1,.38,.28]:[1,.84,.26]:[.62+.38*Math.sin(n*4.2+s*1.1),.62+.38*Math.sin(n*4.2+s*1.1+2.094),.62+.38*Math.sin(n*4.2+s*1.1+4.188)],g=r==="prismatic"&&s%2===0?3:2;a.drawRect(Math.round(e+Math.cos(u)*l),Math.round(t+Math.sin(u)*d),g,g,m,f,b,p,!0)}}h(Ha,"drawEnhancementAura");var Ra=Object.freeze({enhancing:{zone:"enhancing",centerProp:"altar_enhancing",centerPropY:204,heroToolPrefix:"hero_enhancing",runeColor:[.76,.44,1],primaryLight:[.98,.76,.28],secondaryLight:[.68,.36,1],sparkFrame:"spark_gold",secondarySparkFrame:"spark_violet",barColor:[.66,.38,.96],barHighlight:[1,.84,.36],completionGlyph:"1"},alchemy:{zone:"alchemy",centerProp:"cauldron_alchemy",centerPropY:204,heroToolPrefix:"hero_alchemy",runeColor:[.24,.88,.58],primaryLight:[.22,.92,.56],secondaryLight:[.96,.62,.24],sparkFrame:"spark_emerald",secondarySparkFrame:"bubble_emerald",barColor:[.18,.76,.48],barHighlight:[.62,1,.78],completionGlyph:"1"},labyrinth:{zone:"labyrinth",centerProp:"portal_labyrinth",centerPropY:198,runeColor:[.28,.74,1],primaryLight:[.46,.32,.98],secondaryLight:[.24,.84,1],sparkFrame:"spark_cyan",secondarySparkFrame:"spark_violet",barColor:[.34,.62,.98],barHighlight:[.74,.92,1],completionGlyph:"1"}}),Pt=class{static{h(this,"ArcaneSanctuaryScene")}atlasId="arcane-sanctuary";variant;elapsed=0;lastCompletionCount=0;lastDoubleProgressSeq=0;ambientTimer=0;juice=new Fe;constructor(e){this.variant=Ra[e]}getZone(){return this.variant.zone}getParticleCount(){return this.juice.getParticleCount()}getPopupCount(){return this.juice.getPopupCount()}enter(e){this.elapsed=0,this.ambientTimer=0,this.lastCompletionCount=e.completionCount,this.lastDoubleProgressSeq=e.labyrinth?.doubleProgressSeq??0,this.juice.reset();let t=e.zone!=="idle"&&(e.progress>.001||!!e.actionHrid);this.juice.syncProgress(e.progress,e.skilling?.durationSec??0,t),this.variant.zone==="labyrinth"&&e.labyrinth?.roomType==="treasure"&&(this.juice.triggerCompletion({anchorX:240,anchorY:88,yieldLabel:"+1!",currentCount:1,maxCount:1,enhancingOutcome:"success",color:[1,.9,.34]}),this.juice.spawnRadialParticles(240,148,28,"spark_gold","spark_cyan",48))}exit(){this.juice.reset()}getFallbackPalette(){let e=this.variant;return{primary:e.primaryLight,secondary:e.secondaryLight,bar:e.barColor,barHighlight:e.barHighlight,tint:e.runeColor}}onStateUpdate(e){let t=e.skilling,n=e.zone!=="idle"&&(e.progress>.001||this.juice.completionTimer>0||!!e.actionHrid);this.juice.syncProgress(e.progress,t?.durationSec??0,n);let r=t?.enhancingOutcome??"none",i=this.variant.zone==="enhancing"&&r!=="none";if(e.completionCount>this.lastCompletionCount||i){this.lastCompletionCount=e.completionCount;let c=Re(t?.tierPalette??"standard",this.elapsed,this.getFallbackPalette(),this.variant.zone==="alchemy"?t?.alchemyMode:null);this.juice.triggerCompletion({anchorX:240,anchorY:96,yieldLabel:t?.recentYieldLabel??null,currentCount:t?.currentCount??e.currentCount??0,maxCount:t?.maxCount??e.maxCount??0,enhancingOutcome:this.variant.zone==="enhancing"?r:"none",enhancingLevel:t?.enhancingLevel??null,color:c.barHighlight,itemHrid:t?.targetItemHrid??null}),this.juice.spawnRadialParticles(240,144,r==="success"?20:16,this.variant.sparkFrame,this.variant.secondarySparkFrame,48)}else e.completionCount<this.lastCompletionCount&&(this.lastCompletionCount=e.completionCount);let o=e.labyrinth?.doubleProgressSeq??0;o>this.lastDoubleProgressSeq&&(this.lastDoubleProgressSeq=o,this.juice.triggerDoubleProgress(240,82),this.juice.spawnRadialParticles(240,148,24,"spark_gold",this.variant.sparkFrame,48))}update(e){let t=Math.min(.05,Math.max(0,e));if(this.elapsed+=t,this.juice.update(t,.98),this.ambientTimer+=t,this.ambientTimer>=.24){this.ambientTimer=0;let n=Math.floor(this.elapsed*13);this.juice.addParticle({x:240+n*37%44-22,y:this.variant.zone==="alchemy"?166:156,vx:(n%7-3)*3,vy:-18-n%14,life:0,maxLife:.95,frame:this.variant.zone==="alchemy"?"bubble_emerald":this.variant.sparkFrame},48)}}render(e,t,n,r,i,o){let c=this.elapsed,l=this.variant,d=Math.min(1,Math.max(0,n.progress)),s=d>.001||this.juice.completionTimer>0||n.zone!=="idle"&&!!n.actionHrid;this.juice.syncProgress(d,n.skilling?.durationSec??0,s);let u=this.juice.getDisplayProgress(),p=.65+.35*Math.sin(c*3.2),m=Re(n.skilling?.tierPalette??"standard",c,this.getFallbackPalette(),l.zone==="alchemy"?n.skilling?.alchemyMode:null),f=Ne(u,c,this.juice.completionTimer,s);this.juice.observeCycleImpact(f)&&this.juice.spawnRadialParticles(240,148,10,l.sparkFrame,l.secondarySparkFrame,48);let[b,g]=this.juice.getScreenShake(c);e.drawSprite({frame:"backdrop_sanctum",x:b,y:g}),e.drawSprite({frame:"sanctum_floor",x:240+b,y:202+g}),e.flushAlpha(),e.drawSprite({frame:"sanctum_rune_ring",x:240+b,y:200+g,r:m.primary[0],g:m.primary[1],b:m.primary[2],a:.45+.25*Math.sin(c*2.6)+this.juice.completionTimer*.4,additive:!0}),e.flushAdditive();let v=178+b,w=208+g;ot(e,c,240+b,202+g,240+b,148+g,v+12,w-26,1.05+u*.45+this.juice.completionTimer*.85,this.juice.propFlashTimer*1.6,m,1,l.zone==="labyrinth"?1.15:.75);let x=Math.floor(c*6)%2===0?"torch_blue_0":"torch_blue_1";l.zone==="alchemy"?(e.drawSprite({frame:"shelf_potions",x:86+b,y:184+g}),e.drawSprite({frame:"shelf_potions",x:394+b,y:184+g,flipX:!0})):(e.drawSprite({frame:x,x:96+b,y:192+g}),e.drawSprite({frame:x,x:384+b,y:192+g,flipX:!0})),e.drawSprite({frame:"hero_shadow",x:v+2,y:w+2}),e.drawSprite({frame:"hero_shadow",x:240+b,y:206+g,scaleX:2,scaleY:1});let y=l.zone==="labyrinth"&&n.labyrinth?.roomType==="treasure",E=l.zone==="labyrinth"&&(n.labyrinth?.roomType==="descend"||n.labyrinth?.roomType==="portal"),S=this.juice.getPropShakeX(c),I=this.juice.getPropFlashBoost();if(y){let M=240+b+S,k=200+g;e.drawRect(M-44,k-8,88,12,.14,.14,.22,.96),e.drawRect(M-36,k-14,72,7,.22,.22,.34,.96),e.drawRect(M-36,k-14,72,2,.96,.8,.3,.85),e.drawRect(M-24,k-36,48,22,.42,.22,.1,1),e.drawRect(M-24,k-36,48,3,.98,.82,.28,1),e.drawRect(M-24,k-17,48,3,.98,.82,.28,1),e.drawRect(M-24,k-36,3,22,.98,.82,.28,1),e.drawRect(M+21,k-36,3,22,.98,.82,.28,1),e.drawRect(M-24,k-52,48,12,.34,.17,.08,1),e.drawRect(M-24,k-52,48,3,.98,.84,.34,1),e.drawRect(M-20,k-41,40,7,1,.9,.4,.95),e.drawRect(M-4,k-34,8,9,1,.86,.32,1),e.drawRect(M-2,k-32,4,4,.34,.98,.92,1);let _=.72+.28*Math.sin(c*5.2);e.drawRect(M-22,k-140,44,108,1,.84,.26,.18*_,!0),e.drawRect(M-10,k-148,20,114,1,.94,.54,.28*_,!0);for(let P=0;P<8;P++){let X=M-34+(P*19+Math.floor(c*14))%68,Q=k-118+(P*23+Math.floor(c*36))%88;e.drawRect(X,Q,3,3,1,.92,.36,.92,!0)}}else if(e.drawSprite({frame:l.centerProp,x:240+b+S,y:l.centerPropY+g,r:I,g:I,b:I}),E){let M=240+b,k=204+g;for(let P=0;P<4;P++){let X=62-P*12,Q=k-6+P*4;e.drawRect(M-Math.floor(X/2),Q,X,3,.12+P*.04,.2+P*.08,.34+P*.1,.92)}let _=.65+.35*Math.sin(c*4.4);e.drawRect(M-26,k-2,52,8,.2,.82,1,.32*_,!0),e.drawRect(M-14,k,28,4,.68,.98,1,.62*_,!0)}let A=o?.itemAtlas??null,R=l.zone==="enhancing"?Math.round(Math.sin(c*3.4)*4-u*8):0,D=this.juice.completionTimer>0?1.38:1+u*.2,C=(l.zone==="enhancing"||l.zone==="alchemy")&&lt(e,A,n.skilling?.targetItemHrid,{x:240+b+S,y:l.zone==="enhancing"?122+g+R:154+g,progress:u,elapsed:c,isImpact:f.isImpactFrame,flashBoost:D,glowColor:m.barHighlight,size:24});if(l.zone==="enhancing"&&!C){let k=(n.skilling?.tierPalette??"standard")==="standard"?0:.34;e.drawSprite({frame:Math.floor(c*4.5)%2===0?"item_levitate_0":"item_levitate_1",x:240+b+S,y:122+g+R,r:(1-k+m.tint[0]*k)*D,g:(1-k+m.tint[1]*k)*D,b:(1-k+m.tint[2]*k)*D})}if(!De(e,{x:v,y:w,elapsed:c,equipment:n.equipment,itemAtlas:A,paperDollAtlas:o?.paperDollAtlas??null,choreography:st(l.zone),activeToolHrid:s?n.skilling?.activeToolHrid??null:null,swingPhase:s?f.frameIndex/3:0,isActing:s})){let M=Math.floor(c*5)%2===0?"hero_cape_0":"hero_cape_1",k=s?l.heroToolPrefix?`${l.heroToolPrefix}_${f.frameIndex}`:Math.floor(c*4)%2===0?"hero_work_0":"hero_work_1":Math.floor(c*2.2)%2===0?"hero_idle_0":"hero_idle_1";e.drawSprite({frame:M,x:v+f.lungeX,y:w}),e.drawSprite({frame:k,x:v+f.lungeX,y:w})}if(o?.bannerMode||it(e,u,m),at(e,c,n.labyrinth,this.juice.doubleBurstTimer),this.juice.renderPopups(e,A),e.flushAlpha(),e.flushItems?.(A),s){let M=v+18+f.lungeX,k=w-34,_=240+b+S,P=l.zone==="enhancing"?124+g+R:l.zone==="alchemy"?162+g:148+g,X=(M+_)*.5,Q=Math.min(k,P)-10+Math.sin(c*14)*3,ee=9;for(let G=0;G<=ee;G++){let U=G/ee,Z=1-U,ae=Z*Z*M+2*Z*U*X+U*U*_,L=Z*Z*k+2*Z*U*Q+U*U*P,H=G===0||G===ee?0:Math.sin(c*28+G*1.9)*3,B=.72+Math.sin(U*Math.PI)*.45+(f.isImpactFrame?.22:0);e.drawSprite({frame:G%2===0?l.sparkFrame:l.secondarySparkFrame,x:Math.round(ae),y:Math.round(L+H),scaleX:B,scaleY:B,r:Math.min(1,m.barHighlight[0]*1.15),g:Math.min(1,m.barHighlight[1]*1.15),b:Math.min(1,m.barHighlight[2]*1.15),a:.72+.28*p,additive:!0})}}l.zone==="enhancing"&&(this.juice.completionTimer>0||u>.72)&&e.drawSprite({frame:Math.floor(c*14)%2===0?"lightning_arc_0":"lightning_arc_1",x:240+b,y:122+g,a:this.juice.completionTimer>0?.95:.45*p,additive:!0}),this.juice.renderBurst(e,240+b,146+g,m.tint,i),this.juice.renderParticles(e,m.tint,b,g),e.flushAdditive()}};var Vi=Object.freeze(["vine_snare","slash_flurry","projectile_volley","sky_fall","breath_beam","shockwave_aoe","heal_aura","curse_mark"]),$i=Object.freeze(["vfx_vine_eruption","vfx_toxic_bloom","vfx_crescent_slash","vfx_lightning_rift","vfx_void_vortex","vfx_fire_blast","vfx_frost_nova","vfx_heal_pillar","vfx_meteor_impact","vfx_dragon_beam","vfx_arrow_barrage","vfx_hit_spark"]),Ba=3,er=.12,tr=.03,on=800,Da=Object.freeze({vfx_vine_eruption:{frameCount:8,fps:12},vfx_toxic_bloom:{frameCount:8,fps:12},vfx_crescent_slash:{frameCount:8,fps:16},vfx_lightning_rift:{frameCount:8,fps:15},vfx_void_vortex:{frameCount:10,fps:14},vfx_fire_blast:{frameCount:8,fps:14},vfx_frost_nova:{frameCount:8,fps:14},vfx_heal_pillar:{frameCount:8,fps:12},vfx_meteor_impact:{frameCount:8,fps:12},vfx_dragon_beam:{frameCount:8,fps:14},vfx_arrow_barrage:{frameCount:8,fps:14},vfx_hit_spark:{frameCount:6,fps:16}}),Oa=new Set(["vfx_crescent_slash","vfx_void_vortex","vfx_meteor_impact","vfx_lightning_rift"]);function Fa(a,e,t=!1){return a==="vfx_hit_spark"?t?1.5:1.25:e>=3?t?2:1.85:Oa.has(a)?t?1.95:1.8:t?1.65:1.5}h(Fa,"getFlipbookRenderScale");function Na(a,e){switch(a){case"magic_nature":return{outer:[.18,.98,.44],core:[.92,1,.94]};case"magic_fire":return{outer:[1,.46,.14],core:[1,.96,.8]};case"magic_water":return{outer:[.2,.84,1],core:[.92,.99,1]};case"ranged":return{outer:[1,.86,.34],core:[1,1,.96]};default:return{outer:e?.primary??[.24,.92,.54],core:[1,1,.96]}}}h(Na,"getTravelBeamPalette");function $(a,e,t,n,r,i,o=!1){let c=Da[e];return{archetype:a,flipbook:e,frameCount:c.frameCount,fps:c.fps,tier:t,selfTarget:o,primary:n,secondary:r,duration:i}}h($,"makeSpec");var za=[{pattern:/(?:entangle|vine|root|thorn|natures?[_ ]?veil|缠绕|荆棘|藤蔓|根须|自然之幕)/i,spec:$("vine_snare","vfx_vine_eruption",2,[.18,.88,.42],[.64,1,.48],1.05)},{pattern:/(?:toxic[_ ]?pollen|toxic|poison|venom|spore|毒粉|中毒|剧毒|毒孢)/i,spec:$("curse_mark","vfx_toxic_bloom",2,[.64,.24,.92],[.56,1,.24],1.02)},{pattern:/(?:quick[_ ]?aid|快速治疗术|heal|mend|revive|shield(?![_ ]*bash)|speed[_ ]?aura|速度光环|aura|toughness|frenzy|precision|berserk|elusiveness|spike[_ ]?shell|elemental[_ ]?affinity|arcane[_ ]?reflection|治疗|群体治疗|复苏|复活|护盾|光环|增益|坚韧|狂暴|精准)/i,spec:$("heal_aura","vfx_heal_pillar",2,[.24,.94,.62],[1,.92,.56],.98,!0)},{pattern:/(?:meteor[_ ]?shower|meteor|流星雨|流星)/i,spec:$("sky_fall","vfx_meteor_impact",3,[1,.52,.16],[1,.92,.44],1.15)},{pattern:/(?:earthquake|地震)/i,spec:$("shockwave_aoe","vfx_meteor_impact",3,[.96,.48,.18],[1,.86,.42],1.12)},{pattern:/(?:stomp|tremor|slam|践踏|震荡|重踏)/i,spec:$("shockwave_aoe","vfx_meteor_impact",2,[.96,.56,.22],[1,.88,.52],.92)},{pattern:/(?:smite|lightning|thunder|雷击|闪电|天罚|落雷)/i,spec:$("sky_fall","vfx_lightning_rift",2,[.28,.78,1],[.94,.98,1],.92)},{pattern:/(?:dragon[_ ]?breath|龙息)/i,spec:$("breath_beam","vfx_dragon_beam",3,[.98,.36,.2],[1,.92,.52],1.12)},{pattern:/(?:breath|beam|laser|ray|吐息|射线|激光)/i,spec:$("breath_beam","vfx_dragon_beam",2,[.96,.44,.24],[1,.9,.54],.96)},{pattern:/(?:blizzard|暴风雪)/i,spec:$("sky_fall","vfx_frost_nova",3,[.26,.76,1],[.84,.98,1],1.1)},{pattern:/(?:frost[_ ]?nova|nova|冰霜新星|新星)/i,spec:$("shockwave_aoe","vfx_frost_nova",2,[.26,.78,1],[.86,.98,1],.94)},{pattern:/(?:water[_ ]?strike|aqua|ice[_ ]?spear|frost|水击|水流|冰箭|冰枪)/i,spec:$("projectile_volley","vfx_frost_nova",2,[.24,.78,1],[.8,.98,1],.9)},{pattern:/(?:firestorm|火焰风暴|火雨)/i,spec:$("projectile_volley","vfx_fire_blast",3,[1,.44,.14],[1,.92,.42],1.08)},{pattern:/(?:fireball|flame|火球|烈焰)/i,spec:$("projectile_volley","vfx_fire_blast",2,[1,.48,.16],[1,.9,.44],.9)},{pattern:/(?:rain[_ ]?of[_ ]?arrows|arrow|volley|quick[_ ]?shot|steady[_ ]?shot|bolt|箭雨|齐射|速射|魔弹)/i,spec:$("projectile_volley","vfx_arrow_barrage",2,[.36,.78,1],[1,.9,.42],.94)},{pattern:/(?:starfall|void|shadow|abyss|singularity|星陨|虚空|暗影|深渊)/i,spec:$("curse_mark","vfx_void_vortex",3,[.76,.22,.92],[.22,.86,.96],1.15)},{pattern:/(?:bleed|stun|silence|weaken|curse|crippling|puncture|smoke[_ ]?bomb|penetrating|流血|眩晕|沉默|虚弱|诅咒|致残|破甲)/i,spec:$("curse_mark","vfx_void_vortex",2,[.76,.26,.92],[.28,.84,.96],.98)},{pattern:/(?:cleave|whirlwind|shield[_ ]?bash|bash|scratch|poke|impale|maim|sweep|taunt|provoke|revenge|重击|顺劈|旋风斩|盾击|突刺|横扫|挑衅|复仇|劈砍)/i,spec:$("slash_flurry","vfx_crescent_slash",2,[.22,.76,1],[.92,.98,1],.88)},{pattern:/(?:hit[_ ]?spark|auto[_ ]?attack|impact|自动攻击|普通攻击)/i,spec:$("slash_flurry","vfx_hit_spark",1,[1,.84,.28],[1,.98,.84],.4)}];function Xa(a){let e=(a??"").trim();if(!e)return $("slash_flurry","vfx_crescent_slash",2,[.22,.76,1],[.92,.98,1],.88);for(let t of za)if(t.pattern.test(e))return t.spec;return $("slash_flurry","vfx_crescent_slash",2,[.22,.76,1],[.92,.98,1],.88)}h(Xa,"classifyAbilityVfx");var Ht=class{static{h(this,"AbilityVfxEngine")}nextId=1;active=[];domainDimTimer=0;domainDimCooldown=0;impactFlashTimer=0;clear(){this.active.length=0,this.domainDimTimer=0,this.domainDimCooldown=0,this.impactFlashTimer=0}getActiveCount(){return this.active.length}getActive(){return this.active}getDomainDimCooldown(){return this.domainDimCooldown}getDomainDimAlpha(){if(this.domainDimTimer<=0)return 0;let e=Math.min(1,this.domainDimTimer/er);return Number((.35*e).toFixed(3))}getImpactFlashAlpha(){return this.impactFlashTimer<=0?0:Math.min(1,this.impactFlashTimer/tr)}tryTriggerDomainDim(e,t=!1){return e<3&&!t||this.domainDimCooldown>0?!1:(this.domainDimTimer=er,this.domainDimCooldown=Ba,this.impactFlashTimer=tr,!0)}spawn(e){let t=Xa(e.abilityName),n=t.selfTarget?e.fromX:e.toX,r=t.selfTarget?e.fromY:e.toY,i=!!(e.isCrit||e.amount!==void 0&&e.amount>=on),o={id:this.nextId++,spec:t,fromX:Math.round(e.fromX),fromY:Math.round(e.fromY),toX:Math.round(n),toY:Math.round(r),isAlly:e.isAlly,targetId:e.targetId,isCrit:i,combatStyle:e.combatStyle,isSecondary:!!e.isSecondary,life:0,impactFired:t.flipbook==="vfx_hit_spark"||!!e.isSecondary};if(this.active.push(o),this.active.length>28&&this.active.splice(0,this.active.length-28),(t.tier===3||i)&&this.tryTriggerDomainDim(t.tier,i),i&&!e.isSecondary&&!t.selfTarget&&t.flipbook!=="vfx_hit_spark"){let c=t.flipbook==="vfx_lightning_rift"||e.combatStyle==="slash"||e.combatStyle==="smash"||e.combatStyle==="stab";this.spawnCritFollowUp({fromX:e.fromX,fromY:e.fromY,toX:n,toY:r,isAlly:e.isAlly,targetId:e.targetId,combatStyle:e.combatStyle,preferSlash:c})}return o}spawnCritFollowUp(e){let t=e.preferSlash??(e.combatStyle==="slash"||e.combatStyle==="smash"||e.combatStyle==="stab"),r=$(t?"slash_flurry":"sky_fall",t?"vfx_crescent_slash":"vfx_lightning_rift",3,t?[.22,.76,1]:[.28,.8,1],[.96,.99,1],.92),i={id:this.nextId++,spec:r,fromX:Math.round(e.fromX),fromY:Math.round(e.fromY),toX:Math.round(e.toX),toY:Math.round(e.toY),isAlly:e.isAlly,targetId:e.targetId,isCrit:!0,combatStyle:e.combatStyle,isSecondary:!0,life:0,impactFired:!0};return this.active.push(i),this.active.length>28&&this.active.splice(0,this.active.length-28),this.tryTriggerDomainDim(3,!0),i}spawnHitSpark(e,t,n=!0,r=!1){let i=$("slash_flurry","vfx_hit_spark",1,[1,.84,.28],[1,.98,.84],.4),o={id:this.nextId++,spec:i,fromX:Math.round(e),fromY:Math.round(t),toX:Math.round(e),toY:Math.round(t),isAlly:n,isCrit:r,life:0,impactFired:!0};return this.active.push(o),this.active.length>28&&this.active.splice(0,this.active.length-28),o}update(e,t){let n=Math.max(0,e);this.domainDimTimer=Math.max(0,this.domainDimTimer-n),this.domainDimCooldown=Math.max(0,this.domainDimCooldown-n),this.impactFlashTimer=Math.max(0,this.impactFlashTimer-n);let r=[];for(let i=this.active.length-1;i>=0;i--){let o=this.active[i];o.life+=n;let c=o.life/o.spec.duration;!o.impactFired&&c>=.34&&(o.impactFired=!0,!o.spec.selfTarget&&o.life<o.spec.duration&&r.push({x:o.toX,y:o.toY-22,isAlly:o.isAlly}),t?.({vfx:o,x:o.toX,y:o.toY-22,targetId:o.targetId,tier:o.spec.tier,isCrit:!!o.isCrit})),o.life>=o.spec.duration&&this.active.splice(i,1)}for(let i of r)this.spawnHitSpark(i.x,i.y,i.isAlly)}renderDomainDim(e){let t=this.getDomainDimAlpha();t>.01&&e.drawRect(0,0,480,270,.02,.02,.06,t,!1);let n=this.getImpactFlashAlpha();n>.01&&e.drawRect(0,0,480,270,.96,.96,1,n*.22,!0)}renderStageChargeAndAftermath(e,t,n){for(let r of this.active){if(r.spec.flipbook==="vfx_hit_spark"||r.isSecondary)continue;let i=Math.min(1,Math.max(0,r.life/r.spec.duration)),[o,c,l]=r.spec.primary,[d,s,u]=r.spec.secondary,p=Na(r.combatStyle,r.spec),[m,f,b]=p.outer,[g,v,w]=p.core,x=Math.round(r.fromX+(r.isAlly?14:-14)+t),y=Math.round(r.fromY-34+n);if(i<=.32){let S=Math.sin(i/.32*Math.PI),I=Math.max(4,Math.round(11*S));e.drawRect(x-4,y-4,8,8,m*.14,f*.14,b*.14,.72*S,!1),e.drawRect(x-I,y-2,I*2+1,4,m,f,b,.95*S,!0),e.drawRect(x-2,y-I,4,I*2+1,m,f,b,.95*S,!0),e.drawRect(x-Math.round(I*.65),y-1,Math.round(I*1.3)+1,2,g,v,w,S,!0),e.drawRect(x-1,y-Math.round(I*.65),2,Math.round(I*1.3)+1,g,v,w,S,!0),e.drawRect(x-3,y-3,6,6,1,1,1,S,!0)}let E=Math.hypot(r.toX-r.fromX,r.toY-r.fromY);if(i<=.35&&!r.spec.selfTarget&&r.spec.flipbook!=="vfx_dragon_beam"&&E>=20){let S=Math.round(r.toX+t),I=Math.round(r.toY-22+n),A=Math.min(1,i/.28),R=Math.max(0,A-.68),D=i<=.27?1:Math.max(0,(.35-i)/.08),C=r.combatStyle==="magic_nature"||r.spec.flipbook==="vfx_vine_eruption",T=16;for(let P=0;P<=T;P++){let X=P/T,Q=R+(A-R)*X,ee=Math.sin(Q*Math.PI)*(C?13:9)+(C?Math.sin(Q*14+i*26)*2.5:0),G=Math.round(x+(S-x)*Q),U=Math.round(y+(I-y)*Q-ee),Z=X>.72?6:X>.35?5:4,ae=Math.floor(Z/2);e.drawRect(G-ae-1,U-ae-1,Z+2,Z+2,m*.14,f*.14,b*.14,.7*D*(.4+.6*X),!1),e.drawRect(G-ae,U-ae,Z,Z,m,f,b,.94*D*(.45+.55*X),!0),e.drawRect(G-1,U-1,2,2,g,v,w,.98*D*(.55+.45*X),!0)}let M=Math.sin(A*Math.PI)*(C?13:9)+(C?Math.sin(A*14+i*26)*2.5:0),k=Math.round(x+(S-x)*A),_=Math.round(y+(I-y)*A-M);e.drawRect(k-5,_-4,10,8,m,f,b,.95*D,!0),e.drawRect(k-3,_-2,6,4,1,1,1,D,!0)}if(i>=.74){let S=Math.max(0,(1-i)/.26),I=Math.round(r.toX+t),A=Math.round(r.toY+1+n),R=Math.round(36*(.6+.4*S));e.drawRect(I-Math.floor(R/2),A-2,R,4,o*.45,c*.45,l*.45,.55*S,!1),e.drawRect(I-Math.floor(R/3),A-1,Math.floor(R*2/3),2,d,s,u,.65*S,!0)}}}renderFlipbooks(e,t,n,r){let i=t.manifest.frames;for(let o of this.active){let c=Math.min(1,Math.max(0,o.life/o.spec.duration)),l=o.spec.flipbook==="vfx_hit_spark",d=l||o.isSecondary?0:.12,s=l?1:.95;if(c<d||c>s)continue;let u=(c-d)/(s-d),p=u<.65?Math.pow(u/.65,.85)*.62:.62+(u-.65)/.35*.38,m=Math.min(o.spec.frameCount-1,Math.max(0,Math.floor(p*o.spec.frameCount))),f=`${o.spec.flipbook}_${m}`;if(!i[f])continue;let b=o.spec.flipbook==="vfx_dragon_beam",g=Math.round((b?o.fromX+(o.toX>=o.fromX?12:-12):o.toX)+n),v=Math.round((b?o.fromY-24:o.toY)+r),w=o.toX<o.fromX&&(b||o.spec.flipbook==="vfx_crescent_slash"||o.spec.flipbook==="vfx_arrow_barrage"),x=Fa(o.spec.flipbook,o.spec.tier,!!o.isCrit);e.drawSprite({frame:f,x:g,y:v,scaleX:x,scaleY:x,flipX:w,r:1,g:1,b:1,a:1,additive:!1});let[y,E,S]=o.spec.primary;e.drawSprite({frame:f,x:g,y:v,scaleX:x,scaleY:x,flipX:w,r:.68+y*.32,g:.68+E*.32,b:.68+S*.32,a:l?.52:o.isCrit?.45:.38,additive:!0})}}render(e,t,n){this.renderStageChargeAndAftermath(e,t,n)}};function Wa(a){switch(a){case"magic_fire":case"magic_water":case"magic_nature":return"hero_magic";case"ranged":return"hero_ranged";case"smash":return"hero_smash";case"stab":return"hero_stab";case"slash":default:return"player_body"}}h(Wa,"getHeroSpritePrefixForStyle");function Ya(a){switch(a){case"cavern":return"backdrop_cavern";case"outdoor":return"backdrop_outdoor";case"volcanic_abyss":return"backdrop_volcanic";case"astral_arena":default:return"backdrop_void"}}h(Ya,"getBackdropFrameForArchetype");function Ga(a,e){let t=[];for(let n of[...a,...e])t.push({x0:n.x-46,y0:n.y-76,x1:n.x+46,y1:n.y-34});return t}h(Ga,"buildActorUiExclusionBoxes");function ja(a){let e=Math.ceil(a.text.length*6*a.scale/2)+3,t=9*a.scale+4,n=h((c,l)=>{let d=c-e,s=c+e,u=l-2,p=l+t;for(let m of a.exclusionBoxes)if(d<m.x1&&s>m.x0&&u<m.y1&&p>m.y0)return!0;for(let m of a.existing){let f=Math.ceil(m.text.length*6*m.scale/2)+3,b=9*m.scale+4;if(d<m.x+f&&s>m.x-f&&u<m.y+b&&p>m.y-2)return!0}return!1},"overlapsAny"),r=238,i=[r,r-10,r+10,Math.max(54,Math.min(426,Math.round(a.preferX)))],o=[Math.max(42,Math.min(138,Math.round(a.preferY))),92,76,108,60,124,46,140,34,154];for(let c of o)for(let l of i)if(!n(l,c))return{x:l,y:c};return{x:r,y:Math.max(36,62+a.existing.length%5*15)}}h(ja,"resolveFloatingTextPosition");var no=Object.freeze(["stab","slash","smash","ranged","magic_fire","magic_water","magic_nature"]),qa=[[{x:152,y:192}],[{x:158,y:168},{x:132,y:206}],[{x:162,y:158},{x:118,y:186},{x:156,y:216}],[{x:166,y:150},{x:116,y:172},{x:162,y:196},{x:114,y:218}],[{x:168,y:146},{x:116,y:164},{x:164,y:184},{x:114,y:204},{x:160,y:222}]],Ua=[[{x:326,y:188}],[{x:322,y:166},{x:350,y:206}],[{x:316,y:152},{x:368,y:186},{x:320,y:222}],[{x:314,y:150},{x:364,y:172},{x:318,y:196},{x:366,y:218}],[{x:312,y:146},{x:364,y:164},{x:318,y:184},{x:366,y:204},{x:322,y:222}]],nr=[[1,.96,.92],[.64,.96,1],[.66,1,.72],[1,.76,.92],[1,.88,.56]],Va=36;function $a(a,e=0,t=0){let n=Va,r=Math.round(a.x-n/2)+e,i=Math.min(260,Math.round(a.y+4)+t);return{x:r,barY:i,hpY:i,mpY:i+5,castY:i+8,width:n}}h($a,"computeCombatUnitBarLayout");function Ue(a,e){let t=Math.max(1,Math.min(5,Math.floor(a)));return e==="ally"?qa[t-1]:Ua[t-1]}h(Ue,"computeFormationSlots");function Za(a){return[...a].sort((e,t)=>e.footY-t.footY)}h(Za,"sortEntitiesByY");function rr(a){switch(a){case"radiant":return"weapon_radiant";case"celestial":return"weapon_celestial";case"holy":return"weapon_holy";case"novice":default:return"weapon_novice"}}h(rr,"getWeaponFrameForTier");function Ka(a){switch(a){case"radiant":return[1,.84,.34];case"celestial":return[.32,.86,1];case"holy":return[1,.78,.42];case"novice":default:return[.68,.76,.92]}}h(Ka,"getWeaponGlowColor");function Qa(a){switch(a){case"magic_fire":return[1,.48,.18];case"magic_water":return[.28,.82,1];case"magic_nature":return[.28,.96,.48];case"ranged":default:return[.96,.88,.62]}}h(Qa,"getStyleProjectileColor");function xt(a){return a?/^(?:auto[_ ]?attack|自动攻击|普通攻击)$/i.test(a.trim()):!0}h(xt,"isAutoAttackName");function Ja(a){let e=Math.max(0,Math.round(a.amount));return a.source==="player"&&a.isCrit?`CRIT ${e}!`:`-${e}`}h(Ja,"formatDamageGlyphString");var Rt=class{static{h(this,"BossArenaScene")}atlasId="boss-arena";elapsed=0;hitstopFrames=0;shakeTimer=0;shakeIntensity=0;hitFlash=0;playerAttackTimer=0;bossRoarTimer=0;bossHurtTimer=0;bossHitFlashTimer=0;bossRecoilTimer=0;playerHurtTimer=0;playerHitFlashTimer=0;playerRecoilTimer=0;lastProcessedEventId=0;lastProcessedActionEventId=0;lastSwingSeq=0;lastBossSwingSeq=0;sparks=[];floatingNumbers=[];projectiles=[];actorAnims=new Map;abilityVfx=new Ht;lastExclusionBoxes=[];arenaCenterX=240;arenaCenterY=178;playerBaseX=154;playerBaseY=194;bossBaseX=318;bossBaseY=186;reset(){this.elapsed=0,this.hitstopFrames=0,this.shakeTimer=0,this.shakeIntensity=0,this.hitFlash=0,this.playerAttackTimer=0,this.bossRoarTimer=0,this.bossHurtTimer=0,this.bossHitFlashTimer=0,this.bossRecoilTimer=0,this.playerHurtTimer=0,this.playerHitFlashTimer=0,this.playerRecoilTimer=0,this.sparks.length=0,this.floatingNumbers.length=0,this.projectiles.length=0,this.actorAnims.clear(),this.abilityVfx.clear()}enter(e){this.reset(),this.lastSwingSeq=e.combat.swingSeq,this.lastBossSwingSeq=e.combat.bossSwingSeq;let t=e.combat.events;this.lastProcessedEventId=t.length>0?t[t.length-1].id:0;let n=e.combat.actionEvents;this.lastProcessedActionEventId=n.length>0?n[n.length-1].id:0}exit(){this.reset()}getHitstopFrames(){return this.hitstopFrames}getFloatingNumbers(){return this.floatingNumbers}getSparks(){return this.sparks}getAbilityVfxCount(){return this.abilityVfx.getActiveCount()}getAbilityVfxEngine(){return this.abilityVfx}getOrCreateAnim(e){let t=this.actorAnims.get(e.id);return t||(t={attackTimer:0,hurtTimer:0,hitFlashTimer:0,recoilTimer:0,style:e.combatStyle,lastCastSeq:e.castSeq,vfxCooldown:0},this.actorAnims.set(e.id,t)),t}onStateUpdate(e){let t=e.combat;t.swingSeq>this.lastSwingSeq&&(this.lastSwingSeq=t.swingSeq,this.playerAttackTimer=.34),t.bossSwingSeq>this.lastBossSwingSeq&&(this.lastBossSwingSeq=t.bossSwingSeq,this.bossRoarTimer=.55);let n=t.allies,r=t.enemies,i=Ue(Math.max(1,n.length),"ally"),o=Ue(Math.max(1,r.length),"enemy");this.lastExclusionBoxes=n.length>0||r.length>0?Ga(n.length>0?i:[],r.length>0?o:[]):[];for(let s of t.events)s.id<=this.lastProcessedEventId||(this.lastProcessedEventId=s.id,this.applyCombatEvent(s));let c=new Map;n.forEach((s,u)=>c.set(s.id,i[Math.min(u,i.length-1)])),r.forEach((s,u)=>c.set(s.id,o[Math.min(u,o.length-1)]));let l=r.find(s=>s.alive)??r[0],d=n.find(s=>s.alive)??n[0];for(let s of t.actionEvents)s.id<=this.lastProcessedActionEventId||(this.lastProcessedActionEventId=s.id,this.applyActionEvent(s,c,d,l));for(let s of[...n,...r]){let u=this.getOrCreateAnim(s);if(u.style=s.combatStyle,!s.alive)continue;let p=c.get(s.id),m=s.isAlly?l:d,f=m?c.get(m.id):void 0;s.castSeq>u.lastCastSeq?(u.lastCastSeq=s.castSeq,u.attackTimer=.36,p&&f&&this.triggerActorAttackVisual(s,p,f,m?.id)):s.castingAbilityName&&!xt(s.castingAbilityName)&&s.castProgress>=.45&&u.vfxCooldown<=0&&p&&f&&(u.attackTimer=.32,u.vfxCooldown=.75,this.abilityVfx.spawn({abilityName:s.castingAbilityName,fromX:p.x,fromY:p.y,toX:f.x,toY:f.y,isAlly:s.isAlly,targetId:m?.id,combatStyle:s.combatStyle}))}}applyActionEvent(e,t,n,r){let i=t.get(e.actorId)??(e.isAlly?{x:this.playerBaseX,y:this.playerBaseY}:{x:this.bossBaseX,y:this.bossBaseY}),o=e.targetId??(e.isAlly?r?.id:n?.id)??"",c=t.get(o)??(e.isAlly?{x:this.bossBaseX,y:this.bossBaseY}:{x:this.playerBaseX,y:this.playerBaseY}),l=this.actorAnims.get(e.actorId),d=e.kind;if(d==="heal"){e.abilityName&&!xt(e.abilityName)&&this.abilityVfx.spawn({abilityName:e.abilityName,fromX:i.x,fromY:i.y,toX:i.x,toY:i.y,isAlly:e.isAlly}),e.amount>0&&this.pushFloatingDamage({text:`+${Math.round(e.amount)}`,preferX:i.x,preferY:i.y-62,r:.34,g:.98,b:.56,scale:1,maxLife:.95});return}if(d!=="damage"&&d!=="crit"&&(l&&(l.attackTimer=.38,l.style=e.combatStyle),xt(e.abilityName)?this.spawnStyleAutoVisual(e.combatStyle,i,c):this.abilityVfx.spawn({abilityName:e.abilityName,fromX:i.x,fromY:i.y,toX:c.x,toY:c.y,isAlly:e.isAlly,targetId:o,isCrit:e.isCrit,amount:e.amount,combatStyle:e.combatStyle})),d==="damage"||d==="crit"||d===void 0){let s=o?this.actorAnims.get(o):void 0;s&&(s.hurtTimer=.24,s.hitFlashTimer=.08,s.recoilTimer=.04);let u=!!(e.isCrit||e.amount>=on);this.abilityVfx.spawnHitSpark(c.x,c.y-22,e.isAlly,u),u?(d==="damage"||d==="crit"?this.abilityVfx.spawnCritFollowUp({fromX:i.x,fromY:i.y,toX:c.x,toY:c.y,isAlly:e.isAlly,targetId:o,combatStyle:e.combatStyle}):this.abilityVfx.tryTriggerDomainDim(3,!0),this.hitstopFrames=Math.max(this.hitstopFrames,2),this.shakeTimer=Math.max(this.shakeTimer,.18),this.shakeIntensity=Math.max(this.shakeIntensity,2),this.hitFlash=Math.max(this.hitFlash,.85),this.spawnSparks(c.x,c.y-24,10,"spark_gold")):d==="damage"&&(this.shakeTimer=Math.max(this.shakeTimer,.08),this.shakeIntensity=Math.max(this.shakeIntensity,1),this.spawnSparks(c.x,c.y-24,6,e.isAlly?"spark_cyan":"spark_crimson"))}e.amount>0&&this.pushFloatingDamage({text:e.isCrit?`CRIT ${Math.round(e.amount)}!`:`-${Math.round(e.amount)}`,preferX:238,preferY:88,r:e.isCrit?1:e.isAlly?.96:1,g:e.isCrit?.86:e.isAlly?.98:.42,b:e.isCrit?.32:e.isAlly?.92:.48,scale:1,maxLife:1})}pushFloatingDamage(e){let t=ja({text:e.text,scale:e.scale,preferX:e.preferX,preferY:e.preferY,exclusionBoxes:this.lastExclusionBoxes,existing:this.floatingNumbers});this.floatingNumbers.push({text:e.text,x:t.x,y:t.y,vy:-14,life:0,maxLife:e.maxLife,r:e.r,g:e.g,b:e.b,scale:e.scale}),this.floatingNumbers.length>16&&this.floatingNumbers.splice(0,this.floatingNumbers.length-16)}triggerActorAttackVisual(e,t,n,r){e.castingAbilityName&&!xt(e.castingAbilityName)?this.abilityVfx.spawn({abilityName:e.castingAbilityName,fromX:t.x,fromY:t.y,toX:n.x,toY:n.y,isAlly:e.isAlly,targetId:r,combatStyle:e.combatStyle}):this.spawnStyleAutoVisual(e.combatStyle,t,n)}spawnStyleAutoVisual(e,t,n){if(e==="ranged"||e==="magic_fire"||e==="magic_water"||e==="magic_nature"){let[r,i,o]=Qa(e);this.projectiles.push({fromX:t.x+(n.x>=t.x?12:-12),fromY:t.y-22,toX:n.x,toY:n.y-20,life:0,maxLife:e==="ranged"?.24:.34,r,g:i,b:o,kind:e==="ranged"?"arrow":"bolt"}),this.projectiles.length>16&&this.projectiles.splice(0,this.projectiles.length-16)}else e==="smash"?(this.shakeTimer=Math.max(this.shakeTimer,.14),this.shakeIntensity=Math.max(this.shakeIntensity,2),this.spawnSparks(n.x-8,n.y-12,8,"spark_gold"),this.abilityVfx.spawnHitSpark(n.x-6,n.y-18,!0)):e==="stab"?(this.spawnSparks(n.x-10,n.y-22,6,"spark_cyan"),this.abilityVfx.spawnHitSpark(n.x-8,n.y-22,!0)):(this.spawnSparks(n.x-10,n.y-22,7,"spark_gold"),this.abilityVfx.spawnHitSpark(n.x-8,n.y-22,!0))}applyCombatEvent(e){let t=Ja(e);if(e.source==="player"){this.playerAttackTimer=.36,this.bossHurtTimer=.24,this.bossHitFlashTimer=.08,this.bossRecoilTimer=.04;let n=e.isCrit||e.amount>=400;n?(this.hitstopFrames=3,this.shakeTimer=.22,this.shakeIntensity=3,this.hitFlash=1,this.abilityVfx.spawn({abilityName:e.isCrit?"cleave":"smite",fromX:this.playerBaseX,fromY:this.playerBaseY,toX:this.bossBaseX-10,toY:this.bossBaseY-12,isAlly:!0,isCrit:e.isCrit,amount:e.amount,combatStyle:"slash"})):(this.shakeTimer=.1,this.shakeIntensity=1,this.abilityVfx.spawnHitSpark(this.bossBaseX-14,this.bossBaseY-28,!0)),this.spawnSparks(this.bossBaseX-18,this.bossBaseY-32,n?14:7,n?"spark_gold":"spark_cyan"),this.pushFloatingDamage({text:t,preferX:this.lastExclusionBoxes.length>0?238:this.bossBaseX-18,preferY:this.lastExclusionBoxes.length>0?74:this.bossBaseY-78,r:e.isCrit?1:.96,g:e.isCrit?.86:.96,b:e.isCrit?.32:1,scale:1,maxLife:1.05})}else this.bossRoarTimer=.6,this.playerHurtTimer=.24,this.playerHitFlashTimer=.08,this.playerRecoilTimer=.04,e.isAoE?(this.hitstopFrames=2,this.shakeTimer=.24,this.shakeIntensity=3,this.abilityVfx.spawn({abilityName:"void",fromX:this.bossBaseX,fromY:this.bossBaseY,toX:this.playerBaseX,toY:this.playerBaseY,isAlly:!1})):(this.shakeTimer=.12,this.shakeIntensity=2,this.abilityVfx.spawnHitSpark(this.playerBaseX+4,this.playerBaseY-24,!1)),this.spawnSparks(this.playerBaseX+6,this.playerBaseY-26,e.isAoE?12:6,"spark_crimson"),this.pushFloatingDamage({text:t,preferX:this.lastExclusionBoxes.length>0?228:this.playerBaseX-6,preferY:this.lastExclusionBoxes.length>0?106:this.playerBaseY-52,r:1,g:.38,b:.48,scale:1,maxLife:.95})}spawnSparks(e,t,n,r){for(let i=0;i<n;i++){let o=Math.PI*2*i/n+i*7%5*.14,c=28+i*23%52;this.sparks.push({x:e,y:t,vx:Math.cos(o)*c,vy:Math.sin(o)*c-16,life:0,maxLife:.32+i%4*.08,frame:r})}this.sparks.length>48&&this.sparks.splice(0,this.sparks.length-48)}update(e){let t=Math.min(.05,Math.max(0,e));if(this.hitstopFrames>0){this.hitstopFrames-=1;return}this.elapsed+=t,this.playerAttackTimer=Math.max(0,this.playerAttackTimer-t),this.bossRoarTimer=Math.max(0,this.bossRoarTimer-t),this.bossHurtTimer=Math.max(0,this.bossHurtTimer-t),this.bossHitFlashTimer=Math.max(0,this.bossHitFlashTimer-t),this.bossRecoilTimer=Math.max(0,this.bossRecoilTimer-t),this.playerHurtTimer=Math.max(0,this.playerHurtTimer-t),this.playerHitFlashTimer=Math.max(0,this.playerHitFlashTimer-t),this.playerRecoilTimer=Math.max(0,this.playerRecoilTimer-t),this.shakeTimer=Math.max(0,this.shakeTimer-t),this.hitFlash=Math.max(0,this.hitFlash-t*4.5);for(let n of this.actorAnims.values())n.attackTimer=Math.max(0,n.attackTimer-t),n.hurtTimer=Math.max(0,n.hurtTimer-t),n.hitFlashTimer=Math.max(0,n.hitFlashTimer-t),n.recoilTimer=Math.max(0,n.recoilTimer-t),n.vfxCooldown=Math.max(0,n.vfxCooldown-t);this.abilityVfx.update(t,n=>{if(n.targetId){let r=this.actorAnims.get(n.targetId);r&&(r.hitFlashTimer=.08,r.recoilTimer=.04,r.hurtTimer=Math.max(r.hurtTimer,.16))}n.tier>=3||n.isCrit?(this.shakeTimer=Math.max(this.shakeTimer,.2),this.shakeIntensity=Math.max(this.shakeIntensity,3),this.hitFlash=Math.max(this.hitFlash,.85)):n.tier===2&&!n.vfx.spec.selfTarget&&(this.shakeTimer=Math.max(this.shakeTimer,.09),this.shakeIntensity=Math.max(this.shakeIntensity,1))});for(let n=this.projectiles.length-1;n>=0;n--){let r=this.projectiles[n];r.life+=t,r.life>=r.maxLife&&(this.spawnSparks(r.toX,r.toY,5,"spark_cyan"),this.abilityVfx.spawnHitSpark(r.toX,r.toY,!0),this.projectiles.splice(n,1))}for(let n=this.sparks.length-1;n>=0;n--){let r=this.sparks[n];if(r.life+=t,r.life>=r.maxLife){this.sparks.splice(n,1);continue}r.x+=r.vx*t,r.y+=r.vy*t,r.vy+=90*t}for(let n=this.floatingNumbers.length-1;n>=0;n--){let r=this.floatingNumbers[n];if(r.life+=t,r.life>=r.maxLife){this.floatingNumbers.splice(n,1);continue}r.y+=r.vy*t,r.vy*=.94}}render(e,t,n,r,i,o){let c=n?t:null,l=n??t,d=o?.itemAtlas??null,s=Ie(l.combat.combatZoneId),u=this.elapsed,p=0,m=0;if(this.shakeTimer>0){let L=Math.max(1,Math.round(this.shakeIntensity*(this.shakeTimer/.22)));p=Math.round(Math.sin(u*74)*L),m=Math.round(Math.cos(u*92)*L)}let f=s.backdropArchetype==="astral_arena",b=Ya(s.backdropArchetype),g=!!c?.manifest.frames[b],v=f?Math.round(Math.sin(u*.25)*2):0;if(g?e.drawSprite({frame:b,x:v+p,y:m,r:s.skyTint[0],g:s.skyTint[1],b:s.skyTint[2]}):this.drawProceduralBackdropFallback(e,s,p,m),f&&e.drawSprite({frame:"arena_floor",x:this.arenaCenterX+p,y:this.arenaCenterY+m,r:s.floorTint[0],g:s.floorTint[1],b:s.floorTint[2]}),this.drawBiomeProps(e,s,u,p,m),e.flushAlpha(),f){let L=.45+.2*Math.sin(u*2.2);e.drawSprite({frame:"rune_seal",x:this.arenaCenterX+p,y:this.arenaCenterY-2+m,r:s.runeColor[0],g:s.runeColor[1],b:s.runeColor[2],a:L,additive:!0}),e.flushAdditive()}let w=l.combat.allies,x=l.combat.enemies,y=w.length>0&&x.length>0,E=Ue(Math.max(1,w.length),"ally"),S=Ue(Math.max(1,x.length),"enemy"),I=l.combat.aoeTelegraph,A=l.combat.equipment.weaponTier,[R,D,C]=Ka(A),T=E[0]??{x:this.playerBaseX,y:this.playerBaseY},M=S[0]??{x:this.bossBaseX,y:this.bossBaseY};e.drawArenaShaderFx({time:u,arenaCenterX:this.arenaCenterX+p,arenaCenterY:this.arenaCenterY+m,bossX:M.x+p,bossY:M.y-36+m,playerX:T.x+10+p,playerY:T.y-24+m,weaponGlowR:R,weaponGlowG:D,weaponGlowB:C,bossAuraIntensity:this.bossRoarTimer>0?1.35:.95,hitFlash:this.hitFlash,aoeActive:!!I?.active,aoeProgress:I?.progress??0,aoeKind:I?.kind??"ring",aoeCenterX:(I?.x??T.x)+p,aoeCenterY:(I?.y??T.y)+m,aoeRadius:I?.radius??74,runeIntensity:f?1:s.propStyle==="labyrinth_sconces"?.55:0,sconceIntensity:f?1:s.propStyle==="labyrinth_sconces"?1.25:0,runeColor:s.runeColor,primaryLightColor:s.primaryLightColor,secondaryLightColor:s.secondaryLightColor}),y?(w.forEach((L,H)=>{let B=E[Math.min(H,E.length-1)];e.drawSprite({frame:"player_shadow",x:B.x+2+p,y:B.y+2+m,a:L.alive?.9:.45})}),x.forEach((L,H)=>{let B=S[Math.min(H,S.length-1)];e.drawSprite({frame:"player_shadow",x:B.x+2+p,y:B.y+2+m,scaleX:x.length===1?2:1,scaleY:1,a:L.alive?.92:.45})})):(e.drawSprite({frame:"player_shadow",x:this.playerBaseX+3+p,y:this.playerBaseY+2+m}),e.drawSprite({frame:"boss_shadow",x:this.bossBaseX+6+p,y:this.bossBaseY+4+m}));let k=Math.floor(u*2.2)%2,_=Math.floor(u*5)%2,P=f?[{id:"pillar_left",footY:142,atlasKind:"arena",draw:h((L,H,B)=>{L.drawSprite({frame:"pillar_left",x:64+H,y:158+B,r:s.pillarTint[0],g:s.pillarTint[1],b:s.pillarTint[2]})},"draw")},{id:"pillar_right",footY:142,atlasKind:"arena",draw:h((L,H,B)=>{L.drawSprite({frame:"pillar_right",x:416+H,y:158+B,r:s.pillarTint[0],g:s.pillarTint[1],b:s.pillarTint[2]})},"draw")}]:[],X=r?.atlas??null,Q=h(L=>{if(!X||!L)return null;if(X.manifest.frames[L])return L;let H=s.defaultMonsters[0];return H&&X.manifest.frames[H]?H:null},"hasMonsterSprite");if(y)w.forEach((L,H)=>{let B=E[Math.min(H,E.length-1)],te=this.actorAnims.get(L.id),oe=Math.max(te?.attackTimer??0,H===0?this.playerAttackTimer:0),ne=Math.max(te?.hurtTimer??0,H===0?this.playerHurtTimer:0),ce=Math.max(te?.hitFlashTimer??0,H===0?this.playerHitFlashTimer:0),Se=Math.max(te?.recoilTimer??0,H===0?this.playerRecoilTimer:0),[Ee,me]=this.computeStyleLunge(L.combatStyle,oe,!0),ye=L.alive&&Se>0?-3:0,re=nr[H%nr.length],q=L.alive?ce>0?2:ne>0?1.38:1:.45,Ce=L.alive?1:.6,Xe=L.alive?Math.round(Math.sin(u*2.8+H*1.3)*1):4;P.push({id:L.id,footY:B.y,atlasKind:"arena",draw:h((ue,Ve,$e)=>{let pe=B.x+(L.alive?Ee:0)+ye+Ve,fe=B.y+(L.alive?me:0)+Xe+$e,ve=L.alive?1:.72,he=L.alive&&oe>0,W=Wa(L.combatStyle);if(!(H===0&&De(ue,{x:pe,y:fe,elapsed:u,equipment:l.equipment,itemAtlas:d,paperDollAtlas:o?.paperDollAtlas??null,choreography:"strike_forge",swingPhase:he?Math.min(1,oe/.36):0,isActing:he,scaleY:ve,flash:q,alpha:Ce})))if(W==="player_body"){ue.drawSprite({frame:_===0?"player_cape_0":"player_cape_1",x:pe,y:fe,scaleY:ve,r:re[0]*q,g:re[1]*q,b:re[2]*q,a:Ce});let se=he?oe>.16?"player_body_attack_1":"player_body_attack_0":k===0?"player_body_idle_0":"player_body_idle_1";ue.drawSprite({frame:se,x:pe,y:fe,scaleY:ve,r:q,g:q,b:q,a:Ce}),ue.drawSprite({frame:rr(L.weaponTier),x:pe+(he?4:0),y:fe+(he?-2:0),scaleY:ve,r:q,g:q,b:q,a:Ce})}else{let se=he?oe>.16?`${W}_attack_1`:`${W}_attack_0`:k===0?`${W}_idle_0`:`${W}_idle_1`,Ae=1,J=1,xe=1;L.combatStyle==="magic_fire"?(Ae=1,J=.78,xe=.72):L.combatStyle==="magic_water"&&(Ae=.82,J=.94,xe=1),ue.drawSprite({frame:se,x:pe,y:fe,scaleY:ve,r:Ae*q,g:J*q,b:xe*q,a:Ce})}he&&L.combatStyle==="stab"?ue.drawRect(pe+14,fe-24,26,2,.72,.96,1,.92,!0):he&&L.combatStyle==="magic_nature"?ue.drawRect(pe+10,fe-42,6,6,.34,1,.56,.9,!0):he&&L.combatStyle==="magic_fire"?ue.drawRect(pe+10,fe-42,6,6,1,.56,.22,.9,!0):he&&L.combatStyle==="magic_water"&&ue.drawRect(pe+10,fe-42,6,6,.32,.86,1,.9,!0)},"draw")})}),x.forEach((L,H)=>{let B=S[Math.min(H,S.length-1)],te=this.actorAnims.get(L.id),oe=te?.attackTimer??0,ne=Math.max(te?.hurtTimer??0,H===0?this.bossHurtTimer:0),ce=Math.max(te?.hitFlashTimer??0,H===0?this.bossHitFlashTimer:0),Se=Math.max(te?.recoilTimer??0,H===0?this.bossRecoilTimer:0),[Ee,me]=this.computeStyleLunge(L.combatStyle,oe,!1),ye=Q(L.monsterId),re=L.alive?Math.round(Math.sin(u*2.5+H*1.7)*2):6,q=!L.alive;ye&&r?P.push({id:L.id,footY:B.y,atlasKind:"monsters",draw:h((Ce,Xe,ue)=>{let Ve=L.alive&&Se>0?4:ne>0?2:0,$e=B.x+(L.alive?Ee:0)+Ve+Xe,pe=B.y+(L.alive?me:0)+re+ue,fe=q?.62:ce>0?2:ne>0?1.4:1,ve=q?.64:ce>0?2:ne>0?1.4:1,he=q?.74:ce>0?2:ne>0?1.4:1;Ce.drawSprite({frame:ye,x:$e,y:pe,scaleX:x.length===1?2:1,scaleY:q?.72:x.length===1?2:1,r:fe,g:ve,b:he,a:q?.78:1})},"draw")}):P.push({id:L.id,footY:B.y,atlasKind:"arena",draw:h((Ce,Xe,ue)=>{this.drawClassicDragon(Ce,B.x+Xe,B.y+ue,u,I?.active??!1,q)},"draw")})});else{let L=this.playerAttackTimer>0?Math.round(Math.sin(this.playerAttackTimer/.36*Math.PI)*18):0,H=this.playerBaseX+L,B=this.playerBaseY,te=this.bossBaseX+(this.bossHurtTimer>0?3:0),oe=this.bossBaseY,ne=this.playerHurtTimer>0?1.38:1;P.push({id:"boss",footY:oe,atlasKind:"arena",draw:h((ce,Se,Ee)=>{this.drawClassicDragon(ce,te+Se,oe+Ee,u,!!I?.active,!1)},"draw")},{id:"player",footY:B,atlasKind:"arena",draw:h((ce,Se,Ee)=>{let me=H+Se,ye=B+Ee,re=this.playerAttackTimer>0;De(ce,{x:me,y:ye,elapsed:u,equipment:l.equipment,itemAtlas:d,paperDollAtlas:o?.paperDollAtlas??null,choreography:"strike_forge",swingPhase:re?Math.min(1,this.playerAttackTimer/.36):0,isActing:re,flash:ne})||(ce.drawSprite({frame:_===0?"player_cape_0":"player_cape_1",x:me,y:ye,r:ne,g:ne,b:ne}),ce.drawSprite({frame:re?this.playerAttackTimer>.16?"player_body_attack_1":"player_body_attack_0":k===0?"player_body_idle_0":"player_body_idle_1",x:me,y:ye,r:ne,g:ne,b:ne}),ce.drawSprite({frame:rr(A),x:me+(re?5:0),y:ye+(re?-3:0),r:ne,g:ne,b:ne}))},"draw")})}let ee="arena",G=e.getActiveTexture();for(let L of Za(P))L.atlasKind!==ee&&(e.flushAlpha(),e.flushAdditive(),L.atlasKind==="monsters"&&r?(e.bindAtlas(r.atlas,r.texture),ee="monsters"):c&&(e.bindAtlas(c,G),ee="arena")),L.draw(e,p,m);ee!=="arena"&&c&&(e.flushAlpha(),e.bindAtlas(c,G)),e.flushAlpha(),e.flushItems?.(d),y?this.drawMultiActorBars(e,w,E,x,S,p,m):this.drawPixelHealthBars(e,l),this.abilityVfx.renderDomainDim(e),this.abilityVfx.renderStageChargeAndAftermath(e,p,m),this.drawProjectiles(e,p,m),this.drawAmbientParticles(e,s,u,p,m),e.flushAlpha(),e.flushAdditive();let U=i?.get("vfx-flipbooks")??null;U&&this.abilityVfx.getActiveCount()>0&&(e.bindAtlas(U.atlas,U.texture),this.abilityVfx.renderFlipbooks(e,U.atlas,p,m),e.flushAlpha(),e.flushAdditive(),c&&e.bindAtlas(c,G)),this.drawFloatingDamageNumbers(e,p,m),e.flushAlpha();let Z=w[0]?.combatStyle??"slash",ae=Z==="slash"||Z==="smash"||Z==="stab";this.playerAttackTimer>.08&&ae&&e.drawSprite({frame:this.playerAttackTimer>.22?"slash_arc_0":"slash_arc_1",x:T.x+36+p,y:T.y-26+m,additive:!0});for(let L of this.sparks){let H=Math.max(0,1-L.life/L.maxLife);e.drawSprite({frame:L.frame,x:Math.round(L.x)+p,y:Math.round(L.y)+m,a:H,additive:!0})}e.flushAdditive()}computeStyleLunge(e,t,n){if(t<=0)return[0,0];let r=n?1:-1,i=Math.sin(t/.36*Math.PI);switch(e){case"stab":return[Math.round(i*20*r),0];case"smash":return[Math.round(i*14*r),-Math.round(i*8)];case"ranged":return[Math.round(i*-5*r),0];case"magic_fire":case"magic_water":case"magic_nature":return[Math.round(i*4*r),-Math.round(i*3)];case"slash":default:return[Math.round(i*16*r),0]}}drawProceduralBackdropFallback(e,t,n,r){let[i,o,c]=t.skyTint,[l,d,s]=t.floorTint,[u,p,m]=t.primaryLightColor,f=6,g=Math.ceil(138/f);for(let v=0;v<f;v++){let w=.14+v/f*.22;e.drawRect(n,v*g+r,480,g+1,Math.min(1,i*w),Math.min(1,o*w),Math.min(1,c*w+.04),1)}e.drawRect(n,126+r,480,14,u*.28,p*.28,m*.34,.85),e.drawRect(n,138+r,480,132,l*.28,d*.28,s*.32,1),e.drawRect(n,146+r,480,88,l*.38,d*.38,s*.42,.92),e.drawRect(44+n,152+r,392,72,l*.46,d*.46,s*.5,.82)}drawBiomeProps(e,t,n,r,i){let o=.65+.35*Math.sin(n*2.6);if(t.propStyle==="crystals"){let c=[[26,168,8,22,!0],[36,174,6,16,!1],[436,166,9,24,!0],[426,174,6,15,!1],[98,128,6,14,!0],[382,126,6,16,!1]];for(let[l,d,s,u,p]of c){let m=p?t.primaryLightColor:t.secondaryLightColor;e.drawRect(l+r,d-u+i,s,u,m[0]*.45,m[1]*.45,m[2]*.52,.92),e.drawRect(l+2+r,d-u+2+i,Math.max(2,s-4),u-4,m[0],m[1],m[2],.85*o)}}else if(t.propStyle==="lava")e.drawRect(78+r,224+i,44,3,1,.42,.14,.8*o),e.drawRect(348+r,222+i,52,3,1,.56,.18,.8*o);else if(t.propStyle==="bog")e.drawRect(82+r,226+i,48,5,.24,.78,.44,.65*o),e.drawRect(344+r,224+i,50,5,.34,.88,.48,.65*o);else if(t.propStyle==="labyrinth_sconces"){e.drawRect(24+r,166+i,432,68,.08,.08,.13,.52);for(let u=48;u<=408;u+=48)e.drawRect(u+r,174+i,38,2,.16,.17,.26,.55),e.drawRect(u+16+r,204+i,34,2,.14,.15,.24,.5);let c=[18,444];for(let u of c)e.drawRect(u+r,46+i,18,176,.07,.07,.12,.92),e.drawRect(u+2+r,48+i,4,172,.16,.17,.25,.85),e.drawRect(u+r,44+i,18,5,.22,.24,.34,.95);let l=.72+.28*Math.sin(n*11.4),d=.72+.28*Math.cos(n*9.8+1.3),s=[[38,108,!0,l],[132,88,!1,d],[348,88,!1,l],[442,108,!0,d]];for(let[u,p,m,f]of s){e.drawRect(u-2+r,p+i,4,12,.18,.16,.22,.95),e.drawRect(u-4+r,p-2+i,8,3,.34,.3,.4,.95);let b=Math.round(6+f*4);m?(e.drawRect(u-7+r,p-14+i,14,14,1,.46,.12,.26*f,!0),e.drawRect(u-3+r,p-b-1+i,6,b,1,.56,.18,.95),e.drawRect(u-1+r,p-b+1+i,2,Math.max(2,b-3),1,.92,.48,1)):(e.drawRect(u-7+r,p-14+i,14,14,.18,.78,1,.26*f,!0),e.drawRect(u-3+r,p-b-1+i,6,b,.24,.84,1,.95),e.drawRect(u-1+r,p-b+1+i,2,Math.max(2,b-3),.78,.98,1,1))}}}drawAmbientParticles(e,t,n,r,i){let[o,c,l]=t.ambientColor;for(let d=0;d<10;d++){let s=Math.round((d*53+n*(8+d%3*4))%440+20)+r,u=Math.round(72+(d*29+Math.sin(n*1.4+d)*14)%150)+i,p=.3+.45*Math.abs(Math.sin(n*2+d*1.1));e.drawRect(s,u,2,2,o,c,l,p,!0)}}drawProjectiles(e,t,n){for(let r of this.projectiles){let i=Math.min(1,r.life/r.maxLife),o=Math.max(0,i-.58),c=r.kind==="arrow"?7:10;if(i<=.35){let u=Math.sin(i/.35*Math.PI),p=Math.round(r.fromX)+t,m=Math.round(r.fromY)+n,f=Math.max(3,Math.round(8*u));e.drawRect(p-f,m-1,f*2+1,2,r.r,r.g,r.b,.92*u,!0),e.drawRect(p-1,m-f,2,f*2+1,r.r,r.g,r.b,.92*u,!0),e.drawRect(p-2,m-2,4,4,1,1,1,u,!0)}let l=10;for(let u=0;u<=l;u++){let p=u/l,m=o+(i-o)*p,f=Math.round(r.fromX+(r.toX-r.fromX)*m)+t,b=Math.round(r.fromY+(r.toY-r.fromY)*m-Math.sin(m*Math.PI)*c)+n,g=r.kind==="arrow"?p>.6?3:2:p>.6?5:4,v=Math.floor(g/2);e.drawRect(f-v-1,b-v-1,g+2,g+2,r.r*.14,r.g*.14,r.b*.14,.65*(.35+.65*p),!1),e.drawRect(f-v,b-v,g,g,r.r,r.g,r.b,.92*(.4+.6*p),!0),e.drawRect(f-1,b-1,2,2,1,1,1,.95*(.5+.5*p),!0)}let d=Math.round(r.fromX+(r.toX-r.fromX)*i)+t,s=Math.round(r.fromY+(r.toY-r.fromY)*i-Math.sin(i*Math.PI)*c)+n;r.kind==="arrow"?(e.drawRect(d-6,s-2,12,4,r.r,r.g,r.b,.96,!0),e.drawRect(d+2,s-2,4,4,1,1,1,1,!0)):(e.drawRect(d-5,s-4,10,8,r.r,r.g,r.b,.95,!0),e.drawRect(d-3,s-2,6,4,1,1,1,1,!0))}}drawMultiActorBars(e,t,n,r,i,o,c){let l=h((d,s)=>{let{x:u,barY:p,hpY:m,mpY:f,castY:b,width:g}=$a(s,o,c),v=d.maxHp>0?Math.min(1,Math.max(0,d.hp/d.maxHp)):0,w=d.maxMp>0?Math.min(1,Math.max(0,d.mp/d.maxMp)):0;e.drawRect(u-1,p-1,g+2,9,.05,.07,.14,.92),e.drawRect(u,m,g,4,.16,.1,.18,1);let x=Math.round(g*v);x>0&&(d.isAlly?(e.drawRect(u,m,x,4,.24,.86,.54,1),e.drawRect(u,m,x,1,.62,1,.78,1)):(e.drawRect(u,m,x,4,.9,.26,.42,1),e.drawRect(u,m,x,1,1,.58,.66,1))),e.drawRect(u,f,g,2,.08,.14,.28,1);let y=Math.round(g*w);if(y>0&&d.alive&&e.drawRect(u,f,y,2,.28,.66,1,1),d.alive&&d.castingAbilityName&&d.castProgress>.02){e.drawRect(u,b,g,2,.08,.16,.12,.9);let E=Math.round(g*Math.min(1,d.castProgress));if(E>0){let S=!xt(d.castingAbilityName);e.drawRect(u,b,E,2,S?.34:.96,S?.96:.84,S?.54:.36,1)}}d.alive||e.drawRect(s.x-4+o,s.y-16+c,8,2,.92,.34,.42,.85)},"drawUnitBar");t.forEach((d,s)=>l(d,n[Math.min(s,n.length-1)])),r.forEach((d,s)=>l(d,i[Math.min(s,i.length-1)]))}drawClassicDragon(e,t,n,r,i,o){let c=Math.floor(r*3.4)%2,l=Math.floor(r*2.2)%2,d=o?6:Math.round(Math.sin(r*2.6)*2),s=o?.45:this.bossHitFlashTimer>0?2:this.bossHurtTimer>0?1.38:1,u=o?.58:1;e.drawSprite({frame:c===0?"boss_wings_0":"boss_wings_1",x:t+2,y:n-22+d,r:s,g:s,b:s,a:u}),e.drawSprite({frame:l===0?"boss_body_0":"boss_body_1",x:t,y:n+d,r:s,g:s,b:s,a:u});let p=this.bossRoarTimer>0&&!o?-8:0;e.drawSprite({frame:"boss_claw_l",x:t-34,y:n-4+p,r:s,g:s,b:s,a:u}),e.drawSprite({frame:"boss_claw_r",x:t+28,y:n-2+Math.round(p*.5),r:s,g:s,b:s,a:u});let m=!o&&(this.bossRoarTimer>0||i);e.drawSprite({frame:m?"boss_head_roar":"boss_head_idle",x:t-16,y:n-64+d+(m?-2:0),r:s,g:s,b:s,a:u})}drawPixelHealthBars(e,t){let n=t.combat,r=192,i=Math.floor((480-r)/2),o=250,c=n.bossHp!==null&&n.bossMaxHp&&n.bossMaxHp>0?Math.min(1,Math.max(0,n.bossHp/n.bossMaxHp)):.78;e.drawRect(i-2,o-2,r+4,10,.05,.06,.14,.92),e.drawRect(i-1,o-1,r+2,8,.42,.34,.66,1),e.drawRect(i,o,r,6,.12,.08,.22,1);let l=Math.round(r*c);l>0&&(e.drawRect(i,o,l,6,.86,.24,.46,1),e.drawRect(i,o,l,2,1,.56,.68,1));let d=68,s=24,u=251,p=n.playerHp!==null&&n.playerMaxHp&&n.playerMaxHp>0?Math.min(1,Math.max(0,n.playerHp/n.playerMaxHp)):.92;e.drawRect(s-1,u-1,d+2,7,.18,.32,.52,.95),e.drawRect(s,u,d,5,.08,.12,.22,1);let m=Math.round(d*p);m>0&&(e.drawRect(s,u,m,5,.28,.84,.56,1),e.drawRect(s,u,m,2,.64,.98,.78,1))}drawFloatingDamageNumbers(e,t,n){for(let r of this.floatingNumbers){let i=Math.min(1,Math.max(0,1-Math.pow(r.life/r.maxLife,2))),o=6*r.scale,c=Math.round(r.x-r.text.length*o/2)+t,l=Math.round(r.y)+n;for(let d=0;d<r.text.length;d++){let s=r.text[d];if(s===" "){c+=4*r.scale;continue}e.drawSprite({frame:`glyph_${s}`,x:c,y:l,scaleX:r.scale,scaleY:r.scale,r:r.r,g:r.g,b:r.b,a:i}),c+=o}}}};var ei=/(?:sword|mace|spear|bulwark|helmet|plate|boots|gauntlets|brush|shears|hatchet|hammer|chisel|needle|spatula|pot|alembic|enhancer|buckler|shield|axe|armor|weapon|tool|platebody|platelegs|剑|锤|矛|盾|头盔|板甲|胸甲|护腿|靴|手套|刷|剪|斧|凿|针|锅|器|甲|武器|工具|护手|护胫)/i;function sn(a,e){let t=a?.trim().toLowerCase()??"";if(t)return t==="cheese"||t.endsWith("_cheese");let n=e?.trim()??"";return n?!!(/(?:奶酪|\bcheese\b)/i.test(n)&&!ei.test(n)):!1}h(sn,"isCheeseCraftAction");function ti(a){switch(a){case"verdant":return"cheese_verdant";case"azure":return"cheese_azure";case"burble":case"arcane":return"cheese_burble";case"crimson":return"cheese_crimson";case"rainbow":return"cheese_rainbow";case"holy":return"cheese_holy";case"eternal":return"cheese_eternal";default:return"cheese_standard"}}h(ti,"resolveCheeseSpriteFrame");var ni=Object.freeze({cheesesmithing:{zone:"cheesesmithing",stationFrame:"station_cheesesmithing",stationItemAnchor:[18,-44],heroToolPrefix:"hero_smithing",primaryLight:[1,.58,.22],secondaryLight:[1,.84,.36],sparkFrame:"spark_orange",usesSteam:!1,barColor:[.92,.52,.18],barHighlight:[1,.82,.42]},crafting:{zone:"crafting",stationFrame:"station_crafting",stationItemAnchor:[22,-45],heroToolPrefix:"hero_crafting",primaryLight:[.96,.74,.32],secondaryLight:[.86,.64,.28],sparkFrame:"spark_gold",usesSteam:!1,barColor:[.84,.64,.28],barHighlight:[1,.88,.56]},tailoring:{zone:"tailoring",stationFrame:"station_tailoring",stationItemAnchor:[26,-42],heroToolPrefix:"hero_tailoring",primaryLight:[.58,.42,.98],secondaryLight:[.92,.64,1],sparkFrame:"spark_indigo",usesSteam:!1,barColor:[.54,.42,.88],barHighlight:[.84,.72,1]},cooking:{zone:"cooking",stationFrame:"station_cooking",stationItemAnchor:[28,-45],heroToolPrefix:"hero_cooking",primaryLight:[1,.46,.2],secondaryLight:[1,.76,.32],sparkFrame:"spark_orange",usesSteam:!0,barColor:[.92,.42,.22],barHighlight:[1,.76,.46]},brewing:{zone:"brewing",stationFrame:"station_brewing",stationItemAnchor:[28,-44],heroToolPrefix:"hero_brewing",primaryLight:[.24,.86,.74],secondaryLight:[.64,.96,.84],sparkFrame:"spark_jade",usesSteam:!0,barColor:[.22,.76,.66],barHighlight:[.64,.98,.88]}}),Bt=class{static{h(this,"IndoorWorkshopScene")}atlasId="indoor-workshop";variant;elapsed=0;lastCompletionCount=0;lastDoubleProgressSeq=0;ambientTimer=0;isCheesePressActive=!1;juice=new Fe;constructor(e){this.variant=ni[e]}getZone(){return this.variant.zone}enter(e){this.elapsed=0,this.ambientTimer=0,this.lastCompletionCount=e.completionCount,this.lastDoubleProgressSeq=e.labyrinth?.doubleProgressSeq??0,this.isCheesePressActive=this.variant.zone==="cheesesmithing"&&sn(e.skilling?.targetSlug,e.actionName),this.juice.reset();let t=e.zone!=="idle"&&(e.progress>.001||!!e.actionHrid);this.juice.syncProgress(e.progress,e.skilling?.durationSec??0,t)}exit(){this.juice.reset()}getFallbackPalette(){let e=this.variant;return{primary:e.primaryLight,secondary:e.secondaryLight,bar:e.barColor,barHighlight:e.barHighlight,tint:e.secondaryLight}}onStateUpdate(e){this.isCheesePressActive=this.variant.zone==="cheesesmithing"&&sn(e.skilling?.targetSlug,e.actionName);let t=e.zone!=="idle"&&(e.progress>.001||this.juice.completionTimer>0||!!e.actionHrid);if(this.juice.syncProgress(e.progress,e.skilling?.durationSec??0,t),e.completionCount>this.lastCompletionCount){this.lastCompletionCount=e.completionCount;let r=Re(e.skilling?.tierPalette??"standard",this.elapsed,this.getFallbackPalette());this.juice.triggerCompletion({anchorX:254,anchorY:110,yieldLabel:e.skilling?.recentYieldLabel??null,currentCount:e.skilling?.currentCount??e.currentCount??0,maxCount:e.skilling?.maxCount??e.maxCount??0,color:r.barHighlight,itemHrid:e.skilling?.targetItemHrid??null}),this.juice.spawnRadialParticles(238,174,20,this.variant.sparkFrame,"spark_gold",48)}else e.completionCount<this.lastCompletionCount&&(this.lastCompletionCount=e.completionCount);let n=e.labyrinth?.doubleProgressSeq??0;n>this.lastDoubleProgressSeq&&(this.lastDoubleProgressSeq=n,this.juice.triggerDoubleProgress(240,82),this.juice.spawnRadialParticles(240,152,24,"spark_gold",this.variant.sparkFrame,48))}update(e){let t=Math.min(.05,Math.max(0,e));if(this.elapsed+=t,this.juice.update(t),this.ambientTimer+=t,this.ambientTimer>=.28){this.ambientTimer=0;let n=Math.floor(this.elapsed*11),r=this.variant.usesSteam||this.isCheesePressActive;this.juice.addParticle({x:(this.isCheesePressActive?236:254)+n*19%24-12,y:162,vx:(n%5-2)*3,vy:-16-n%10,life:0,maxLife:.9,frame:r?"steam_puff":this.variant.sparkFrame},40)}}render(e,t,n,r,i,o){let c=this.elapsed,l=this.variant,d=n.skilling?.tierPalette??"standard",s=l.zone==="cheesesmithing"&&sn(n.skilling?.targetSlug,n.actionName);this.isCheesePressActive=s;let u=Math.min(1,Math.max(0,n.progress)),p=u>.001||this.juice.completionTimer>0||n.zone!=="idle"&&!!n.actionHrid;this.juice.syncProgress(u,n.skilling?.durationSec??0,p);let m=this.juice.getDisplayProgress(),f=Re(d,c,this.getFallbackPalette()),b=Ne(m,c,this.juice.completionTimer,p),g=st(l.zone,{isCheesePress:s}),v=It(g,c,b,p),w=200,x=212,y=272,E=212;if(this.juice.observeCycleImpact(b))if(v.allowImpactSparks)this.juice.spawnRadialParticles(y-18,E-40,10,l.sparkFrame,"spark_gold",48);else{let _=g==="pour_stir"?[4,-10,-54,6,3,-18,.95,"steam_puff","spark_jade"]:g==="toss_cook"?[5,-22,-46,5,6,-24,.72,"steam_puff","spark_gold"]:g==="weave_stitch"?[4,-16,-48,7,-4,-10,.68,"spark_indigo","spark_indigo"]:[3,-24,-46,6,4,-14,.85,"steam_puff","steam_puff"];for(let P=0;P<_[0];P++)this.juice.addParticle({x:y+_[1]+(P-1.5)*_[3],y:E+_[2],vx:(P-1.5)*_[4],vy:_[5]-P%2*5,life:0,maxLife:_[6],frame:P%2===0?_[7]:_[8]},48)}e.drawSprite({frame:"backdrop_workshop",x:0,y:0}),e.drawSprite({frame:Math.floor(c*7)%2===0?"hearth_fire_0":"hearth_fire_1",x:85,y:158}),e.drawSprite({frame:"prop_rack",x:406,y:184}),e.drawSprite({frame:"hero_shadow",x:w+2,y:x+2}),e.drawSprite({frame:"hero_shadow",x:y,y:E+2,scaleX:2.3,scaleY:1});let S=v.allowPropShake?this.juice.getPropShakeX(c):0,I=v.allowPropShake?this.juice.getPropFlashBoost():1,A=s?"station_cheese_press":l.stationFrame,R=d==="standard"||s||l.zone==="brewing"?0:.2;e.drawSprite({frame:A,x:y+S,y:E,r:(1-R+f.tint[0]*R)*I,g:(1-R+f.tint[1]*R)*I,b:(1-R+f.tint[2]*R)*I});let D=o?.itemAtlas??null,[C,T]=s?[21,-43]:l.stationItemAnchor,M=p&&lt(e,D,n.skilling?.targetItemHrid,{x:y+C+S,y:E+T,progress:m,elapsed:c,isImpact:v.allowPropShake&&b.isImpactFrame,flashBoost:I,glowColor:f.barHighlight,grounded:!0,size:20});if(s&&!M){let _=ti(d);e.drawSprite({frame:_,x:y+21+S,y:E-37,r:I,g:I,b:I})}if(!De(e,{x:w,y:x,elapsed:c,equipment:n.equipment,itemAtlas:D,paperDollAtlas:o?.paperDollAtlas??null,choreography:g,frameIndex:v.frameIndex,activeToolHrid:p?n.skilling?.activeToolHrid??null:null,swingPhase:p?b.frameIndex/3:0,isActing:p})){let _=Math.floor(c*4.5)%2===0?"hero_cape_0":"hero_cape_1",P=s?"hero_cheesemaking":l.heroToolPrefix,X=p?`${P}_${v.frameIndex}`:Math.floor(c*2.2)%2===0?"hero_idle_0":"hero_idle_1";e.drawSprite({frame:_,x:w+v.bodyOffsetX,y:x}),e.drawSprite({frame:X,x:w+v.bodyOffsetX,y:x})}o?.bannerMode||it(e,m,f),at(e,c,n.labyrinth,this.juice.doubleBurstTimer),this.juice.renderPopups(e,D),e.flushAlpha(),e.flushItems?.(D),ot(e,c,y,E,y,E-34,85,140,.95+m*.35+this.juice.completionTimer*.65,this.juice.propFlashTimer*1.4,f,0,0,[1,.54,.2]),this.juice.renderBurst(e,y-18,E-38,f.tint,i),this.juice.renderParticles(e,f.tint),e.flushAlpha(),e.flushAdditive()}};var ri=Object.freeze({milking:{zone:"milking",backdropFrame:"backdrop_wilds_day",propFrames:["prop_cow_0","prop_cow_1"],propX:288,propY:214,heroX:246,heroY:214,primaryLight:[.54,.84,1],secondaryLight:[.92,.96,1],sparkFrame:"spark_cyan",showProgressBar:!0,heroToolPrefix:"hero_milking",barColor:[.36,.76,.96],barHighlight:[.78,.94,1]},foraging:{zone:"foraging",backdropFrame:"backdrop_wilds_day",propFrames:["prop_herbs_0","prop_herbs_1"],propX:286,propY:212,heroX:246,heroY:214,primaryLight:[.46,.94,.56],secondaryLight:[.36,.86,1],sparkFrame:"spark_leaf",showProgressBar:!0,heroToolPrefix:"hero_foraging",barColor:[.32,.82,.48],barHighlight:[.74,1,.78]},woodcutting:{zone:"woodcutting",backdropFrame:"backdrop_wilds_day",propFrames:["prop_tree_ancient","prop_tree_ancient"],propX:294,propY:216,secondaryProp:{frame:"prop_stump",x:382,y:222},heroX:258,heroY:216,primaryLight:[.36,.88,.58],secondaryLight:[.34,.84,1],sparkFrame:"spark_leaf",showProgressBar:!0,heroToolPrefix:"hero_woodcutting",barColor:[.26,.78,.48],barHighlight:[.68,.98,.74]},market:{zone:"market",backdropFrame:"backdrop_market",propFrames:["prop_market_stall","prop_market_stall"],propX:280,propY:214,heroX:162,heroY:216,primaryLight:[1,.78,.32],secondaryLight:[1,.62,.24],sparkFrame:"spark_gold",showProgressBar:!1,barColor:[.92,.72,.26],barHighlight:[1,.92,.56]},idle:{zone:"idle",backdropFrame:"backdrop_night_camp",propFrames:["prop_campfire_0","prop_campfire_1"],propX:244,propY:214,secondaryProp:{frame:"prop_tent",x:356,y:204},heroX:174,heroY:214,primaryLight:[1,.56,.22],secondaryLight:[1,.82,.36],sparkFrame:"spark_ember",showProgressBar:!1,barColor:[.46,.78,1],barHighlight:[.78,.92,1]}}),Dt=class{static{h(this,"WildsTownScene")}atlasId="wilds-town";variant;elapsed=0;lastCompletionCount=0;lastDoubleProgressSeq=0;ambientTimer=0;juice=new Fe;constructor(e){this.variant=ri[e]}getZone(){return this.variant.zone}enter(e){this.elapsed=0,this.ambientTimer=0,this.lastCompletionCount=e.completionCount,this.lastDoubleProgressSeq=e.labyrinth?.doubleProgressSeq??0,this.juice.reset();let t=this.variant.showProgressBar&&(e.progress>.001||e.zone!=="idle"&&!!e.actionHrid);this.juice.syncProgress(e.progress,e.skilling?.durationSec??0,t)}exit(){this.juice.reset()}getFallbackPalette(){let e=this.variant;return{primary:e.primaryLight,secondary:e.secondaryLight,bar:e.barColor,barHighlight:e.barHighlight,tint:e.secondaryLight}}onStateUpdate(e){let t=this.variant.showProgressBar&&(e.progress>.001||this.juice.completionTimer>0||e.zone!=="idle"&&!!e.actionHrid);if(this.juice.syncProgress(e.progress,e.skilling?.durationSec??0,t),e.completionCount>this.lastCompletionCount){this.lastCompletionCount=e.completionCount;let r=Re(e.skilling?.tierPalette??"standard",this.elapsed,this.getFallbackPalette());this.juice.triggerCompletion({anchorX:this.variant.propX-8,anchorY:this.variant.zone==="woodcutting"?92:112,yieldLabel:e.skilling?.recentYieldLabel??null,currentCount:e.skilling?.currentCount??e.currentCount??0,maxCount:e.skilling?.maxCount??e.maxCount??0,color:r.barHighlight,itemHrid:e.skilling?.targetItemHrid??null}),this.juice.spawnRadialParticles(this.variant.propX-16,this.variant.propY-28,16,this.variant.sparkFrame,"spark_gold",48),this.variant.zone==="woodcutting"&&this.juice.spawnRadialParticles(this.variant.propX-4,this.variant.propY-72,10,"spark_leaf","spark_gold",48)}else e.completionCount<this.lastCompletionCount&&(this.lastCompletionCount=e.completionCount);let n=e.labyrinth?.doubleProgressSeq??0;n>this.lastDoubleProgressSeq&&(this.lastDoubleProgressSeq=n,this.juice.triggerDoubleProgress(240,82),this.juice.spawnRadialParticles(this.variant.propX-16,this.variant.propY-30,24,"spark_gold",this.variant.sparkFrame,48))}update(e){let t=Math.min(.05,Math.max(0,e));if(this.elapsed+=t,this.juice.update(t),this.ambientTimer+=t,this.ambientTimer>=.3){this.ambientTimer=0;let n=Math.floor(this.elapsed*13);this.juice.addParticle({x:this.variant.propX+n*23%36-18,y:this.variant.zone==="woodcutting"?148:this.variant.propY-30,vx:(n%5-2)*4,vy:this.variant.zone==="woodcutting"?12+n%8:-14-n%10,life:0,maxLife:1,frame:this.variant.sparkFrame},40)}}render(e,t,n,r,i,o){let c=this.elapsed,l=this.variant,d=Math.min(1,Math.max(0,n.progress)),s=l.showProgressBar&&(d>.001||this.juice.completionTimer>0||n.zone!=="idle"&&!!n.actionHrid);this.juice.syncProgress(d,n.skilling?.durationSec??0,s);let u=this.juice.getDisplayProgress(),p=Re(n.skilling?.tierPalette??"standard",c,this.getFallbackPalette()),m=Ne(u,c,this.juice.completionTimer,s);this.juice.observeCycleImpact(m)&&(this.juice.spawnRadialParticles(l.propX-16,l.propY-26,9,l.sparkFrame,"spark_gold",48),l.zone==="woodcutting"&&this.juice.spawnRadialParticles(l.propX-4,l.propY-68,5,"spark_leaf","spark_gold",48));let f=l.zone==="market"?0:Math.round(Math.sin(c*.22)*1.5);e.drawSprite({frame:l.backdropFrame,x:f,y:0}),l.secondaryProp&&e.drawSprite({frame:l.secondaryProp.frame,x:l.secondaryProp.x,y:l.secondaryProp.y}),e.drawSprite({frame:"hero_shadow",x:l.heroX+2,y:l.heroY+2}),e.drawSprite({frame:"hero_shadow",x:l.propX,y:l.propY+2,scaleX:2,scaleY:1});let b=this.juice.getPropShakeX(c),g=this.juice.getPropFlashBoost(),w=(n.skilling?.tierPalette??"standard")==="standard"?0:l.zone==="milking"?.36:.3,x=Math.floor(c*(l.zone==="idle"?6:2.4))%2===0?l.propFrames[0]:l.propFrames[1];e.drawSprite({frame:x,x:l.propX+b,y:l.propY,r:(1-w+p.tint[0]*w)*g,g:(1-w+p.tint[1]*w)*g,b:(1-w+p.tint[2]*w)*g});let y=o?.itemAtlas??null;if(s&&n.skilling?.targetItemHrid&&lt(e,y,n.skilling.targetItemHrid,{x:l.propX+b,y:l.zone==="woodcutting"?l.propY-58:l.propY-40,progress:u,elapsed:c,isImpact:m.isImpactFrame,flashBoost:g,glowColor:p.barHighlight}),!De(e,{x:l.heroX,y:l.heroY,elapsed:c,equipment:n.equipment,itemAtlas:y,paperDollAtlas:o?.paperDollAtlas??null,choreography:st(l.zone),activeToolHrid:s?n.skilling?.activeToolHrid??null:null,swingPhase:s?m.frameIndex/3:0,isActing:s})){let S=Math.floor(c*(l.zone==="idle"?2.5:4.8))%2===0?"hero_cape_0":"hero_cape_1",I=s&&l.heroToolPrefix?`${l.heroToolPrefix}_${m.frameIndex}`:Math.floor(c*2)%2===0?"hero_idle_0":"hero_idle_1";e.drawSprite({frame:S,x:l.heroX+m.lungeX,y:l.heroY}),e.drawSprite({frame:I,x:l.heroX+m.lungeX,y:l.heroY})}l.showProgressBar&&!o?.bannerMode&&it(e,u,p),at(e,c,n.labyrinth,this.juice.doubleBurstTimer),this.juice.renderPopups(e,y),e.flushAlpha(),e.flushItems?.(y),ot(e,c,l.propX,l.propY,l.propX,l.zone==="woodcutting"?l.propY-64:l.propY-26,l.heroX+8,l.heroY-24,l.zone==="idle"?1.15+.18*Math.sin(c*7.5):.78+u*.3+this.juice.completionTimer*.55,this.juice.propFlashTimer*1.2,p),this.juice.renderBurst(e,l.propX-16,l.propY-32,p.tint,i),this.juice.renderParticles(e,p.tint),e.flushAdditive()}};var yo=Object.freeze(["combat","enhancing","alchemy","labyrinth","cheesesmithing","crafting","tailoring","cooking","brewing","milking","foraging","woodcutting","market","idle"]),ai=new Set(["milking","foraging","woodcutting","cheesesmithing","crafting","tailoring","cooking","brewing","alchemy","enhancing"]);function wt(a){let e=a.labyrinth;if(e?.active||a.zone==="labyrinth"){let t=e?.roomType??"portal";return t==="combat"?"combat":t==="skilling"&&e?.skillZone&&ai.has(e.skillZone)?e.skillZone:"labyrinth"}return a.zone}h(wt,"resolveEffectiveSceneZone");function ar(){let a=new Map,e=h(t=>{a.set(t.zone,t)},"register");e({zone:"combat",atlasId:"boss-arena",atlasVersion:2,requiredFrames:["backdrop_cavern","hero_magic_idle_0"],secondaryAtlasId:"monsters",secondaryAtlasVersion:2,extraAtlasIds:["vfx-flipbooks"],archetype:"boss-arena",create:h(()=>new Rt,"create")});for(let t of["enhancing","alchemy","labyrinth"])e({zone:t,atlasId:"arcane-sanctuary",atlasVersion:3,requiredFrames:["hero_enhancing_0","hero_alchemy_0","burst_celestial_0","burst_crack_0"],archetype:"arcane-sanctuary",create:h(()=>new Pt(t),"create")});for(let t of["cheesesmithing","crafting","tailoring","cooking","brewing"])e({zone:t,atlasId:"indoor-workshop",atlasVersion:4,requiredFrames:["hero_smithing_0","hero_cheesemaking_0","hero_crafting_0","hero_tailoring_0","hero_cooking_0","hero_brewing_0","station_cheese_press","cheese_burble","cheese_eternal","burst_spark_0"],archetype:"indoor-workshop",create:h(()=>new Bt(t),"create")});for(let t of["milking","foraging","woodcutting","market","idle"])e({zone:t,atlasId:"wilds-town",atlasVersion:3,requiredFrames:["hero_woodcutting_0","hero_foraging_0","hero_milking_0","burst_spark_0"],archetype:"wilds-town",create:h(()=>new Dt(t),"create")});return a}h(ar,"createDefaultSceneRegistry");var ir=18,_t=60,Ot=class{static{h(this,"SceneManager")}atlasCache;itemAtlas=new Lt;batcher=new Et;registry;instances=new Map;canvas=null;resizeObserver=null;state=bt;activeScene=bt.zone;pinnedScene=null;lastActionHrid=bt.actionHrid;lastLabyrinthRoomKey="";activeAtlas=null;activeTexture=null;loadingAtlasId=null;secondaryAtlas=null;secondaryTexture=null;loadingSecondaryId=null;extraAtlases=new Map;extraTextures=new Map;loadingExtraIds=new Set;paperDollAtlas=null;paperDollTexture=null;loadingPaperDoll=!1;running=!1;rafId=null;lastRafTime=0;loadingTime=0;targetFps=_t;viewportVisible=!0;layoutMode="integer";rafTickCount=0;frameSamples=[];maxFrameMs=0;sceneChangeHandler=null;isDocumentHidden(){return typeof document>"u"?!1:document.hidden===!0||document.visibilityState==="hidden"}handleVisibilityChange=h(()=>{this.running&&(this.isDocumentHidden()?this.cancelRaf():this.viewportVisible&&(this.lastRafTime=0,this.scheduleRaf()))},"handleVisibilityChange");handleWindowResize=h(()=>{this.syncLayout(),this.running||this.renderOnce(0)},"handleWindowResize");constructor(e){this.atlasCache=new Tt({baseUrl:e?.atlasBaseUrl}),this.registry=e?.registry??ar(),this.getOrCreateScene(this.activeScene).enter(this.state)}getRegistry(){return this.registry}getAtlasCache(){return this.atlasCache}getItemPixelAtlas(){return this.itemAtlas}getActiveScene(){return this.activeScene}getActiveSceneInstance(){return this.getOrCreateScene(this.activeScene)}getPinnedScene(){return this.pinnedScene}setSceneChangeHandler(e){this.sceneChangeHandler=e}setTargetFps(e){!Number.isFinite(e)||e<=0||(this.targetFps=Math.min(_t,Math.max(1,Math.round(e))))}getTargetFps(){return this.targetFps}setViewportVisible(e){this.viewportVisible!==e&&(this.viewportVisible=e,e?this.running&&!this.isDocumentHidden()&&(this.lastRafTime=0,this.scheduleRaf()):this.cancelRaf())}setLayoutMode(e){this.layoutMode=e,this.syncLayout()}getDiagnostics(){let e=this.batcher.getLayout(),t=this.frameSamples.length>0?this.frameSamples.reduce((r,i)=>r+i,0)/this.frameSamples.length:0,n=this.getDescriptor(this.activeScene);return Object.freeze({backend:this.batcher.getBackend(),activeScene:this.activeScene,liveZone:this.state.zone,pinnedScene:this.pinnedScene,activeAtlasId:this.activeAtlas?.sceneId??null,logicalWidth:480,logicalHeight:270,integerScale:e.scale,targetFps:this.targetFps,viewportVisible:this.viewportVisible,running:this.running&&this.rafId!==null,rafTickCount:this.rafTickCount,avgFrameMs:Number(t.toFixed(3)),maxFrameMs:Number(this.maxFrameMs.toFixed(3)),atlasReady:this.activeAtlas!==null&&this.activeAtlas.sceneId===n.atlasId&&(!n.secondaryAtlasId||this.secondaryAtlas?.sceneId===n.secondaryAtlasId)&&(n.extraAtlasIds??[]).every(r=>this.extraAtlases.get(r)?.sceneId===r),atlas:this.atlasCache.getDiagnostics(),itemAtlas:this.itemAtlas.getDiagnostics()})}mount(e){this.canvas=e,this.batcher.mount(e),this.syncLayout(),typeof ResizeObserver<"u"&&e.parentElement&&(this.resizeObserver=new ResizeObserver(()=>this.syncLayout()),this.resizeObserver.observe(e.parentElement)),typeof window<"u"&&window.addEventListener("resize",this.handleWindowResize),typeof document<"u"&&document.addEventListener("visibilitychange",this.handleVisibilityChange),this.ensureSceneAtlas(this.activeScene)}setState(e){let t=this.lastActionHrid,n=this.lastLabyrinthRoomKey,r=e.labyrinth,i=r?.active?`${r.floor}:${r.roomType}:${r.skillZone??""}:${r.monsterId??""}`:"";this.state=e,this.lastActionHrid=e.actionHrid,this.lastLabyrinthRoomKey=i;let o=wt(e);if(this.pinnedScene===null&&o!==this.activeScene){this.switchScene(o,!1);return}let c=this.getOrCreateScene(this.activeScene),l=i!==n&&(i!==""||n!=="");this.pinnedScene===null&&(l||t!==null&&e.actionHrid!==null&&t!==e.actionHrid)&&(c.exit(),c.enter(e)),c.onStateUpdate(e)}followLive(){this.pinnedScene=null;let e=wt(this.state);this.activeScene!==e?this.switchScene(e,!1):this.sceneChangeHandler?.(this.activeScene,null)}switchScene(e,t=!0){let n=this.registry.has(e)?e:"idle";t&&(this.pinnedScene=n);let r=this.getDescriptor(n),i=this.activeScene===n,o=this.activeAtlas?.sceneId===r.atlasId,c=!r.secondaryAtlasId||this.secondaryAtlas?.sceneId===r.secondaryAtlasId,l=r.extraAtlasIds??[],d=l.every(f=>this.extraAtlases.get(f)?.sceneId===f);if(i&&o&&c&&d){this.sceneChangeHandler?.(this.activeScene,this.pinnedScene);return}i||(this.instances.get(this.activeScene)?.exit(),this.activeScene=n);let s=this.batcher.getWebGLContext(),u=[r.atlasId];r.secondaryAtlasId&&u.push(r.secondaryAtlasId);for(let f of l)u.push(f);(this.paperDollAtlas||this.paperDollTexture)&&u.push("hero-paperdoll"),this.atlasCache.evictExcept(s,u),o||(this.activeAtlas=null,this.activeTexture=null),(!r.secondaryAtlasId||!c)&&(this.secondaryAtlas=null,this.secondaryTexture=null);let p=new Set(l);for(let f of[...this.extraAtlases.keys()])p.has(f)||(this.extraAtlases.delete(f),this.extraTextures.delete(f));let m=this.getOrCreateScene(n);m.enter(this.state),m.onStateUpdate(this.state),this.sceneChangeHandler?.(this.activeScene,this.pinnedScene),!o||!c||!d?this.ensureSceneAtlas(n):this.running&&this.renderOnce(0)}getDescriptor(e){return this.registry.get(e)??this.registry.get("idle")}getOrCreateScene(e){let t=this.getDescriptor(e),n=this.instances.get(t.zone);return n||(n=t.create(),this.instances.set(t.zone,n)),n}async ensureSceneAtlas(e){if(!this.canvas)return;let t=this.getDescriptor(e),n=t.atlasId,r=t.secondaryAtlasId??null,i=h(async()=>{if(!(this.activeAtlas?.sceneId===n&&(this.batcher.getBackend()!=="webgl2"||this.activeTexture))&&this.loadingAtlasId!==n){this.loadingAtlasId=n;try{let s=await this.atlasCache.loadAtlas(n,{expectedVersion:t.atlasVersion,requiredFrames:t.requiredFrames});if(this.getDescriptor(this.activeScene).atlasId!==n){this.atlasCache.evictScene(this.batcher.getWebGLContext(),n);return}let p=this.batcher.getWebGLContext();this.activeAtlas=s,this.activeTexture=p?this.atlasCache.getOrCreateWebGLTexture(p,s):null,this.batcher.bindAtlas(s,this.activeTexture),this.renderOnce(0)}catch{}finally{this.loadingAtlasId===n&&(this.loadingAtlasId=null)}}},"loadPrimary"),o=h(async()=>{if(r&&!(this.secondaryAtlas?.sceneId===r&&(this.batcher.getBackend()!=="webgl2"||this.secondaryTexture))&&this.loadingSecondaryId!==r){this.loadingSecondaryId=r;try{let s=await this.atlasCache.loadAtlas(r,{expectedVersion:t.secondaryAtlasVersion});if(this.getDescriptor(this.activeScene).secondaryAtlasId!==r){this.atlasCache.evictScene(this.batcher.getWebGLContext(),r);return}let p=this.batcher.getWebGLContext();this.secondaryAtlas=s,this.secondaryTexture=p?this.atlasCache.getOrCreateWebGLTexture(p,s):null,this.renderOnce(0)}catch{}finally{this.loadingSecondaryId===r&&(this.loadingSecondaryId=null)}}},"loadSecondary"),c=t.extraAtlasIds??[],l=h(async s=>{if(!(this.extraAtlases.get(s)?.sceneId===s&&(this.batcher.getBackend()!=="webgl2"||this.extraTextures.get(s)))&&!this.loadingExtraIds.has(s)){this.loadingExtraIds.add(s);try{let u=await this.atlasCache.loadAtlas(s);if(!(this.getDescriptor(this.activeScene).extraAtlasIds??[]).includes(s)){this.atlasCache.evictScene(this.batcher.getWebGLContext(),s);return}let m=this.batcher.getWebGLContext();this.extraAtlases.set(s,u),this.extraTextures.set(s,m?this.atlasCache.getOrCreateWebGLTexture(m,u):null),this.renderOnce(0)}catch{}finally{this.loadingExtraIds.delete(s)}}},"loadExtra"),d=h(async()=>{if(!(this.paperDollAtlas?.sceneId==="hero-paperdoll"&&(this.batcher.getBackend()!=="webgl2"||this.paperDollTexture))&&!this.loadingPaperDoll){this.loadingPaperDoll=!0;try{let s=await this.atlasCache.loadAtlas("hero-paperdoll"),u=this.batcher.getWebGLContext();this.paperDollAtlas=s,this.paperDollTexture=u?this.atlasCache.getOrCreateWebGLTexture(u,s):null,this.renderOnce(0)}catch{}finally{this.loadingPaperDoll=!1}}},"loadPaperDoll");await Promise.all([i(),o(),d(),...c.map(s=>l(s))])}start(){if(this.running){this.viewportVisible&&!this.isDocumentHidden()&&this.scheduleRaf();return}this.running=!0,this.lastRafTime=0,this.syncLayout(),this.ensureSceneAtlas(this.activeScene),this.viewportVisible&&!this.isDocumentHidden()&&this.scheduleRaf()}stop(){this.running=!1,this.cancelRaf()}destroy(){this.stop(),this.instances.get(this.activeScene)?.exit(),this.instances.clear(),this.resizeObserver&&(this.resizeObserver.disconnect(),this.resizeObserver=null),typeof window<"u"&&window.removeEventListener("resize",this.handleWindowResize),typeof document<"u"&&document.removeEventListener("visibilitychange",this.handleVisibilityChange);let t=this.batcher.getWebGLContext();this.paperDollAtlas=null,this.paperDollTexture=null,this.itemAtlas.dispose(t),this.atlasCache.disposeAll(t),this.batcher.destroy(),this.canvas=null}scheduleRaf(){this.rafId!==null||!this.running||!this.viewportVisible||this.isDocumentHidden()||typeof requestAnimationFrame>"u"||(this.rafId=requestAnimationFrame(this.onFrame))}cancelRaf(){this.rafId!==null&&typeof cancelAnimationFrame<"u"&&(cancelAnimationFrame(this.rafId),this.rafId=null)}onFrame=h(e=>{if(this.rafId=null,!this.running||!this.viewportVisible||this.isDocumentHidden())return;let t=this.targetFps<_t?1e3/this.targetFps:0;if(t>0&&this.lastRafTime>0&&e-this.lastRafTime<t-.5){this.scheduleRaf();return}this.rafTickCount+=1;let n=this.lastRafTime>0?Math.min(.1,Math.max(.001,(e-this.lastRafTime)/1e3)):1/this.targetFps;this.lastRafTime=e;let r=typeof performance<"u"?performance.now():e;this.renderOnce(n);let i=(typeof performance<"u"?performance.now():e)-r;this.frameSamples.push(i),this.frameSamples.length>120&&this.frameSamples.shift(),i>this.maxFrameMs&&(this.maxFrameMs=i),this.scheduleRaf()},"onFrame");renderOnce(e){if(!this.canvas)return;this.batcher.beginFrame(.028,.032,.078);let t=this.getDescriptor(this.activeScene),n=this.getOrCreateScene(this.activeScene);if(n.update(e),this.activeAtlas&&this.activeAtlas.sceneId===t.atlasId){this.batcher.bindAtlas(this.activeAtlas,this.activeTexture);let r=t.secondaryAtlasId&&this.secondaryAtlas?.sceneId===t.secondaryAtlasId?{atlas:this.secondaryAtlas,texture:this.secondaryTexture}:null,i=null;if(t.extraAtlasIds&&t.extraAtlasIds.length>0){i=new Map;for(let o of t.extraAtlasIds){let c=this.extraAtlases.get(o);c&&c.sceneId===o&&i.set(o,{atlas:c,texture:this.extraTextures.get(o)??null})}}n.render(this.batcher,this.activeAtlas,this.state,r,i,{bannerMode:this.layoutMode==="external",itemAtlas:this.itemAtlas,paperDollAtlas:this.paperDollAtlas?{atlas:this.paperDollAtlas,texture:this.paperDollTexture}:null})}else{this.loadingTime+=e;let r=Te[this.activeScene]??Te.idle;this.batcher.drawPlaceholderBackdrop(this.loadingTime,r.accent)}}syncLayout(){if(!this.canvas)return;if(this.layoutMode==="external"){(this.canvas.width!==480||this.canvas.height!==270)&&(this.canvas.width=480,this.canvas.height=270);let r=this.batcher.getWebGLContext();r&&r.viewport(0,0,480,270);return}let e=this.canvas.parentElement,t=e?e.clientWidth:typeof window<"u"?window.innerWidth:480,n=e?e.clientHeight:typeof window<"u"?window.innerHeight:270;t>0&&n>0&&this.batcher.resizeToContainer(t,n)}};var ii=Object.freeze([{zone:"combat",category:"flagship",status:"active",icon:"⚔",subtitle:"Boss Arena · Hi-Bit WebGL2 Combat"},{zone:"enhancing",category:"arcane",status:"active",icon:"✦",subtitle:"Arcane Sanctuary · Enhancement Altar"},{zone:"alchemy",category:"arcane",status:"active",icon:"⚗",subtitle:"Arcane Sanctuary · Emerald Cauldron"},{zone:"labyrinth",category:"arcane",status:"active",icon:"🏛",subtitle:"Arcane Sanctuary · Shroud Labyrinth"},{zone:"cheesesmithing",category:"production",status:"active",icon:"🔨",subtitle:"Indoor Workshop · Cheese Forge Anvil"},{zone:"crafting",category:"production",status:"active",icon:"🏹",subtitle:"Indoor Workshop · Artisan Workbench"},{zone:"tailoring",category:"production",status:"active",icon:"🧵",subtitle:"Indoor Workshop · Astral Spinning Loom"},{zone:"cooking",category:"production",status:"active",icon:"🍳",subtitle:"Indoor Workshop · Pixel Hearth Stove"},{zone:"brewing",category:"production",status:"active",icon:"🍵",subtitle:"Indoor Workshop · Jade Tea Kiln"},{zone:"milking",category:"gathering",status:"active",icon:"🥛",subtitle:"Wilds & Town · Sacred Pasture"},{zone:"foraging",category:"gathering",status:"active",icon:"🌿",subtitle:"Wilds & Town · Starlit Garden"},{zone:"woodcutting",category:"gathering",status:"active",icon:"🪓",subtitle:"Wilds & Town · Ancient Starlight Grove"},{zone:"market",category:"arcane",status:"active",icon:"⚖",subtitle:"Wilds & Town · Galactic Market Plaza"}]),Ft=class{static{h(this,"MiniOverworldDrawer")}callbacks;rootEl=null;open=!1;activeZone="idle";liveZone="idle";pinnedZone=null;cardButtons=new Map;cardBadges=new Map;constructor(e){this.callbacks=e}mount(e){if(this.rootEl)return;let t=document.createElement("div");t.id="mwi-pw-overworld-drawer",t.className="mwi-pw-overworld-backdrop",t.setAttribute("role","dialog"),t.setAttribute("aria-label","Mini-Overworld Map"),t.setAttribute("aria-hidden","true"),t.addEventListener("click",s=>{s.target===t&&this.close()});let n=document.createElement("div");n.className="mwi-pw-overworld-panel";let r=document.createElement("div");r.className="mwi-pw-overworld-header";let i=document.createElement("div"),o=document.createElement("div");o.className="mwi-pw-overworld-title",o.textContent="🗺 银河像素界 · MINI-OVERWORLD";let c=document.createElement("div");c.className="mwi-pw-overworld-sub",c.textContent="All 13 MWI Skill Scenes Active · 1:1 Auto-Synced with Live Activity",i.append(o,c);let l=document.createElement("button");l.type="button",l.className="mwi-pw-hud-btn mwi-pw-hud-btn-close",l.textContent="✕",l.title="Close Mini-Overworld",l.addEventListener("click",()=>this.close()),r.append(i,l);let d=document.createElement("div");d.className="mwi-pw-overworld-grid";for(let s of ii){let u=Te[s.zone],p=document.createElement("button");p.type="button",p.className=`mwi-pw-region-card mwi-pw-region-${s.status}`,p.setAttribute("data-overworld-zone",s.zone);let m=document.createElement("div");m.className="mwi-pw-region-top";let f=document.createElement("span");f.className="mwi-pw-region-name",f.textContent=`${s.icon} ${u.labelCn} · ${u.labelEn}`;let b=document.createElement("span");b.className="mwi-pw-region-badge mwi-pw-badge-active",b.textContent="ACTIVE",m.append(f,b);let g=document.createElement("div");g.className="mwi-pw-region-desc",g.textContent=s.subtitle,p.append(m,g),p.addEventListener("click",()=>{this.callbacks.onSelectZone(s.zone),this.close()}),this.cardButtons.set(s.zone,p),this.cardBadges.set(s.zone,b),d.appendChild(p)}n.append(r,d),t.appendChild(n),e.appendChild(t),this.rootEl=t,this.syncCards()}isOpen(){return this.open}openDrawer(){this.open=!0,this.rootEl?.classList.add("mwi-pw-overworld-open"),this.rootEl?.setAttribute("aria-hidden","false"),this.syncCards()}close(){this.open&&(this.open=!1,this.rootEl?.classList.remove("mwi-pw-overworld-open"),this.rootEl?.setAttribute("aria-hidden","true"),this.callbacks.onClose())}toggle(){return this.open?this.close():this.openDrawer(),this.open}setZones(e,t,n=null){this.activeZone=e,this.liveZone=t,this.pinnedZone=n,this.syncCards()}syncCards(){for(let[e,t]of this.cardButtons){let n=e===this.liveZone,r=this.pinnedZone!==null&&e===this.activeZone&&!n;t.classList.toggle("mwi-pw-region-selected",e===this.activeZone),t.classList.toggle("mwi-pw-region-live",n),t.classList.toggle("mwi-pw-region-preview",r);let i=this.cardBadges.get(e);i&&(n?(i.className="mwi-pw-region-badge mwi-pw-badge-live",i.textContent="LIVE"):r?(i.className="mwi-pw-region-badge mwi-pw-badge-preview",i.textContent="PREVIEW"):(i.className="mwi-pw-region-badge mwi-pw-badge-active",i.textContent="ACTIVE"))}}destroy(){this.cardButtons.clear(),this.cardBadges.clear(),this.rootEl?.remove(),this.rootEl=null}};var ln=105,cn=225,Ho=cn-ln,Ro=(ln+cn)/2,Bo=480/2,un=820,oi=220;function or(a,e,t){let n=t?.logicalWidth??480,r=t?.logicalHeight??270,i=t?.focalYMin??ln,o=t?.focalYMax??cn,c=Math.max(1,o-i),l=(i+o)/2,d=t?.focalCenterX??n/2,s=t?.desktopBreakpointPx??un,u=Math.max(1,Number.isFinite(a)?a:n),p=Math.max(1,Number.isFinite(e)?e:c),m=u>=s,f=p/c,b=n*f,g=r*f,v=p/2-l*f,w=p-g,x=Math.min(0,Math.max(w,v)),y=0,E=0,S=0,I=!1,A=!1,R=m?t?.clearZone:null;if(R&&Number.isFinite(R.left)&&Number.isFinite(R.right)){let k=Math.max(0,Math.min(u,R.left)),_=Math.max(k,Math.min(u,R.right)),P=_-k;if(P>=oi){A=!0,y=Math.min(b,P);let X=(k+_)/2;if(E=Math.max(0,Math.min(u-y,X-y/2)),b<=y)S=0;else{let Q=y/2-d*f,ee=y-b;S=Math.min(0,Math.max(ee,Q))}I=y<u-8}}if(!A)if(b<=u)y=b,E=(u-y)/2,S=0,I=m&&b<u-8;else{y=u,E=0;let k=y/2-d*f,_=y-b;S=Math.min(0,Math.max(_,k)),I=!1}let D=-x/f,C=(p-x)/f,T=-S/f,M=(y-S)/f;return{isDesktop:m,headerWidth:u,headerHeight:p,scale:f,canvasWidth:b,canvasHeight:g,viewportWidth:y,viewportLeft:E,canvasOffsetX:S,canvasOffsetY:x,visibleYMin:D,visibleYMax:C,visibleXMin:T,visibleXMax:M,edgeFeather:I,clearZoneApplied:A}}h(or,"computeBannerFraming");var si=Object.freeze({milking:"挤奶房",foraging:"采摘房",woodcutting:"伐木房",cheesesmithing:"奶酪锻造房",crafting:"制作房",tailoring:"缝纫房",cooking:"烹饪房",brewing:"冲泡房",alchemy:"炼金房",enhancing:"强化房"});function li(a){let e=`迷宫 F${a.floor}`;if(a.roomType==="combat"){let t=a.monsterName??a.monsterId??"迷宫怪物",n=a.monsterLevel!=null?` Lv.${a.monsterLevel}`:"",r=a.remainingSec!=null?` · ${Math.max(0,Math.round(a.remainingSec))}s`:"";return`${e} · ${t}${n}${r}`}if(a.roomType==="skilling"){let t=(a.skillZone&&si[a.skillZone])??"技能房",n=Math.round(a.roomProgress*100),r=a.remainingSec!=null?` · ${Math.max(0,Math.round(a.remainingSec))}s`:"";return`${e} · ${t} (${n}%${r})`}return a.roomType==="treasure"?`${e} · 宝藏房`:`${e} · 传送层 (→ F${a.floor+1})`}h(li,"formatLabyrinthHudSummary");var sr="mwi-pw-shell-style",ut="mwi-pw-top-controls",Le="mwi-pw-toggle-btn",ke="mwi-pw-buff-pill",St="mwi-pw-overlay",Ct="mwi-pw-banner-underlay",N="mwi-pw-compact-hud",dt="mwi-pw-buffs-expanded",ze="mwi-pw-hud-overlap",ct="mwi-pw-actions-awake",ci=24,ui=4e3,di='button, a, input, select, textarea, [role="button"], [class*="Header_myActions"], [class*="Header_communityBuffs"], [class*="Header_rightHeader"], [class*="Header_navLogoAndPlayerCount"], #mwi-pw-top-controls';function mi(a,e,t,n){if(!n)return!1;let r=n.width??n.right-n.left,i=n.height??n.bottom-n.top;if(r<=0||i<=0||e<n.left||e>n.right||t<n.top||t>n.bottom)return!1;let o=a&&typeof a.closest=="function"?a:a?.parentElement??null;return!(o&&typeof o.closest=="function"&&o.closest(di))}h(mi,"isBannerStageDoubleClickTarget");var lr=`
+`;
+  function compileShader(gl, type, source) {
+    const shader = gl.createShader(type);
+    if (!shader) return null;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      gl.deleteShader(shader);
+      return null;
+    }
+    return shader;
+  }
+  __name(compileShader, "compileShader");
+  function linkProgram(gl, vsSource, fsSource) {
+    const vs = compileShader(gl, gl.VERTEX_SHADER, vsSource);
+    const fs = compileShader(gl, gl.FRAGMENT_SHADER, fsSource);
+    if (!vs || !fs) {
+      if (vs) gl.deleteShader(vs);
+      if (fs) gl.deleteShader(fs);
+      return null;
+    }
+    const prog = gl.createProgram();
+    if (!prog) return null;
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      gl.deleteProgram(prog);
+      return null;
+    }
+    return prog;
+  }
+  __name(linkProgram, "linkProgram");
+  var WebGL2SpriteBatcher = class {
+    static {
+      __name(this, "WebGL2SpriteBatcher");
+    }
+    canvas = null;
+    gl = null;
+    ctx2d = null;
+    backend = "canvas2d";
+    layout = computeIntegerScale(LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    // WebGL2 resources
+    spriteProg = null;
+    rampProg = null;
+    fxProg = null;
+    quadVbo = null;
+    instanceVbo = null;
+    spriteVao = null;
+    fxVao = null;
+    uSpriteRes = null;
+    uSpriteTex = null;
+    uRampRes = null;
+    uRampTex = null;
+    uRampShadow = null;
+    uRampMid = null;
+    uRampHighlight = null;
+    singleInstanceData = new Float32Array(FLOATS_PER_INSTANCE);
+    rampScratchCanvas = null;
+    rampScratchCtx = null;
+    // FX uniform locations
+    fxUniforms = {};
+    // CPU-side batch buffers
+    alphaData = new Float32Array(MAX_INSTANCES * FLOATS_PER_INSTANCE);
+    alphaCount = 0;
+    addData = new Float32Array(MAX_INSTANCES * FLOATS_PER_INSTANCE);
+    addCount = 0;
+    itemData = new Float32Array(128 * FLOATS_PER_INSTANCE);
+    itemCount = 0;
+    // Canvas2D fallback command queue
+    c2dAlphaQueue = [];
+    c2dAddQueue = [];
+    c2dItemQueue = [];
+    activeAtlas = null;
+    activeTexture = null;
+    getBackend() {
+      return this.backend;
+    }
+    getWebGLContext() {
+      return this.gl;
+    }
+    getLayout() {
+      return this.layout;
+    }
+    mount(canvas) {
+      this.canvas = canvas;
+      canvas.width = LOGICAL_WIDTH;
+      canvas.height = LOGICAL_HEIGHT;
+      const gl = canvas.getContext("webgl2", {
+        alpha: false,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        preserveDrawingBuffer: true,
+        powerPreference: "default"
+      });
+      if (gl && this.initWebGL2(gl)) {
+        this.gl = gl;
+        this.ctx2d = null;
+        this.backend = "webgl2";
+      } else {
+        this.gl = null;
+        this.ctx2d = canvas.getContext("2d", { alpha: false });
+        if (this.ctx2d) {
+          this.ctx2d.imageSmoothingEnabled = false;
+        }
+        this.backend = "canvas2d";
+      }
+      return this.backend;
+    }
+    resizeToContainer(containerWidth, containerHeight) {
+      this.layout = computeIntegerScale(containerWidth, containerHeight);
+      if (this.canvas) {
+        if (this.canvas.width !== LOGICAL_WIDTH || this.canvas.height !== LOGICAL_HEIGHT) {
+          this.canvas.width = LOGICAL_WIDTH;
+          this.canvas.height = LOGICAL_HEIGHT;
+        }
+        this.canvas.style.width = `${this.layout.cssWidth}px`;
+        this.canvas.style.height = `${this.layout.cssHeight}px`;
+      }
+      if (this.gl) {
+        this.gl.viewport(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      }
+      return this.layout;
+    }
+    initWebGL2(gl) {
+      const spriteProg = linkProgram(gl, SPRITE_VS, SPRITE_FS);
+      const rampProg = linkProgram(gl, SPRITE_VS, RAMP_SPRITE_FS);
+      const fxProg = linkProgram(gl, FX_VS, FX_FS);
+      if (!spriteProg || !rampProg || !fxProg) {
+        if (spriteProg) gl.deleteProgram(spriteProg);
+        if (rampProg) gl.deleteProgram(rampProg);
+        if (fxProg) gl.deleteProgram(fxProg);
+        return false;
+      }
+      this.spriteProg = spriteProg;
+      this.rampProg = rampProg;
+      this.fxProg = fxProg;
+      this.uSpriteRes = gl.getUniformLocation(spriteProg, "u_resolution");
+      this.uSpriteTex = gl.getUniformLocation(spriteProg, "u_tex");
+      this.uRampRes = gl.getUniformLocation(rampProg, "u_resolution");
+      this.uRampTex = gl.getUniformLocation(rampProg, "u_tex");
+      this.uRampShadow = gl.getUniformLocation(rampProg, "u_shadow");
+      this.uRampMid = gl.getUniformLocation(rampProg, "u_mid");
+      this.uRampHighlight = gl.getUniformLocation(rampProg, "u_highlight");
+      for (const name of [
+        "u_time",
+        "u_resolution",
+        "u_arenaCenter",
+        "u_bossPos",
+        "u_playerPos",
+        "u_weaponGlow",
+        "u_bossAura",
+        "u_hitFlash",
+        "u_aoeActive",
+        "u_aoeProgress",
+        "u_aoeKind",
+        "u_aoeCenter",
+        "u_aoeRadius",
+        "u_runeIntensity",
+        "u_sconceIntensity",
+        "u_runeColor",
+        "u_primaryLightColor",
+        "u_secondaryLightColor"
+      ]) {
+        this.fxUniforms[name] = gl.getUniformLocation(fxProg, name);
+      }
+      const quadVerts = new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]);
+      this.quadVbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.quadVbo);
+      gl.bufferData(gl.ARRAY_BUFFER, quadVerts, gl.STATIC_DRAW);
+      this.instanceVbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceVbo);
+      gl.bufferData(
+        gl.ARRAY_BUFFER,
+        MAX_INSTANCES * FLOATS_PER_INSTANCE * 4,
+        gl.DYNAMIC_DRAW
+      );
+      this.spriteVao = gl.createVertexArray();
+      gl.bindVertexArray(this.spriteVao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.quadVbo);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      const stride = FLOATS_PER_INSTANCE * 4;
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceVbo);
+      gl.enableVertexAttribArray(1);
+      gl.vertexAttribPointer(1, 4, gl.FLOAT, false, stride, 0);
+      gl.vertexAttribDivisor(1, 1);
+      gl.enableVertexAttribArray(2);
+      gl.vertexAttribPointer(2, 4, gl.FLOAT, false, stride, 16);
+      gl.vertexAttribDivisor(2, 1);
+      gl.enableVertexAttribArray(3);
+      gl.vertexAttribPointer(3, 4, gl.FLOAT, false, stride, 32);
+      gl.vertexAttribDivisor(3, 1);
+      this.fxVao = gl.createVertexArray();
+      gl.bindVertexArray(this.fxVao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.quadVbo);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.bindVertexArray(null);
+      gl.bindBuffer(gl.ARRAY_BUFFER, null);
+      gl.viewport(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      return true;
+    }
+    beginFrame(r = 0.03, g = 0.04, b = 0.09) {
+      this.alphaCount = 0;
+      this.addCount = 0;
+      this.itemCount = 0;
+      this.c2dAlphaQueue.length = 0;
+      this.c2dAddQueue.length = 0;
+      this.c2dItemQueue.length = 0;
+      if (this.gl) {
+        this.gl.viewport(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+        this.gl.clearColor(r, g, b, 1);
+        this.gl.clear(this.gl.COLOR_BUFFER_BIT);
+      } else if (this.ctx2d) {
+        this.ctx2d.imageSmoothingEnabled = false;
+        this.ctx2d.fillStyle = `rgb(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)})`;
+        this.ctx2d.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      }
+    }
+    bindAtlas(atlas, texture) {
+      this.activeAtlas = atlas;
+      this.activeTexture = texture;
+    }
+    getActiveTexture() {
+      return this.activeTexture;
+    }
+    drawSprite(opts) {
+      if (!this.activeAtlas) return;
+      const manifest = this.activeAtlas.manifest;
+      const frame = manifest.frames[opts.frame];
+      if (!frame) return;
+      if (this.backend === "canvas2d") {
+        if (opts.additive) {
+          this.c2dAddQueue.push(opts);
+        } else {
+          this.c2dAlphaQueue.push(opts);
+        }
+        return;
+      }
+      const sx = opts.scaleX ?? 1;
+      const sy = opts.scaleY ?? 1;
+      const dw = Math.round(opts.w ?? frame.w * sx);
+      const dh = Math.round(opts.h ?? frame.h * sy);
+      const dx = Math.round(opts.x - frame.anchorX * dw);
+      const dy = Math.round(opts.y - frame.anchorY * dh);
+      const invW = 1 / manifest.width;
+      const invH = 1 / manifest.height;
+      let u0 = frame.x * invW;
+      const v0 = frame.y * invH;
+      let u1 = (frame.x + frame.w) * invW;
+      const v1 = (frame.y + frame.h) * invH;
+      if (opts.flipX) {
+        const tmp = u0;
+        u0 = u1;
+        u1 = tmp;
+      }
+      const buf = opts.additive ? this.addData : this.alphaData;
+      const count = opts.additive ? this.addCount : this.alphaCount;
+      if (count >= MAX_INSTANCES) return;
+      const base = count * FLOATS_PER_INSTANCE;
+      buf[base] = dx;
+      buf[base + 1] = dy;
+      buf[base + 2] = dw;
+      buf[base + 3] = dh;
+      buf[base + 4] = u0;
+      buf[base + 5] = v0;
+      buf[base + 6] = u1;
+      buf[base + 7] = v1;
+      buf[base + 8] = opts.r ?? 1;
+      buf[base + 9] = opts.g ?? 1;
+      buf[base + 10] = opts.b ?? 1;
+      buf[base + 11] = opts.a ?? 1;
+      if (opts.additive) {
+        this.addCount += 1;
+      } else {
+        this.alphaCount += 1;
+      }
+    }
+    drawRect(x, y, w, h, r, g, b, a = 1, additive = false) {
+      this.drawSprite({
+        frame: "white_px",
+        x: Math.round(x),
+        y: Math.round(y),
+        w: Math.max(0, Math.round(w)),
+        h: Math.max(0, Math.round(h)),
+        r,
+        g,
+        b,
+        a,
+        additive
+      });
+    }
+    drawPaperDollLayer(opts) {
+      const m = opts.atlas.manifest;
+      const f = m.frames[opts.frame];
+      if (!f) return;
+      this.flushAlpha();
+      const dw = Math.round(f.w * (opts.scaleX ?? 1));
+      const dh = Math.round(f.h * (opts.scaleY ?? 1));
+      const dx = Math.round(opts.x - f.anchorX * dw);
+      const dy = Math.round(opts.y - f.anchorY * dh);
+      const fl = opts.flash ?? 1;
+      const al = opts.alpha ?? 1;
+      if (this.gl && this.spriteVao && this.instanceVbo && opts.texture) {
+        const gl = this.gl;
+        const ramp = opts.colorRamp;
+        const prog = ramp ? this.rampProg : this.spriteProg;
+        if (!prog) return;
+        const iw = 1 / m.width, ih = 1 / m.height;
+        const u0 = (opts.flipX ? f.x + f.w : f.x) * iw, u1 = (opts.flipX ? f.x : f.x + f.w) * iw;
+        this.singleInstanceData.set([dx, dy, dw, dh, u0, f.y * ih, u1, (f.y + f.h) * ih, fl, fl, fl, al]);
+        gl.useProgram(prog);
+        gl.bindVertexArray(this.spriteVao);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, opts.texture);
+        gl.uniform1i(ramp ? this.uRampTex : this.uSpriteTex, 0);
+        gl.uniform2f(ramp ? this.uRampRes : this.uSpriteRes, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+        if (ramp) {
+          gl.uniform3fv(this.uRampShadow, ramp.shadow);
+          gl.uniform3fv(this.uRampMid, ramp.mid);
+          gl.uniform3fv(this.uRampHighlight, ramp.highlight);
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceVbo);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.singleInstanceData);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1);
+        gl.bindVertexArray(null);
+        return;
+      }
+      if (this.ctx2d) {
+        const ctx = this.ctx2d;
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.globalAlpha = al;
+        let src = opts.atlas.image, sx = f.x, sy = f.y;
+        if (opts.colorRamp && typeof document !== "undefined") {
+          const sc = this.rampScratchCanvas ?? (this.rampScratchCanvas = document.createElement("canvas"));
+          if (sc.width !== f.w || sc.height !== f.h) {
+            sc.width = f.w;
+            sc.height = f.h;
+          }
+          const sctx = this.rampScratchCtx ?? (this.rampScratchCtx = sc.getContext("2d", { willReadFrequently: true }));
+          if (sctx) {
+            sctx.clearRect(0, 0, f.w, f.h);
+            sctx.drawImage(opts.atlas.image, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
+            const id = sctx.getImageData(0, 0, f.w, f.h), px = id.data;
+            const { shadow: s, mid: md, highlight: h } = opts.colorRamp;
+            for (let i = 0; i < px.length; i += 4) {
+              if (px[i + 3] < 10) continue;
+              const l = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / 255;
+              if (l < 0.16) continue;
+              const t = Math.max(0, Math.min(1, (l - 0.25) / 0.72));
+              const a0 = t < 0.5 ? s : md, a1 = t < 0.5 ? md : h, u = t < 0.5 ? t * 2 : (t - 0.5) * 2;
+              for (let c = 0; c < 3; c++) px[i + c] = Math.min(255, Math.round((a0[c] + (a1[c] - a0[c]) * u) * 255));
+            }
+            sctx.putImageData(id, 0, 0);
+            src = sc;
+            sx = sy = 0;
+          }
+        }
+        if (opts.flipX) {
+          ctx.translate(dx + dw, dy);
+          ctx.scale(-1, 1);
+          ctx.drawImage(src, sx, sy, f.w, f.h, 0, 0, dw, dh);
+        } else {
+          ctx.drawImage(src, sx, sy, f.w, f.h, dx, dy, dw, dh);
+        }
+        ctx.restore();
+      }
+    }
+    flushAlpha() {
+      if (this.gl) {
+        this.flushWebGLBuffer(this.alphaData, this.alphaCount, false);
+        this.alphaCount = 0;
+      } else if (this.ctx2d) {
+        this.flushCanvas2DQueue(this.c2dAlphaQueue, false);
+        this.c2dAlphaQueue.length = 0;
+      }
+    }
+    flushAdditive() {
+      if (this.gl) {
+        this.flushWebGLBuffer(this.addData, this.addCount, true);
+        this.addCount = 0;
+      } else if (this.ctx2d) {
+        this.flushCanvas2DQueue(this.c2dAddQueue, true);
+        this.c2dAddQueue.length = 0;
+      }
+    }
+    /**
+     * Queues a dynamic 24x24 pixelized item sprite from `ItemPixelAtlas` for single-pass batched rendering.
+     */
+    drawItemSprite(opts) {
+      if (this.backend === "canvas2d") {
+        this.c2dItemQueue.push(opts);
+        return;
+      }
+      if (this.itemCount >= 128) return;
+      const { slot } = opts;
+      const dw = Math.round(opts.w ?? slot.w);
+      const dh = Math.round(opts.h ?? slot.h);
+      const ax = opts.anchorX ?? 0.5;
+      const ay = opts.anchorY ?? 0.5;
+      const dx = Math.round(opts.x - ax * dw);
+      const dy = Math.round(opts.y - ay * dh);
+      let u0 = slot.u0;
+      let u1 = slot.u1;
+      if (opts.flipX) {
+        u0 = slot.u1;
+        u1 = slot.u0;
+      }
+      const base = this.itemCount * FLOATS_PER_INSTANCE;
+      this.itemData[base] = dx;
+      this.itemData[base + 1] = dy;
+      this.itemData[base + 2] = dw;
+      this.itemData[base + 3] = dh;
+      this.itemData[base + 4] = u0;
+      this.itemData[base + 5] = slot.v0;
+      this.itemData[base + 6] = u1;
+      this.itemData[base + 7] = slot.v1;
+      this.itemData[base + 8] = opts.r ?? 1;
+      this.itemData[base + 9] = opts.g ?? 1;
+      this.itemData[base + 10] = opts.b ?? 1;
+      this.itemData[base + 11] = opts.a ?? 1;
+      this.itemCount += 1;
+    }
+    /**
+     * Flushes all queued dynamic item sprites in a single instanced WebGL2 draw call (or Canvas2D pass).
+     */
+    flushItems(itemAtlas) {
+      if (!itemAtlas) {
+        this.itemCount = 0;
+        this.c2dItemQueue.length = 0;
+        return;
+      }
+      if (this.gl) {
+        if (this.itemCount <= 0) return;
+        const itemTex = itemAtlas.syncWebGLTexture(this.gl);
+        if (itemTex) {
+          const prevTex = this.activeTexture;
+          this.activeTexture = itemTex;
+          this.flushWebGLBuffer(this.itemData, this.itemCount, false);
+          this.activeTexture = prevTex;
+        }
+        this.itemCount = 0;
+        return;
+      }
+      if (this.ctx2d && this.c2dItemQueue.length > 0) {
+        const surface = itemAtlas.getBackingCanvas();
+        if (surface) {
+          const ctx = this.ctx2d;
+          ctx.save();
+          ctx.imageSmoothingEnabled = false;
+          for (const opts of this.c2dItemQueue) {
+            const { slot } = opts;
+            const dw = Math.round(opts.w ?? slot.w);
+            const dh = Math.round(opts.h ?? slot.h);
+            const dx = Math.round(opts.x - (opts.anchorX ?? 0.5) * dw);
+            const dy = Math.round(opts.y - (opts.anchorY ?? 0.5) * dh);
+            ctx.globalAlpha = opts.a ?? 1;
+            if (opts.flipX) {
+              ctx.save();
+              ctx.translate(dx + dw, dy);
+              ctx.scale(-1, 1);
+              ctx.drawImage(surface, slot.x, slot.y, slot.w, slot.h, 0, 0, dw, dh);
+              ctx.restore();
+            } else {
+              ctx.drawImage(surface, slot.x, slot.y, slot.w, slot.h, dx, dy, dw, dh);
+            }
+          }
+          ctx.restore();
+        }
+        this.c2dItemQueue.length = 0;
+      }
+    }
+    /**
+     * Renders the Boss Arena Fragment Shader effects pass (rotating rune circle,
+     * floor cracks, 2D point lights, and AoE telegraph ring/sector).
+     */
+    drawArenaShaderFx(params) {
+      if (this.gl && this.fxProg && this.fxVao) {
+        const gl = this.gl;
+        gl.useProgram(this.fxProg);
+        gl.bindVertexArray(this.fxVao);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        gl.uniform1f(this.fxUniforms.u_time, params.time);
+        gl.uniform2f(this.fxUniforms.u_resolution, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+        gl.uniform2f(this.fxUniforms.u_arenaCenter, params.arenaCenterX, params.arenaCenterY);
+        gl.uniform2f(this.fxUniforms.u_bossPos, params.bossX, params.bossY);
+        gl.uniform2f(this.fxUniforms.u_playerPos, params.playerX, params.playerY);
+        gl.uniform3f(
+          this.fxUniforms.u_weaponGlow,
+          params.weaponGlowR,
+          params.weaponGlowG,
+          params.weaponGlowB
+        );
+        gl.uniform1f(this.fxUniforms.u_bossAura, params.bossAuraIntensity);
+        gl.uniform1f(this.fxUniforms.u_hitFlash, params.hitFlash);
+        gl.uniform1f(this.fxUniforms.u_aoeActive, params.aoeActive ? 1 : 0);
+        gl.uniform1f(this.fxUniforms.u_aoeProgress, params.aoeProgress);
+        gl.uniform1f(this.fxUniforms.u_aoeKind, params.aoeKind === "sector" ? 1 : 0);
+        gl.uniform2f(this.fxUniforms.u_aoeCenter, params.aoeCenterX, params.aoeCenterY);
+        gl.uniform1f(this.fxUniforms.u_aoeRadius, params.aoeRadius);
+        gl.uniform1f(this.fxUniforms.u_runeIntensity, params.runeIntensity ?? 1);
+        gl.uniform1f(this.fxUniforms.u_sconceIntensity, params.sconceIntensity ?? 1);
+        const rc = params.runeColor ?? [0.24, 0.74, 1];
+        const pc = params.primaryLightColor ?? [0.56, 0.24, 0.95];
+        const sc = params.secondaryLightColor ?? [0.18, 0.75, 1];
+        gl.uniform3f(this.fxUniforms.u_runeColor, rc[0], rc[1], rc[2]);
+        gl.uniform3f(this.fxUniforms.u_primaryLightColor, pc[0], pc[1], pc[2]);
+        gl.uniform3f(this.fxUniforms.u_secondaryLightColor, sc[0], sc[1], sc[2]);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.bindVertexArray(null);
+        return;
+      }
+      if (this.ctx2d) {
+        const ctx = this.ctx2d;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const pulse = 0.25 + 0.12 * Math.sin(params.time * 2.4);
+        ctx.strokeStyle = `rgba(92, 198, 255, ${pulse.toFixed(3)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(params.arenaCenterX, params.arenaCenterY, 76, 31, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        if (params.aoeActive) {
+          const rx = params.aoeRadius;
+          const ry = Math.round(params.aoeRadius / 2.35);
+          ctx.fillStyle = "rgba(155, 58, 235, 0.28)";
+          ctx.beginPath();
+          ctx.ellipse(params.aoeCenterX, params.aoeCenterY, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(255, 206, 72, 0.85)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(
+            params.aoeCenterX,
+            params.aoeCenterY,
+            Math.max(4, rx * params.aoeProgress),
+            Math.max(2, ry * params.aoeProgress),
+            0,
+            0,
+            Math.PI * 2
+          );
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+    /**
+     * Renders crisp placeholder starfield + card when viewing an upcoming non-combat scene.
+     */
+    drawPlaceholderBackdrop(time, accentHex) {
+      if (this.gl && this.fxProg && this.fxVao) {
+        this.drawArenaShaderFx({
+          time,
+          arenaCenterX: LOGICAL_WIDTH / 2,
+          arenaCenterY: LOGICAL_HEIGHT * 0.62,
+          bossX: LOGICAL_WIDTH / 2,
+          bossY: LOGICAL_HEIGHT * 0.44,
+          playerX: LOGICAL_WIDTH * 0.35,
+          playerY: LOGICAL_HEIGHT * 0.62,
+          weaponGlowR: 0.4,
+          weaponGlowG: 0.78,
+          weaponGlowB: 1,
+          bossAuraIntensity: 0.65,
+          hitFlash: 0,
+          aoeActive: false,
+          aoeProgress: 0,
+          aoeKind: "ring",
+          aoeCenterX: LOGICAL_WIDTH / 2,
+          aoeCenterY: LOGICAL_HEIGHT / 2,
+          aoeRadius: 60
+        });
+        return;
+      }
+      if (this.ctx2d) {
+        const ctx = this.ctx2d;
+        ctx.save();
+        ctx.strokeStyle = accentHex;
+        ctx.globalAlpha = 0.35;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT * 0.62, 92, 36, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    flushWebGLBuffer(data, count, additive) {
+      const gl = this.gl;
+      if (!gl || !this.spriteProg || !this.spriteVao || !this.instanceVbo || !this.activeTexture) {
+        return;
+      }
+      if (count <= 0) return;
+      gl.useProgram(this.spriteProg);
+      gl.bindVertexArray(this.spriteVao);
+      gl.enable(gl.BLEND);
+      if (additive) {
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+      } else {
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      }
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.activeTexture);
+      gl.uniform1i(this.uSpriteTex, 0);
+      gl.uniform2f(this.uSpriteRes, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceVbo);
+      gl.bufferSubData(
+        gl.ARRAY_BUFFER,
+        0,
+        data.subarray(0, count * FLOATS_PER_INSTANCE)
+      );
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
+      gl.bindVertexArray(null);
+    }
+    flushCanvas2DQueue(queue, additive) {
+      const ctx = this.ctx2d;
+      const atlas = this.activeAtlas;
+      if (!ctx || !atlas || queue.length === 0) return;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      if (additive) {
+        ctx.globalCompositeOperation = "lighter";
+      }
+      for (const opts of queue) {
+        const frame = atlas.manifest.frames[opts.frame];
+        if (!frame) continue;
+        const sx = opts.scaleX ?? 1;
+        const sy = opts.scaleY ?? 1;
+        const dw = Math.round(opts.w ?? frame.w * sx);
+        const dh = Math.round(opts.h ?? frame.h * sy);
+        const dx = Math.round(opts.x - frame.anchorX * dw);
+        const dy = Math.round(opts.y - frame.anchorY * dh);
+        ctx.globalAlpha = opts.a ?? 1;
+        if (opts.frame === "white_px") {
+          const r = Math.min(255, Math.round((opts.r ?? 1) * 255));
+          const g = Math.min(255, Math.round((opts.g ?? 1) * 255));
+          const b = Math.min(255, Math.round((opts.b ?? 1) * 255));
+          ctx.fillStyle = `rgb(${r},${g},${b})`;
+          ctx.fillRect(dx, dy, dw, dh);
+          continue;
+        }
+        if (opts.flipX) {
+          ctx.save();
+          ctx.translate(dx + dw, dy);
+          ctx.scale(-1, 1);
+          ctx.drawImage(atlas.image, frame.x, frame.y, frame.w, frame.h, 0, 0, dw, dh);
+          ctx.restore();
+        } else {
+          ctx.drawImage(atlas.image, frame.x, frame.y, frame.w, frame.h, dx, dy, dw, dh);
+        }
+      }
+      ctx.restore();
+    }
+    destroy() {
+      const gl = this.gl;
+      if (gl) {
+        if (this.spriteProg) gl.deleteProgram(this.spriteProg);
+        if (this.rampProg) gl.deleteProgram(this.rampProg);
+        if (this.fxProg) gl.deleteProgram(this.fxProg);
+        if (this.quadVbo) gl.deleteBuffer(this.quadVbo);
+        if (this.instanceVbo) gl.deleteBuffer(this.instanceVbo);
+        if (this.spriteVao) gl.deleteVertexArray(this.spriteVao);
+        if (this.fxVao) gl.deleteVertexArray(this.fxVao);
+      }
+      this.spriteProg = null;
+      this.rampProg = null;
+      this.fxProg = null;
+      this.rampScratchCanvas = null;
+      this.rampScratchCtx = null;
+      this.quadVbo = null;
+      this.instanceVbo = null;
+      this.spriteVao = null;
+      this.fxVao = null;
+      this.gl = null;
+      this.ctx2d = null;
+      this.canvas = null;
+      this.activeAtlas = null;
+      this.activeTexture = null;
+    }
+  };
+
+  // src/world/types.ts
+  var ISLAND_ZONES = [
+    {
+      id: "milking",
+      labelEn: "Pasture",
+      labelCn: "神圣牧场",
+      accent: "#8ad4ff",
+      nx: 98 / 640,
+      ny: 210 / 360
+    },
+    {
+      id: "foraging",
+      labelEn: "Garden",
+      labelCn: "星光花圃",
+      accent: "#9ef58c",
+      nx: 126 / 640,
+      ny: 152 / 360
+    },
+    {
+      id: "woodcutting",
+      labelEn: "Grove",
+      labelCn: "远古林地",
+      accent: "#5be095",
+      nx: 196 / 640,
+      ny: 122 / 360
+    },
+    {
+      id: "cheesesmithing",
+      labelEn: "Forge",
+      labelCn: "奶酪铁砧",
+      accent: "#ffad5c",
+      nx: 272 / 640,
+      ny: 112 / 360
+    },
+    {
+      id: "crafting",
+      labelEn: "Bench",
+      labelCn: "制作工台",
+      accent: "#e6c27a",
+      nx: 346 / 640,
+      ny: 112 / 360
+    },
+    {
+      id: "tailoring",
+      labelEn: "Loom",
+      labelCn: "缝纫纺车",
+      accent: "#ff9ed2",
+      nx: 420 / 640,
+      ny: 118 / 360
+    },
+    {
+      id: "cooking",
+      labelEn: "Hearth",
+      labelCn: "像素灶台",
+      accent: "#ff8a5b",
+      nx: 218 / 640,
+      ny: 178 / 360
+    },
+    {
+      id: "brewing",
+      labelEn: "Tea Kiln",
+      labelCn: "冲泡茶炉",
+      accent: "#7ce8d0",
+      nx: 258 / 640,
+      ny: 242 / 360
+    },
+    {
+      id: "alchemy",
+      labelEn: "Cauldron",
+      labelCn: "炼金坩埚",
+      accent: "#b48cff",
+      nx: 396 / 640,
+      ny: 178 / 360
+    },
+    {
+      id: "enhancing",
+      labelEn: "Altar",
+      labelCn: "强化祭坛",
+      accent: "#7efce0",
+      nx: 464 / 640,
+      ny: 174 / 360
+    },
+    {
+      id: "labyrinth",
+      labelEn: "Labyrinth",
+      labelCn: "迷宫石门",
+      accent: "#c792ff",
+      nx: 502 / 640,
+      ny: 136 / 360
+    },
+    {
+      id: "combat",
+      labelEn: "Boss Arena",
+      labelCn: "Boss 战阵",
+      accent: "#ff6b9d",
+      nx: 542 / 640,
+      ny: 210 / 360
+    },
+    {
+      id: "market",
+      labelEn: "Market",
+      labelCn: "银河交易所",
+      accent: "#f5c96b",
+      nx: 366 / 640,
+      ny: 246 / 360
+    }
+  ];
+  var ZONE_MAP = {
+    milking: ISLAND_ZONES[0],
+    foraging: ISLAND_ZONES[1],
+    woodcutting: ISLAND_ZONES[2],
+    cheesesmithing: ISLAND_ZONES[3],
+    crafting: ISLAND_ZONES[4],
+    tailoring: ISLAND_ZONES[5],
+    cooking: ISLAND_ZONES[6],
+    brewing: ISLAND_ZONES[7],
+    alchemy: ISLAND_ZONES[8],
+    enhancing: ISLAND_ZONES[9],
+    labyrinth: ISLAND_ZONES[10],
+    combat: ISLAND_ZONES[11],
+    market: ISLAND_ZONES[12],
+    idle: {
+      id: "idle",
+      labelEn: "Idle Camp",
+      labelCn: "星光营地",
+      accent: "#7ec8ff",
+      nx: 314 / 640,
+      ny: 198 / 360
+    }
+  };
+  function getZoneLabel(zone) {
+    const meta = ZONE_MAP[zone] ?? ZONE_MAP.idle;
+    return `${meta.labelCn} · ${meta.labelEn}`;
+  }
+  __name(getZoneLabel, "getZoneLabel");
+
+  // src/scenes/skilling-choreography.ts
+  function drawLabyrinthRoomOverlay(batcher, elapsed, labyrinth, doubleBurstTimer = 0) {
+    if (!labyrinth?.active || labyrinth.roomType !== "skilling") return;
+    batcher.drawRect(0, 0, LOGICAL_WIDTH, 22, 0.04, 0.04, 0.08, 0.62);
+    batcher.drawRect(0, LOGICAL_HEIGHT - 12, LOGICAL_WIDTH, 12, 0.04, 0.04, 0.08, 0.56);
+    batcher.drawRect(0, 22, 18, LOGICAL_HEIGHT - 34, 0.05, 0.05, 0.09, 0.68);
+    batcher.drawRect(LOGICAL_WIDTH - 18, 22, 18, LOGICAL_HEIGHT - 34, 0.05, 0.05, 0.09, 0.68);
+    for (let sy = 36; sy < LOGICAL_HEIGHT - 24; sy += 24) {
+      batcher.drawRect(2, sy, 14, 2, 0.14, 0.14, 0.22, 0.52);
+      batcher.drawRect(LOGICAL_WIDTH - 16, sy + 10, 14, 2, 0.14, 0.14, 0.22, 0.52);
+    }
+    const flL = 0.72 + 0.28 * Math.sin(elapsed * 11.2);
+    const flR = 0.72 + 0.28 * Math.cos(elapsed * 10.4 + 1.1);
+    const drawTorch = /* @__PURE__ */ __name((tx, ty, fl, warm) => {
+      batcher.drawRect(tx - 2, ty, 4, 14, 0.2, 0.16, 0.24, 0.96);
+      batcher.drawRect(tx - 4, ty - 2, 8, 3, 0.36, 0.3, 0.42, 0.96);
+      const fh = Math.round(6 + fl * 4);
+      if (warm) {
+        batcher.drawRect(tx - 8, ty - 14, 16, 15, 1, 0.48, 0.14, 0.28 * fl, true);
+        batcher.drawRect(tx - 3, ty - fh - 1, 6, fh, 1, 0.56, 0.18, 0.96);
+        batcher.drawRect(tx - 1, ty - fh + 1, 2, Math.max(2, fh - 3), 1, 0.92, 0.52, 1);
+      } else {
+        batcher.drawRect(tx - 8, ty - 14, 16, 15, 0.22, 0.8, 1, 0.28 * fl, true);
+        batcher.drawRect(tx - 3, ty - fh - 1, 6, fh, 0.26, 0.86, 1, 0.96);
+        batcher.drawRect(tx - 1, ty - fh + 1, 2, Math.max(2, fh - 3), 0.82, 0.98, 1, 1);
+      }
+    }, "drawTorch");
+    drawTorch(26, 112, flL, true);
+    drawTorch(LOGICAL_WIDTH - 26, 112, flR, false);
+    const barW = 160;
+    const barX = Math.floor((LOGICAL_WIDTH - barW) / 2);
+    const barY = 30;
+    const pct = Math.min(1, Math.max(0, labyrinth.roomProgress));
+    const boost = doubleBurstTimer > 0 ? 1 : 0;
+    batcher.drawRect(barX - 2, barY - 2, barW + 4, 9, 0.04, 0.04, 0.09, 0.92);
+    batcher.drawRect(
+      barX - 1,
+      barY - 1,
+      barW + 2,
+      7,
+      0.42 + boost * 0.58,
+      0.58 + boost * 0.34,
+      0.86 - boost * 0.48,
+      1
+    );
+    batcher.drawRect(barX, barY, barW, 5, 0.1, 0.09, 0.16, 1);
+    const fillW = Math.round(barW * pct);
+    if (fillW > 0) {
+      batcher.drawRect(
+        barX,
+        barY,
+        fillW,
+        5,
+        boost > 0 ? 1 : 0.92,
+        boost > 0 ? 0.86 : 0.68,
+        boost > 0 ? 0.3 : 0.24,
+        1
+      );
+      batcher.drawRect(barX, barY, fillW, 2, 1, 0.95, 0.62, 1);
+    }
+    if (doubleBurstTimer > 0) {
+      const a = Math.min(1, doubleBurstTimer / 0.55);
+      batcher.drawRect(barX - 6, barY - 6, barW + 12, 17, 1, 0.86, 0.28, 0.28 * a, true);
+    }
+  }
+  __name(drawLabyrinthRoomOverlay, "drawLabyrinthRoomOverlay");
+  function drawSkillingProgressBar(batcher, progress, pal) {
+    const barW = 184;
+    const barX = Math.floor((LOGICAL_WIDTH - barW) / 2);
+    const barY = LOGICAL_HEIGHT - 22;
+    batcher.drawRect(barX - 2, barY - 2, barW + 4, 10, 0.05, 0.05, 0.1, 0.92);
+    batcher.drawRect(barX - 1, barY - 1, barW + 2, 8, pal.primary[0] * 0.7, pal.primary[1] * 0.7, pal.primary[2] * 0.7, 1);
+    batcher.drawRect(barX, barY, barW, 6, 0.1, 0.09, 0.14, 1);
+    const fillW = Math.round(barW * progress);
+    if (fillW > 0) {
+      batcher.drawRect(barX, barY, fillW, 6, pal.bar[0], pal.bar[1], pal.bar[2], 1);
+      batcher.drawRect(barX, barY, fillW, 2, pal.barHighlight[0], pal.barHighlight[1], pal.barHighlight[2], 1);
+    }
+  }
+  __name(drawSkillingProgressBar, "drawSkillingProgressBar");
+  function drawSkillingShaderFx(batcher, time, cx, cy, bx, by, px, py, aura, hitFlash, pal, runeIntensity = 0, sconceIntensity = 0, weaponGlow = pal.secondary) {
+    batcher.drawArenaShaderFx({
+      time,
+      arenaCenterX: cx,
+      arenaCenterY: cy,
+      bossX: bx,
+      bossY: by,
+      playerX: px,
+      playerY: py,
+      weaponGlowR: weaponGlow[0],
+      weaponGlowG: weaponGlow[1],
+      weaponGlowB: weaponGlow[2],
+      bossAuraIntensity: aura,
+      hitFlash,
+      aoeActive: false,
+      aoeProgress: 0,
+      aoeKind: "ring",
+      aoeCenterX: cx,
+      aoeCenterY: cy,
+      aoeRadius: 48,
+      runeIntensity,
+      sconceIntensity,
+      runeColor: pal.primary,
+      primaryLightColor: pal.primary,
+      secondaryLightColor: pal.secondary
+    });
+  }
+  __name(drawSkillingShaderFx, "drawSkillingShaderFx");
+  var mkPal = /* @__PURE__ */ __name((p, s, b, bh, t) => Object.freeze({ primary: p, secondary: s, bar: b, barHighlight: bh, tint: t }), "mkPal");
+  var MATERIAL_TIER_PALETTES = Object.freeze({
+    standard: mkPal([1, 0.745, 0.42], [1, 0.965, 0.878], [0.92, 0.66, 0.32], [1, 0.965, 0.878], [1, 0.94, 0.84]),
+    verdant: mkPal([0.133, 0.773, 0.545], [0.831, 1, 0.933], [0.133, 0.773, 0.545], [0.831, 1, 0.933], [0.46, 0.96, 0.74]),
+    azure: mkPal([0.169, 0.584, 1], [0.847, 0.941, 1], [0.169, 0.584, 1], [0.847, 0.941, 1], [0.54, 0.86, 1]),
+    burble: mkPal([0.494, 0.247, 0.839], [0.89, 0.831, 1], [0.494, 0.247, 0.839], [0.89, 0.831, 1], [0.72, 0.54, 0.98]),
+    crimson: mkPal([0.851, 0.22, 0.282], [1, 0.831, 0.855], [0.851, 0.22, 0.282], [1, 0.831, 0.855], [0.98, 0.48, 0.54]),
+    arcane: mkPal([0.608, 0.365, 0.898], [0.784, 0.714, 1], [0.608, 0.365, 0.898], [0.784, 0.714, 1], [0.76, 0.62, 1]),
+    rainbow: mkPal([1, 0.42, 0.839], [0.392, 0.957, 1], [0.92, 0.44, 0.88], [0.392, 0.957, 1], [1, 0.84, 1]),
+    holy: mkPal([1, 0.616, 0.11], [1, 0.957, 0.831], [1, 0.616, 0.11], [1, 0.957, 0.831], [1, 0.86, 0.52]),
+    eternal: mkPal([0.306, 0.424, 0.949], [1, 0.847, 0.4], [0.306, 0.424, 0.949], [1, 0.847, 0.4], [0.58, 0.7, 1])
+  });
+  var ALCHEMY_COINIFY = mkPal([1, 0.84, 0.26], [1, 0.96, 0.64], [0.94, 0.74, 0.22], [1, 0.96, 0.68], [1, 0.9, 0.48]);
+  var ALCHEMY_DECOMPOSE = mkPal([0.74, 0.36, 1], [0.94, 0.66, 1], [0.64, 0.3, 0.94], [0.92, 0.76, 1], [0.84, 0.58, 1]);
+  function resolveSkillingPalette(tier, elapsed, fallback, alchemyMode) {
+    if (alchemyMode === "coinify") return ALCHEMY_COINIFY;
+    if (alchemyMode === "decompose") return ALCHEMY_DECOMPOSE;
+    if (alchemyMode === "transmute") return MATERIAL_TIER_PALETTES.verdant;
+    if (tier === "standard") return fallback;
+    if (tier === "rainbow") {
+      const r = 0.62 + 0.38 * Math.sin(elapsed * 3.4);
+      const g = 0.62 + 0.38 * Math.sin(elapsed * 3.4 + 2.094);
+      const b = 0.62 + 0.38 * Math.sin(elapsed * 3.4 + 4.188);
+      return {
+        primary: [r, g, b],
+        secondary: [Math.min(1, r + 0.25), Math.min(1, g + 0.25), Math.min(1, b + 0.25)],
+        bar: [r * 0.92, g * 0.92, b * 0.92],
+        barHighlight: [1, 0.96, 0.84],
+        tint: [Math.min(1, r + 0.2), Math.min(1, g + 0.2), Math.min(1, b + 0.2)]
+      };
+    }
+    return MATERIAL_TIER_PALETTES[tier];
+  }
+  __name(resolveSkillingPalette, "resolveSkillingPalette");
+  var CHOREOGRAPHY_BY_ZONE = {
+    brewing: "pour_stir",
+    alchemy: "pour_stir",
+    cooking: "toss_cook",
+    tailoring: "weave_stitch",
+    crafting: "carve_craft",
+    enhancing: "channel_cast",
+    woodcutting: "strike_forge",
+    combat: "strike_forge",
+    milking: "strike_forge",
+    foraging: "strike_forge"
+  };
+  function resolveSkillChoreography(zone, opts) {
+    if (zone === "cheesesmithing") return opts?.isCheesePress ? "press_cheese" : "strike_forge";
+    return CHOREOGRAPHY_BY_ZONE[zone] ?? "idle";
+  }
+  __name(resolveSkillChoreography, "resolveSkillChoreography");
+  var mkPose = /* @__PURE__ */ __name((choreography, frameIndex, bodyOffsetX, toolOffsetX, toolOffsetY, offHandOffsetX = 0, offHandOffsetY = 0, allowPropShake = false, allowImpactSparks = false) => ({
+    choreography,
+    frameIndex,
+    capeLagFrame: (frameIndex + 3) % 4,
+    bodyOffsetX,
+    bodyOffsetY: 0,
+    toolOffsetX,
+    toolOffsetY,
+    offHandOffsetX,
+    offHandOffsetY,
+    allowPropShake,
+    allowImpactSparks
+  }), "mkPose");
+  function sampleChoreographyPose(choreography, elapsed, cycle, isActing) {
+    if (!isActing || choreography === "idle") {
+      const bf = Math.floor(elapsed * 2.2) % 2 === 0 ? 0 : 1;
+      return mkPose("idle", bf, 0, 0, Math.round(Math.sin(elapsed * 2.4)));
+    }
+    const f = cycle.frameIndex;
+    switch (choreography) {
+      case "pour_stir": {
+        const pf = Math.sin(elapsed * 2.6) > 0.15 ? 2 : 3;
+        return mkPose(choreography, pf, 1, Math.round(Math.sin(elapsed * 3) * 4) + 3, Math.round(Math.sin(elapsed * 6) * 2) - 2, 0, Math.round(Math.cos(elapsed * 3)));
+      }
+      case "toss_cook": {
+        const fl = Math.max(0, Math.sin(elapsed * 5.2));
+        const cf = fl > 0.55 ? 1 : fl > 0.1 ? 2 : 3;
+        return mkPose(choreography, cf, fl > 0.55 ? 1 : 0, Math.round(Math.cos(elapsed * 5.2) * 2) + 2, -Math.round(fl * 7), 0, -Math.round(fl * 2));
+      }
+      case "weave_stitch": {
+        const o = Math.sin(elapsed * 5.8);
+        const wf = o > 0.35 ? 2 : o < -0.35 ? 0 : 3;
+        return mkPose(choreography, wf, Math.round(o), Math.round(o * 6) + 2, Math.round(Math.cos(elapsed * 2.9) * 2) - 1, Math.round(-o * 2));
+      }
+      case "carve_craft": {
+        const s = Math.sin(elapsed * 5.4);
+        const kf = s > 0.25 ? 2 : s < -0.4 ? 1 : 3;
+        return mkPose(choreography, kf, s > 0.25 ? 2 : 0, Math.round(s * 5) + 2, Math.round(s * 3), 1, 0, true, true);
+      }
+      case "press_cheese": {
+        const p = Math.sin(elapsed * 3);
+        const qf = p > 0.2 ? 2 : p < -0.3 ? 1 : 0;
+        return mkPose(choreography, qf, p > 0.2 ? 1 : 0, 2, Math.round(p * 4), 0, Math.round(p * 2));
+      }
+      case "channel_cast": {
+        const p = Math.sin(elapsed * 4.2);
+        return mkPose(choreography, p > 0 ? 1 : 3, 0, 3, -6 + Math.round(p * 2), -1, -4 + Math.round(Math.cos(elapsed * 4.2) * 2));
+      }
+      default:
+        return mkPose("strike_forge", f, cycle.lungeX, f === 1 ? -3 : f === 2 ? 6 : f === 3 ? 4 : 1, f === 1 ? -7 : f === 2 ? 3 : f === 3 ? 2 : 0, f === 2 ? -1 : 0, f === 1 ? -1 : 0, true, true);
+    }
+  }
+  __name(sampleChoreographyPose, "sampleChoreographyPose");
+  function computeActionCycle(progress, elapsed, completionTimer, isActive) {
+    if (!isActive) return { stage: "idle", frameIndex: 0, lungeX: 0, isImpactFrame: false, impactBucket: -1 };
+    if (completionTimer > 0.24) return { stage: "impact", frameIndex: 2, lungeX: 4, isImpactFrame: true, impactBucket: 99 };
+    if (completionTimer > 0) return { stage: "collect", frameIndex: 3, lungeX: 1, isImpactFrame: false, impactBucket: -1 };
+    const p = Math.min(1, Math.max(0, progress));
+    const phase = elapsed * 1.8;
+    const bucket = Math.floor(phase);
+    const frac = phase - bucket;
+    const rhythmicFrame = frac < 0.24 ? 0 : frac < 0.48 ? 1 : frac < 0.74 ? 2 : 3;
+    const rhythmicLunge = rhythmicFrame === 2 ? 3 : rhythmicFrame === 1 ? -1 : 0;
+    if (p < 0.2) {
+      const f = elapsed > 0 ? rhythmicFrame : p < 0.1 ? 0 : 1;
+      return {
+        stage: "windup",
+        frameIndex: f,
+        lungeX: elapsed > 0 ? rhythmicLunge : f === 1 ? -1 : 0,
+        isImpactFrame: elapsed > 0 && f === 2,
+        impactBucket: elapsed > 0 && f === 2 ? bucket : -1
+      };
+    }
+    if (p >= 0.92) {
+      const f = elapsed > 0 ? rhythmicFrame : 2;
+      return {
+        stage: "impact",
+        frameIndex: f,
+        lungeX: elapsed > 0 ? rhythmicLunge : 3,
+        isImpactFrame: f === 2,
+        impactBucket: f === 2 ? elapsed > 0 ? bucket : 98 : -1
+      };
+    }
+    return {
+      stage: "work",
+      frameIndex: rhythmicFrame,
+      lungeX: rhythmicLunge,
+      isImpactFrame: rhythmicFrame === 2,
+      impactBucket: rhythmicFrame === 2 ? bucket : -1
+    };
+  }
+  __name(computeActionCycle, "computeActionCycle");
+  function drawWorkstationItem(batcher, itemAtlas, itemHrid, opts) {
+    if (!itemAtlas || !itemHrid) return false;
+    const slot = itemAtlas.requestItem(itemHrid);
+    if (!slot) return false;
+    const sz = opts.size ?? 20;
+    const grounded = opts.grounded ?? false;
+    const bob = grounded ? opts.isImpact ? -1 : 0 : Math.round(Math.sin(opts.elapsed * 3.6) * 1.5) + (opts.isImpact ? -2 : 0);
+    const cx = Math.round(opts.x);
+    const cy = Math.round(opts.y + bob);
+    const boost = opts.flashBoost ?? 1;
+    const charge = Math.min(1, Math.max(0, opts.progress));
+    const glow = opts.glowColor ?? slot.palette.highlight;
+    if (grounded) {
+      batcher.drawRect(
+        cx - Math.floor(sz * 0.42),
+        Math.round(opts.y + Math.floor(sz * 0.36)),
+        Math.max(8, Math.round(sz * 0.84)),
+        3,
+        0.06,
+        0.05,
+        0.1,
+        0.42
+      );
+    }
+    if (charge > 0.04 || boost > 1.05) {
+      const baseGlow = grounded ? 0.08 : 0.14;
+      const a = Math.min(grounded ? 0.34 : 0.55, baseGlow + charge * (grounded ? 0.18 : 0.28) + (boost - 1) * 0.38);
+      batcher.drawRect(cx - Math.floor(sz / 2) - 2, cy - Math.floor(sz / 2) - 2, sz + 4, sz + 4, glow[0], glow[1], glow[2], a, true);
+    }
+    batcher.drawItemSprite({
+      slot,
+      x: cx,
+      y: cy,
+      w: sz,
+      h: sz,
+      r: boost,
+      g: boost,
+      b: boost
+    });
+    return true;
+  }
+  __name(drawWorkstationItem, "drawWorkstationItem");
+  var SkillingJuiceController = class {
+    static {
+      __name(this, "SkillingJuiceController");
+    }
+    completionTimer = 0;
+    propRecoilTimer = 0;
+    propFlashTimer = 0;
+    shakeTimer = 0;
+    shakeIntensity = 0;
+    doubleBurstTimer = 0;
+    burstKind = "spark";
+    burstTimer = 0;
+    burstDuration = 0.42;
+    lastImpactBucket = -1;
+    displayProgress = 0;
+    targetProgress = 0;
+    durationSec = 0;
+    progressActive = false;
+    hasSyncedProgress = false;
+    popups = [];
+    particles = [];
+    reset() {
+      this.completionTimer = this.propRecoilTimer = this.propFlashTimer = this.shakeTimer = this.shakeIntensity = this.burstTimer = this.doubleBurstTimer = 0;
+      this.lastImpactBucket = -1;
+      this.displayProgress = 0;
+      this.targetProgress = 0;
+      this.durationSec = 0;
+      this.progressActive = false;
+      this.hasSyncedProgress = false;
+      this.popups.length = 0;
+      this.particles.length = 0;
+    }
+    syncProgress(targetProgress, durationSec, isActive) {
+      const clamped = Math.min(0.999, Math.max(0, Number.isFinite(targetProgress) ? targetProgress : 0));
+      this.progressActive = isActive;
+      this.durationSec = Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 0;
+      if (!isActive) {
+        this.displayProgress = 0;
+        this.targetProgress = 0;
+        this.hasSyncedProgress = false;
+        return;
+      }
+      if (!this.hasSyncedProgress || clamped < this.targetProgress - 0.35 || Math.abs(clamped - this.displayProgress) > 0.45) {
+        this.displayProgress = clamped;
+        this.hasSyncedProgress = true;
+      }
+      this.targetProgress = clamped;
+    }
+    getDisplayProgress() {
+      return this.displayProgress;
+    }
+    getPopupCount() {
+      return this.popups.length;
+    }
+    getParticleCount() {
+      return this.particles.length;
+    }
+    getPopups() {
+      return this.popups;
+    }
+    addParticle(p, cap = 44) {
+      this.particles.push(p);
+      if (this.particles.length > cap) this.particles.splice(0, this.particles.length - cap);
+    }
+    spawnRadialParticles(cx, cy, count, primaryFrame, altFrame, cap = 44) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.PI * 2 * i / count;
+        const spd = 22 + i * 17 % 36;
+        this.particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 20,
+          life: 0,
+          maxLife: 0.45 + i % 3 * 0.14,
+          frame: i % 2 === 0 ? primaryFrame : altFrame
+        });
+      }
+      if (this.particles.length > cap) this.particles.splice(0, this.particles.length - cap);
+    }
+    update(dt, vyDamp = 1) {
+      this.completionTimer = Math.max(0, this.completionTimer - dt);
+      this.propRecoilTimer = Math.max(0, this.propRecoilTimer - dt);
+      this.propFlashTimer = Math.max(0, this.propFlashTimer - dt);
+      this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+      this.burstTimer = Math.max(0, this.burstTimer - dt);
+      this.doubleBurstTimer = Math.max(0, this.doubleBurstTimer - dt);
+      if (this.progressActive) {
+        if (this.durationSec > 0) {
+          this.displayProgress = (this.displayProgress + dt / this.durationSec) % 1;
+          const delta = this.targetProgress - this.displayProgress;
+          if (Math.abs(delta) < 0.35) {
+            this.displayProgress = Math.min(0.999, Math.max(0, this.displayProgress + delta * Math.min(1, dt * 4)));
+          }
+        } else {
+          this.displayProgress += (this.targetProgress - this.displayProgress) * Math.min(1, dt * 10);
+        }
+      } else {
+        this.displayProgress = 0;
+      }
+      for (let i = this.popups.length - 1; i >= 0; i--) {
+        const p = this.popups[i];
+        p.life += dt;
+        p.y -= 16 * dt;
+        if (p.life >= p.maxLife) this.popups.splice(i, 1);
+      }
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const p = this.particles[i];
+        p.life += dt;
+        if (p.life >= p.maxLife) {
+          this.particles.splice(i, 1);
+        } else {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (vyDamp !== 1) p.vy *= vyDamp;
+        }
+      }
+    }
+    renderParticles(batcher, tint, sx = 0, sy = 0) {
+      for (const p of this.particles) {
+        const alpha = Math.max(0, 1 - p.life / p.maxLife);
+        const isSteam = p.frame === "steam_puff";
+        const scale = isSteam ? 1.1 : 1.45;
+        batcher.drawSprite({
+          frame: p.frame,
+          x: Math.round(p.x + sx),
+          y: Math.round(p.y + sy),
+          scaleX: scale,
+          scaleY: scale,
+          r: isSteam ? 1 : Math.min(1, tint[0] * 1.15),
+          g: isSteam ? 1 : Math.min(1, tint[1] * 1.15),
+          b: isSteam ? 1 : Math.min(1, tint[2] * 1.15),
+          a: isSteam ? alpha : Math.min(1, alpha * 1.15),
+          additive: !isSteam
+        });
+      }
+    }
+    observeCycleImpact(cycle) {
+      if (cycle.isImpactFrame && cycle.impactBucket >= 0 && cycle.impactBucket !== this.lastImpactBucket) {
+        this.lastImpactBucket = cycle.impactBucket;
+        this.propRecoilTimer = Math.max(this.propRecoilTimer, 0.14);
+        this.propFlashTimer = Math.max(this.propFlashTimer, 0.1);
+        return true;
+      }
+      if (!cycle.isImpactFrame && cycle.stage === "windup") this.lastImpactBucket = -1;
+      return false;
+    }
+    triggerCompletion(opts) {
+      this.completionTimer = 0.56;
+      this.propRecoilTimer = 0.22;
+      this.propFlashTimer = 0.18;
+      let label = opts.yieldLabel;
+      let color = opts.color;
+      if (opts.enhancingOutcome === "success") {
+        this.burstKind = "celestial";
+        this.burstDuration = this.burstTimer = 0.58;
+        label = opts.enhancingLevel != null ? `+${opts.enhancingLevel}!` : "+1!";
+        color = [1, 0.9, 0.34];
+      } else if (opts.enhancingOutcome === "fail") {
+        this.burstKind = "crack";
+        this.burstDuration = this.burstTimer = 0.52;
+        this.shakeTimer = 0.28;
+        this.shakeIntensity = 2;
+        label = "FAIL";
+        color = [0.94, 0.42, 0.98];
+      } else {
+        this.burstKind = "spark";
+        this.burstDuration = this.burstTimer = 0.44;
+        label ||= opts.maxCount > 0 && opts.currentCount > 0 ? `${opts.currentCount}/${opts.maxCount}` : "+1";
+      }
+      let safeY = Math.max(66, Math.min(118, opts.anchorY));
+      for (const e of this.popups) {
+        if (Math.abs(e.y - safeY) < 12) safeY = Math.max(62, e.y - 12);
+      }
+      this.popups.push({
+        text: label.toUpperCase(),
+        x: Math.max(76, Math.min(404, opts.anchorX)),
+        y: safeY,
+        life: 0,
+        maxLife: 1.05,
+        color,
+        itemHrid: opts.itemHrid ?? null
+      });
+      if (this.popups.length > 5) this.popups.shift();
+    }
+    triggerDoubleProgress(anchorX, anchorY) {
+      this.doubleBurstTimer = 0.65;
+      this.completionTimer = Math.max(this.completionTimer, 0.5);
+      this.propFlashTimer = Math.max(this.propFlashTimer, 0.22);
+      this.burstKind = "spark";
+      this.burstDuration = this.burstTimer = 0.52;
+      this.popups.push({
+        text: "+2!",
+        x: Math.max(76, Math.min(404, anchorX)),
+        y: Math.max(54, Math.min(112, anchorY)),
+        life: 0,
+        maxLife: 1.15,
+        color: [1, 0.9, 0.3]
+      });
+      if (this.popups.length > 5) this.popups.shift();
+    }
+    getPropShakeX(elapsed) {
+      return this.propRecoilTimer > 0 ? Math.round(Math.sin(elapsed * 64) * 2) : 0;
+    }
+    getPropFlashBoost() {
+      return this.propFlashTimer > 0 ? 1 + this.propFlashTimer / 0.18 * 0.38 : 1;
+    }
+    getScreenShake(elapsed) {
+      return this.shakeTimer > 0 && this.shakeIntensity > 0 ? [Math.round(Math.sin(elapsed * 78) * this.shakeIntensity), Math.round(Math.cos(elapsed * 62) * this.shakeIntensity * 0.5)] : [0, 0];
+    }
+    renderBurst(batcher, cx, cy, tint, extras) {
+      if (this.burstTimer <= 0) return;
+      const idx = Math.floor(Math.min(0.999, Math.max(0, 1 - this.burstTimer / this.burstDuration)) * 4);
+      const isSpark = this.burstKind === "spark";
+      const s = this.burstKind === "celestial" ? 1.9 : 1.8;
+      batcher.drawSprite({
+        frame: `burst_${this.burstKind}_${idx}`,
+        x: Math.round(cx),
+        y: Math.round(cy),
+        scaleX: s,
+        scaleY: s,
+        r: isSpark ? Math.min(1, tint[0] * 1.15) : 1,
+        g: isSpark ? Math.min(1, tint[1] * 1.15) : 1,
+        b: isSpark ? Math.min(1, tint[2] * 1.15) : 1,
+        a: 1,
+        additive: true
+      });
+      void extras;
+    }
+    renderPopups(batcher, itemAtlas) {
+      for (const p of this.popups) {
+        const alpha = Math.min(1, Math.max(0, 1 - Math.max(0, p.life - 0.55) / (p.maxLife - 0.55)));
+        const glyphs = [...p.text].filter((ch) => /[0-9+\-!/CRITKMFAL]/.test(ch));
+        let gx = Math.round(p.x - glyphs.length * 7 / 2);
+        const gy = Math.round(p.y);
+        if (p.itemHrid && itemAtlas) {
+          const slot = itemAtlas.requestItem(p.itemHrid);
+          if (slot) {
+            batcher.drawItemSprite({
+              slot,
+              x: gx - 10,
+              y: gy + 3,
+              w: 16,
+              h: 16,
+              a: alpha
+            });
+          }
+        }
+        for (const ch of glyphs) {
+          batcher.drawSprite({ frame: `glyph_${ch}`, x: gx, y: gy, r: p.color[0], g: p.color[1], b: p.color[2], a: alpha });
+          gx += 7;
+        }
+      }
+    }
+  };
+
+  // src/scenes/paper-doll.ts
+  var PAPER_DOLL_LAYER_ORDER = Object.freeze([
+    "back",
+    "base_body",
+    "legs",
+    "feet",
+    "body",
+    "hands",
+    "head",
+    "hand_items"
+  ]);
+  var PAPER_DOLL_FRAME_KINEMATICS = Object.freeze([
+    Object.freeze({ headDx: 0, headDy: 0, frontHandX: 8, frontHandY: -18, backHandX: -9, backHandY: -18 }),
+    Object.freeze({ headDx: -1, headDy: -1, frontHandX: 5, frontHandY: -25, backHandX: -10, backHandY: -20 }),
+    Object.freeze({ headDx: 2, headDy: 1, frontHandX: 12, frontHandY: -17, backHandX: -7, backHandY: -19 }),
+    Object.freeze({ headDx: 1, headDy: 0, frontHandX: 10, frontHandY: -16, backHandX: -8, backHandY: -18 })
+  ]);
+  var VISIBLE_WEARABLE_SLOTS = Object.freeze([
+    "back",
+    "head",
+    "body",
+    "legs",
+    "hands",
+    "feet",
+    "main_hand",
+    "off_hand"
+  ]);
+  function clamp012(v) {
+    return v < 0 ? 0 : v > 1 ? 1 : v;
+  }
+  __name(clamp012, "clamp01");
+  function computeThreeStopColorRamp(palette) {
+    const [pr, pg, pb] = palette.primary;
+    const shadow = Object.freeze([
+      clamp012(pr * 0.44),
+      clamp012(pg * 0.48 + 0.01),
+      clamp012(pb * 0.62 + 0.06)
+    ]);
+    const mid = Object.freeze([clamp012(pr), clamp012(pg), clamp012(pb)]);
+    const highlight = Object.freeze([
+      clamp012(Math.max(palette.highlight[0], pr * 0.74 + 0.28)),
+      clamp012(Math.max(palette.highlight[1], pg * 0.74 + 0.24)),
+      clamp012(Math.min(1, pb * 0.68 + 0.16))
+    ]);
+    return Object.freeze({ shadow, mid, highlight });
+  }
+  __name(computeThreeStopColorRamp, "computeThreeStopColorRamp");
+  function resolveEnhancementAuraTier(level) {
+    const n = typeof level === "number" && Number.isFinite(level) ? Math.floor(level) : 0;
+    if (n >= 16) return "prismatic";
+    if (n >= 12) return "golden";
+    if (n >= 7) return "azure";
+    return "none";
+  }
+  __name(resolveEnhancementAuraTier, "resolveEnhancementAuraTier");
+  function inferHeadArchetype(itemHrid) {
+    const slug = normalizeItemSlug(itemHrid) ?? "";
+    if (!slug) return "hat";
+    if (/(?:chef|cook|baker|toque)/.test(slug)) return "chef";
+    if (/(?:crown|tiara|circlet|diadem|halo)/.test(slug)) return "crown";
+    if (/(?:hood|cowl|cloak|shroud|veil|bandana)/.test(slug)) return "hood";
+    if (/(?:helm|helmet|plate|visage|greathelm|coif|mask|knight)/.test(slug)) return "helm";
+    return "hat";
+  }
+  __name(inferHeadArchetype, "inferHeadArchetype");
+  function inferTorsoArchetype(itemHrid) {
+    const slug = normalizeItemSlug(itemHrid) ?? "";
+    if (!slug) return "plate";
+    if (/(?:robe|vestment|silk|linen|cotton|mage|wizard|sorcerer|arcane|priest|apron|tunic|cloak|shirt)/.test(slug)) {
+      return "robe";
+    }
+    return "plate";
+  }
+  __name(inferTorsoArchetype, "inferTorsoArchetype");
+  function buildPaperDollLayers(equipment, activeToolHrid) {
+    const s = equipment?.slots ?? {};
+    const hand = activeToolHrid ? { itemHrid: activeToolHrid, enhancementLevel: findSlotEnhancement(s, activeToolHrid) } : s.main_hand;
+    const byId = {
+      back: s.back,
+      legs: s.legs,
+      feet: s.feet,
+      body: s.body,
+      hands: s.hands,
+      head: s.head,
+      hand_items: hand ?? s.off_hand
+    };
+    return PAPER_DOLL_LAYER_ORDER.map((id, zIndex) => {
+      const e = byId[id];
+      return Object.freeze({ id, zIndex, itemHrid: e?.itemHrid ?? null, enhancementLevel: e?.enhancementLevel ?? 0 });
+    });
+  }
+  __name(buildPaperDollLayers, "buildPaperDollLayers");
+  function findSlotEnhancement(slots, itemHrid) {
+    for (const entry of Object.values(slots)) {
+      if (entry && entry.itemHrid === itemHrid) return entry.enhancementLevel;
+    }
+    return 0;
+  }
+  __name(findSlotEnhancement, "findSlotEnhancement");
+  function hasPaperDollEquipment(equipment, activeToolHrid) {
+    if (activeToolHrid) return true;
+    if (!equipment?.slots) return false;
+    for (const slotId of VISIBLE_WEARABLE_SLOTS) {
+      if (equipment.slots[slotId]?.itemHrid) return true;
+    }
+    return false;
+  }
+  __name(hasPaperDollEquipment, "hasPaperDollEquipment");
+  var FALLBACK_PALETTES = [
+    [/celestial|starlight|eternal|astral|cosmic/, [0.36, 0.56, 0.98]],
+    [/holy|radiant|sun|gold|solar|paladin/, [0.96, 0.78, 0.3]],
+    [/crimson|infernal|ruby|red|flame|fire|dragon/, [0.84, 0.26, 0.3]],
+    [/burble|purple|arcane|void|shadow|amethyst/, [0.56, 0.34, 0.88]],
+    [/azure|frost|ice|sapphire|aqua|cobalt/, [0.24, 0.62, 0.96]],
+    [/verdant|emerald|nature|jade|forest|bamboo/, [0.22, 0.76, 0.48]],
+    [/chef|linen|cotton|silk|white|milk/, [0.9, 0.92, 0.96]],
+    [/leather|beast|hide|brown|wood|oak|birch/, [0.58, 0.38, 0.24]]
+  ];
+  function fallbackPaletteForSlug(itemHrid, defaultPrimary) {
+    const s = (normalizeItemSlug(itemHrid) ?? "").toLowerCase();
+    let p = defaultPrimary;
+    for (const [re, rgb] of FALLBACK_PALETTES) {
+      if (re.test(s)) {
+        p = rgb;
+        break;
+      }
+    }
+    return {
+      primary: p,
+      highlight: [Math.min(1, p[0] * 0.7 + 0.3), Math.min(1, p[1] * 0.7 + 0.3), Math.min(1, p[2] * 0.7 + 0.3)],
+      shadow: [p[0] * 0.52, p[1] * 0.52, p[2] * 0.52]
+    };
+  }
+  __name(fallbackPaletteForSlug, "fallbackPaletteForSlug");
+  function resolvePalette(itemHrid, itemAtlas, defaultPrimary) {
+    if (itemHrid && itemAtlas) {
+      const extracted = itemAtlas.getItemPalette(itemHrid);
+      if (extracted) return extracted;
+    }
+    return fallbackPaletteForSlug(itemHrid, defaultPrimary);
+  }
+  __name(resolvePalette, "resolvePalette");
+  function renderPaperDollHero(batcher, opts) {
+    const { equipment, itemAtlas, activeToolHrid } = opts;
+    if (!hasPaperDollEquipment(equipment, activeToolHrid)) {
+      return false;
+    }
+    const slots = equipment?.slots ?? {};
+    const t = opts.elapsed;
+    const flash = opts.flash ?? 1;
+    const alpha = opts.alpha ?? 1;
+    const sy = opts.scaleY ?? 1;
+    const dir = opts.flipX ? -1 : 1;
+    const acting = Boolean(opts.isActing);
+    const swing = opts.swingPhase ?? 0;
+    const choreography = opts.choreography ?? (acting ? "strike_forge" : "idle");
+    const synthCycle = computeActionCycle(swing, t, 0, acting);
+    const pose = sampleChoreographyPose(choreography, t, synthCycle, acting);
+    const frameIdx = opts.frameIndex ?? pose.frameIndex;
+    const capeIdx = pose.capeLagFrame;
+    const kin = PAPER_DOLL_FRAME_KINEMATICS[frameIdx];
+    const px = Math.round(opts.x + dir * (opts.choreography ? pose.bodyOffsetX : 0));
+    const py = Math.round(opts.y + pose.bodyOffsetY);
+    const pdBinding = opts.paperDollAtlas ?? null;
+    const hasHiBitAtlas = Boolean(pdBinding?.atlas?.manifest?.frames?.hero_base_f0) && typeof batcher.drawPaperDollLayer === "function";
+    const layers = buildPaperDollLayers(equipment, activeToolHrid);
+    if (hasHiBitAtlas && pdBinding) {
+      const draw = /* @__PURE__ */ __name((frame, colorRamp, ox = 0, oy = 0) => {
+        batcher.drawPaperDollLayer({
+          atlas: pdBinding.atlas,
+          texture: pdBinding.texture,
+          frame,
+          x: px + dir * ox,
+          y: py + Math.round(oy * sy),
+          scaleY: sy,
+          flipX: opts.flipX,
+          flash,
+          alpha,
+          colorRamp
+        });
+      }, "draw");
+      const rampOf = /* @__PURE__ */ __name((hrid, def) => computeThreeStopColorRamp(resolvePalette(hrid, itemAtlas, def)), "rampOf");
+      for (const layer of layers) {
+        if (layer.id === "back" && slots.back?.itemHrid) draw(`layer_cape_f${capeIdx}`, rampOf(slots.back.itemHrid, [0.58, 0.24, 0.34]));
+        else if (layer.id === "base_body") draw(`hero_base_f${frameIdx}`, null);
+        else if (layer.id === "legs") draw(`layer_legs_f${frameIdx}`, rampOf(slots.legs?.itemHrid, [0.28, 0.34, 0.5]));
+        else if (layer.id === "feet") draw(`layer_feet_f${frameIdx}`, rampOf(slots.feet?.itemHrid, [0.42, 0.28, 0.2]));
+        else if (layer.id === "body") draw(`layer_torso_${inferTorsoArchetype(slots.body?.itemHrid)}_f${frameIdx}`, rampOf(slots.body?.itemHrid, [0.34, 0.48, 0.76]));
+        else if (layer.id === "hands") draw(`layer_hands_f${frameIdx}`, rampOf(slots.hands?.itemHrid, [0.48, 0.44, 0.58]));
+        else if (layer.id === "head" && slots.head?.itemHrid) draw(`layer_head_${inferHeadArchetype(slots.head.itemHrid)}`, rampOf(slots.head.itemHrid, [0.42, 0.52, 0.78]), kin.headDx, kin.headDy);
+        else if (layer.id === "hand_items") renderHandItemSockets(batcher, opts, px, py, sy, dir, flash, alpha, kin, pose);
+      }
+    } else {
+      renderLoadingFallback(batcher, opts, px, py, sy, dir, flash, alpha, kin, pose);
+    }
+    const toolEnh = activeToolHrid ? findSlotEnhancement(slots, activeToolHrid) : 0;
+    const bestEnh = Math.max(
+      toolEnh,
+      equipment?.weaponEnhancement ?? 0,
+      equipment?.maxEnhancement ?? 0
+    );
+    const auraTier = resolveEnhancementAuraTier(bestEnh);
+    if (auraTier !== "none") {
+      drawEnhancementAura(batcher, px, py - Math.round(24 * sy), t, auraTier, alpha);
+    }
+    return true;
+  }
+  __name(renderPaperDollHero, "renderPaperDollHero");
+  function renderHandItemSockets(batcher, opts, px, py, sy, dir, flash, alpha, kin, pose) {
+    const { equipment, itemAtlas, activeToolHrid } = opts;
+    if (!itemAtlas) return;
+    const slots = equipment?.slots ?? {};
+    const drawSock = /* @__PURE__ */ __name((hrid, ox, oy, sz) => {
+      const slot = hrid ? itemAtlas.requestItem(hrid) : null;
+      if (slot) {
+        batcher.drawItemSprite({
+          slot,
+          x: px + dir * ox,
+          y: py + Math.round(oy * sy),
+          w: sz,
+          h: sz,
+          flipX: opts.flipX,
+          r: flash,
+          g: flash,
+          b: flash,
+          a: alpha
+        });
+      }
+    }, "drawSock");
+    if (!activeToolHrid) drawSock(slots.off_hand?.itemHrid, kin.backHandX + pose.offHandOffsetX - 3, kin.backHandY + pose.offHandOffsetY, 16);
+    drawSock(activeToolHrid ?? slots.main_hand?.itemHrid, kin.frontHandX + pose.toolOffsetX + 4, kin.frontHandY + pose.toolOffsetY - 2, 18);
+  }
+  __name(renderHandItemSockets, "renderHandItemSockets");
+  function renderLoadingFallback(batcher, opts, px, py, sy, dir, flash, alpha, kin, pose) {
+    const body = resolvePalette(opts.equipment?.slots?.body?.itemHrid, opts.itemAtlas, [0.34, 0.48, 0.72]).primary;
+    const o = [0.06, 0.075, 0.13];
+    const boxes = [
+      [-6, -40, 12, 12, o],
+      [-5, -39, 10, 10, [0.95, 0.8, 0.66]],
+      [-7, -28, 14, 15, o],
+      [-6, -27, 12, 13, body],
+      [-6, -13, 5, 11, o],
+      [1, -13, 5, 11, o]
+    ];
+    for (const [ox, oy, w, h, c] of boxes) {
+      batcher.drawRect(dir === 1 ? px + ox : px - ox - w, py + Math.round(oy * sy), w, Math.max(1, Math.round(h * sy)), c[0] * flash, c[1] * flash, c[2] * flash, alpha, false);
+    }
+    renderHandItemSockets(batcher, opts, px, py, sy, dir, flash, alpha, kin, pose);
+  }
+  __name(renderLoadingFallback, "renderLoadingFallback");
+  function drawEnhancementAura(batcher, cx, cy, t, tier, alpha) {
+    const n = tier === "prismatic" ? 7 : tier === "golden" ? 5 : 4;
+    const spd = tier === "prismatic" ? 3.2 : 2.2;
+    const rx = tier === "prismatic" ? 18 : 15;
+    const ry = tier === "prismatic" ? 22 : 18;
+    for (let i = 0; i < n; i++) {
+      const a = t * spd + i * Math.PI * 2 / n;
+      const tw = (0.55 + 0.45 * Math.sin(t * 7 + i * 2.1)) * alpha * 0.9;
+      const [r, g, b] = tier === "azure" ? i % 2 ? [0.68, 0.44, 1] : [0.38, 0.76, 1] : tier === "golden" ? i % 2 ? [1, 0.38, 0.28] : [1, 0.84, 0.26] : [0.62 + 0.38 * Math.sin(t * 4.2 + i * 1.1), 0.62 + 0.38 * Math.sin(t * 4.2 + i * 1.1 + 2.094), 0.62 + 0.38 * Math.sin(t * 4.2 + i * 1.1 + 4.188)];
+      const sz = tier === "prismatic" && i % 2 === 0 ? 3 : 2;
+      batcher.drawRect(Math.round(cx + Math.cos(a) * rx), Math.round(cy + Math.sin(a) * ry), sz, sz, r, g, b, tw, true);
+    }
+  }
+  __name(drawEnhancementAura, "drawEnhancementAura");
+
+  // src/scenes/arcane-sanctuary.ts
+  var ARCANE_VARIANTS = Object.freeze({
+    enhancing: {
+      zone: "enhancing",
+      centerProp: "altar_enhancing",
+      centerPropY: 204,
+      heroToolPrefix: "hero_enhancing",
+      runeColor: [0.76, 0.44, 1],
+      primaryLight: [0.98, 0.76, 0.28],
+      secondaryLight: [0.68, 0.36, 1],
+      sparkFrame: "spark_gold",
+      secondarySparkFrame: "spark_violet",
+      barColor: [0.66, 0.38, 0.96],
+      barHighlight: [1, 0.84, 0.36],
+      completionGlyph: "1"
+    },
+    alchemy: {
+      zone: "alchemy",
+      centerProp: "cauldron_alchemy",
+      centerPropY: 204,
+      heroToolPrefix: "hero_alchemy",
+      runeColor: [0.24, 0.88, 0.58],
+      primaryLight: [0.22, 0.92, 0.56],
+      secondaryLight: [0.96, 0.62, 0.24],
+      sparkFrame: "spark_emerald",
+      secondarySparkFrame: "bubble_emerald",
+      barColor: [0.18, 0.76, 0.48],
+      barHighlight: [0.62, 1, 0.78],
+      completionGlyph: "1"
+    },
+    labyrinth: {
+      zone: "labyrinth",
+      centerProp: "portal_labyrinth",
+      centerPropY: 198,
+      runeColor: [0.28, 0.74, 1],
+      primaryLight: [0.46, 0.32, 0.98],
+      secondaryLight: [0.24, 0.84, 1],
+      sparkFrame: "spark_cyan",
+      secondarySparkFrame: "spark_violet",
+      barColor: [0.34, 0.62, 0.98],
+      barHighlight: [0.74, 0.92, 1],
+      completionGlyph: "1"
+    }
+  });
+  var ArcaneSanctuaryScene = class {
+    static {
+      __name(this, "ArcaneSanctuaryScene");
+    }
+    atlasId = "arcane-sanctuary";
+    variant;
+    elapsed = 0;
+    lastCompletionCount = 0;
+    lastDoubleProgressSeq = 0;
+    ambientTimer = 0;
+    juice = new SkillingJuiceController();
+    constructor(zone) {
+      this.variant = ARCANE_VARIANTS[zone];
+    }
+    getZone() {
+      return this.variant.zone;
+    }
+    getParticleCount() {
+      return this.juice.getParticleCount();
+    }
+    getPopupCount() {
+      return this.juice.getPopupCount();
+    }
+    enter(state) {
+      this.elapsed = 0;
+      this.ambientTimer = 0;
+      this.lastCompletionCount = state.completionCount;
+      this.lastDoubleProgressSeq = state.labyrinth?.doubleProgressSeq ?? 0;
+      this.juice.reset();
+      const active = state.zone !== "idle" && (state.progress > 1e-3 || Boolean(state.actionHrid));
+      this.juice.syncProgress(state.progress, state.skilling?.durationSec ?? 0, active);
+      if (this.variant.zone === "labyrinth" && state.labyrinth?.roomType === "treasure") {
+        this.juice.triggerCompletion({
+          anchorX: 240,
+          anchorY: 88,
+          yieldLabel: "+1!",
+          currentCount: 1,
+          maxCount: 1,
+          enhancingOutcome: "success",
+          color: [1, 0.9, 0.34]
+        });
+        this.juice.spawnRadialParticles(240, 148, 28, "spark_gold", "spark_cyan", 48);
+      }
+    }
+    exit() {
+      this.juice.reset();
+    }
+    getFallbackPalette() {
+      const v = this.variant;
+      return { primary: v.primaryLight, secondary: v.secondaryLight, bar: v.barColor, barHighlight: v.barHighlight, tint: v.runeColor };
+    }
+    onStateUpdate(state) {
+      const sk = state.skilling;
+      const active = state.zone !== "idle" && (state.progress > 1e-3 || this.juice.completionTimer > 0 || Boolean(state.actionHrid));
+      this.juice.syncProgress(state.progress, sk?.durationSec ?? 0, active);
+      const outcome = sk?.enhancingOutcome ?? "none";
+      const outcomeFired = this.variant.zone === "enhancing" && outcome !== "none";
+      if (state.completionCount > this.lastCompletionCount || outcomeFired) {
+        this.lastCompletionCount = state.completionCount;
+        const pal = resolveSkillingPalette(
+          sk?.tierPalette ?? "standard",
+          this.elapsed,
+          this.getFallbackPalette(),
+          this.variant.zone === "alchemy" ? sk?.alchemyMode : null
+        );
+        this.juice.triggerCompletion({
+          anchorX: 240,
+          anchorY: 96,
+          yieldLabel: sk?.recentYieldLabel ?? null,
+          currentCount: sk?.currentCount ?? state.currentCount ?? 0,
+          maxCount: sk?.maxCount ?? state.maxCount ?? 0,
+          enhancingOutcome: this.variant.zone === "enhancing" ? outcome : "none",
+          enhancingLevel: sk?.enhancingLevel ?? null,
+          color: pal.barHighlight,
+          itemHrid: sk?.targetItemHrid ?? null
+        });
+        this.juice.spawnRadialParticles(240, 144, outcome === "success" ? 20 : 16, this.variant.sparkFrame, this.variant.secondarySparkFrame, 48);
+      } else if (state.completionCount < this.lastCompletionCount) {
+        this.lastCompletionCount = state.completionCount;
+      }
+      const dblSeq = state.labyrinth?.doubleProgressSeq ?? 0;
+      if (dblSeq > this.lastDoubleProgressSeq) {
+        this.lastDoubleProgressSeq = dblSeq;
+        this.juice.triggerDoubleProgress(240, 82);
+        this.juice.spawnRadialParticles(240, 148, 24, "spark_gold", this.variant.sparkFrame, 48);
+      }
+    }
+    update(dtSec) {
+      const dt = Math.min(0.05, Math.max(0, dtSec));
+      this.elapsed += dt;
+      this.juice.update(dt, 0.98);
+      this.ambientTimer += dt;
+      if (this.ambientTimer >= 0.24) {
+        this.ambientTimer = 0;
+        const seed = Math.floor(this.elapsed * 13);
+        this.juice.addParticle({
+          x: 240 + seed * 37 % 44 - 22,
+          y: this.variant.zone === "alchemy" ? 166 : 156,
+          vx: (seed % 7 - 3) * 3,
+          vy: -18 - seed % 14,
+          life: 0,
+          maxLife: 0.95,
+          frame: this.variant.zone === "alchemy" ? "bubble_emerald" : this.variant.sparkFrame
+        }, 48);
+      }
+    }
+    render(batcher, _atlas, state, _secondary, extras, options) {
+      const t = this.elapsed;
+      const v = this.variant;
+      const rawProgress = Math.min(1, Math.max(0, state.progress));
+      const channeling = rawProgress > 1e-3 || this.juice.completionTimer > 0 || state.zone !== "idle" && Boolean(state.actionHrid);
+      this.juice.syncProgress(rawProgress, state.skilling?.durationSec ?? 0, channeling);
+      const progress = this.juice.getDisplayProgress();
+      const pulse = 0.65 + 0.35 * Math.sin(t * 3.2);
+      const pal = resolveSkillingPalette(
+        state.skilling?.tierPalette ?? "standard",
+        t,
+        this.getFallbackPalette(),
+        v.zone === "alchemy" ? state.skilling?.alchemyMode : null
+      );
+      const cycle = computeActionCycle(progress, t, this.juice.completionTimer, channeling);
+      if (this.juice.observeCycleImpact(cycle)) {
+        this.juice.spawnRadialParticles(240, 148, 10, v.sparkFrame, v.secondarySparkFrame, 48);
+      }
+      const [sx, sy] = this.juice.getScreenShake(t);
+      batcher.drawSprite({ frame: "backdrop_sanctum", x: sx, y: sy });
+      batcher.drawSprite({ frame: "sanctum_floor", x: 240 + sx, y: 202 + sy });
+      batcher.flushAlpha();
+      batcher.drawSprite({
+        frame: "sanctum_rune_ring",
+        x: 240 + sx,
+        y: 200 + sy,
+        r: pal.primary[0],
+        g: pal.primary[1],
+        b: pal.primary[2],
+        a: 0.45 + 0.25 * Math.sin(t * 2.6) + this.juice.completionTimer * 0.4,
+        additive: true
+      });
+      batcher.flushAdditive();
+      const heroX = 178 + sx;
+      const heroY = 208 + sy;
+      drawSkillingShaderFx(
+        batcher,
+        t,
+        240 + sx,
+        202 + sy,
+        240 + sx,
+        148 + sy,
+        heroX + 12,
+        heroY - 26,
+        1.05 + progress * 0.45 + this.juice.completionTimer * 0.85,
+        this.juice.propFlashTimer * 1.6,
+        pal,
+        1,
+        v.zone === "labyrinth" ? 1.15 : 0.75
+      );
+      const torchFrame = Math.floor(t * 6) % 2 === 0 ? "torch_blue_0" : "torch_blue_1";
+      if (v.zone === "alchemy") {
+        batcher.drawSprite({ frame: "shelf_potions", x: 86 + sx, y: 184 + sy });
+        batcher.drawSprite({ frame: "shelf_potions", x: 394 + sx, y: 184 + sy, flipX: true });
+      } else {
+        batcher.drawSprite({ frame: torchFrame, x: 96 + sx, y: 192 + sy });
+        batcher.drawSprite({ frame: torchFrame, x: 384 + sx, y: 192 + sy, flipX: true });
+      }
+      batcher.drawSprite({ frame: "hero_shadow", x: heroX + 2, y: heroY + 2 });
+      batcher.drawSprite({ frame: "hero_shadow", x: 240 + sx, y: 206 + sy, scaleX: 2, scaleY: 1 });
+      const isTreasureRoom = v.zone === "labyrinth" && state.labyrinth?.roomType === "treasure";
+      const isDescendRoom = v.zone === "labyrinth" && (state.labyrinth?.roomType === "descend" || state.labyrinth?.roomType === "portal");
+      const propShakeX = this.juice.getPropShakeX(t);
+      const flashBoost = this.juice.getPropFlashBoost();
+      if (isTreasureRoom) {
+        const cx = 240 + sx + propShakeX;
+        const cy = 200 + sy;
+        batcher.drawRect(cx - 44, cy - 8, 88, 12, 0.14, 0.14, 0.22, 0.96);
+        batcher.drawRect(cx - 36, cy - 14, 72, 7, 0.22, 0.22, 0.34, 0.96);
+        batcher.drawRect(cx - 36, cy - 14, 72, 2, 0.96, 0.8, 0.3, 0.85);
+        batcher.drawRect(cx - 24, cy - 36, 48, 22, 0.42, 0.22, 0.1, 1);
+        batcher.drawRect(cx - 24, cy - 36, 48, 3, 0.98, 0.82, 0.28, 1);
+        batcher.drawRect(cx - 24, cy - 17, 48, 3, 0.98, 0.82, 0.28, 1);
+        batcher.drawRect(cx - 24, cy - 36, 3, 22, 0.98, 0.82, 0.28, 1);
+        batcher.drawRect(cx + 21, cy - 36, 3, 22, 0.98, 0.82, 0.28, 1);
+        batcher.drawRect(cx - 24, cy - 52, 48, 12, 0.34, 0.17, 0.08, 1);
+        batcher.drawRect(cx - 24, cy - 52, 48, 3, 0.98, 0.84, 0.34, 1);
+        batcher.drawRect(cx - 20, cy - 41, 40, 7, 1, 0.9, 0.4, 0.95);
+        batcher.drawRect(cx - 4, cy - 34, 8, 9, 1, 0.86, 0.32, 1);
+        batcher.drawRect(cx - 2, cy - 32, 4, 4, 0.34, 0.98, 0.92, 1);
+        const pillarPulse = 0.72 + 0.28 * Math.sin(t * 5.2);
+        batcher.drawRect(cx - 22, cy - 140, 44, 108, 1, 0.84, 0.26, 0.18 * pillarPulse, true);
+        batcher.drawRect(cx - 10, cy - 148, 20, 114, 1, 0.94, 0.54, 0.28 * pillarPulse, true);
+        for (let i = 0; i < 8; i++) {
+          const lx = cx - 34 + (i * 19 + Math.floor(t * 14)) % 68;
+          const ly = cy - 118 + (i * 23 + Math.floor(t * 36)) % 88;
+          batcher.drawRect(lx, ly, 3, 3, 1, 0.92, 0.36, 0.92, true);
+        }
+      } else {
+        batcher.drawSprite({
+          frame: v.centerProp,
+          x: 240 + sx + propShakeX,
+          y: v.centerPropY + sy,
+          r: flashBoost,
+          g: flashBoost,
+          b: flashBoost
+        });
+        if (isDescendRoom) {
+          const cx = 240 + sx;
+          const cy = 204 + sy;
+          for (let step = 0; step < 4; step++) {
+            const sw = 62 - step * 12;
+            const syStep = cy - 6 + step * 4;
+            batcher.drawRect(cx - Math.floor(sw / 2), syStep, sw, 3, 0.12 + step * 0.04, 0.2 + step * 0.08, 0.34 + step * 0.1, 0.92);
+          }
+          const swirl = 0.65 + 0.35 * Math.sin(t * 4.4);
+          batcher.drawRect(cx - 26, cy - 2, 52, 8, 0.2, 0.82, 1, 0.32 * swirl, true);
+          batcher.drawRect(cx - 14, cy, 28, 4, 0.68, 0.98, 1, 0.62 * swirl, true);
+        }
+      }
+      const itemAtlas = options?.itemAtlas ?? null;
+      const bobY = v.zone === "enhancing" ? Math.round(Math.sin(t * 3.4) * 4 - progress * 8) : 0;
+      const boost = this.juice.completionTimer > 0 ? 1.38 : 1 + progress * 0.2;
+      const drewArcaneItem = (v.zone === "enhancing" || v.zone === "alchemy") && drawWorkstationItem(batcher, itemAtlas, state.skilling?.targetItemHrid, {
+        x: 240 + sx + propShakeX,
+        y: v.zone === "enhancing" ? 122 + sy + bobY : 154 + sy,
+        progress,
+        elapsed: t,
+        isImpact: cycle.isImpactFrame,
+        flashBoost: boost,
+        glowColor: pal.barHighlight,
+        size: 24
+      });
+      if (v.zone === "enhancing" && !drewArcaneItem) {
+        const tier = state.skilling?.tierPalette ?? "standard";
+        const mix = tier === "standard" ? 0 : 0.34;
+        batcher.drawSprite({
+          frame: Math.floor(t * 4.5) % 2 === 0 ? "item_levitate_0" : "item_levitate_1",
+          x: 240 + sx + propShakeX,
+          y: 122 + sy + bobY,
+          r: (1 - mix + pal.tint[0] * mix) * boost,
+          g: (1 - mix + pal.tint[1] * mix) * boost,
+          b: (1 - mix + pal.tint[2] * mix) * boost
+        });
+      }
+      const drewPaperDoll = renderPaperDollHero(batcher, {
+        x: heroX,
+        y: heroY,
+        elapsed: t,
+        equipment: state.equipment,
+        itemAtlas,
+        paperDollAtlas: options?.paperDollAtlas ?? null,
+        choreography: resolveSkillChoreography(v.zone),
+        activeToolHrid: channeling ? state.skilling?.activeToolHrid ?? null : null,
+        swingPhase: channeling ? cycle.frameIndex / 3 : 0,
+        isActing: channeling
+      });
+      if (!drewPaperDoll) {
+        const capeFrame = Math.floor(t * 5) % 2 === 0 ? "hero_cape_0" : "hero_cape_1";
+        const bodyFrame = channeling ? v.heroToolPrefix ? `${v.heroToolPrefix}_${cycle.frameIndex}` : Math.floor(t * 4) % 2 === 0 ? "hero_work_0" : "hero_work_1" : Math.floor(t * 2.2) % 2 === 0 ? "hero_idle_0" : "hero_idle_1";
+        batcher.drawSprite({ frame: capeFrame, x: heroX + cycle.lungeX, y: heroY });
+        batcher.drawSprite({ frame: bodyFrame, x: heroX + cycle.lungeX, y: heroY });
+      }
+      if (!options?.bannerMode) drawSkillingProgressBar(batcher, progress, pal);
+      drawLabyrinthRoomOverlay(batcher, t, state.labyrinth, this.juice.doubleBurstTimer);
+      this.juice.renderPopups(batcher, itemAtlas);
+      batcher.flushAlpha();
+      batcher.flushItems?.(itemAtlas);
+      if (channeling) {
+        const startX = heroX + 18 + cycle.lungeX;
+        const startY = heroY - 34;
+        const endX = 240 + sx + propShakeX;
+        const endY = v.zone === "enhancing" ? 124 + sy + bobY : v.zone === "alchemy" ? 162 + sy : 148 + sy;
+        const midX = (startX + endX) * 0.5;
+        const midY = Math.min(startY, endY) - 10 + Math.sin(t * 14) * 3;
+        const arcSteps = 9;
+        for (let i = 0; i <= arcSteps; i++) {
+          const u = i / arcSteps;
+          const inv = 1 - u;
+          const bx = inv * inv * startX + 2 * inv * u * midX + u * u * endX;
+          const by = inv * inv * startY + 2 * inv * u * midY + u * u * endY;
+          const jitter = i === 0 || i === arcSteps ? 0 : Math.sin(t * 28 + i * 1.9) * 3;
+          const s = 0.72 + Math.sin(u * Math.PI) * 0.45 + (cycle.isImpactFrame ? 0.22 : 0);
+          batcher.drawSprite({
+            frame: i % 2 === 0 ? v.sparkFrame : v.secondarySparkFrame,
+            x: Math.round(bx),
+            y: Math.round(by + jitter),
+            scaleX: s,
+            scaleY: s,
+            r: Math.min(1, pal.barHighlight[0] * 1.15),
+            g: Math.min(1, pal.barHighlight[1] * 1.15),
+            b: Math.min(1, pal.barHighlight[2] * 1.15),
+            a: 0.72 + 0.28 * pulse,
+            additive: true
+          });
+        }
+      }
+      if (v.zone === "enhancing" && (this.juice.completionTimer > 0 || progress > 0.72)) {
+        batcher.drawSprite({
+          frame: Math.floor(t * 14) % 2 === 0 ? "lightning_arc_0" : "lightning_arc_1",
+          x: 240 + sx,
+          y: 122 + sy,
+          a: this.juice.completionTimer > 0 ? 0.95 : 0.45 * pulse,
+          additive: true
+        });
+      }
+      this.juice.renderBurst(batcher, 240 + sx, 146 + sy, pal.tint, extras);
+      this.juice.renderParticles(batcher, pal.tint, sx, sy);
+      batcher.flushAdditive();
+    }
+  };
+
+  // src/scenes/ability-vfx.ts
+  var ALL_VFX_ARCHETYPES = Object.freeze([
+    "vine_snare",
+    "slash_flurry",
+    "projectile_volley",
+    "sky_fall",
+    "breath_beam",
+    "shockwave_aoe",
+    "heal_aura",
+    "curse_mark"
+  ]);
+  var ALL_VFX_FLIPBOOKS = Object.freeze([
+    "vfx_vine_eruption",
+    "vfx_toxic_bloom",
+    "vfx_crescent_slash",
+    "vfx_lightning_rift",
+    "vfx_void_vortex",
+    "vfx_fire_blast",
+    "vfx_frost_nova",
+    "vfx_heal_pillar",
+    "vfx_meteor_impact",
+    "vfx_dragon_beam",
+    "vfx_arrow_barrage",
+    "vfx_hit_spark"
+  ]);
+  var DOMAIN_DIM_COOLDOWN_SEC = 3;
+  var DOMAIN_DIM_DURATION_SEC = 0.12;
+  var IMPACT_FLASH_DURATION_SEC = 0.03;
+  var HEAVY_CRIT_DAMAGE_THRESHOLD = 800;
+  var VFX_FLIPBOOK_META = Object.freeze({
+    vfx_vine_eruption: { frameCount: 8, fps: 12 },
+    vfx_toxic_bloom: { frameCount: 8, fps: 12 },
+    vfx_crescent_slash: { frameCount: 8, fps: 16 },
+    vfx_lightning_rift: { frameCount: 8, fps: 15 },
+    vfx_void_vortex: { frameCount: 10, fps: 14 },
+    vfx_fire_blast: { frameCount: 8, fps: 14 },
+    vfx_frost_nova: { frameCount: 8, fps: 14 },
+    vfx_heal_pillar: { frameCount: 8, fps: 12 },
+    vfx_meteor_impact: { frameCount: 8, fps: 12 },
+    vfx_dragon_beam: { frameCount: 8, fps: 14 },
+    vfx_arrow_barrage: { frameCount: 8, fps: 14 },
+    vfx_hit_spark: { frameCount: 6, fps: 16 }
+  });
+  var BOLD_AOE_FLIPBOOKS = /* @__PURE__ */ new Set([
+    "vfx_crescent_slash",
+    "vfx_void_vortex",
+    "vfx_meteor_impact",
+    "vfx_lightning_rift"
+  ]);
+  function getFlipbookRenderScale(flipbook, tier, isCrit = false) {
+    if (flipbook === "vfx_hit_spark") {
+      return isCrit ? 1.5 : 1.25;
+    }
+    if (tier >= 3) {
+      return isCrit ? 2 : 1.85;
+    }
+    if (BOLD_AOE_FLIPBOOKS.has(flipbook)) {
+      return isCrit ? 1.95 : 1.8;
+    }
+    return isCrit ? 1.65 : 1.5;
+  }
+  __name(getFlipbookRenderScale, "getFlipbookRenderScale");
+  function getTravelBeamPalette(combatStyle, fallbackSpec) {
+    switch (combatStyle) {
+      case "magic_nature":
+        return { outer: [0.18, 0.98, 0.44], core: [0.92, 1, 0.94] };
+      case "magic_fire":
+        return { outer: [1, 0.46, 0.14], core: [1, 0.96, 0.8] };
+      case "magic_water":
+        return { outer: [0.2, 0.84, 1], core: [0.92, 0.99, 1] };
+      case "ranged":
+        return { outer: [1, 0.86, 0.34], core: [1, 1, 0.96] };
+      default:
+        return {
+          outer: fallbackSpec?.primary ?? [0.24, 0.92, 0.54],
+          core: [1, 1, 0.96]
+        };
+    }
+  }
+  __name(getTravelBeamPalette, "getTravelBeamPalette");
+  function makeSpec(archetype, flipbook, tier, primary, secondary, duration, selfTarget = false) {
+    const meta = VFX_FLIPBOOK_META[flipbook];
+    return {
+      archetype,
+      flipbook,
+      frameCount: meta.frameCount,
+      fps: meta.fps,
+      tier,
+      selfTarget,
+      primary,
+      secondary,
+      duration
+    };
+  }
+  __name(makeSpec, "makeSpec");
+  var ABILITY_VFX_RULES = [
+    // 1. vfx_vine_eruption (Nature Entangle / Nature's Veil / Thorns)
+    {
+      pattern: /(?:entangle|vine|root|thorn|natures?[_ ]?veil|缠绕|荆棘|藤蔓|根须|自然之幕)/i,
+      spec: makeSpec("vine_snare", "vfx_vine_eruption", 2, [0.18, 0.88, 0.42], [0.64, 1, 0.48], 1.05)
+    },
+    // 2. vfx_toxic_bloom (Toxic Pollen / Poison / Venom)
+    {
+      pattern: /(?:toxic[_ ]?pollen|toxic|poison|venom|spore|毒粉|中毒|剧毒|毒孢)/i,
+      spec: makeSpec("curse_mark", "vfx_toxic_bloom", 2, [0.64, 0.24, 0.92], [0.56, 1, 0.24], 1.02)
+    },
+    // 3. vfx_heal_pillar (Quick Aid / Heal / Group Heal / Shield / Speed Aura / Buffs)
+    {
+      pattern: /(?:quick[_ ]?aid|快速治疗术|heal|mend|revive|shield(?![_ ]*bash)|speed[_ ]?aura|速度光环|aura|toughness|frenzy|precision|berserk|elusiveness|spike[_ ]?shell|elemental[_ ]?affinity|arcane[_ ]?reflection|治疗|群体治疗|复苏|复活|护盾|光环|增益|坚韧|狂暴|精准)/i,
+      spec: makeSpec("heal_aura", "vfx_heal_pillar", 2, [0.24, 0.94, 0.62], [1, 0.92, 0.56], 0.98, true)
+    },
+    // 4. vfx_meteor_impact (Meteor Shower / Earthquake / Stomp)
+    {
+      pattern: /(?:meteor[_ ]?shower|meteor|流星雨|流星)/i,
+      spec: makeSpec("sky_fall", "vfx_meteor_impact", 3, [1, 0.52, 0.16], [1, 0.92, 0.44], 1.15)
+    },
+    {
+      pattern: /(?:earthquake|地震)/i,
+      spec: makeSpec("shockwave_aoe", "vfx_meteor_impact", 3, [0.96, 0.48, 0.18], [1, 0.86, 0.42], 1.12)
+    },
+    {
+      pattern: /(?:stomp|tremor|slam|践踏|震荡|重踏)/i,
+      spec: makeSpec("shockwave_aoe", "vfx_meteor_impact", 2, [0.96, 0.56, 0.22], [1, 0.88, 0.52], 0.92)
+    },
+    // 5. vfx_lightning_rift (Smite / Lightning / Thunder)
+    {
+      pattern: /(?:smite|lightning|thunder|雷击|闪电|天罚|落雷)/i,
+      spec: makeSpec("sky_fall", "vfx_lightning_rift", 2, [0.28, 0.78, 1], [0.94, 0.98, 1], 0.92)
+    },
+    // 6. vfx_dragon_beam (Dragonbreath / Beam / Laser)
+    {
+      pattern: /(?:dragon[_ ]?breath|龙息)/i,
+      spec: makeSpec("breath_beam", "vfx_dragon_beam", 3, [0.98, 0.36, 0.2], [1, 0.92, 0.52], 1.12)
+    },
+    {
+      pattern: /(?:breath|beam|laser|ray|吐息|射线|激光)/i,
+      spec: makeSpec("breath_beam", "vfx_dragon_beam", 2, [0.96, 0.44, 0.24], [1, 0.9, 0.54], 0.96)
+    },
+    // 7. vfx_frost_nova (Blizzard / Frost Nova / Water Strike / Ice Spear)
+    {
+      pattern: /(?:blizzard|暴风雪)/i,
+      spec: makeSpec("sky_fall", "vfx_frost_nova", 3, [0.26, 0.76, 1], [0.84, 0.98, 1], 1.1)
+    },
+    {
+      pattern: /(?:frost[_ ]?nova|nova|冰霜新星|新星)/i,
+      spec: makeSpec("shockwave_aoe", "vfx_frost_nova", 2, [0.26, 0.78, 1], [0.86, 0.98, 1], 0.94)
+    },
+    {
+      pattern: /(?:water[_ ]?strike|aqua|ice[_ ]?spear|frost|水击|水流|冰箭|冰枪)/i,
+      spec: makeSpec("projectile_volley", "vfx_frost_nova", 2, [0.24, 0.78, 1], [0.8, 0.98, 1], 0.9)
+    },
+    // 8. vfx_fire_blast (Firestorm / Fireball / Flame)
+    {
+      pattern: /(?:firestorm|火焰风暴|火雨)/i,
+      spec: makeSpec("projectile_volley", "vfx_fire_blast", 3, [1, 0.44, 0.14], [1, 0.92, 0.42], 1.08)
+    },
+    {
+      pattern: /(?:fireball|flame|火球|烈焰)/i,
+      spec: makeSpec("projectile_volley", "vfx_fire_blast", 2, [1, 0.48, 0.16], [1, 0.9, 0.44], 0.9)
+    },
+    // 9. vfx_arrow_barrage (Rain of Arrows / Quick Shot / Volley)
+    {
+      pattern: /(?:rain[_ ]?of[_ ]?arrows|arrow|volley|quick[_ ]?shot|steady[_ ]?shot|bolt|箭雨|齐射|速射|魔弹)/i,
+      spec: makeSpec("projectile_volley", "vfx_arrow_barrage", 2, [0.36, 0.78, 1], [1, 0.9, 0.42], 0.94)
+    },
+    // 10. vfx_void_vortex (Starfall / Void / Shadow / Boss Ultimates & Curse/Stun)
+    {
+      pattern: /(?:starfall|void|shadow|abyss|singularity|星陨|虚空|暗影|深渊)/i,
+      spec: makeSpec("curse_mark", "vfx_void_vortex", 3, [0.76, 0.22, 0.92], [0.22, 0.86, 0.96], 1.15)
+    },
+    {
+      pattern: /(?:bleed|stun|silence|weaken|curse|crippling|puncture|smoke[_ ]?bomb|penetrating|流血|眩晕|沉默|虚弱|诅咒|致残|破甲)/i,
+      spec: makeSpec("curse_mark", "vfx_void_vortex", 2, [0.76, 0.26, 0.92], [0.28, 0.84, 0.96], 0.98)
+    },
+    // 11. vfx_crescent_slash (Cleave / Whirlwind / Shield Bash / Melee)
+    {
+      pattern: /(?:cleave|whirlwind|shield[_ ]?bash|bash|scratch|poke|impale|maim|sweep|taunt|provoke|revenge|重击|顺劈|旋风斩|盾击|突刺|横扫|挑衅|复仇|劈砍)/i,
+      spec: makeSpec("slash_flurry", "vfx_crescent_slash", 2, [0.22, 0.76, 1], [0.92, 0.98, 1], 0.88)
+    },
+    // 12. vfx_hit_spark (Auto-attack / Impact spark)
+    {
+      pattern: /(?:hit[_ ]?spark|auto[_ ]?attack|impact|自动攻击|普通攻击)/i,
+      spec: makeSpec("slash_flurry", "vfx_hit_spark", 1, [1, 0.84, 0.28], [1, 0.98, 0.84], 0.4)
+    }
+  ];
+  function classifyAbilityVfx(abilityNameOrHrid) {
+    const raw = (abilityNameOrHrid ?? "").trim();
+    if (!raw) {
+      return makeSpec("slash_flurry", "vfx_crescent_slash", 2, [0.22, 0.76, 1], [0.92, 0.98, 1], 0.88);
+    }
+    for (const rule of ABILITY_VFX_RULES) {
+      if (rule.pattern.test(raw)) {
+        return rule.spec;
+      }
+    }
+    return makeSpec("slash_flurry", "vfx_crescent_slash", 2, [0.22, 0.76, 1], [0.92, 0.98, 1], 0.88);
+  }
+  __name(classifyAbilityVfx, "classifyAbilityVfx");
+  var AbilityVfxEngine = class {
+    static {
+      __name(this, "AbilityVfxEngine");
+    }
+    nextId = 1;
+    active = [];
+    domainDimTimer = 0;
+    domainDimCooldown = 0;
+    impactFlashTimer = 0;
+    clear() {
+      this.active.length = 0;
+      this.domainDimTimer = 0;
+      this.domainDimCooldown = 0;
+      this.impactFlashTimer = 0;
+    }
+    getActiveCount() {
+      return this.active.length;
+    }
+    getActive() {
+      return this.active;
+    }
+    getDomainDimCooldown() {
+      return this.domainDimCooldown;
+    }
+    getDomainDimAlpha() {
+      if (this.domainDimTimer <= 0) return 0;
+      const u = Math.min(1, this.domainDimTimer / DOMAIN_DIM_DURATION_SEC);
+      return Number((0.35 * u).toFixed(3));
+    }
+    getImpactFlashAlpha() {
+      if (this.impactFlashTimer <= 0) return 0;
+      return Math.min(1, this.impactFlashTimer / IMPACT_FLASH_DURATION_SEC);
+    }
+    /**
+     * Cooldown-gated (>= 3.0s global cooldown) Tier 3 Domain Dimming trigger.
+     * Returns true if Domain Dimming fired, false if blocked by tier or cooldown.
+     */
+    tryTriggerDomainDim(tier, isHeavyCrit = false) {
+      if (tier < 3 && !isHeavyCrit) return false;
+      if (this.domainDimCooldown > 0) return false;
+      this.domainDimTimer = DOMAIN_DIM_DURATION_SEC;
+      this.domainDimCooldown = DOMAIN_DIM_COOLDOWN_SEC;
+      this.impactFlashTimer = IMPACT_FLASH_DURATION_SEC;
+      return true;
+    }
+    spawn(opts) {
+      const spec = classifyAbilityVfx(opts.abilityName);
+      const targetX = spec.selfTarget ? opts.fromX : opts.toX;
+      const targetY = spec.selfTarget ? opts.fromY : opts.toY;
+      const isHeavyCrit = Boolean(
+        opts.isCrit || opts.amount !== void 0 && opts.amount >= HEAVY_CRIT_DAMAGE_THRESHOLD
+      );
+      const inst = {
+        id: this.nextId++,
+        spec,
+        fromX: Math.round(opts.fromX),
+        fromY: Math.round(opts.fromY),
+        toX: Math.round(targetX),
+        toY: Math.round(targetY),
+        isAlly: opts.isAlly,
+        targetId: opts.targetId,
+        isCrit: isHeavyCrit,
+        combatStyle: opts.combatStyle,
+        isSecondary: Boolean(opts.isSecondary),
+        life: 0,
+        impactFired: spec.flipbook === "vfx_hit_spark" || Boolean(opts.isSecondary)
+      };
+      this.active.push(inst);
+      if (this.active.length > 28) {
+        this.active.splice(0, this.active.length - 28);
+      }
+      if (spec.tier === 3 || isHeavyCrit) {
+        this.tryTriggerDomainDim(spec.tier, isHeavyCrit);
+      }
+      if (isHeavyCrit && !opts.isSecondary && !spec.selfTarget && spec.flipbook !== "vfx_hit_spark") {
+        const preferSlash = spec.flipbook === "vfx_lightning_rift" || opts.combatStyle === "slash" || opts.combatStyle === "smash" || opts.combatStyle === "stab";
+        this.spawnCritFollowUp({
+          fromX: opts.fromX,
+          fromY: opts.fromY,
+          toX: targetX,
+          toY: targetY,
+          isAlly: opts.isAlly,
+          targetId: opts.targetId,
+          combatStyle: opts.combatStyle,
+          preferSlash
+        });
+      }
+      return inst;
+    }
+    /**
+     * Layers a bold Tier 3 secondary burst (`vfx_lightning_rift` or `vfx_crescent_slash`)
+     * + cooldown-gated Domain Dimming whenever a heavy crit (isCrit or damage >= 800) lands.
+     */
+    spawnCritFollowUp(opts) {
+      const useSlash = opts.preferSlash ?? (opts.combatStyle === "slash" || opts.combatStyle === "smash" || opts.combatStyle === "stab");
+      const flipbook = useSlash ? "vfx_crescent_slash" : "vfx_lightning_rift";
+      const spec = makeSpec(
+        useSlash ? "slash_flurry" : "sky_fall",
+        flipbook,
+        3,
+        useSlash ? [0.22, 0.76, 1] : [0.28, 0.8, 1],
+        [0.96, 0.99, 1],
+        0.92
+      );
+      const inst = {
+        id: this.nextId++,
+        spec,
+        fromX: Math.round(opts.fromX),
+        fromY: Math.round(opts.fromY),
+        toX: Math.round(opts.toX),
+        toY: Math.round(opts.toY),
+        isAlly: opts.isAlly,
+        targetId: opts.targetId,
+        isCrit: true,
+        combatStyle: opts.combatStyle,
+        isSecondary: true,
+        life: 0,
+        impactFired: true
+      };
+      this.active.push(inst);
+      if (this.active.length > 28) {
+        this.active.splice(0, this.active.length - 28);
+      }
+      this.tryTriggerDomainDim(3, true);
+      return inst;
+    }
+    spawnHitSpark(x, y, isAlly = true, isCrit = false) {
+      const spec = makeSpec(
+        "slash_flurry",
+        "vfx_hit_spark",
+        1,
+        [1, 0.84, 0.28],
+        [1, 0.98, 0.84],
+        0.4
+      );
+      const inst = {
+        id: this.nextId++,
+        spec,
+        fromX: Math.round(x),
+        fromY: Math.round(y),
+        toX: Math.round(x),
+        toY: Math.round(y),
+        isAlly,
+        isCrit,
+        life: 0,
+        impactFired: true
+      };
+      this.active.push(inst);
+      if (this.active.length > 28) {
+        this.active.splice(0, this.active.length - 28);
+      }
+      return inst;
+    }
+    update(dtSec, onImpact) {
+      const dt = Math.max(0, dtSec);
+      this.domainDimTimer = Math.max(0, this.domainDimTimer - dt);
+      this.domainDimCooldown = Math.max(0, this.domainDimCooldown - dt);
+      this.impactFlashTimer = Math.max(0, this.impactFlashTimer - dt);
+      const spawnedSparks = [];
+      for (let i = this.active.length - 1; i >= 0; i--) {
+        const fx = this.active[i];
+        fx.life += dt;
+        const p = fx.life / fx.spec.duration;
+        if (!fx.impactFired && p >= 0.34) {
+          fx.impactFired = true;
+          if (!fx.spec.selfTarget && fx.life < fx.spec.duration) {
+            spawnedSparks.push({ x: fx.toX, y: fx.toY - 22, isAlly: fx.isAlly });
+          }
+          onImpact?.({
+            vfx: fx,
+            x: fx.toX,
+            y: fx.toY - 22,
+            targetId: fx.targetId,
+            tier: fx.spec.tier,
+            isCrit: Boolean(fx.isCrit)
+          });
+        }
+        if (fx.life >= fx.spec.duration) {
+          this.active.splice(i, 1);
+        }
+      }
+      for (const sp of spawnedSparks) {
+        this.spawnHitSpark(sp.x, sp.y, sp.isAlly);
+      }
+    }
+    /**
+     * Renders cooldown-gated Tier 3 Domain Dimming vignette + 1-frame high-contrast Impact Flash.
+     * Must be called while an atlas containing `white_px` (e.g. boss-arena) is bound.
+     */
+    renderDomainDim(batcher) {
+      const dimAlpha = this.getDomainDimAlpha();
+      if (dimAlpha > 0.01) {
+        batcher.drawRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT, 0.02, 0.02, 0.06, dimAlpha, false);
+      }
+      const flashAlpha = this.getImpactFlashAlpha();
+      if (flashAlpha > 0.01) {
+        batcher.drawRect(
+          0,
+          0,
+          LOGICAL_WIDTH,
+          LOGICAL_HEIGHT,
+          0.96,
+          0.96,
+          1,
+          flashAlpha * 0.22,
+          true
+        );
+      }
+    }
+    /**
+     * Renders Stage 1 (Staff-Tip Cast Burst + Vivid Caster-to-Target Energy Beam / Arc Trail, 0–35%)
+     * and Stage 4 (Aftermath ground scorch/rune/vine residue, 75–100%).
+     * Must be called while an atlas containing `white_px` is bound.
+     */
+    renderStageChargeAndAftermath(batcher, shakeX, shakeY) {
+      for (const fx of this.active) {
+        if (fx.spec.flipbook === "vfx_hit_spark" || fx.isSecondary) continue;
+        const p = Math.min(1, Math.max(0, fx.life / fx.spec.duration));
+        const [pr, pg, pb] = fx.spec.primary;
+        const [sr, sg, sb] = fx.spec.secondary;
+        const beamPal = getTravelBeamPalette(fx.combatStyle, fx.spec);
+        const [or, og, ob] = beamPal.outer;
+        const [cr, cg, cb] = beamPal.core;
+        const castX = Math.round(fx.fromX + (fx.isAlly ? 14 : -14) + shakeX);
+        const castY = Math.round(fx.fromY - 34 + shakeY);
+        if (p <= 0.32) {
+          const u = Math.sin(p / 0.32 * Math.PI);
+          const arm = Math.max(4, Math.round(11 * u));
+          batcher.drawRect(castX - 4, castY - 4, 8, 8, or * 0.14, og * 0.14, ob * 0.14, 0.72 * u, false);
+          batcher.drawRect(castX - arm, castY - 2, arm * 2 + 1, 4, or, og, ob, 0.95 * u, true);
+          batcher.drawRect(castX - 2, castY - arm, 4, arm * 2 + 1, or, og, ob, 0.95 * u, true);
+          batcher.drawRect(castX - Math.round(arm * 0.65), castY - 1, Math.round(arm * 1.3) + 1, 2, cr, cg, cb, u, true);
+          batcher.drawRect(castX - 1, castY - Math.round(arm * 0.65), 2, Math.round(arm * 1.3) + 1, cr, cg, cb, u, true);
+          batcher.drawRect(castX - 3, castY - 3, 6, 6, 1, 1, 1, u, true);
+        }
+        const dist = Math.hypot(fx.toX - fx.fromX, fx.toY - fx.fromY);
+        if (p <= 0.35 && !fx.spec.selfTarget && fx.spec.flipbook !== "vfx_dragon_beam" && dist >= 20) {
+          const targetX = Math.round(fx.toX + shakeX);
+          const targetY = Math.round(fx.toY - 22 + shakeY);
+          const headU = Math.min(1, p / 0.28);
+          const tailU = Math.max(0, headU - 0.68);
+          const fade = p <= 0.27 ? 1 : Math.max(0, (0.35 - p) / 0.08);
+          const isNature = fx.combatStyle === "magic_nature" || fx.spec.flipbook === "vfx_vine_eruption";
+          const segments = 16;
+          for (let i = 0; i <= segments; i++) {
+            const frac = i / segments;
+            const s = tailU + (headU - tailU) * frac;
+            const arcLift = Math.sin(s * Math.PI) * (isNature ? 13 : 9) + (isNature ? Math.sin(s * 14 + p * 26) * 2.5 : 0);
+            const bx = Math.round(castX + (targetX - castX) * s);
+            const by = Math.round(castY + (targetY - castY) * s - arcLift);
+            const thickness = frac > 0.72 ? 6 : frac > 0.35 ? 5 : 4;
+            const halfT = Math.floor(thickness / 2);
+            batcher.drawRect(
+              bx - halfT - 1,
+              by - halfT - 1,
+              thickness + 2,
+              thickness + 2,
+              or * 0.14,
+              og * 0.14,
+              ob * 0.14,
+              0.7 * fade * (0.4 + 0.6 * frac),
+              false
+            );
+            batcher.drawRect(
+              bx - halfT,
+              by - halfT,
+              thickness,
+              thickness,
+              or,
+              og,
+              ob,
+              0.94 * fade * (0.45 + 0.55 * frac),
+              true
+            );
+            batcher.drawRect(
+              bx - 1,
+              by - 1,
+              2,
+              2,
+              cr,
+              cg,
+              cb,
+              0.98 * fade * (0.55 + 0.45 * frac),
+              true
+            );
+          }
+          const hArc = Math.sin(headU * Math.PI) * (isNature ? 13 : 9) + (isNature ? Math.sin(headU * 14 + p * 26) * 2.5 : 0);
+          const hx = Math.round(castX + (targetX - castX) * headU);
+          const hy = Math.round(castY + (targetY - castY) * headU - hArc);
+          batcher.drawRect(hx - 5, hy - 4, 10, 8, or, og, ob, 0.95 * fade, true);
+          batcher.drawRect(hx - 3, hy - 2, 6, 4, 1, 1, 1, fade, true);
+        }
+        if (p >= 0.74) {
+          const fade = Math.max(0, (1 - p) / 0.26);
+          const gx = Math.round(fx.toX + shakeX);
+          const gy = Math.round(fx.toY + 1 + shakeY);
+          const w = Math.round(36 * (0.6 + 0.4 * fade));
+          batcher.drawRect(gx - Math.floor(w / 2), gy - 2, w, 4, pr * 0.45, pg * 0.45, pb * 0.45, 0.55 * fade, false);
+          batcher.drawRect(gx - Math.floor(w / 3), gy - 1, Math.floor(w * 2 / 3), 2, sr, sg, sb, 0.65 * fade, true);
+        }
+      }
+    }
+    /**
+     * Renders Stage 2 (Active Flipbook, 12–94%; 0–100% for vfx_hit_spark) from `vfx-flipbooks` atlas
+     * at bold GL_NEAREST scale (1.5x Tier 2, 1.8x–2.0x Tier 3 / heavy rift) using Dual-Pass Rendering:
+     *   - Pass 1 (Alpha blend): dark-outlined flipbook sprite (full readability on any background)
+     *   - Pass 2 (Additive blend): luminous core echo for punch
+     * Must be called while the `vfx-flipbooks` atlas is bound on `batcher`.
+     */
+    renderFlipbooks(batcher, vfxAtlas, shakeX, shakeY) {
+      const frames = vfxAtlas.manifest.frames;
+      for (const fx of this.active) {
+        const p = Math.min(1, Math.max(0, fx.life / fx.spec.duration));
+        const isSpark = fx.spec.flipbook === "vfx_hit_spark";
+        const startP = isSpark || fx.isSecondary ? 0 : 0.12;
+        const endP = isSpark ? 1 : 0.95;
+        if (p < startP || p > endP) continue;
+        const localP = (p - startP) / (endP - startP);
+        const curvedP = localP < 0.65 ? Math.pow(localP / 0.65, 0.85) * 0.62 : 0.62 + (localP - 0.65) / 0.35 * 0.38;
+        const frameIdx = Math.min(
+          fx.spec.frameCount - 1,
+          Math.max(0, Math.floor(curvedP * fx.spec.frameCount))
+        );
+        const frameName = `${fx.spec.flipbook}_${frameIdx}`;
+        if (!frames[frameName]) continue;
+        const isBeam = fx.spec.flipbook === "vfx_dragon_beam";
+        const drawX = Math.round((isBeam ? fx.fromX + (fx.toX >= fx.fromX ? 12 : -12) : fx.toX) + shakeX);
+        const drawY = Math.round((isBeam ? fx.fromY - 24 : fx.toY) + shakeY);
+        const flipX = fx.toX < fx.fromX && (isBeam || fx.spec.flipbook === "vfx_crescent_slash" || fx.spec.flipbook === "vfx_arrow_barrage");
+        const scale = getFlipbookRenderScale(fx.spec.flipbook, fx.spec.tier, Boolean(fx.isCrit));
+        batcher.drawSprite({
+          frame: frameName,
+          x: drawX,
+          y: drawY,
+          scaleX: scale,
+          scaleY: scale,
+          flipX,
+          r: 1,
+          g: 1,
+          b: 1,
+          a: 1,
+          additive: false
+        });
+        const [pr, pg, pb] = fx.spec.primary;
+        batcher.drawSprite({
+          frame: frameName,
+          x: drawX,
+          y: drawY,
+          scaleX: scale,
+          scaleY: scale,
+          flipX,
+          r: 0.68 + pr * 0.32,
+          g: 0.68 + pg * 0.32,
+          b: 0.68 + pb * 0.32,
+          a: isSpark ? 0.52 : fx.isCrit ? 0.45 : 0.38,
+          additive: true
+        });
+      }
+    }
+    /**
+     * Backward-compatible fallback render if called without a bound `vfx-flipbooks` atlas.
+     */
+    render(batcher, shakeX, shakeY) {
+      this.renderStageChargeAndAftermath(batcher, shakeX, shakeY);
+    }
+  };
+
+  // src/scenes/boss-arena.ts
+  function getHeroSpritePrefixForStyle(style) {
+    switch (style) {
+      case "magic_fire":
+      case "magic_water":
+      case "magic_nature":
+        return "hero_magic";
+      case "ranged":
+        return "hero_ranged";
+      case "smash":
+        return "hero_smash";
+      case "stab":
+        return "hero_stab";
+      case "slash":
+      default:
+        return "player_body";
+    }
+  }
+  __name(getHeroSpritePrefixForStyle, "getHeroSpritePrefixForStyle");
+  function getBackdropFrameForArchetype(archetype) {
+    switch (archetype) {
+      case "cavern":
+        return "backdrop_cavern";
+      case "outdoor":
+        return "backdrop_outdoor";
+      case "volcanic_abyss":
+        return "backdrop_volcanic";
+      case "astral_arena":
+      default:
+        return "backdrop_void";
+    }
+  }
+  __name(getBackdropFrameForArchetype, "getBackdropFrameForArchetype");
+  function buildActorUiExclusionBoxes(allySlots, enemySlots) {
+    const boxes = [];
+    for (const slot of [...allySlots, ...enemySlots]) {
+      boxes.push({
+        x0: slot.x - 46,
+        y0: slot.y - 76,
+        x1: slot.x + 46,
+        y1: slot.y - 34
+      });
+    }
+    return boxes;
+  }
+  __name(buildActorUiExclusionBoxes, "buildActorUiExclusionBoxes");
+  function resolveFloatingTextPosition(opts) {
+    const halfW = Math.ceil(opts.text.length * 6 * opts.scale / 2) + 3;
+    const height = 9 * opts.scale + 4;
+    const overlapsAny = /* @__PURE__ */ __name((cx, cy) => {
+      const x0 = cx - halfW;
+      const x1 = cx + halfW;
+      const y0 = cy - 2;
+      const y1 = cy + height;
+      for (const box of opts.exclusionBoxes) {
+        if (x0 < box.x1 && x1 > box.x0 && y0 < box.y1 && y1 > box.y0) {
+          return true;
+        }
+      }
+      for (const other of opts.existing) {
+        const oHalfW = Math.ceil(other.text.length * 6 * other.scale / 2) + 3;
+        const oH = 9 * other.scale + 4;
+        if (x0 < other.x + oHalfW && x1 > other.x - oHalfW && y0 < other.y + oH && y1 > other.y - 2) {
+          return true;
+        }
+      }
+      return false;
+    }, "overlapsAny");
+    const corridorX = 238;
+    const candidateXs = [
+      corridorX,
+      corridorX - 10,
+      corridorX + 10,
+      Math.max(54, Math.min(426, Math.round(opts.preferX)))
+    ];
+    const candidateYs = [
+      Math.max(42, Math.min(138, Math.round(opts.preferY))),
+      92,
+      76,
+      108,
+      60,
+      124,
+      46,
+      140,
+      34,
+      154
+    ];
+    for (const cy of candidateYs) {
+      for (const cx of candidateXs) {
+        if (!overlapsAny(cx, cy)) {
+          return { x: cx, y: cy };
+        }
+      }
+    }
+    return {
+      x: corridorX,
+      y: Math.max(36, 62 + opts.existing.length % 5 * 15)
+    };
+  }
+  __name(resolveFloatingTextPosition, "resolveFloatingTextPosition");
+  var ALL_COMBAT_STYLES = Object.freeze([
+    "stab",
+    "slash",
+    "smash",
+    "ranged",
+    "magic_fire",
+    "magic_water",
+    "magic_nature"
+  ]);
+  var ALLY_FORMATIONS = [
+    [{ x: 152, y: 192 }],
+    [
+      { x: 158, y: 168 },
+      { x: 132, y: 206 }
+    ],
+    [
+      { x: 162, y: 158 },
+      { x: 118, y: 186 },
+      { x: 156, y: 216 }
+    ],
+    [
+      { x: 166, y: 150 },
+      { x: 116, y: 172 },
+      { x: 162, y: 196 },
+      { x: 114, y: 218 }
+    ],
+    [
+      { x: 168, y: 146 },
+      { x: 116, y: 164 },
+      { x: 164, y: 184 },
+      { x: 114, y: 204 },
+      { x: 160, y: 222 }
+    ]
+  ];
+  var ENEMY_FORMATIONS = [
+    [{ x: 326, y: 188 }],
+    [
+      { x: 322, y: 166 },
+      { x: 350, y: 206 }
+    ],
+    [
+      { x: 316, y: 152 },
+      { x: 368, y: 186 },
+      { x: 320, y: 222 }
+    ],
+    [
+      { x: 314, y: 150 },
+      { x: 364, y: 172 },
+      { x: 318, y: 196 },
+      { x: 366, y: 218 }
+    ],
+    [
+      { x: 312, y: 146 },
+      { x: 364, y: 164 },
+      { x: 318, y: 184 },
+      { x: 366, y: 204 },
+      { x: 322, y: 222 }
+    ]
+  ];
+  var ALLY_CAPE_TINTS = [
+    [1, 0.96, 0.92],
+    [0.64, 0.96, 1],
+    [0.66, 1, 0.72],
+    [1, 0.76, 0.92],
+    [1, 0.88, 0.56]
+  ];
+  var COMBAT_UNIT_BAR_WIDTH = 36;
+  function computeCombatUnitBarLayout(slot, shakeX = 0, shakeY = 0) {
+    const width = COMBAT_UNIT_BAR_WIDTH;
+    const x = Math.round(slot.x - width / 2) + shakeX;
+    const barY = Math.min(LOGICAL_HEIGHT - 10, Math.round(slot.y + 4) + shakeY);
+    return {
+      x,
+      barY,
+      hpY: barY,
+      mpY: barY + 5,
+      castY: barY + 8,
+      width
+    };
+  }
+  __name(computeCombatUnitBarLayout, "computeCombatUnitBarLayout");
+  function computeFormationSlots(count, side) {
+    const clamped = Math.max(1, Math.min(5, Math.floor(count)));
+    return side === "ally" ? ALLY_FORMATIONS[clamped - 1] : ENEMY_FORMATIONS[clamped - 1];
+  }
+  __name(computeFormationSlots, "computeFormationSlots");
+  function sortEntitiesByY(entities) {
+    return [...entities].sort((a, b) => a.footY - b.footY);
+  }
+  __name(sortEntitiesByY, "sortEntitiesByY");
+  function getWeaponFrameForTier(tier) {
+    switch (tier) {
+      case "radiant":
+        return "weapon_radiant";
+      case "celestial":
+        return "weapon_celestial";
+      case "holy":
+        return "weapon_holy";
+      case "novice":
+      default:
+        return "weapon_novice";
+    }
+  }
+  __name(getWeaponFrameForTier, "getWeaponFrameForTier");
+  function getWeaponGlowColor(tier) {
+    switch (tier) {
+      case "radiant":
+        return [1, 0.84, 0.34];
+      case "celestial":
+        return [0.32, 0.86, 1];
+      case "holy":
+        return [1, 0.78, 0.42];
+      case "novice":
+      default:
+        return [0.68, 0.76, 0.92];
+    }
+  }
+  __name(getWeaponGlowColor, "getWeaponGlowColor");
+  function getStyleProjectileColor(style) {
+    switch (style) {
+      case "magic_fire":
+        return [1, 0.48, 0.18];
+      case "magic_water":
+        return [0.28, 0.82, 1];
+      case "magic_nature":
+        return [0.28, 0.96, 0.48];
+      case "ranged":
+      default:
+        return [0.96, 0.88, 0.62];
+    }
+  }
+  __name(getStyleProjectileColor, "getStyleProjectileColor");
+  function isAutoAttackName(name) {
+    if (!name) return true;
+    return /^(?:auto[_ ]?attack|自动攻击|普通攻击)$/i.test(name.trim());
+  }
+  __name(isAutoAttackName, "isAutoAttackName");
+  function formatDamageGlyphString(event) {
+    const amt = Math.max(0, Math.round(event.amount));
+    if (event.source === "player" && event.isCrit) {
+      return `CRIT ${amt}!`;
+    }
+    return `-${amt}`;
+  }
+  __name(formatDamageGlyphString, "formatDamageGlyphString");
+  var BossArenaScene = class {
+    static {
+      __name(this, "BossArenaScene");
+    }
+    atlasId = "boss-arena";
+    elapsed = 0;
+    hitstopFrames = 0;
+    shakeTimer = 0;
+    shakeIntensity = 0;
+    hitFlash = 0;
+    playerAttackTimer = 0;
+    bossRoarTimer = 0;
+    bossHurtTimer = 0;
+    bossHitFlashTimer = 0;
+    bossRecoilTimer = 0;
+    playerHurtTimer = 0;
+    playerHitFlashTimer = 0;
+    playerRecoilTimer = 0;
+    lastProcessedEventId = 0;
+    lastProcessedActionEventId = 0;
+    lastSwingSeq = 0;
+    lastBossSwingSeq = 0;
+    sparks = [];
+    floatingNumbers = [];
+    projectiles = [];
+    actorAnims = /* @__PURE__ */ new Map();
+    abilityVfx = new AbilityVfxEngine();
+    lastExclusionBoxes = [];
+    arenaCenterX = 240;
+    arenaCenterY = 178;
+    playerBaseX = 154;
+    playerBaseY = 194;
+    bossBaseX = 318;
+    bossBaseY = 186;
+    reset() {
+      this.elapsed = 0;
+      this.hitstopFrames = 0;
+      this.shakeTimer = 0;
+      this.shakeIntensity = 0;
+      this.hitFlash = 0;
+      this.playerAttackTimer = 0;
+      this.bossRoarTimer = 0;
+      this.bossHurtTimer = 0;
+      this.bossHitFlashTimer = 0;
+      this.bossRecoilTimer = 0;
+      this.playerHurtTimer = 0;
+      this.playerHitFlashTimer = 0;
+      this.playerRecoilTimer = 0;
+      this.sparks.length = 0;
+      this.floatingNumbers.length = 0;
+      this.projectiles.length = 0;
+      this.actorAnims.clear();
+      this.abilityVfx.clear();
+    }
+    enter(state) {
+      this.reset();
+      this.lastSwingSeq = state.combat.swingSeq;
+      this.lastBossSwingSeq = state.combat.bossSwingSeq;
+      const events = state.combat.events;
+      this.lastProcessedEventId = events.length > 0 ? events[events.length - 1].id : 0;
+      const aEvents = state.combat.actionEvents;
+      this.lastProcessedActionEventId = aEvents.length > 0 ? aEvents[aEvents.length - 1].id : 0;
+    }
+    exit() {
+      this.reset();
+    }
+    getHitstopFrames() {
+      return this.hitstopFrames;
+    }
+    getFloatingNumbers() {
+      return this.floatingNumbers;
+    }
+    getSparks() {
+      return this.sparks;
+    }
+    getAbilityVfxCount() {
+      return this.abilityVfx.getActiveCount();
+    }
+    getAbilityVfxEngine() {
+      return this.abilityVfx;
+    }
+    getOrCreateAnim(actor) {
+      let anim = this.actorAnims.get(actor.id);
+      if (!anim) {
+        anim = {
+          attackTimer: 0,
+          hurtTimer: 0,
+          hitFlashTimer: 0,
+          recoilTimer: 0,
+          style: actor.combatStyle,
+          lastCastSeq: actor.castSeq,
+          vfxCooldown: 0
+        };
+        this.actorAnims.set(actor.id, anim);
+      }
+      return anim;
+    }
+    onStateUpdate(state) {
+      const combat = state.combat;
+      if (combat.swingSeq > this.lastSwingSeq) {
+        this.lastSwingSeq = combat.swingSeq;
+        this.playerAttackTimer = 0.34;
+      }
+      if (combat.bossSwingSeq > this.lastBossSwingSeq) {
+        this.lastBossSwingSeq = combat.bossSwingSeq;
+        this.bossRoarTimer = 0.55;
+      }
+      const allies = combat.allies;
+      const enemies = combat.enemies;
+      const allySlots = computeFormationSlots(Math.max(1, allies.length), "ally");
+      const enemySlots = computeFormationSlots(Math.max(1, enemies.length), "enemy");
+      this.lastExclusionBoxes = allies.length > 0 || enemies.length > 0 ? buildActorUiExclusionBoxes(
+        allies.length > 0 ? allySlots : [],
+        enemies.length > 0 ? enemySlots : []
+      ) : [];
+      for (const ev of combat.events) {
+        if (ev.id <= this.lastProcessedEventId) continue;
+        this.lastProcessedEventId = ev.id;
+        this.applyCombatEvent(ev);
+      }
+      const slotById = /* @__PURE__ */ new Map();
+      allies.forEach((a, i) => slotById.set(a.id, allySlots[Math.min(i, allySlots.length - 1)]));
+      enemies.forEach((e, i) => slotById.set(e.id, enemySlots[Math.min(i, enemySlots.length - 1)]));
+      const primaryEnemy = enemies.find((e) => e.alive) ?? enemies[0];
+      const primaryAlly = allies.find((a) => a.alive) ?? allies[0];
+      for (const aev of combat.actionEvents) {
+        if (aev.id <= this.lastProcessedActionEventId) continue;
+        this.lastProcessedActionEventId = aev.id;
+        this.applyActionEvent(aev, slotById, primaryAlly, primaryEnemy);
+      }
+      for (const actor of [...allies, ...enemies]) {
+        const anim = this.getOrCreateAnim(actor);
+        anim.style = actor.combatStyle;
+        if (!actor.alive) continue;
+        const fromSlot = slotById.get(actor.id);
+        const target = actor.isAlly ? primaryEnemy : primaryAlly;
+        const toSlot = target ? slotById.get(target.id) : void 0;
+        if (actor.castSeq > anim.lastCastSeq) {
+          anim.lastCastSeq = actor.castSeq;
+          anim.attackTimer = 0.36;
+          if (fromSlot && toSlot) {
+            this.triggerActorAttackVisual(actor, fromSlot, toSlot, target?.id);
+          }
+        } else if (actor.castingAbilityName && !isAutoAttackName(actor.castingAbilityName) && actor.castProgress >= 0.45 && anim.vfxCooldown <= 0 && fromSlot && toSlot) {
+          anim.attackTimer = 0.32;
+          anim.vfxCooldown = 0.75;
+          this.abilityVfx.spawn({
+            abilityName: actor.castingAbilityName,
+            fromX: fromSlot.x,
+            fromY: fromSlot.y,
+            toX: toSlot.x,
+            toY: toSlot.y,
+            isAlly: actor.isAlly,
+            targetId: target?.id,
+            combatStyle: actor.combatStyle
+          });
+        }
+      }
+    }
+    applyActionEvent(ev, slotById, primaryAlly, primaryEnemy) {
+      const fromSlot = slotById.get(ev.actorId) ?? (ev.isAlly ? { x: this.playerBaseX, y: this.playerBaseY } : { x: this.bossBaseX, y: this.bossBaseY });
+      const targetId = ev.targetId ?? (ev.isAlly ? primaryEnemy?.id : primaryAlly?.id) ?? "";
+      const toSlot = slotById.get(targetId) ?? (ev.isAlly ? { x: this.bossBaseX, y: this.bossBaseY } : { x: this.playerBaseX, y: this.playerBaseY });
+      const anim = this.actorAnims.get(ev.actorId);
+      const kind = ev.kind;
+      if (kind === "heal") {
+        if (ev.abilityName && !isAutoAttackName(ev.abilityName)) {
+          this.abilityVfx.spawn({
+            abilityName: ev.abilityName,
+            fromX: fromSlot.x,
+            fromY: fromSlot.y,
+            toX: fromSlot.x,
+            toY: fromSlot.y,
+            isAlly: ev.isAlly
+          });
+        }
+        if (ev.amount > 0) {
+          this.pushFloatingDamage({
+            text: `+${Math.round(ev.amount)}`,
+            preferX: fromSlot.x,
+            preferY: fromSlot.y - 62,
+            r: 0.34,
+            g: 0.98,
+            b: 0.56,
+            scale: 1,
+            maxLife: 0.95
+          });
+        }
+        return;
+      }
+      if (kind !== "damage" && kind !== "crit") {
+        if (anim) {
+          anim.attackTimer = 0.38;
+          anim.style = ev.combatStyle;
+        }
+        if (!isAutoAttackName(ev.abilityName)) {
+          this.abilityVfx.spawn({
+            abilityName: ev.abilityName,
+            fromX: fromSlot.x,
+            fromY: fromSlot.y,
+            toX: toSlot.x,
+            toY: toSlot.y,
+            isAlly: ev.isAlly,
+            targetId,
+            isCrit: ev.isCrit,
+            amount: ev.amount,
+            combatStyle: ev.combatStyle
+          });
+        } else {
+          this.spawnStyleAutoVisual(ev.combatStyle, fromSlot, toSlot);
+        }
+      }
+      if (kind === "damage" || kind === "crit" || kind === void 0) {
+        const targetAnim = targetId ? this.actorAnims.get(targetId) : void 0;
+        if (targetAnim) {
+          targetAnim.hurtTimer = 0.24;
+          targetAnim.hitFlashTimer = 0.08;
+          targetAnim.recoilTimer = 0.04;
+        }
+        const isHeavyHit = Boolean(ev.isCrit || ev.amount >= HEAVY_CRIT_DAMAGE_THRESHOLD);
+        this.abilityVfx.spawnHitSpark(toSlot.x, toSlot.y - 22, ev.isAlly, isHeavyHit);
+        if (isHeavyHit) {
+          if (kind === "damage" || kind === "crit") {
+            this.abilityVfx.spawnCritFollowUp({
+              fromX: fromSlot.x,
+              fromY: fromSlot.y,
+              toX: toSlot.x,
+              toY: toSlot.y,
+              isAlly: ev.isAlly,
+              targetId,
+              combatStyle: ev.combatStyle
+            });
+          } else {
+            this.abilityVfx.tryTriggerDomainDim(3, true);
+          }
+          this.hitstopFrames = Math.max(this.hitstopFrames, 2);
+          this.shakeTimer = Math.max(this.shakeTimer, 0.18);
+          this.shakeIntensity = Math.max(this.shakeIntensity, 2);
+          this.hitFlash = Math.max(this.hitFlash, 0.85);
+          this.spawnSparks(toSlot.x, toSlot.y - 24, 10, "spark_gold");
+        } else if (kind === "damage") {
+          this.shakeTimer = Math.max(this.shakeTimer, 0.08);
+          this.shakeIntensity = Math.max(this.shakeIntensity, 1);
+          this.spawnSparks(toSlot.x, toSlot.y - 24, 6, ev.isAlly ? "spark_cyan" : "spark_crimson");
+        }
+      }
+      if (ev.amount > 0) {
+        this.pushFloatingDamage({
+          text: ev.isCrit ? `CRIT ${Math.round(ev.amount)}!` : `-${Math.round(ev.amount)}`,
+          preferX: 238,
+          preferY: 88,
+          r: ev.isCrit ? 1 : ev.isAlly ? 0.96 : 1,
+          g: ev.isCrit ? 0.86 : ev.isAlly ? 0.98 : 0.42,
+          b: ev.isCrit ? 0.32 : ev.isAlly ? 0.92 : 0.48,
+          scale: 1,
+          maxLife: 1
+        });
+      }
+    }
+    pushFloatingDamage(opts) {
+      const pos = resolveFloatingTextPosition({
+        text: opts.text,
+        scale: opts.scale,
+        preferX: opts.preferX,
+        preferY: opts.preferY,
+        exclusionBoxes: this.lastExclusionBoxes,
+        existing: this.floatingNumbers
+      });
+      this.floatingNumbers.push({
+        text: opts.text,
+        x: pos.x,
+        y: pos.y,
+        vy: -14,
+        life: 0,
+        maxLife: opts.maxLife,
+        r: opts.r,
+        g: opts.g,
+        b: opts.b,
+        scale: opts.scale
+      });
+      if (this.floatingNumbers.length > 16) {
+        this.floatingNumbers.splice(0, this.floatingNumbers.length - 16);
+      }
+    }
+    triggerActorAttackVisual(actor, from, to, targetId) {
+      if (actor.castingAbilityName && !isAutoAttackName(actor.castingAbilityName)) {
+        this.abilityVfx.spawn({
+          abilityName: actor.castingAbilityName,
+          fromX: from.x,
+          fromY: from.y,
+          toX: to.x,
+          toY: to.y,
+          isAlly: actor.isAlly,
+          targetId,
+          combatStyle: actor.combatStyle
+        });
+      } else {
+        this.spawnStyleAutoVisual(actor.combatStyle, from, to);
+      }
+    }
+    spawnStyleAutoVisual(style, from, to) {
+      if (style === "ranged" || style === "magic_fire" || style === "magic_water" || style === "magic_nature") {
+        const [r, g, b] = getStyleProjectileColor(style);
+        this.projectiles.push({
+          fromX: from.x + (to.x >= from.x ? 12 : -12),
+          fromY: from.y - 22,
+          toX: to.x,
+          toY: to.y - 20,
+          life: 0,
+          maxLife: style === "ranged" ? 0.24 : 0.34,
+          r,
+          g,
+          b,
+          kind: style === "ranged" ? "arrow" : "bolt"
+        });
+        if (this.projectiles.length > 16) {
+          this.projectiles.splice(0, this.projectiles.length - 16);
+        }
+      } else if (style === "smash") {
+        this.shakeTimer = Math.max(this.shakeTimer, 0.14);
+        this.shakeIntensity = Math.max(this.shakeIntensity, 2);
+        this.spawnSparks(to.x - 8, to.y - 12, 8, "spark_gold");
+        this.abilityVfx.spawnHitSpark(to.x - 6, to.y - 18, true);
+      } else if (style === "stab") {
+        this.spawnSparks(to.x - 10, to.y - 22, 6, "spark_cyan");
+        this.abilityVfx.spawnHitSpark(to.x - 8, to.y - 22, true);
+      } else {
+        this.spawnSparks(to.x - 10, to.y - 22, 7, "spark_gold");
+        this.abilityVfx.spawnHitSpark(to.x - 8, to.y - 22, true);
+      }
+    }
+    applyCombatEvent(ev) {
+      const text = formatDamageGlyphString(ev);
+      if (ev.source === "player") {
+        this.playerAttackTimer = 0.36;
+        this.bossHurtTimer = 0.24;
+        this.bossHitFlashTimer = 0.08;
+        this.bossRecoilTimer = 0.04;
+        const isHeavy = ev.isCrit || ev.amount >= 400;
+        if (isHeavy) {
+          this.hitstopFrames = 3;
+          this.shakeTimer = 0.22;
+          this.shakeIntensity = 3;
+          this.hitFlash = 1;
+          this.abilityVfx.spawn({
+            abilityName: ev.isCrit ? "cleave" : "smite",
+            fromX: this.playerBaseX,
+            fromY: this.playerBaseY,
+            toX: this.bossBaseX - 10,
+            toY: this.bossBaseY - 12,
+            isAlly: true,
+            isCrit: ev.isCrit,
+            amount: ev.amount,
+            combatStyle: "slash"
+          });
+        } else {
+          this.shakeTimer = 0.1;
+          this.shakeIntensity = 1;
+          this.abilityVfx.spawnHitSpark(this.bossBaseX - 14, this.bossBaseY - 28, true);
+        }
+        this.spawnSparks(
+          this.bossBaseX - 18,
+          this.bossBaseY - 32,
+          isHeavy ? 14 : 7,
+          isHeavy ? "spark_gold" : "spark_cyan"
+        );
+        this.pushFloatingDamage({
+          text,
+          preferX: this.lastExclusionBoxes.length > 0 ? 238 : this.bossBaseX - 18,
+          preferY: this.lastExclusionBoxes.length > 0 ? 74 : this.bossBaseY - 78,
+          r: ev.isCrit ? 1 : 0.96,
+          g: ev.isCrit ? 0.86 : 0.96,
+          b: ev.isCrit ? 0.32 : 1,
+          scale: 1,
+          maxLife: 1.05
+        });
+      } else {
+        this.bossRoarTimer = 0.6;
+        this.playerHurtTimer = 0.24;
+        this.playerHitFlashTimer = 0.08;
+        this.playerRecoilTimer = 0.04;
+        if (ev.isAoE) {
+          this.hitstopFrames = 2;
+          this.shakeTimer = 0.24;
+          this.shakeIntensity = 3;
+          this.abilityVfx.spawn({
+            abilityName: "void",
+            fromX: this.bossBaseX,
+            fromY: this.bossBaseY,
+            toX: this.playerBaseX,
+            toY: this.playerBaseY,
+            isAlly: false
+          });
+        } else {
+          this.shakeTimer = 0.12;
+          this.shakeIntensity = 2;
+          this.abilityVfx.spawnHitSpark(this.playerBaseX + 4, this.playerBaseY - 24, false);
+        }
+        this.spawnSparks(
+          this.playerBaseX + 6,
+          this.playerBaseY - 26,
+          ev.isAoE ? 12 : 6,
+          "spark_crimson"
+        );
+        this.pushFloatingDamage({
+          text,
+          preferX: this.lastExclusionBoxes.length > 0 ? 228 : this.playerBaseX - 6,
+          preferY: this.lastExclusionBoxes.length > 0 ? 106 : this.playerBaseY - 52,
+          r: 1,
+          g: 0.38,
+          b: 0.48,
+          scale: 1,
+          maxLife: 0.95
+        });
+      }
+    }
+    spawnSparks(cx, cy, count, frame) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.PI * 2 * i / count + i * 7 % 5 * 0.14;
+        const spd = 28 + i * 23 % 52;
+        this.sparks.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 16,
+          life: 0,
+          maxLife: 0.32 + i % 4 * 0.08,
+          frame
+        });
+      }
+      if (this.sparks.length > 48) {
+        this.sparks.splice(0, this.sparks.length - 48);
+      }
+    }
+    update(dtSec) {
+      const dt = Math.min(0.05, Math.max(0, dtSec));
+      if (this.hitstopFrames > 0) {
+        this.hitstopFrames -= 1;
+        return;
+      }
+      this.elapsed += dt;
+      this.playerAttackTimer = Math.max(0, this.playerAttackTimer - dt);
+      this.bossRoarTimer = Math.max(0, this.bossRoarTimer - dt);
+      this.bossHurtTimer = Math.max(0, this.bossHurtTimer - dt);
+      this.bossHitFlashTimer = Math.max(0, this.bossHitFlashTimer - dt);
+      this.bossRecoilTimer = Math.max(0, this.bossRecoilTimer - dt);
+      this.playerHurtTimer = Math.max(0, this.playerHurtTimer - dt);
+      this.playerHitFlashTimer = Math.max(0, this.playerHitFlashTimer - dt);
+      this.playerRecoilTimer = Math.max(0, this.playerRecoilTimer - dt);
+      this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+      this.hitFlash = Math.max(0, this.hitFlash - dt * 4.5);
+      for (const anim of this.actorAnims.values()) {
+        anim.attackTimer = Math.max(0, anim.attackTimer - dt);
+        anim.hurtTimer = Math.max(0, anim.hurtTimer - dt);
+        anim.hitFlashTimer = Math.max(0, anim.hitFlashTimer - dt);
+        anim.recoilTimer = Math.max(0, anim.recoilTimer - dt);
+        anim.vfxCooldown = Math.max(0, anim.vfxCooldown - dt);
+      }
+      this.abilityVfx.update(dt, (impact) => {
+        if (impact.targetId) {
+          const targetAnim = this.actorAnims.get(impact.targetId);
+          if (targetAnim) {
+            targetAnim.hitFlashTimer = 0.08;
+            targetAnim.recoilTimer = 0.04;
+            targetAnim.hurtTimer = Math.max(targetAnim.hurtTimer, 0.16);
+          }
+        }
+        if (impact.tier >= 3 || impact.isCrit) {
+          this.shakeTimer = Math.max(this.shakeTimer, 0.2);
+          this.shakeIntensity = Math.max(this.shakeIntensity, 3);
+          this.hitFlash = Math.max(this.hitFlash, 0.85);
+        } else if (impact.tier === 2 && !impact.vfx.spec.selfTarget) {
+          this.shakeTimer = Math.max(this.shakeTimer, 0.09);
+          this.shakeIntensity = Math.max(this.shakeIntensity, 1);
+        }
+      });
+      for (let i = this.projectiles.length - 1; i >= 0; i--) {
+        const p = this.projectiles[i];
+        p.life += dt;
+        if (p.life >= p.maxLife) {
+          this.spawnSparks(p.toX, p.toY, 5, "spark_cyan");
+          this.abilityVfx.spawnHitSpark(p.toX, p.toY, true);
+          this.projectiles.splice(i, 1);
+        }
+      }
+      for (let i = this.sparks.length - 1; i >= 0; i--) {
+        const p = this.sparks[i];
+        p.life += dt;
+        if (p.life >= p.maxLife) {
+          this.sparks.splice(i, 1);
+          continue;
+        }
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 90 * dt;
+      }
+      for (let i = this.floatingNumbers.length - 1; i >= 0; i--) {
+        const f = this.floatingNumbers[i];
+        f.life += dt;
+        if (f.life >= f.maxLife) {
+          this.floatingNumbers.splice(i, 1);
+          continue;
+        }
+        f.y += f.vy * dt;
+        f.vy *= 0.94;
+      }
+    }
+    render(batcher, atlasOrState, maybeState, secondary, extras, options) {
+      const primaryAtlas = maybeState ? atlasOrState : null;
+      const state = maybeState ?? atlasOrState;
+      const itemAtlas = options?.itemAtlas ?? null;
+      const biome = getCombatBiome(state.combat.combatZoneId);
+      const t = this.elapsed;
+      let shakeX = 0;
+      let shakeY = 0;
+      if (this.shakeTimer > 0) {
+        const mag = Math.max(1, Math.round(this.shakeIntensity * (this.shakeTimer / 0.22)));
+        shakeX = Math.round(Math.sin(t * 74) * mag);
+        shakeY = Math.round(Math.cos(t * 92) * mag);
+      }
+      const isAstral = biome.backdropArchetype === "astral_arena";
+      const backdropFrame = getBackdropFrameForArchetype(biome.backdropArchetype);
+      const hasBackdropFrame = Boolean(primaryAtlas?.manifest.frames[backdropFrame]);
+      const parallaxX = isAstral ? Math.round(Math.sin(t * 0.25) * 2) : 0;
+      if (hasBackdropFrame) {
+        batcher.drawSprite({
+          frame: backdropFrame,
+          x: parallaxX + shakeX,
+          y: shakeY,
+          r: biome.skyTint[0],
+          g: biome.skyTint[1],
+          b: biome.skyTint[2]
+        });
+      } else {
+        this.drawProceduralBackdropFallback(batcher, biome, shakeX, shakeY);
+      }
+      if (isAstral) {
+        batcher.drawSprite({
+          frame: "arena_floor",
+          x: this.arenaCenterX + shakeX,
+          y: this.arenaCenterY + shakeY,
+          r: biome.floorTint[0],
+          g: biome.floorTint[1],
+          b: biome.floorTint[2]
+        });
+      }
+      this.drawBiomeProps(batcher, biome, t, shakeX, shakeY);
+      batcher.flushAlpha();
+      if (isAstral) {
+        const runePulse = 0.45 + 0.2 * Math.sin(t * 2.2);
+        batcher.drawSprite({
+          frame: "rune_seal",
+          x: this.arenaCenterX + shakeX,
+          y: this.arenaCenterY - 2 + shakeY,
+          r: biome.runeColor[0],
+          g: biome.runeColor[1],
+          b: biome.runeColor[2],
+          a: runePulse,
+          additive: true
+        });
+        batcher.flushAdditive();
+      }
+      const allies = state.combat.allies;
+      const enemies = state.combat.enemies;
+      const useMultiActor = allies.length > 0 && enemies.length > 0;
+      const allySlots = computeFormationSlots(Math.max(1, allies.length), "ally");
+      const enemySlots = computeFormationSlots(Math.max(1, enemies.length), "enemy");
+      const aoe = state.combat.aoeTelegraph;
+      const weaponTier = state.combat.equipment.weaponTier;
+      const [wR, wG, wB] = getWeaponGlowColor(weaponTier);
+      const primaryAllyPos = allySlots[0] ?? { x: this.playerBaseX, y: this.playerBaseY };
+      const primaryEnemyPos = enemySlots[0] ?? { x: this.bossBaseX, y: this.bossBaseY };
+      batcher.drawArenaShaderFx({
+        time: t,
+        arenaCenterX: this.arenaCenterX + shakeX,
+        arenaCenterY: this.arenaCenterY + shakeY,
+        bossX: primaryEnemyPos.x + shakeX,
+        bossY: primaryEnemyPos.y - 36 + shakeY,
+        playerX: primaryAllyPos.x + 10 + shakeX,
+        playerY: primaryAllyPos.y - 24 + shakeY,
+        weaponGlowR: wR,
+        weaponGlowG: wG,
+        weaponGlowB: wB,
+        bossAuraIntensity: this.bossRoarTimer > 0 ? 1.35 : 0.95,
+        hitFlash: this.hitFlash,
+        aoeActive: Boolean(aoe?.active),
+        aoeProgress: aoe?.progress ?? 0,
+        aoeKind: aoe?.kind ?? "ring",
+        aoeCenterX: (aoe?.x ?? primaryAllyPos.x) + shakeX,
+        aoeCenterY: (aoe?.y ?? primaryAllyPos.y) + shakeY,
+        aoeRadius: aoe?.radius ?? 74,
+        runeIntensity: isAstral ? 1 : biome.propStyle === "labyrinth_sconces" ? 0.55 : 0,
+        sconceIntensity: isAstral ? 1 : biome.propStyle === "labyrinth_sconces" ? 1.25 : 0,
+        runeColor: biome.runeColor,
+        primaryLightColor: biome.primaryLightColor,
+        secondaryLightColor: biome.secondaryLightColor
+      });
+      if (useMultiActor) {
+        allies.forEach((ally, idx) => {
+          const slot = allySlots[Math.min(idx, allySlots.length - 1)];
+          batcher.drawSprite({
+            frame: "player_shadow",
+            x: slot.x + 2 + shakeX,
+            y: slot.y + 2 + shakeY,
+            a: ally.alive ? 0.9 : 0.45
+          });
+        });
+        enemies.forEach((enemy, idx) => {
+          const slot = enemySlots[Math.min(idx, enemySlots.length - 1)];
+          batcher.drawSprite({
+            frame: "player_shadow",
+            x: slot.x + 2 + shakeX,
+            y: slot.y + 2 + shakeY,
+            scaleX: enemies.length === 1 ? 2 : 1,
+            scaleY: 1,
+            a: enemy.alive ? 0.92 : 0.45
+          });
+        });
+      } else {
+        batcher.drawSprite({
+          frame: "player_shadow",
+          x: this.playerBaseX + 3 + shakeX,
+          y: this.playerBaseY + 2 + shakeY
+        });
+        batcher.drawSprite({
+          frame: "boss_shadow",
+          x: this.bossBaseX + 6 + shakeX,
+          y: this.bossBaseY + 4 + shakeY
+        });
+      }
+      const bodyFrame = Math.floor(t * 2.2) % 2;
+      const capeFrame = Math.floor(t * 5) % 2;
+      const entities = isAstral ? [
+        {
+          id: "pillar_left",
+          footY: 142,
+          atlasKind: "arena",
+          draw: /* @__PURE__ */ __name((b, sx, sy) => {
+            b.drawSprite({
+              frame: "pillar_left",
+              x: 64 + sx,
+              y: 158 + sy,
+              r: biome.pillarTint[0],
+              g: biome.pillarTint[1],
+              b: biome.pillarTint[2]
+            });
+          }, "draw")
+        },
+        {
+          id: "pillar_right",
+          footY: 142,
+          atlasKind: "arena",
+          draw: /* @__PURE__ */ __name((b, sx, sy) => {
+            b.drawSprite({
+              frame: "pillar_right",
+              x: 416 + sx,
+              y: 158 + sy,
+              r: biome.pillarTint[0],
+              g: biome.pillarTint[1],
+              b: biome.pillarTint[2]
+            });
+          }, "draw")
+        }
+      ] : [];
+      const monstersAtlas = secondary?.atlas ?? null;
+      const hasMonsterSprite = /* @__PURE__ */ __name((slug) => {
+        if (!monstersAtlas || !slug) return null;
+        if (monstersAtlas.manifest.frames[slug]) return slug;
+        const fallback = biome.defaultMonsters[0];
+        if (fallback && monstersAtlas.manifest.frames[fallback]) return fallback;
+        return null;
+      }, "hasMonsterSprite");
+      if (useMultiActor) {
+        allies.forEach((ally, idx) => {
+          const slot = allySlots[Math.min(idx, allySlots.length - 1)];
+          const anim = this.actorAnims.get(ally.id);
+          const atkT = Math.max(anim?.attackTimer ?? 0, idx === 0 ? this.playerAttackTimer : 0);
+          const hurtT = Math.max(anim?.hurtTimer ?? 0, idx === 0 ? this.playerHurtTimer : 0);
+          const hitFlashT = Math.max(anim?.hitFlashTimer ?? 0, idx === 0 ? this.playerHitFlashTimer : 0);
+          const recoilT = Math.max(anim?.recoilTimer ?? 0, idx === 0 ? this.playerRecoilTimer : 0);
+          const [lungeX, lungeY] = this.computeStyleLunge(ally.combatStyle, atkT, true);
+          const recoilX = ally.alive && recoilT > 0 ? -3 : 0;
+          const capeTint = ALLY_CAPE_TINTS[idx % ALLY_CAPE_TINTS.length];
+          const flash = !ally.alive ? 0.45 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.38 : 1;
+          const alpha = ally.alive ? 1 : 0.6;
+          const bob = ally.alive ? Math.round(Math.sin(t * 2.8 + idx * 1.3) * 1) : 4;
+          entities.push({
+            id: ally.id,
+            footY: slot.y,
+            atlasKind: "arena",
+            draw: /* @__PURE__ */ __name((b, sx, sy) => {
+              const px = slot.x + (ally.alive ? lungeX : 0) + recoilX + sx;
+              const py = slot.y + (ally.alive ? lungeY : 0) + bob + sy;
+              const scaleY = ally.alive ? 1 : 0.72;
+              const isAtk = ally.alive && atkT > 0;
+              const prefix = getHeroSpritePrefixForStyle(ally.combatStyle);
+              const drewPaperDoll = idx === 0 && renderPaperDollHero(b, {
+                x: px,
+                y: py,
+                elapsed: t,
+                equipment: state.equipment,
+                itemAtlas,
+                paperDollAtlas: options?.paperDollAtlas ?? null,
+                choreography: "strike_forge",
+                swingPhase: isAtk ? Math.min(1, atkT / 0.36) : 0,
+                isActing: isAtk,
+                scaleY,
+                flash,
+                alpha
+              });
+              if (drewPaperDoll) {
+              } else if (prefix === "player_body") {
+                b.drawSprite({
+                  frame: capeFrame === 0 ? "player_cape_0" : "player_cape_1",
+                  x: px,
+                  y: py,
+                  scaleY,
+                  r: capeTint[0] * flash,
+                  g: capeTint[1] * flash,
+                  b: capeTint[2] * flash,
+                  a: alpha
+                });
+                const bodySprite = isAtk ? atkT > 0.16 ? "player_body_attack_1" : "player_body_attack_0" : bodyFrame === 0 ? "player_body_idle_0" : "player_body_idle_1";
+                b.drawSprite({
+                  frame: bodySprite,
+                  x: px,
+                  y: py,
+                  scaleY,
+                  r: flash,
+                  g: flash,
+                  b: flash,
+                  a: alpha
+                });
+                b.drawSprite({
+                  frame: getWeaponFrameForTier(ally.weaponTier),
+                  x: px + (isAtk ? 4 : 0),
+                  y: py + (isAtk ? -2 : 0),
+                  scaleY,
+                  r: flash,
+                  g: flash,
+                  b: flash,
+                  a: alpha
+                });
+              } else {
+                const classFrame = isAtk ? atkT > 0.16 ? `${prefix}_attack_1` : `${prefix}_attack_0` : bodyFrame === 0 ? `${prefix}_idle_0` : `${prefix}_idle_1`;
+                let cr = 1;
+                let cg = 1;
+                let cb = 1;
+                if (ally.combatStyle === "magic_fire") {
+                  cr = 1;
+                  cg = 0.78;
+                  cb = 0.72;
+                } else if (ally.combatStyle === "magic_water") {
+                  cr = 0.82;
+                  cg = 0.94;
+                  cb = 1;
+                }
+                b.drawSprite({
+                  frame: classFrame,
+                  x: px,
+                  y: py,
+                  scaleY,
+                  r: cr * flash,
+                  g: cg * flash,
+                  b: cb * flash,
+                  a: alpha
+                });
+              }
+              if (isAtk && ally.combatStyle === "stab") {
+                b.drawRect(px + 14, py - 24, 26, 2, 0.72, 0.96, 1, 0.92, true);
+              } else if (isAtk && ally.combatStyle === "magic_nature") {
+                b.drawRect(px + 10, py - 42, 6, 6, 0.34, 1, 0.56, 0.9, true);
+              } else if (isAtk && ally.combatStyle === "magic_fire") {
+                b.drawRect(px + 10, py - 42, 6, 6, 1, 0.56, 0.22, 0.9, true);
+              } else if (isAtk && ally.combatStyle === "magic_water") {
+                b.drawRect(px + 10, py - 42, 6, 6, 0.32, 0.86, 1, 0.9, true);
+              }
+            }, "draw")
+          });
+        });
+        enemies.forEach((enemy, idx) => {
+          const slot = enemySlots[Math.min(idx, enemySlots.length - 1)];
+          const anim = this.actorAnims.get(enemy.id);
+          const atkT = anim?.attackTimer ?? 0;
+          const hurtT = Math.max(anim?.hurtTimer ?? 0, idx === 0 ? this.bossHurtTimer : 0);
+          const hitFlashT = Math.max(anim?.hitFlashTimer ?? 0, idx === 0 ? this.bossHitFlashTimer : 0);
+          const recoilT = Math.max(anim?.recoilTimer ?? 0, idx === 0 ? this.bossRecoilTimer : 0);
+          const [lungeX, lungeY] = this.computeStyleLunge(enemy.combatStyle, atkT, false);
+          const spriteSlug = hasMonsterSprite(enemy.monsterId);
+          const bob = enemy.alive ? Math.round(Math.sin(t * 2.5 + idx * 1.7) * 2) : 6;
+          const isDowned = !enemy.alive;
+          if (spriteSlug && secondary) {
+            entities.push({
+              id: enemy.id,
+              footY: slot.y,
+              atlasKind: "monsters",
+              draw: /* @__PURE__ */ __name((b, sx, sy) => {
+                const recoilX = enemy.alive && recoilT > 0 ? 4 : hurtT > 0 ? 2 : 0;
+                const ex = slot.x + (enemy.alive ? lungeX : 0) + recoilX + sx;
+                const ey = slot.y + (enemy.alive ? lungeY : 0) + bob + sy;
+                const r = isDowned ? 0.62 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : 1;
+                const g = isDowned ? 0.64 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : 1;
+                const bl = isDowned ? 0.74 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : 1;
+                b.drawSprite({
+                  frame: spriteSlug,
+                  x: ex,
+                  y: ey,
+                  scaleX: enemies.length === 1 ? 2 : 1,
+                  scaleY: isDowned ? 0.72 : enemies.length === 1 ? 2 : 1,
+                  r,
+                  g,
+                  b: bl,
+                  a: isDowned ? 0.78 : 1
+                });
+              }, "draw")
+            });
+          } else {
+            entities.push({
+              id: enemy.id,
+              footY: slot.y,
+              atlasKind: "arena",
+              draw: /* @__PURE__ */ __name((b, sx, sy) => {
+                this.drawClassicDragon(b, slot.x + sx, slot.y + sy, t, aoe?.active ?? false, isDowned);
+              }, "draw")
+            });
+          }
+        });
+      } else {
+        const playerLunge = this.playerAttackTimer > 0 ? Math.round(Math.sin(this.playerAttackTimer / 0.36 * Math.PI) * 18) : 0;
+        const playerX = this.playerBaseX + playerLunge;
+        const playerY = this.playerBaseY;
+        const bossX = this.bossBaseX + (this.bossHurtTimer > 0 ? 3 : 0);
+        const bossY = this.bossBaseY;
+        const playerFlash = this.playerHurtTimer > 0 ? 1.38 : 1;
+        entities.push(
+          {
+            id: "boss",
+            footY: bossY,
+            atlasKind: "arena",
+            draw: /* @__PURE__ */ __name((b, sx, sy) => {
+              this.drawClassicDragon(b, bossX + sx, bossY + sy, t, Boolean(aoe?.active), false);
+            }, "draw")
+          },
+          {
+            id: "player",
+            footY: playerY,
+            atlasKind: "arena",
+            draw: /* @__PURE__ */ __name((b, sx, sy) => {
+              const px = playerX + sx;
+              const py = playerY + sy;
+              const isAtk = this.playerAttackTimer > 0;
+              const drewPaperDoll = renderPaperDollHero(b, {
+                x: px,
+                y: py,
+                elapsed: t,
+                equipment: state.equipment,
+                itemAtlas,
+                paperDollAtlas: options?.paperDollAtlas ?? null,
+                choreography: "strike_forge",
+                swingPhase: isAtk ? Math.min(1, this.playerAttackTimer / 0.36) : 0,
+                isActing: isAtk,
+                flash: playerFlash
+              });
+              if (!drewPaperDoll) {
+                b.drawSprite({
+                  frame: capeFrame === 0 ? "player_cape_0" : "player_cape_1",
+                  x: px,
+                  y: py,
+                  r: playerFlash,
+                  g: playerFlash,
+                  b: playerFlash
+                });
+                b.drawSprite({
+                  frame: isAtk ? this.playerAttackTimer > 0.16 ? "player_body_attack_1" : "player_body_attack_0" : bodyFrame === 0 ? "player_body_idle_0" : "player_body_idle_1",
+                  x: px,
+                  y: py,
+                  r: playerFlash,
+                  g: playerFlash,
+                  b: playerFlash
+                });
+                b.drawSprite({
+                  frame: getWeaponFrameForTier(weaponTier),
+                  x: px + (isAtk ? 5 : 0),
+                  y: py + (isAtk ? -3 : 0),
+                  r: playerFlash,
+                  g: playerFlash,
+                  b: playerFlash
+                });
+              }
+            }, "draw")
+          }
+        );
+      }
+      let currentAtlas = "arena";
+      const primaryTex = batcher.getActiveTexture();
+      for (const ent of sortEntitiesByY(entities)) {
+        if (ent.atlasKind !== currentAtlas) {
+          batcher.flushAlpha();
+          batcher.flushAdditive();
+          if (ent.atlasKind === "monsters" && secondary) {
+            batcher.bindAtlas(secondary.atlas, secondary.texture);
+            currentAtlas = "monsters";
+          } else if (primaryAtlas) {
+            batcher.bindAtlas(primaryAtlas, primaryTex);
+            currentAtlas = "arena";
+          }
+        }
+        ent.draw(batcher, shakeX, shakeY);
+      }
+      if (currentAtlas !== "arena" && primaryAtlas) {
+        batcher.flushAlpha();
+        batcher.bindAtlas(primaryAtlas, primaryTex);
+      }
+      batcher.flushAlpha();
+      batcher.flushItems?.(itemAtlas);
+      if (useMultiActor) {
+        this.drawMultiActorBars(batcher, allies, allySlots, enemies, enemySlots, shakeX, shakeY);
+      } else {
+        this.drawPixelHealthBars(batcher, state);
+      }
+      this.abilityVfx.renderDomainDim(batcher);
+      this.abilityVfx.renderStageChargeAndAftermath(batcher, shakeX, shakeY);
+      this.drawProjectiles(batcher, shakeX, shakeY);
+      this.drawAmbientParticles(batcher, biome, t, shakeX, shakeY);
+      batcher.flushAlpha();
+      batcher.flushAdditive();
+      const vfxBinding = extras?.get("vfx-flipbooks") ?? null;
+      if (vfxBinding && this.abilityVfx.getActiveCount() > 0) {
+        batcher.bindAtlas(vfxBinding.atlas, vfxBinding.texture);
+        this.abilityVfx.renderFlipbooks(batcher, vfxBinding.atlas, shakeX, shakeY);
+        batcher.flushAlpha();
+        batcher.flushAdditive();
+        if (primaryAtlas) {
+          batcher.bindAtlas(primaryAtlas, primaryTex);
+        }
+      }
+      this.drawFloatingDamageNumbers(batcher, shakeX, shakeY);
+      batcher.flushAlpha();
+      const primaryStyle = allies[0]?.combatStyle ?? "slash";
+      const isPrimaryMelee = primaryStyle === "slash" || primaryStyle === "smash" || primaryStyle === "stab";
+      if (this.playerAttackTimer > 0.08 && isPrimaryMelee) {
+        batcher.drawSprite({
+          frame: this.playerAttackTimer > 0.22 ? "slash_arc_0" : "slash_arc_1",
+          x: primaryAllyPos.x + 36 + shakeX,
+          y: primaryAllyPos.y - 26 + shakeY,
+          additive: true
+        });
+      }
+      for (const p of this.sparks) {
+        const alpha = Math.max(0, 1 - p.life / p.maxLife);
+        batcher.drawSprite({
+          frame: p.frame,
+          x: Math.round(p.x) + shakeX,
+          y: Math.round(p.y) + shakeY,
+          a: alpha,
+          additive: true
+        });
+      }
+      batcher.flushAdditive();
+    }
+    computeStyleLunge(style, attackTimer, isAlly) {
+      if (attackTimer <= 0) return [0, 0];
+      const dir = isAlly ? 1 : -1;
+      const wave = Math.sin(attackTimer / 0.36 * Math.PI);
+      switch (style) {
+        case "stab":
+          return [Math.round(wave * 20 * dir), 0];
+        case "smash":
+          return [Math.round(wave * 14 * dir), -Math.round(wave * 8)];
+        case "ranged":
+          return [Math.round(wave * -5 * dir), 0];
+        case "magic_fire":
+        case "magic_water":
+        case "magic_nature":
+          return [Math.round(wave * 4 * dir), -Math.round(wave * 3)];
+        case "slash":
+        default:
+          return [Math.round(wave * 16 * dir), 0];
+      }
+    }
+    drawProceduralBackdropFallback(batcher, biome, sx, sy) {
+      const [sr, sg, sb] = biome.skyTint;
+      const [fr, fg, fb] = biome.floorTint;
+      const [lr, lg, lb] = biome.primaryLightColor;
+      const bands = 6;
+      const skyH = 138;
+      const bandH = Math.ceil(skyH / bands);
+      for (let i = 0; i < bands; i++) {
+        const k = 0.14 + i / bands * 0.22;
+        batcher.drawRect(
+          sx,
+          i * bandH + sy,
+          LOGICAL_WIDTH,
+          bandH + 1,
+          Math.min(1, sr * k),
+          Math.min(1, sg * k),
+          Math.min(1, sb * k + 0.04),
+          1
+        );
+      }
+      batcher.drawRect(sx, 126 + sy, LOGICAL_WIDTH, 14, lr * 0.28, lg * 0.28, lb * 0.34, 0.85);
+      batcher.drawRect(sx, 138 + sy, LOGICAL_WIDTH, LOGICAL_HEIGHT - 138, fr * 0.28, fg * 0.28, fb * 0.32, 1);
+      batcher.drawRect(sx, 146 + sy, LOGICAL_WIDTH, 88, fr * 0.38, fg * 0.38, fb * 0.42, 0.92);
+      batcher.drawRect(44 + sx, 152 + sy, LOGICAL_WIDTH - 88, 72, fr * 0.46, fg * 0.46, fb * 0.5, 0.82);
+    }
+    drawBiomeProps(batcher, biome, t, sx, sy) {
+      const pulse = 0.65 + 0.35 * Math.sin(t * 2.6);
+      if (biome.propStyle === "crystals") {
+        const crystals = [
+          [26, 168, 8, 22, true],
+          [36, 174, 6, 16, false],
+          [436, 166, 9, 24, true],
+          [426, 174, 6, 15, false],
+          [98, 128, 6, 14, true],
+          [382, 126, 6, 16, false]
+        ];
+        for (const [cx, cy, cw, ch, isCyan] of crystals) {
+          const col = isCyan ? biome.primaryLightColor : biome.secondaryLightColor;
+          batcher.drawRect(cx + sx, cy - ch + sy, cw, ch, col[0] * 0.45, col[1] * 0.45, col[2] * 0.52, 0.92);
+          batcher.drawRect(cx + 2 + sx, cy - ch + 2 + sy, Math.max(2, cw - 4), ch - 4, col[0], col[1], col[2], 0.85 * pulse);
+        }
+      } else if (biome.propStyle === "lava") {
+        batcher.drawRect(78 + sx, 224 + sy, 44, 3, 1, 0.42, 0.14, 0.8 * pulse);
+        batcher.drawRect(348 + sx, 222 + sy, 52, 3, 1, 0.56, 0.18, 0.8 * pulse);
+      } else if (biome.propStyle === "bog") {
+        batcher.drawRect(82 + sx, 226 + sy, 48, 5, 0.24, 0.78, 0.44, 0.65 * pulse);
+        batcher.drawRect(344 + sx, 224 + sy, 50, 5, 0.34, 0.88, 0.48, 0.65 * pulse);
+      } else if (biome.propStyle === "labyrinth_sconces") {
+        batcher.drawRect(24 + sx, 166 + sy, 432, 68, 0.08, 0.08, 0.13, 0.52);
+        for (let gx = 48; gx <= 408; gx += 48) {
+          batcher.drawRect(gx + sx, 174 + sy, 38, 2, 0.16, 0.17, 0.26, 0.55);
+          batcher.drawRect(gx + 16 + sx, 204 + sy, 34, 2, 0.14, 0.15, 0.24, 0.5);
+        }
+        const pillars = [18, 444];
+        for (const px of pillars) {
+          batcher.drawRect(px + sx, 46 + sy, 18, 176, 0.07, 0.07, 0.12, 0.92);
+          batcher.drawRect(px + 2 + sx, 48 + sy, 4, 172, 0.16, 0.17, 0.25, 0.85);
+          batcher.drawRect(px + sx, 44 + sy, 18, 5, 0.22, 0.24, 0.34, 0.95);
+        }
+        const flickerA = 0.72 + 0.28 * Math.sin(t * 11.4);
+        const flickerB = 0.72 + 0.28 * Math.cos(t * 9.8 + 1.3);
+        const sconces = [
+          [38, 108, true, flickerA],
+          [132, 88, false, flickerB],
+          [348, 88, false, flickerA],
+          [442, 108, true, flickerB]
+        ];
+        for (const [tx, ty, isWarm, fl] of sconces) {
+          batcher.drawRect(tx - 2 + sx, ty + sy, 4, 12, 0.18, 0.16, 0.22, 0.95);
+          batcher.drawRect(tx - 4 + sx, ty - 2 + sy, 8, 3, 0.34, 0.3, 0.4, 0.95);
+          const flameH = Math.round(6 + fl * 4);
+          if (isWarm) {
+            batcher.drawRect(tx - 7 + sx, ty - 14 + sy, 14, 14, 1, 0.46, 0.12, 0.26 * fl, true);
+            batcher.drawRect(tx - 3 + sx, ty - flameH - 1 + sy, 6, flameH, 1, 0.56, 0.18, 0.95);
+            batcher.drawRect(tx - 1 + sx, ty - flameH + 1 + sy, 2, Math.max(2, flameH - 3), 1, 0.92, 0.48, 1);
+          } else {
+            batcher.drawRect(tx - 7 + sx, ty - 14 + sy, 14, 14, 0.18, 0.78, 1, 0.26 * fl, true);
+            batcher.drawRect(tx - 3 + sx, ty - flameH - 1 + sy, 6, flameH, 0.24, 0.84, 1, 0.95);
+            batcher.drawRect(tx - 1 + sx, ty - flameH + 1 + sy, 2, Math.max(2, flameH - 3), 0.78, 0.98, 1, 1);
+          }
+        }
+      }
+    }
+    drawAmbientParticles(batcher, biome, t, sx, sy) {
+      const [r, g, b] = biome.ambientColor;
+      for (let i = 0; i < 10; i++) {
+        const px = Math.round((i * 53 + t * (8 + i % 3 * 4)) % 440 + 20) + sx;
+        const py = Math.round(72 + (i * 29 + Math.sin(t * 1.4 + i) * 14) % 150) + sy;
+        const a = 0.3 + 0.45 * Math.abs(Math.sin(t * 2 + i * 1.1));
+        batcher.drawRect(px, py, 2, 2, r, g, b, a, true);
+      }
+    }
+    drawProjectiles(batcher, sx, sy) {
+      for (const p of this.projectiles) {
+        const u = Math.min(1, p.life / p.maxLife);
+        const tailU = Math.max(0, u - 0.58);
+        const arcPeak = p.kind === "arrow" ? 7 : 10;
+        if (u <= 0.35) {
+          const bu = Math.sin(u / 0.35 * Math.PI);
+          const cx = Math.round(p.fromX) + sx;
+          const cy = Math.round(p.fromY) + sy;
+          const arm = Math.max(3, Math.round(8 * bu));
+          batcher.drawRect(cx - arm, cy - 1, arm * 2 + 1, 2, p.r, p.g, p.b, 0.92 * bu, true);
+          batcher.drawRect(cx - 1, cy - arm, 2, arm * 2 + 1, p.r, p.g, p.b, 0.92 * bu, true);
+          batcher.drawRect(cx - 2, cy - 2, 4, 4, 1, 1, 1, bu, true);
+        }
+        const steps = 10;
+        for (let i = 0; i <= steps; i++) {
+          const frac = i / steps;
+          const s = tailU + (u - tailU) * frac;
+          const bx = Math.round(p.fromX + (p.toX - p.fromX) * s) + sx;
+          const by = Math.round(p.fromY + (p.toY - p.fromY) * s - Math.sin(s * Math.PI) * arcPeak) + sy;
+          const thick = p.kind === "arrow" ? frac > 0.6 ? 3 : 2 : frac > 0.6 ? 5 : 4;
+          const half = Math.floor(thick / 2);
+          batcher.drawRect(
+            bx - half - 1,
+            by - half - 1,
+            thick + 2,
+            thick + 2,
+            p.r * 0.14,
+            p.g * 0.14,
+            p.b * 0.14,
+            0.65 * (0.35 + 0.65 * frac),
+            false
+          );
+          batcher.drawRect(
+            bx - half,
+            by - half,
+            thick,
+            thick,
+            p.r,
+            p.g,
+            p.b,
+            0.92 * (0.4 + 0.6 * frac),
+            true
+          );
+          batcher.drawRect(bx - 1, by - 1, 2, 2, 1, 1, 1, 0.95 * (0.5 + 0.5 * frac), true);
+        }
+        const x = Math.round(p.fromX + (p.toX - p.fromX) * u) + sx;
+        const y = Math.round(p.fromY + (p.toY - p.fromY) * u - Math.sin(u * Math.PI) * arcPeak) + sy;
+        if (p.kind === "arrow") {
+          batcher.drawRect(x - 6, y - 2, 12, 4, p.r, p.g, p.b, 0.96, true);
+          batcher.drawRect(x + 2, y - 2, 4, 4, 1, 1, 1, 1, true);
+        } else {
+          batcher.drawRect(x - 5, y - 4, 10, 8, p.r, p.g, p.b, 0.95, true);
+          batcher.drawRect(x - 3, y - 2, 6, 4, 1, 1, 1, 1, true);
+        }
+      }
+    }
+    drawMultiActorBars(batcher, allies, allySlots, enemies, enemySlots, sx, sy) {
+      const drawUnitBar = /* @__PURE__ */ __name((actor, slot) => {
+        const { x: bx, barY: by, hpY, mpY, castY, width: barW } = computeCombatUnitBarLayout(
+          slot,
+          sx,
+          sy
+        );
+        const hpRatio = actor.maxHp > 0 ? Math.min(1, Math.max(0, actor.hp / actor.maxHp)) : 0;
+        const mpRatio = actor.maxMp > 0 ? Math.min(1, Math.max(0, actor.mp / actor.maxMp)) : 0;
+        batcher.drawRect(bx - 1, by - 1, barW + 2, 9, 0.05, 0.07, 0.14, 0.92);
+        batcher.drawRect(bx, hpY, barW, 4, 0.16, 0.1, 0.18, 1);
+        const hpW = Math.round(barW * hpRatio);
+        if (hpW > 0) {
+          if (actor.isAlly) {
+            batcher.drawRect(bx, hpY, hpW, 4, 0.24, 0.86, 0.54, 1);
+            batcher.drawRect(bx, hpY, hpW, 1, 0.62, 1, 0.78, 1);
+          } else {
+            batcher.drawRect(bx, hpY, hpW, 4, 0.9, 0.26, 0.42, 1);
+            batcher.drawRect(bx, hpY, hpW, 1, 1, 0.58, 0.66, 1);
+          }
+        }
+        batcher.drawRect(bx, mpY, barW, 2, 0.08, 0.14, 0.28, 1);
+        const mpW = Math.round(barW * mpRatio);
+        if (mpW > 0 && actor.alive) {
+          batcher.drawRect(bx, mpY, mpW, 2, 0.28, 0.66, 1, 1);
+        }
+        if (actor.alive && actor.castingAbilityName && actor.castProgress > 0.02) {
+          batcher.drawRect(bx, castY, barW, 2, 0.08, 0.16, 0.12, 0.9);
+          const castW = Math.round(barW * Math.min(1, actor.castProgress));
+          if (castW > 0) {
+            const isSkill = !isAutoAttackName(actor.castingAbilityName);
+            batcher.drawRect(
+              bx,
+              castY,
+              castW,
+              2,
+              isSkill ? 0.34 : 0.96,
+              isSkill ? 0.96 : 0.84,
+              isSkill ? 0.54 : 0.36,
+              1
+            );
+          }
+        }
+        if (!actor.alive) {
+          batcher.drawRect(slot.x - 4 + sx, slot.y - 16 + sy, 8, 2, 0.92, 0.34, 0.42, 0.85);
+        }
+      }, "drawUnitBar");
+      allies.forEach((a, i) => drawUnitBar(a, allySlots[Math.min(i, allySlots.length - 1)]));
+      enemies.forEach((e, i) => drawUnitBar(e, enemySlots[Math.min(i, enemySlots.length - 1)]));
+    }
+    drawClassicDragon(b, bx, by, t, aoeActive, isDowned) {
+      const wingFrame = Math.floor(t * 3.4) % 2;
+      const bodyFrame = Math.floor(t * 2.2) % 2;
+      const bossBob = isDowned ? 6 : Math.round(Math.sin(t * 2.6) * 2);
+      const bossFlash = isDowned ? 0.45 : this.bossHitFlashTimer > 0 ? 2 : this.bossHurtTimer > 0 ? 1.38 : 1;
+      const alpha = isDowned ? 0.58 : 1;
+      b.drawSprite({
+        frame: wingFrame === 0 ? "boss_wings_0" : "boss_wings_1",
+        x: bx + 2,
+        y: by - 22 + bossBob,
+        r: bossFlash,
+        g: bossFlash,
+        b: bossFlash,
+        a: alpha
+      });
+      b.drawSprite({
+        frame: bodyFrame === 0 ? "boss_body_0" : "boss_body_1",
+        x: bx,
+        y: by + bossBob,
+        r: bossFlash,
+        g: bossFlash,
+        b: bossFlash,
+        a: alpha
+      });
+      const clawLift = this.bossRoarTimer > 0 && !isDowned ? -8 : 0;
+      b.drawSprite({
+        frame: "boss_claw_l",
+        x: bx - 34,
+        y: by - 4 + clawLift,
+        r: bossFlash,
+        g: bossFlash,
+        b: bossFlash,
+        a: alpha
+      });
+      b.drawSprite({
+        frame: "boss_claw_r",
+        x: bx + 28,
+        y: by - 2 + Math.round(clawLift * 0.5),
+        r: bossFlash,
+        g: bossFlash,
+        b: bossFlash,
+        a: alpha
+      });
+      const roaring = !isDowned && (this.bossRoarTimer > 0 || aoeActive);
+      b.drawSprite({
+        frame: roaring ? "boss_head_roar" : "boss_head_idle",
+        x: bx - 16,
+        y: by - 64 + bossBob + (roaring ? -2 : 0),
+        r: bossFlash,
+        g: bossFlash,
+        b: bossFlash,
+        a: alpha
+      });
+    }
+    drawPixelHealthBars(batcher, state) {
+      const combat = state.combat;
+      const bossBarW = 192;
+      const bossBarX = Math.floor((LOGICAL_WIDTH - bossBarW) / 2);
+      const bossBarY = LOGICAL_HEIGHT - 20;
+      const bossRatio = combat.bossHp !== null && combat.bossMaxHp && combat.bossMaxHp > 0 ? Math.min(1, Math.max(0, combat.bossHp / combat.bossMaxHp)) : 0.78;
+      batcher.drawRect(bossBarX - 2, bossBarY - 2, bossBarW + 4, 10, 0.05, 0.06, 0.14, 0.92);
+      batcher.drawRect(bossBarX - 1, bossBarY - 1, bossBarW + 2, 8, 0.42, 0.34, 0.66, 1);
+      batcher.drawRect(bossBarX, bossBarY, bossBarW, 6, 0.12, 0.08, 0.22, 1);
+      const bossFillW = Math.round(bossBarW * bossRatio);
+      if (bossFillW > 0) {
+        batcher.drawRect(bossBarX, bossBarY, bossFillW, 6, 0.86, 0.24, 0.46, 1);
+        batcher.drawRect(bossBarX, bossBarY, bossFillW, 2, 1, 0.56, 0.68, 1);
+      }
+      const pBarW = 68;
+      const pBarX = 24;
+      const pBarY = LOGICAL_HEIGHT - 19;
+      const playerRatio = combat.playerHp !== null && combat.playerMaxHp && combat.playerMaxHp > 0 ? Math.min(1, Math.max(0, combat.playerHp / combat.playerMaxHp)) : 0.92;
+      batcher.drawRect(pBarX - 1, pBarY - 1, pBarW + 2, 7, 0.18, 0.32, 0.52, 0.95);
+      batcher.drawRect(pBarX, pBarY, pBarW, 5, 0.08, 0.12, 0.22, 1);
+      const pFillW = Math.round(pBarW * playerRatio);
+      if (pFillW > 0) {
+        batcher.drawRect(pBarX, pBarY, pFillW, 5, 0.28, 0.84, 0.56, 1);
+        batcher.drawRect(pBarX, pBarY, pFillW, 2, 0.64, 0.98, 0.78, 1);
+      }
+    }
+    drawFloatingDamageNumbers(batcher, shakeX, shakeY) {
+      for (const f of this.floatingNumbers) {
+        const alpha = Math.min(1, Math.max(0, 1 - Math.pow(f.life / f.maxLife, 2)));
+        const step = 6 * f.scale;
+        let cursorX = Math.round(f.x - f.text.length * step / 2) + shakeX;
+        const py = Math.round(f.y) + shakeY;
+        for (let i = 0; i < f.text.length; i++) {
+          const ch = f.text[i];
+          if (ch === " ") {
+            cursorX += 4 * f.scale;
+            continue;
+          }
+          batcher.drawSprite({
+            frame: `glyph_${ch}`,
+            x: cursorX,
+            y: py,
+            scaleX: f.scale,
+            scaleY: f.scale,
+            r: f.r,
+            g: f.g,
+            b: f.b,
+            a: alpha
+          });
+          cursorX += step;
+        }
+      }
+    }
+  };
+
+  // src/scenes/indoor-workshop.ts
+  var CHEESE_GEAR_WORD_RE = /(?:sword|mace|spear|bulwark|helmet|plate|boots|gauntlets|brush|shears|hatchet|hammer|chisel|needle|spatula|pot|alembic|enhancer|buckler|shield|axe|armor|weapon|tool|platebody|platelegs|剑|锤|矛|盾|头盔|板甲|胸甲|护腿|靴|手套|刷|剪|斧|凿|针|锅|器|甲|武器|工具|护手|护胫)/i;
+  function isCheeseCraftAction(targetSlug, actionName) {
+    const slug = targetSlug?.trim().toLowerCase() ?? "";
+    if (slug) {
+      return slug === "cheese" || slug.endsWith("_cheese");
+    }
+    const name = actionName?.trim() ?? "";
+    if (!name) return false;
+    if (/(?:奶酪|\bcheese\b)/i.test(name) && !CHEESE_GEAR_WORD_RE.test(name)) {
+      return true;
+    }
+    return false;
+  }
+  __name(isCheeseCraftAction, "isCheeseCraftAction");
+  function resolveCheeseSpriteFrame(tier) {
+    switch (tier) {
+      case "verdant":
+        return "cheese_verdant";
+      case "azure":
+        return "cheese_azure";
+      case "burble":
+      case "arcane":
+        return "cheese_burble";
+      case "crimson":
+        return "cheese_crimson";
+      case "rainbow":
+        return "cheese_rainbow";
+      case "holy":
+        return "cheese_holy";
+      case "eternal":
+        return "cheese_eternal";
+      default:
+        return "cheese_standard";
+    }
+  }
+  __name(resolveCheeseSpriteFrame, "resolveCheeseSpriteFrame");
+  var WORKSHOP_VARIANTS = Object.freeze({
+    cheesesmithing: {
+      zone: "cheesesmithing",
+      stationFrame: "station_cheesesmithing",
+      stationItemAnchor: [18, -44],
+      heroToolPrefix: "hero_smithing",
+      primaryLight: [1, 0.58, 0.22],
+      secondaryLight: [1, 0.84, 0.36],
+      sparkFrame: "spark_orange",
+      usesSteam: false,
+      barColor: [0.92, 0.52, 0.18],
+      barHighlight: [1, 0.82, 0.42]
+    },
+    crafting: {
+      zone: "crafting",
+      stationFrame: "station_crafting",
+      stationItemAnchor: [22, -45],
+      heroToolPrefix: "hero_crafting",
+      primaryLight: [0.96, 0.74, 0.32],
+      secondaryLight: [0.86, 0.64, 0.28],
+      sparkFrame: "spark_gold",
+      usesSteam: false,
+      barColor: [0.84, 0.64, 0.28],
+      barHighlight: [1, 0.88, 0.56]
+    },
+    tailoring: {
+      zone: "tailoring",
+      stationFrame: "station_tailoring",
+      stationItemAnchor: [26, -42],
+      heroToolPrefix: "hero_tailoring",
+      primaryLight: [0.58, 0.42, 0.98],
+      secondaryLight: [0.92, 0.64, 1],
+      sparkFrame: "spark_indigo",
+      usesSteam: false,
+      barColor: [0.54, 0.42, 0.88],
+      barHighlight: [0.84, 0.72, 1]
+    },
+    cooking: {
+      zone: "cooking",
+      stationFrame: "station_cooking",
+      stationItemAnchor: [28, -45],
+      heroToolPrefix: "hero_cooking",
+      primaryLight: [1, 0.46, 0.2],
+      secondaryLight: [1, 0.76, 0.32],
+      sparkFrame: "spark_orange",
+      usesSteam: true,
+      barColor: [0.92, 0.42, 0.22],
+      barHighlight: [1, 0.76, 0.46]
+    },
+    brewing: {
+      zone: "brewing",
+      stationFrame: "station_brewing",
+      stationItemAnchor: [28, -44],
+      heroToolPrefix: "hero_brewing",
+      primaryLight: [0.24, 0.86, 0.74],
+      secondaryLight: [0.64, 0.96, 0.84],
+      sparkFrame: "spark_jade",
+      usesSteam: true,
+      barColor: [0.22, 0.76, 0.66],
+      barHighlight: [0.64, 0.98, 0.88]
+    }
+  });
+  var IndoorWorkshopScene = class {
+    static {
+      __name(this, "IndoorWorkshopScene");
+    }
+    atlasId = "indoor-workshop";
+    variant;
+    elapsed = 0;
+    lastCompletionCount = 0;
+    lastDoubleProgressSeq = 0;
+    ambientTimer = 0;
+    isCheesePressActive = false;
+    juice = new SkillingJuiceController();
+    constructor(zone) {
+      this.variant = WORKSHOP_VARIANTS[zone];
+    }
+    getZone() {
+      return this.variant.zone;
+    }
+    enter(state) {
+      this.elapsed = 0;
+      this.ambientTimer = 0;
+      this.lastCompletionCount = state.completionCount;
+      this.lastDoubleProgressSeq = state.labyrinth?.doubleProgressSeq ?? 0;
+      this.isCheesePressActive = this.variant.zone === "cheesesmithing" && isCheeseCraftAction(state.skilling?.targetSlug, state.actionName);
+      this.juice.reset();
+      const active = state.zone !== "idle" && (state.progress > 1e-3 || Boolean(state.actionHrid));
+      this.juice.syncProgress(state.progress, state.skilling?.durationSec ?? 0, active);
+    }
+    exit() {
+      this.juice.reset();
+    }
+    getFallbackPalette() {
+      const v = this.variant;
+      return { primary: v.primaryLight, secondary: v.secondaryLight, bar: v.barColor, barHighlight: v.barHighlight, tint: v.secondaryLight };
+    }
+    onStateUpdate(state) {
+      this.isCheesePressActive = this.variant.zone === "cheesesmithing" && isCheeseCraftAction(state.skilling?.targetSlug, state.actionName);
+      const active = state.zone !== "idle" && (state.progress > 1e-3 || this.juice.completionTimer > 0 || Boolean(state.actionHrid));
+      this.juice.syncProgress(state.progress, state.skilling?.durationSec ?? 0, active);
+      if (state.completionCount > this.lastCompletionCount) {
+        this.lastCompletionCount = state.completionCount;
+        const pal = resolveSkillingPalette(state.skilling?.tierPalette ?? "standard", this.elapsed, this.getFallbackPalette());
+        this.juice.triggerCompletion({
+          anchorX: 254,
+          anchorY: 110,
+          yieldLabel: state.skilling?.recentYieldLabel ?? null,
+          currentCount: state.skilling?.currentCount ?? state.currentCount ?? 0,
+          maxCount: state.skilling?.maxCount ?? state.maxCount ?? 0,
+          color: pal.barHighlight,
+          itemHrid: state.skilling?.targetItemHrid ?? null
+        });
+        this.juice.spawnRadialParticles(238, 174, 20, this.variant.sparkFrame, "spark_gold", 48);
+      } else if (state.completionCount < this.lastCompletionCount) {
+        this.lastCompletionCount = state.completionCount;
+      }
+      const dblSeq = state.labyrinth?.doubleProgressSeq ?? 0;
+      if (dblSeq > this.lastDoubleProgressSeq) {
+        this.lastDoubleProgressSeq = dblSeq;
+        this.juice.triggerDoubleProgress(240, 82);
+        this.juice.spawnRadialParticles(240, 152, 24, "spark_gold", this.variant.sparkFrame, 48);
+      }
+    }
+    update(dtSec) {
+      const dt = Math.min(0.05, Math.max(0, dtSec));
+      this.elapsed += dt;
+      this.juice.update(dt);
+      this.ambientTimer += dt;
+      if (this.ambientTimer >= 0.28) {
+        this.ambientTimer = 0;
+        const seed = Math.floor(this.elapsed * 11);
+        const emitSteam = this.variant.usesSteam || this.isCheesePressActive;
+        this.juice.addParticle({
+          x: (this.isCheesePressActive ? 236 : 254) + seed * 19 % 24 - 12,
+          y: 162,
+          vx: (seed % 5 - 2) * 3,
+          vy: -16 - seed % 10,
+          life: 0,
+          maxLife: 0.9,
+          frame: emitSteam ? "steam_puff" : this.variant.sparkFrame
+        }, 40);
+      }
+    }
+    render(batcher, _atlas, state, _secondary, extras, options) {
+      const t = this.elapsed;
+      const v = this.variant;
+      const tier = state.skilling?.tierPalette ?? "standard";
+      const cheeseCraft = v.zone === "cheesesmithing" && isCheeseCraftAction(state.skilling?.targetSlug, state.actionName);
+      this.isCheesePressActive = cheeseCraft;
+      const rawProgress = Math.min(1, Math.max(0, state.progress));
+      const working = rawProgress > 1e-3 || this.juice.completionTimer > 0 || state.zone !== "idle" && Boolean(state.actionHrid);
+      this.juice.syncProgress(rawProgress, state.skilling?.durationSec ?? 0, working);
+      const progress = this.juice.getDisplayProgress();
+      const pal = resolveSkillingPalette(tier, t, this.getFallbackPalette());
+      const cycle = computeActionCycle(progress, t, this.juice.completionTimer, working);
+      const choreography = resolveSkillChoreography(v.zone, { isCheesePress: cheeseCraft });
+      const pose = sampleChoreographyPose(choreography, t, cycle, working);
+      const heroX = 200;
+      const heroY = 212;
+      const stationX = 272;
+      const stationY = 212;
+      if (this.juice.observeCycleImpact(cycle)) {
+        if (pose.allowImpactSparks) {
+          this.juice.spawnRadialParticles(stationX - 18, stationY - 40, 10, v.sparkFrame, "spark_gold", 48);
+        } else {
+          const cfg = choreography === "pour_stir" ? [4, -10, -54, 6, 3, -18, 0.95, "steam_puff", "spark_jade"] : choreography === "toss_cook" ? [5, -22, -46, 5, 6, -24, 0.72, "steam_puff", "spark_gold"] : choreography === "weave_stitch" ? [4, -16, -48, 7, -4, -10, 0.68, "spark_indigo", "spark_indigo"] : [3, -24, -46, 6, 4, -14, 0.85, "steam_puff", "steam_puff"];
+          for (let i = 0; i < cfg[0]; i++) {
+            this.juice.addParticle({
+              x: stationX + cfg[1] + (i - 1.5) * cfg[3],
+              y: stationY + cfg[2],
+              vx: (i - 1.5) * cfg[4],
+              vy: cfg[5] - i % 2 * 5,
+              life: 0,
+              maxLife: cfg[6],
+              frame: i % 2 === 0 ? cfg[7] : cfg[8]
+            }, 48);
+          }
+        }
+      }
+      batcher.drawSprite({ frame: "backdrop_workshop", x: 0, y: 0 });
+      batcher.drawSprite({ frame: Math.floor(t * 7) % 2 === 0 ? "hearth_fire_0" : "hearth_fire_1", x: 85, y: 158 });
+      batcher.drawSprite({ frame: "prop_rack", x: 406, y: 184 });
+      batcher.drawSprite({ frame: "hero_shadow", x: heroX + 2, y: heroY + 2 });
+      batcher.drawSprite({ frame: "hero_shadow", x: stationX, y: stationY + 2, scaleX: 2.3, scaleY: 1 });
+      const propShakeX = pose.allowPropShake ? this.juice.getPropShakeX(t) : 0;
+      const flashBoost = pose.allowPropShake ? this.juice.getPropFlashBoost() : 1;
+      const stationFrame = cheeseCraft ? "station_cheese_press" : v.stationFrame;
+      const tierMix = tier === "standard" || cheeseCraft || v.zone === "brewing" ? 0 : 0.2;
+      batcher.drawSprite({
+        frame: stationFrame,
+        x: stationX + propShakeX,
+        y: stationY,
+        r: (1 - tierMix + pal.tint[0] * tierMix) * flashBoost,
+        g: (1 - tierMix + pal.tint[1] * tierMix) * flashBoost,
+        b: (1 - tierMix + pal.tint[2] * tierMix) * flashBoost
+      });
+      const itemAtlas = options?.itemAtlas ?? null;
+      const [itemAnchorDx, itemAnchorDy] = cheeseCraft ? [21, -43] : v.stationItemAnchor;
+      const drewWorkItem = working && drawWorkstationItem(batcher, itemAtlas, state.skilling?.targetItemHrid, {
+        x: stationX + itemAnchorDx + propShakeX,
+        y: stationY + itemAnchorDy,
+        progress,
+        elapsed: t,
+        isImpact: pose.allowPropShake && cycle.isImpactFrame,
+        flashBoost,
+        glowColor: pal.barHighlight,
+        grounded: true,
+        size: 20
+      });
+      if (cheeseCraft && !drewWorkItem) {
+        const cheeseFrame = resolveCheeseSpriteFrame(tier);
+        batcher.drawSprite({
+          frame: cheeseFrame,
+          x: stationX + 21 + propShakeX,
+          y: stationY - 37,
+          r: flashBoost,
+          g: flashBoost,
+          b: flashBoost
+        });
+      }
+      const drewPaperDoll = renderPaperDollHero(batcher, {
+        x: heroX,
+        y: heroY,
+        elapsed: t,
+        equipment: state.equipment,
+        itemAtlas,
+        paperDollAtlas: options?.paperDollAtlas ?? null,
+        choreography,
+        frameIndex: pose.frameIndex,
+        activeToolHrid: working ? state.skilling?.activeToolHrid ?? null : null,
+        swingPhase: working ? cycle.frameIndex / 3 : 0,
+        isActing: working
+      });
+      if (!drewPaperDoll) {
+        const capeFrame = Math.floor(t * 4.5) % 2 === 0 ? "hero_cape_0" : "hero_cape_1";
+        const toolPrefix = cheeseCraft ? "hero_cheesemaking" : v.heroToolPrefix;
+        const bodyFrame = working ? `${toolPrefix}_${pose.frameIndex}` : Math.floor(t * 2.2) % 2 === 0 ? "hero_idle_0" : "hero_idle_1";
+        batcher.drawSprite({ frame: capeFrame, x: heroX + pose.bodyOffsetX, y: heroY });
+        batcher.drawSprite({ frame: bodyFrame, x: heroX + pose.bodyOffsetX, y: heroY });
+      }
+      if (!options?.bannerMode) drawSkillingProgressBar(batcher, progress, pal);
+      drawLabyrinthRoomOverlay(batcher, t, state.labyrinth, this.juice.doubleBurstTimer);
+      this.juice.renderPopups(batcher, itemAtlas);
+      batcher.flushAlpha();
+      batcher.flushItems?.(itemAtlas);
+      drawSkillingShaderFx(
+        batcher,
+        t,
+        stationX,
+        stationY,
+        stationX,
+        stationY - 34,
+        85,
+        140,
+        0.95 + progress * 0.35 + this.juice.completionTimer * 0.65,
+        this.juice.propFlashTimer * 1.4,
+        pal,
+        0,
+        0,
+        [1, 0.54, 0.2]
+      );
+      this.juice.renderBurst(batcher, stationX - 18, stationY - 38, pal.tint, extras);
+      this.juice.renderParticles(batcher, pal.tint);
+      batcher.flushAlpha();
+      batcher.flushAdditive();
+    }
+  };
+
+  // src/scenes/wilds-town.ts
+  var WILDS_VARIANTS = Object.freeze({
+    milking: {
+      zone: "milking",
+      backdropFrame: "backdrop_wilds_day",
+      propFrames: ["prop_cow_0", "prop_cow_1"],
+      propX: 288,
+      propY: 214,
+      heroX: 246,
+      heroY: 214,
+      primaryLight: [0.54, 0.84, 1],
+      secondaryLight: [0.92, 0.96, 1],
+      sparkFrame: "spark_cyan",
+      showProgressBar: true,
+      heroToolPrefix: "hero_milking",
+      barColor: [0.36, 0.76, 0.96],
+      barHighlight: [0.78, 0.94, 1]
+    },
+    foraging: {
+      zone: "foraging",
+      backdropFrame: "backdrop_wilds_day",
+      propFrames: ["prop_herbs_0", "prop_herbs_1"],
+      propX: 286,
+      propY: 212,
+      heroX: 246,
+      heroY: 214,
+      primaryLight: [0.46, 0.94, 0.56],
+      secondaryLight: [0.36, 0.86, 1],
+      sparkFrame: "spark_leaf",
+      showProgressBar: true,
+      heroToolPrefix: "hero_foraging",
+      barColor: [0.32, 0.82, 0.48],
+      barHighlight: [0.74, 1, 0.78]
+    },
+    woodcutting: {
+      zone: "woodcutting",
+      backdropFrame: "backdrop_wilds_day",
+      propFrames: ["prop_tree_ancient", "prop_tree_ancient"],
+      propX: 294,
+      propY: 216,
+      secondaryProp: { frame: "prop_stump", x: 382, y: 222 },
+      heroX: 258,
+      heroY: 216,
+      primaryLight: [0.36, 0.88, 0.58],
+      secondaryLight: [0.34, 0.84, 1],
+      sparkFrame: "spark_leaf",
+      showProgressBar: true,
+      heroToolPrefix: "hero_woodcutting",
+      barColor: [0.26, 0.78, 0.48],
+      barHighlight: [0.68, 0.98, 0.74]
+    },
+    market: {
+      zone: "market",
+      backdropFrame: "backdrop_market",
+      propFrames: ["prop_market_stall", "prop_market_stall"],
+      propX: 280,
+      propY: 214,
+      heroX: 162,
+      heroY: 216,
+      primaryLight: [1, 0.78, 0.32],
+      secondaryLight: [1, 0.62, 0.24],
+      sparkFrame: "spark_gold",
+      showProgressBar: false,
+      barColor: [0.92, 0.72, 0.26],
+      barHighlight: [1, 0.92, 0.56]
+    },
+    idle: {
+      zone: "idle",
+      backdropFrame: "backdrop_night_camp",
+      propFrames: ["prop_campfire_0", "prop_campfire_1"],
+      propX: 244,
+      propY: 214,
+      secondaryProp: { frame: "prop_tent", x: 356, y: 204 },
+      heroX: 174,
+      heroY: 214,
+      primaryLight: [1, 0.56, 0.22],
+      secondaryLight: [1, 0.82, 0.36],
+      sparkFrame: "spark_ember",
+      showProgressBar: false,
+      barColor: [0.46, 0.78, 1],
+      barHighlight: [0.78, 0.92, 1]
+    }
+  });
+  var WildsTownScene = class {
+    static {
+      __name(this, "WildsTownScene");
+    }
+    atlasId = "wilds-town";
+    variant;
+    elapsed = 0;
+    lastCompletionCount = 0;
+    lastDoubleProgressSeq = 0;
+    ambientTimer = 0;
+    juice = new SkillingJuiceController();
+    constructor(zone) {
+      this.variant = WILDS_VARIANTS[zone];
+    }
+    getZone() {
+      return this.variant.zone;
+    }
+    enter(state) {
+      this.elapsed = 0;
+      this.ambientTimer = 0;
+      this.lastCompletionCount = state.completionCount;
+      this.lastDoubleProgressSeq = state.labyrinth?.doubleProgressSeq ?? 0;
+      this.juice.reset();
+      const active = this.variant.showProgressBar && (state.progress > 1e-3 || state.zone !== "idle" && Boolean(state.actionHrid));
+      this.juice.syncProgress(state.progress, state.skilling?.durationSec ?? 0, active);
+    }
+    exit() {
+      this.juice.reset();
+    }
+    getFallbackPalette() {
+      const v = this.variant;
+      return { primary: v.primaryLight, secondary: v.secondaryLight, bar: v.barColor, barHighlight: v.barHighlight, tint: v.secondaryLight };
+    }
+    onStateUpdate(state) {
+      const active = this.variant.showProgressBar && (state.progress > 1e-3 || this.juice.completionTimer > 0 || state.zone !== "idle" && Boolean(state.actionHrid));
+      this.juice.syncProgress(state.progress, state.skilling?.durationSec ?? 0, active);
+      if (state.completionCount > this.lastCompletionCount) {
+        this.lastCompletionCount = state.completionCount;
+        const pal = resolveSkillingPalette(state.skilling?.tierPalette ?? "standard", this.elapsed, this.getFallbackPalette());
+        this.juice.triggerCompletion({
+          anchorX: this.variant.propX - 8,
+          anchorY: this.variant.zone === "woodcutting" ? 92 : 112,
+          yieldLabel: state.skilling?.recentYieldLabel ?? null,
+          currentCount: state.skilling?.currentCount ?? state.currentCount ?? 0,
+          maxCount: state.skilling?.maxCount ?? state.maxCount ?? 0,
+          color: pal.barHighlight,
+          itemHrid: state.skilling?.targetItemHrid ?? null
+        });
+        this.juice.spawnRadialParticles(this.variant.propX - 16, this.variant.propY - 28, 16, this.variant.sparkFrame, "spark_gold", 48);
+        if (this.variant.zone === "woodcutting") {
+          this.juice.spawnRadialParticles(this.variant.propX - 4, this.variant.propY - 72, 10, "spark_leaf", "spark_gold", 48);
+        }
+      } else if (state.completionCount < this.lastCompletionCount) {
+        this.lastCompletionCount = state.completionCount;
+      }
+      const dblSeq = state.labyrinth?.doubleProgressSeq ?? 0;
+      if (dblSeq > this.lastDoubleProgressSeq) {
+        this.lastDoubleProgressSeq = dblSeq;
+        this.juice.triggerDoubleProgress(240, 82);
+        this.juice.spawnRadialParticles(this.variant.propX - 16, this.variant.propY - 30, 24, "spark_gold", this.variant.sparkFrame, 48);
+      }
+    }
+    update(dtSec) {
+      const dt = Math.min(0.05, Math.max(0, dtSec));
+      this.elapsed += dt;
+      this.juice.update(dt);
+      this.ambientTimer += dt;
+      if (this.ambientTimer >= 0.3) {
+        this.ambientTimer = 0;
+        const seed = Math.floor(this.elapsed * 13);
+        this.juice.addParticle({
+          x: this.variant.propX + seed * 23 % 36 - 18,
+          y: this.variant.zone === "woodcutting" ? 148 : this.variant.propY - 30,
+          vx: (seed % 5 - 2) * 4,
+          vy: this.variant.zone === "woodcutting" ? 12 + seed % 8 : -14 - seed % 10,
+          life: 0,
+          maxLife: 1,
+          frame: this.variant.sparkFrame
+        }, 40);
+      }
+    }
+    render(batcher, _atlas, state, _secondary, extras, options) {
+      const t = this.elapsed;
+      const v = this.variant;
+      const rawProgress = Math.min(1, Math.max(0, state.progress));
+      const isGathering = v.showProgressBar && (rawProgress > 1e-3 || this.juice.completionTimer > 0 || state.zone !== "idle" && Boolean(state.actionHrid));
+      this.juice.syncProgress(rawProgress, state.skilling?.durationSec ?? 0, isGathering);
+      const progress = this.juice.getDisplayProgress();
+      const pal = resolveSkillingPalette(state.skilling?.tierPalette ?? "standard", t, this.getFallbackPalette());
+      const cycle = computeActionCycle(progress, t, this.juice.completionTimer, isGathering);
+      if (this.juice.observeCycleImpact(cycle)) {
+        this.juice.spawnRadialParticles(v.propX - 16, v.propY - 26, 9, v.sparkFrame, "spark_gold", 48);
+        if (v.zone === "woodcutting") {
+          this.juice.spawnRadialParticles(v.propX - 4, v.propY - 68, 5, "spark_leaf", "spark_gold", 48);
+        }
+      }
+      const parallaxX = v.zone === "market" ? 0 : Math.round(Math.sin(t * 0.22) * 1.5);
+      batcher.drawSprite({ frame: v.backdropFrame, x: parallaxX, y: 0 });
+      if (v.secondaryProp) batcher.drawSprite({ frame: v.secondaryProp.frame, x: v.secondaryProp.x, y: v.secondaryProp.y });
+      batcher.drawSprite({ frame: "hero_shadow", x: v.heroX + 2, y: v.heroY + 2 });
+      batcher.drawSprite({ frame: "hero_shadow", x: v.propX, y: v.propY + 2, scaleX: 2, scaleY: 1 });
+      const propShakeX = this.juice.getPropShakeX(t);
+      const flashBoost = this.juice.getPropFlashBoost();
+      const tier = state.skilling?.tierPalette ?? "standard";
+      const tierTintMix = tier === "standard" ? 0 : v.zone === "milking" ? 0.36 : 0.3;
+      const propFrame = Math.floor(t * (v.zone === "idle" ? 6 : 2.4)) % 2 === 0 ? v.propFrames[0] : v.propFrames[1];
+      batcher.drawSprite({
+        frame: propFrame,
+        x: v.propX + propShakeX,
+        y: v.propY,
+        r: (1 - tierTintMix + pal.tint[0] * tierTintMix) * flashBoost,
+        g: (1 - tierTintMix + pal.tint[1] * tierTintMix) * flashBoost,
+        b: (1 - tierTintMix + pal.tint[2] * tierTintMix) * flashBoost
+      });
+      const itemAtlas = options?.itemAtlas ?? null;
+      if (isGathering && state.skilling?.targetItemHrid) {
+        drawWorkstationItem(batcher, itemAtlas, state.skilling.targetItemHrid, {
+          x: v.propX + propShakeX,
+          y: v.zone === "woodcutting" ? v.propY - 58 : v.propY - 40,
+          progress,
+          elapsed: t,
+          isImpact: cycle.isImpactFrame,
+          flashBoost,
+          glowColor: pal.barHighlight
+        });
+      }
+      const drewPaperDoll = renderPaperDollHero(batcher, {
+        x: v.heroX,
+        y: v.heroY,
+        elapsed: t,
+        equipment: state.equipment,
+        itemAtlas,
+        paperDollAtlas: options?.paperDollAtlas ?? null,
+        choreography: resolveSkillChoreography(v.zone),
+        activeToolHrid: isGathering ? state.skilling?.activeToolHrid ?? null : null,
+        swingPhase: isGathering ? cycle.frameIndex / 3 : 0,
+        isActing: isGathering
+      });
+      if (!drewPaperDoll) {
+        const capeFrame = Math.floor(t * (v.zone === "idle" ? 2.5 : 4.8)) % 2 === 0 ? "hero_cape_0" : "hero_cape_1";
+        const bodyFrame = isGathering && v.heroToolPrefix ? `${v.heroToolPrefix}_${cycle.frameIndex}` : Math.floor(t * 2) % 2 === 0 ? "hero_idle_0" : "hero_idle_1";
+        batcher.drawSprite({ frame: capeFrame, x: v.heroX + cycle.lungeX, y: v.heroY });
+        batcher.drawSprite({ frame: bodyFrame, x: v.heroX + cycle.lungeX, y: v.heroY });
+      }
+      if (v.showProgressBar && !options?.bannerMode) drawSkillingProgressBar(batcher, progress, pal);
+      drawLabyrinthRoomOverlay(batcher, t, state.labyrinth, this.juice.doubleBurstTimer);
+      this.juice.renderPopups(batcher, itemAtlas);
+      batcher.flushAlpha();
+      batcher.flushItems?.(itemAtlas);
+      drawSkillingShaderFx(
+        batcher,
+        t,
+        v.propX,
+        v.propY,
+        v.propX,
+        v.zone === "woodcutting" ? v.propY - 64 : v.propY - 26,
+        v.heroX + 8,
+        v.heroY - 24,
+        v.zone === "idle" ? 1.15 + 0.18 * Math.sin(t * 7.5) : 0.78 + progress * 0.3 + this.juice.completionTimer * 0.55,
+        this.juice.propFlashTimer * 1.2,
+        pal
+      );
+      this.juice.renderBurst(batcher, v.propX - 16, v.propY - 32, pal.tint, extras);
+      this.juice.renderParticles(batcher, pal.tint);
+      batcher.flushAdditive();
+    }
+  };
+
+  // src/scenes/scene-registry.ts
+  var ALL_ISLAND_ZONES = Object.freeze([
+    "combat",
+    "enhancing",
+    "alchemy",
+    "labyrinth",
+    "cheesesmithing",
+    "crafting",
+    "tailoring",
+    "cooking",
+    "brewing",
+    "milking",
+    "foraging",
+    "woodcutting",
+    "market",
+    "idle"
+  ]);
+  var LABYRINTH_SKILLING_ROUTE_ZONES = /* @__PURE__ */ new Set([
+    "milking",
+    "foraging",
+    "woodcutting",
+    "cheesesmithing",
+    "crafting",
+    "tailoring",
+    "cooking",
+    "brewing",
+    "alchemy",
+    "enhancing"
+  ]);
+  function resolveEffectiveSceneZone(state) {
+    const lab = state.labyrinth;
+    if (lab?.active || state.zone === "labyrinth") {
+      const roomType = lab?.roomType ?? "portal";
+      if (roomType === "combat") {
+        return "combat";
+      }
+      if (roomType === "skilling" && lab?.skillZone && LABYRINTH_SKILLING_ROUTE_ZONES.has(lab.skillZone)) {
+        return lab.skillZone;
+      }
+      return "labyrinth";
+    }
+    return state.zone;
+  }
+  __name(resolveEffectiveSceneZone, "resolveEffectiveSceneZone");
+  function createDefaultSceneRegistry() {
+    const registry = /* @__PURE__ */ new Map();
+    const register = /* @__PURE__ */ __name((desc) => {
+      registry.set(desc.zone, desc);
+    }, "register");
+    register({
+      zone: "combat",
+      atlasId: "boss-arena",
+      atlasVersion: 2,
+      requiredFrames: ["backdrop_cavern", "hero_magic_idle_0"],
+      secondaryAtlasId: "monsters",
+      secondaryAtlasVersion: 2,
+      extraAtlasIds: ["vfx-flipbooks"],
+      archetype: "boss-arena",
+      create: /* @__PURE__ */ __name(() => new BossArenaScene(), "create")
+    });
+    for (const zone of ["enhancing", "alchemy", "labyrinth"]) {
+      register({
+        zone,
+        atlasId: "arcane-sanctuary",
+        atlasVersion: 3,
+        requiredFrames: ["hero_enhancing_0", "hero_alchemy_0", "burst_celestial_0", "burst_crack_0"],
+        archetype: "arcane-sanctuary",
+        create: /* @__PURE__ */ __name(() => new ArcaneSanctuaryScene(zone), "create")
+      });
+    }
+    for (const zone of ["cheesesmithing", "crafting", "tailoring", "cooking", "brewing"]) {
+      register({
+        zone,
+        atlasId: "indoor-workshop",
+        atlasVersion: 4,
+        requiredFrames: [
+          "hero_smithing_0",
+          "hero_cheesemaking_0",
+          "hero_crafting_0",
+          "hero_tailoring_0",
+          "hero_cooking_0",
+          "hero_brewing_0",
+          "station_cheese_press",
+          "cheese_burble",
+          "cheese_eternal",
+          "burst_spark_0"
+        ],
+        archetype: "indoor-workshop",
+        create: /* @__PURE__ */ __name(() => new IndoorWorkshopScene(zone), "create")
+      });
+    }
+    for (const zone of ["milking", "foraging", "woodcutting", "market", "idle"]) {
+      register({
+        zone,
+        atlasId: "wilds-town",
+        atlasVersion: 3,
+        requiredFrames: ["hero_woodcutting_0", "hero_foraging_0", "hero_milking_0", "burst_spark_0"],
+        archetype: "wilds-town",
+        create: /* @__PURE__ */ __name(() => new WildsTownScene(zone), "create")
+      });
+    }
+    return registry;
+  }
+  __name(createDefaultSceneRegistry, "createDefaultSceneRegistry");
+
+  // src/scenes/scene-manager.ts
+  var BANNER_TARGET_FPS = 18;
+  var FULLSCREEN_TARGET_FPS = 60;
+  var SceneManager = class {
+    static {
+      __name(this, "SceneManager");
+    }
+    atlasCache;
+    itemAtlas = new ItemPixelAtlas();
+    batcher = new WebGL2SpriteBatcher();
+    registry;
+    instances = /* @__PURE__ */ new Map();
+    canvas = null;
+    resizeObserver = null;
+    state = INITIAL_MIRROR_STATE;
+    activeScene = INITIAL_MIRROR_STATE.zone;
+    pinnedScene = null;
+    lastActionHrid = INITIAL_MIRROR_STATE.actionHrid;
+    lastLabyrinthRoomKey = "";
+    activeAtlas = null;
+    activeTexture = null;
+    loadingAtlasId = null;
+    secondaryAtlas = null;
+    secondaryTexture = null;
+    loadingSecondaryId = null;
+    extraAtlases = /* @__PURE__ */ new Map();
+    extraTextures = /* @__PURE__ */ new Map();
+    loadingExtraIds = /* @__PURE__ */ new Set();
+    paperDollAtlas = null;
+    paperDollTexture = null;
+    loadingPaperDoll = false;
+    running = false;
+    rafId = null;
+    lastRafTime = 0;
+    loadingTime = 0;
+    targetFps = FULLSCREEN_TARGET_FPS;
+    viewportVisible = true;
+    layoutMode = "integer";
+    // Performance telemetry
+    rafTickCount = 0;
+    frameSamples = [];
+    maxFrameMs = 0;
+    sceneChangeHandler = null;
+    isDocumentHidden() {
+      if (typeof document === "undefined") return false;
+      return document.hidden === true || document.visibilityState === "hidden";
+    }
+    handleVisibilityChange = /* @__PURE__ */ __name(() => {
+      if (!this.running) return;
+      if (this.isDocumentHidden()) {
+        this.cancelRaf();
+      } else if (this.viewportVisible) {
+        this.lastRafTime = 0;
+        this.scheduleRaf();
+      }
+    }, "handleVisibilityChange");
+    handleWindowResize = /* @__PURE__ */ __name(() => {
+      this.syncLayout();
+      if (!this.running) {
+        this.renderOnce(0);
+      }
+    }, "handleWindowResize");
+    constructor(options) {
+      this.atlasCache = new AtlasCache({ baseUrl: options?.atlasBaseUrl });
+      this.registry = options?.registry ?? createDefaultSceneRegistry();
+      this.getOrCreateScene(this.activeScene).enter(this.state);
+    }
+    getRegistry() {
+      return this.registry;
+    }
+    getAtlasCache() {
+      return this.atlasCache;
+    }
+    getItemPixelAtlas() {
+      return this.itemAtlas;
+    }
+    getActiveScene() {
+      return this.activeScene;
+    }
+    getActiveSceneInstance() {
+      return this.getOrCreateScene(this.activeScene);
+    }
+    getPinnedScene() {
+      return this.pinnedScene;
+    }
+    setSceneChangeHandler(handler) {
+      this.sceneChangeHandler = handler;
+    }
+    setTargetFps(fps) {
+      if (!Number.isFinite(fps) || fps <= 0) return;
+      this.targetFps = Math.min(FULLSCREEN_TARGET_FPS, Math.max(1, Math.round(fps)));
+    }
+    getTargetFps() {
+      return this.targetFps;
+    }
+    setViewportVisible(visible) {
+      if (this.viewportVisible === visible) return;
+      this.viewportVisible = visible;
+      if (!visible) {
+        this.cancelRaf();
+      } else if (this.running && !this.isDocumentHidden()) {
+        this.lastRafTime = 0;
+        this.scheduleRaf();
+      }
+    }
+    setLayoutMode(mode) {
+      this.layoutMode = mode;
+      this.syncLayout();
+    }
+    getDiagnostics() {
+      const layout = this.batcher.getLayout();
+      const avg = this.frameSamples.length > 0 ? this.frameSamples.reduce((acc, v) => acc + v, 0) / this.frameSamples.length : 0;
+      const desc = this.getDescriptor(this.activeScene);
+      return Object.freeze({
+        backend: this.batcher.getBackend(),
+        activeScene: this.activeScene,
+        liveZone: this.state.zone,
+        pinnedScene: this.pinnedScene,
+        activeAtlasId: this.activeAtlas?.sceneId ?? null,
+        logicalWidth: LOGICAL_WIDTH,
+        logicalHeight: LOGICAL_HEIGHT,
+        integerScale: layout.scale,
+        targetFps: this.targetFps,
+        viewportVisible: this.viewportVisible,
+        running: this.running && this.rafId !== null,
+        rafTickCount: this.rafTickCount,
+        avgFrameMs: Number(avg.toFixed(3)),
+        maxFrameMs: Number(this.maxFrameMs.toFixed(3)),
+        atlasReady: this.activeAtlas !== null && this.activeAtlas.sceneId === desc.atlasId && (!desc.secondaryAtlasId || this.secondaryAtlas?.sceneId === desc.secondaryAtlasId) && (desc.extraAtlasIds ?? []).every((id) => this.extraAtlases.get(id)?.sceneId === id),
+        atlas: this.atlasCache.getDiagnostics(),
+        itemAtlas: this.itemAtlas.getDiagnostics()
+      });
+    }
+    mount(canvas) {
+      this.canvas = canvas;
+      this.batcher.mount(canvas);
+      this.syncLayout();
+      if (typeof ResizeObserver !== "undefined" && canvas.parentElement) {
+        this.resizeObserver = new ResizeObserver(() => this.syncLayout());
+        this.resizeObserver.observe(canvas.parentElement);
+      }
+      if (typeof window !== "undefined") {
+        window.addEventListener("resize", this.handleWindowResize);
+      }
+      if (typeof document !== "undefined") {
+        document.addEventListener("visibilitychange", this.handleVisibilityChange);
+      }
+      void this.ensureSceneAtlas(this.activeScene);
+    }
+    /**
+     * 1:1 Real-Time Auto-Routing:
+     * Whenever `pinnedScene === null`, immediately routes `activeScene` to `state.zone`
+     * across ALL 14 zones, resetting stale state on `zone` or `actionHrid` change.
+     */
+    setState(state) {
+      const prevActionHrid = this.lastActionHrid;
+      const prevLabKey = this.lastLabyrinthRoomKey;
+      const lab = state.labyrinth;
+      const nextLabKey = lab?.active ? `${lab.floor}:${lab.roomType}:${lab.skillZone ?? ""}:${lab.monsterId ?? ""}` : "";
+      this.state = state;
+      this.lastActionHrid = state.actionHrid;
+      this.lastLabyrinthRoomKey = nextLabKey;
+      const effectiveZone = resolveEffectiveSceneZone(state);
+      if (this.pinnedScene === null && effectiveZone !== this.activeScene) {
+        this.switchScene(effectiveZone, false);
+        return;
+      }
+      const activeInst = this.getOrCreateScene(this.activeScene);
+      const labRoomChanged = nextLabKey !== prevLabKey && (nextLabKey !== "" || prevLabKey !== "");
+      if (this.pinnedScene === null && (labRoomChanged || prevActionHrid !== null && state.actionHrid !== null && prevActionHrid !== state.actionHrid)) {
+        activeInst.exit();
+        activeInst.enter(state);
+      }
+      activeInst.onStateUpdate(state);
+    }
+    /**
+     * Unpins any manual preview and snaps immediately back to live `state.zone`.
+     */
+    followLive() {
+      this.pinnedScene = null;
+      const effectiveZone = resolveEffectiveSceneZone(this.state);
+      if (this.activeScene !== effectiveZone) {
+        this.switchScene(effectiveZone, false);
+      } else {
+        this.sceneChangeHandler?.(this.activeScene, null);
+      }
+    }
+    /**
+     * Switches active full-screen scene.
+     * Calls `exit()` on previous scene, evicts unused GPU textures (`gl.deleteTexture`)
+     * via `AtlasCache.evictExcept()`, and calls `enter(state)` on the new scene.
+     */
+    switchScene(zone, pin = true) {
+      const targetZone = this.registry.has(zone) ? zone : "idle";
+      if (pin) {
+        this.pinnedScene = targetZone;
+      }
+      const nextDesc = this.getDescriptor(targetZone);
+      const sameZone = this.activeScene === targetZone;
+      const atlasMatches = this.activeAtlas?.sceneId === nextDesc.atlasId;
+      const secondaryMatches = !nextDesc.secondaryAtlasId || this.secondaryAtlas?.sceneId === nextDesc.secondaryAtlasId;
+      const nextExtraIds = nextDesc.extraAtlasIds ?? [];
+      const extrasMatch = nextExtraIds.every((id) => this.extraAtlases.get(id)?.sceneId === id);
+      if (sameZone && atlasMatches && secondaryMatches && extrasMatch) {
+        this.sceneChangeHandler?.(this.activeScene, this.pinnedScene);
+        return;
+      }
+      if (!sameZone) {
+        const prevInst = this.instances.get(this.activeScene);
+        prevInst?.exit();
+        this.activeScene = targetZone;
+      }
+      const gl = this.batcher.getWebGLContext();
+      const keepIds = [nextDesc.atlasId];
+      if (nextDesc.secondaryAtlasId) {
+        keepIds.push(nextDesc.secondaryAtlasId);
+      }
+      for (const id of nextExtraIds) {
+        keepIds.push(id);
+      }
+      if (this.paperDollAtlas || this.paperDollTexture) {
+        keepIds.push("hero-paperdoll");
+      }
+      this.atlasCache.evictExcept(gl, keepIds);
+      if (!atlasMatches) {
+        this.activeAtlas = null;
+        this.activeTexture = null;
+      }
+      if (!nextDesc.secondaryAtlasId || !secondaryMatches) {
+        this.secondaryAtlas = null;
+        this.secondaryTexture = null;
+      }
+      const keepExtraSet = new Set(nextExtraIds);
+      for (const key of [...this.extraAtlases.keys()]) {
+        if (!keepExtraSet.has(key)) {
+          this.extraAtlases.delete(key);
+          this.extraTextures.delete(key);
+        }
+      }
+      const nextInst = this.getOrCreateScene(targetZone);
+      nextInst.enter(this.state);
+      nextInst.onStateUpdate(this.state);
+      this.sceneChangeHandler?.(this.activeScene, this.pinnedScene);
+      if (!atlasMatches || !secondaryMatches || !extrasMatch) {
+        void this.ensureSceneAtlas(targetZone);
+      } else if (this.running) {
+        this.renderOnce(0);
+      }
+    }
+    getDescriptor(zone) {
+      return this.registry.get(zone) ?? this.registry.get("idle");
+    }
+    getOrCreateScene(zone) {
+      const desc = this.getDescriptor(zone);
+      let inst = this.instances.get(desc.zone);
+      if (!inst) {
+        inst = desc.create();
+        this.instances.set(desc.zone, inst);
+      }
+      return inst;
+    }
+    async ensureSceneAtlas(zone) {
+      if (!this.canvas) return;
+      const desc = this.getDescriptor(zone);
+      const sceneId = desc.atlasId;
+      const secondaryId = desc.secondaryAtlasId ?? null;
+      const loadPrimary = /* @__PURE__ */ __name(async () => {
+        if (this.activeAtlas?.sceneId === sceneId && (this.batcher.getBackend() !== "webgl2" || this.activeTexture)) {
+          return;
+        }
+        if (this.loadingAtlasId === sceneId) return;
+        this.loadingAtlasId = sceneId;
+        try {
+          const loaded = await this.atlasCache.loadAtlas(sceneId, {
+            expectedVersion: desc.atlasVersion,
+            requiredFrames: desc.requiredFrames
+          });
+          const currentNeededAtlas = this.getDescriptor(this.activeScene).atlasId;
+          if (currentNeededAtlas !== sceneId) {
+            this.atlasCache.evictScene(this.batcher.getWebGLContext(), sceneId);
+            return;
+          }
+          const gl = this.batcher.getWebGLContext();
+          this.activeAtlas = loaded;
+          this.activeTexture = gl ? this.atlasCache.getOrCreateWebGLTexture(gl, loaded) : null;
+          this.batcher.bindAtlas(loaded, this.activeTexture);
+          this.renderOnce(0);
+        } catch {
+        } finally {
+          if (this.loadingAtlasId === sceneId) {
+            this.loadingAtlasId = null;
+          }
+        }
+      }, "loadPrimary");
+      const loadSecondary = /* @__PURE__ */ __name(async () => {
+        if (!secondaryId) return;
+        if (this.secondaryAtlas?.sceneId === secondaryId && (this.batcher.getBackend() !== "webgl2" || this.secondaryTexture)) {
+          return;
+        }
+        if (this.loadingSecondaryId === secondaryId) return;
+        this.loadingSecondaryId = secondaryId;
+        try {
+          const loaded = await this.atlasCache.loadAtlas(secondaryId, {
+            expectedVersion: desc.secondaryAtlasVersion
+          });
+          const currentNeededSecondary = this.getDescriptor(this.activeScene).secondaryAtlasId;
+          if (currentNeededSecondary !== secondaryId) {
+            this.atlasCache.evictScene(this.batcher.getWebGLContext(), secondaryId);
+            return;
+          }
+          const gl = this.batcher.getWebGLContext();
+          this.secondaryAtlas = loaded;
+          this.secondaryTexture = gl ? this.atlasCache.getOrCreateWebGLTexture(gl, loaded) : null;
+          this.renderOnce(0);
+        } catch {
+        } finally {
+          if (this.loadingSecondaryId === secondaryId) {
+            this.loadingSecondaryId = null;
+          }
+        }
+      }, "loadSecondary");
+      const extraIds = desc.extraAtlasIds ?? [];
+      const loadExtra = /* @__PURE__ */ __name(async (extraId) => {
+        if (this.extraAtlases.get(extraId)?.sceneId === extraId && (this.batcher.getBackend() !== "webgl2" || this.extraTextures.get(extraId))) {
+          return;
+        }
+        if (this.loadingExtraIds.has(extraId)) return;
+        this.loadingExtraIds.add(extraId);
+        try {
+          const loaded = await this.atlasCache.loadAtlas(extraId);
+          const currentExtras = this.getDescriptor(this.activeScene).extraAtlasIds ?? [];
+          if (!currentExtras.includes(extraId)) {
+            this.atlasCache.evictScene(this.batcher.getWebGLContext(), extraId);
+            return;
+          }
+          const gl = this.batcher.getWebGLContext();
+          this.extraAtlases.set(extraId, loaded);
+          this.extraTextures.set(
+            extraId,
+            gl ? this.atlasCache.getOrCreateWebGLTexture(gl, loaded) : null
+          );
+          this.renderOnce(0);
+        } catch {
+        } finally {
+          this.loadingExtraIds.delete(extraId);
+        }
+      }, "loadExtra");
+      const loadPaperDoll = /* @__PURE__ */ __name(async () => {
+        if (this.paperDollAtlas?.sceneId === "hero-paperdoll" && (this.batcher.getBackend() !== "webgl2" || this.paperDollTexture)) {
+          return;
+        }
+        if (this.loadingPaperDoll) return;
+        this.loadingPaperDoll = true;
+        try {
+          const loaded = await this.atlasCache.loadAtlas("hero-paperdoll");
+          const gl = this.batcher.getWebGLContext();
+          this.paperDollAtlas = loaded;
+          this.paperDollTexture = gl ? this.atlasCache.getOrCreateWebGLTexture(gl, loaded) : null;
+          this.renderOnce(0);
+        } catch {
+        } finally {
+          this.loadingPaperDoll = false;
+        }
+      }, "loadPaperDoll");
+      await Promise.all([
+        loadPrimary(),
+        loadSecondary(),
+        loadPaperDoll(),
+        ...extraIds.map((id) => loadExtra(id))
+      ]);
+    }
+    start() {
+      if (this.running) {
+        if (this.viewportVisible && !this.isDocumentHidden()) {
+          this.scheduleRaf();
+        }
+        return;
+      }
+      this.running = true;
+      this.lastRafTime = 0;
+      this.syncLayout();
+      void this.ensureSceneAtlas(this.activeScene);
+      if (this.viewportVisible && !this.isDocumentHidden()) {
+        this.scheduleRaf();
+      }
+    }
+    stop() {
+      this.running = false;
+      this.cancelRaf();
+    }
+    destroy() {
+      this.stop();
+      const activeInst = this.instances.get(this.activeScene);
+      activeInst?.exit();
+      this.instances.clear();
+      if (this.resizeObserver) {
+        this.resizeObserver.disconnect();
+        this.resizeObserver = null;
+      }
+      if (typeof window !== "undefined") {
+        window.removeEventListener("resize", this.handleWindowResize);
+      }
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", this.handleVisibilityChange);
+      }
+      const gl = this.batcher.getWebGLContext();
+      this.paperDollAtlas = null;
+      this.paperDollTexture = null;
+      this.itemAtlas.dispose(gl);
+      this.atlasCache.disposeAll(gl);
+      this.batcher.destroy();
+      this.canvas = null;
+    }
+    scheduleRaf() {
+      if (this.rafId !== null || !this.running || !this.viewportVisible) return;
+      if (this.isDocumentHidden()) {
+        return;
+      }
+      if (typeof requestAnimationFrame === "undefined") return;
+      this.rafId = requestAnimationFrame(this.onFrame);
+    }
+    cancelRaf() {
+      if (this.rafId !== null && typeof cancelAnimationFrame !== "undefined") {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+    }
+    onFrame = /* @__PURE__ */ __name((now) => {
+      this.rafId = null;
+      if (!this.running || !this.viewportVisible) return;
+      if (this.isDocumentHidden()) {
+        return;
+      }
+      const minIntervalMs = this.targetFps < FULLSCREEN_TARGET_FPS ? 1e3 / this.targetFps : 0;
+      if (minIntervalMs > 0 && this.lastRafTime > 0 && now - this.lastRafTime < minIntervalMs - 0.5) {
+        this.scheduleRaf();
+        return;
+      }
+      this.rafTickCount += 1;
+      const dtSec = this.lastRafTime > 0 ? Math.min(0.1, Math.max(1e-3, (now - this.lastRafTime) / 1e3)) : 1 / this.targetFps;
+      this.lastRafTime = now;
+      const t0 = typeof performance !== "undefined" ? performance.now() : now;
+      this.renderOnce(dtSec);
+      const frameMs = (typeof performance !== "undefined" ? performance.now() : now) - t0;
+      this.frameSamples.push(frameMs);
+      if (this.frameSamples.length > 120) {
+        this.frameSamples.shift();
+      }
+      if (frameMs > this.maxFrameMs) {
+        this.maxFrameMs = frameMs;
+      }
+      this.scheduleRaf();
+    }, "onFrame");
+    renderOnce(dtSec) {
+      if (!this.canvas) return;
+      this.batcher.beginFrame(0.028, 0.032, 0.078);
+      const desc = this.getDescriptor(this.activeScene);
+      const inst = this.getOrCreateScene(this.activeScene);
+      inst.update(dtSec);
+      if (this.activeAtlas && this.activeAtlas.sceneId === desc.atlasId) {
+        this.batcher.bindAtlas(this.activeAtlas, this.activeTexture);
+        const secBinding = desc.secondaryAtlasId && this.secondaryAtlas?.sceneId === desc.secondaryAtlasId ? { atlas: this.secondaryAtlas, texture: this.secondaryTexture } : null;
+        let extraBindings = null;
+        if (desc.extraAtlasIds && desc.extraAtlasIds.length > 0) {
+          extraBindings = /* @__PURE__ */ new Map();
+          for (const id of desc.extraAtlasIds) {
+            const atlas = this.extraAtlases.get(id);
+            if (atlas && atlas.sceneId === id) {
+              extraBindings.set(id, { atlas, texture: this.extraTextures.get(id) ?? null });
+            }
+          }
+        }
+        inst.render(this.batcher, this.activeAtlas, this.state, secBinding, extraBindings, {
+          bannerMode: this.layoutMode === "external",
+          itemAtlas: this.itemAtlas,
+          paperDollAtlas: this.paperDollAtlas ? { atlas: this.paperDollAtlas, texture: this.paperDollTexture } : null
+        });
+      } else {
+        this.loadingTime += dtSec;
+        const meta = ZONE_MAP[this.activeScene] ?? ZONE_MAP.idle;
+        this.batcher.drawPlaceholderBackdrop(this.loadingTime, meta.accent);
+      }
+    }
+    syncLayout() {
+      if (!this.canvas) return;
+      if (this.layoutMode === "external") {
+        if (this.canvas.width !== LOGICAL_WIDTH || this.canvas.height !== LOGICAL_HEIGHT) {
+          this.canvas.width = LOGICAL_WIDTH;
+          this.canvas.height = LOGICAL_HEIGHT;
+        }
+        const gl = this.batcher.getWebGLContext();
+        if (gl) {
+          gl.viewport(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+        }
+        return;
+      }
+      const parent = this.canvas.parentElement;
+      const w = parent ? parent.clientWidth : typeof window !== "undefined" ? window.innerWidth : LOGICAL_WIDTH;
+      const h = parent ? parent.clientHeight : typeof window !== "undefined" ? window.innerHeight : LOGICAL_HEIGHT;
+      if (w > 0 && h > 0) {
+        this.batcher.resizeToContainer(w, h);
+      }
+    }
+  };
+
+  // src/scenes/mini-overworld.ts
+  var OVERWORLD_REGIONS = Object.freeze([
+    { zone: "combat", category: "flagship", status: "active", icon: "⚔", subtitle: "Boss Arena · Hi-Bit WebGL2 Combat" },
+    { zone: "enhancing", category: "arcane", status: "active", icon: "✦", subtitle: "Arcane Sanctuary · Enhancement Altar" },
+    { zone: "alchemy", category: "arcane", status: "active", icon: "⚗", subtitle: "Arcane Sanctuary · Emerald Cauldron" },
+    { zone: "labyrinth", category: "arcane", status: "active", icon: "🏛", subtitle: "Arcane Sanctuary · Shroud Labyrinth" },
+    { zone: "cheesesmithing", category: "production", status: "active", icon: "🔨", subtitle: "Indoor Workshop · Cheese Forge Anvil" },
+    { zone: "crafting", category: "production", status: "active", icon: "🏹", subtitle: "Indoor Workshop · Artisan Workbench" },
+    { zone: "tailoring", category: "production", status: "active", icon: "🧵", subtitle: "Indoor Workshop · Astral Spinning Loom" },
+    { zone: "cooking", category: "production", status: "active", icon: "🍳", subtitle: "Indoor Workshop · Pixel Hearth Stove" },
+    { zone: "brewing", category: "production", status: "active", icon: "🍵", subtitle: "Indoor Workshop · Jade Tea Kiln" },
+    { zone: "milking", category: "gathering", status: "active", icon: "🥛", subtitle: "Wilds & Town · Sacred Pasture" },
+    { zone: "foraging", category: "gathering", status: "active", icon: "🌿", subtitle: "Wilds & Town · Starlit Garden" },
+    { zone: "woodcutting", category: "gathering", status: "active", icon: "🪓", subtitle: "Wilds & Town · Ancient Starlight Grove" },
+    { zone: "market", category: "arcane", status: "active", icon: "⚖", subtitle: "Wilds & Town · Galactic Market Plaza" }
+  ]);
+  var MiniOverworldDrawer = class {
+    static {
+      __name(this, "MiniOverworldDrawer");
+    }
+    callbacks;
+    rootEl = null;
+    open = false;
+    activeZone = "idle";
+    liveZone = "idle";
+    pinnedZone = null;
+    cardButtons = /* @__PURE__ */ new Map();
+    cardBadges = /* @__PURE__ */ new Map();
+    constructor(callbacks) {
+      this.callbacks = callbacks;
+    }
+    mount(container) {
+      if (this.rootEl) return;
+      const backdrop = document.createElement("div");
+      backdrop.id = "mwi-pw-overworld-drawer";
+      backdrop.className = "mwi-pw-overworld-backdrop";
+      backdrop.setAttribute("role", "dialog");
+      backdrop.setAttribute("aria-label", "Mini-Overworld Map");
+      backdrop.setAttribute("aria-hidden", "true");
+      backdrop.addEventListener("click", (ev) => {
+        if (ev.target === backdrop) {
+          this.close();
+        }
+      });
+      const panel = document.createElement("div");
+      panel.className = "mwi-pw-overworld-panel";
+      const header = document.createElement("div");
+      header.className = "mwi-pw-overworld-header";
+      const titleWrap = document.createElement("div");
+      const title = document.createElement("div");
+      title.className = "mwi-pw-overworld-title";
+      title.textContent = "🗺 银河像素界 · MINI-OVERWORLD";
+      const sub = document.createElement("div");
+      sub.className = "mwi-pw-overworld-sub";
+      sub.textContent = "All 13 MWI Skill Scenes Active · 1:1 Auto-Synced with Live Activity";
+      titleWrap.append(title, sub);
+      const closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.className = "mwi-pw-hud-btn mwi-pw-hud-btn-close";
+      closeBtn.textContent = "✕";
+      closeBtn.title = "Close Mini-Overworld";
+      closeBtn.addEventListener("click", () => this.close());
+      header.append(titleWrap, closeBtn);
+      const grid = document.createElement("div");
+      grid.className = "mwi-pw-overworld-grid";
+      for (const region of OVERWORLD_REGIONS) {
+        const meta = ZONE_MAP[region.zone];
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `mwi-pw-region-card mwi-pw-region-${region.status}`;
+        btn.setAttribute("data-overworld-zone", region.zone);
+        const topRow = document.createElement("div");
+        topRow.className = "mwi-pw-region-top";
+        const iconName = document.createElement("span");
+        iconName.className = "mwi-pw-region-name";
+        iconName.textContent = `${region.icon} ${meta.labelCn} · ${meta.labelEn}`;
+        const badge = document.createElement("span");
+        badge.className = "mwi-pw-region-badge mwi-pw-badge-active";
+        badge.textContent = "ACTIVE";
+        topRow.append(iconName, badge);
+        const desc = document.createElement("div");
+        desc.className = "mwi-pw-region-desc";
+        desc.textContent = region.subtitle;
+        btn.append(topRow, desc);
+        btn.addEventListener("click", () => {
+          this.callbacks.onSelectZone(region.zone);
+          this.close();
+        });
+        this.cardButtons.set(region.zone, btn);
+        this.cardBadges.set(region.zone, badge);
+        grid.appendChild(btn);
+      }
+      panel.append(header, grid);
+      backdrop.appendChild(panel);
+      container.appendChild(backdrop);
+      this.rootEl = backdrop;
+      this.syncCards();
+    }
+    isOpen() {
+      return this.open;
+    }
+    openDrawer() {
+      this.open = true;
+      this.rootEl?.classList.add("mwi-pw-overworld-open");
+      this.rootEl?.setAttribute("aria-hidden", "false");
+      this.syncCards();
+    }
+    close() {
+      if (!this.open) return;
+      this.open = false;
+      this.rootEl?.classList.remove("mwi-pw-overworld-open");
+      this.rootEl?.setAttribute("aria-hidden", "true");
+      this.callbacks.onClose();
+    }
+    toggle() {
+      if (this.open) {
+        this.close();
+      } else {
+        this.openDrawer();
+      }
+      return this.open;
+    }
+    setZones(activeSceneZone, liveMirrorZone, pinnedSceneZone = null) {
+      this.activeZone = activeSceneZone;
+      this.liveZone = liveMirrorZone;
+      this.pinnedZone = pinnedSceneZone;
+      this.syncCards();
+    }
+    syncCards() {
+      for (const [zone, btn] of this.cardButtons) {
+        const isLive = zone === this.liveZone;
+        const isPreview = this.pinnedZone !== null && zone === this.activeZone && !isLive;
+        btn.classList.toggle("mwi-pw-region-selected", zone === this.activeZone);
+        btn.classList.toggle("mwi-pw-region-live", isLive);
+        btn.classList.toggle("mwi-pw-region-preview", isPreview);
+        const badge = this.cardBadges.get(zone);
+        if (badge) {
+          if (isLive) {
+            badge.className = "mwi-pw-region-badge mwi-pw-badge-live";
+            badge.textContent = "LIVE";
+          } else if (isPreview) {
+            badge.className = "mwi-pw-region-badge mwi-pw-badge-preview";
+            badge.textContent = "PREVIEW";
+          } else {
+            badge.className = "mwi-pw-region-badge mwi-pw-badge-active";
+            badge.textContent = "ACTIVE";
+          }
+        }
+      }
+    }
+    destroy() {
+      this.cardButtons.clear();
+      this.cardBadges.clear();
+      this.rootEl?.remove();
+      this.rootEl = null;
+    }
+  };
+
+  // src/world/banner-framing.ts
+  var FOCAL_Y_MIN = 105;
+  var FOCAL_Y_MAX = 225;
+  var FOCAL_BAND_HEIGHT = FOCAL_Y_MAX - FOCAL_Y_MIN;
+  var FOCAL_CENTER_Y = (FOCAL_Y_MIN + FOCAL_Y_MAX) / 2;
+  var FOCAL_CENTER_X = LOGICAL_WIDTH / 2;
+  var DESKTOP_BREAKPOINT_PX = 820;
+  var MIN_CLEAR_ZONE_WIDTH_PX = 220;
+  function computeBannerFraming(headerWidth, headerHeight, options) {
+    const logicalWidth = options?.logicalWidth ?? LOGICAL_WIDTH;
+    const logicalHeight = options?.logicalHeight ?? LOGICAL_HEIGHT;
+    const focalYMin = options?.focalYMin ?? FOCAL_Y_MIN;
+    const focalYMax = options?.focalYMax ?? FOCAL_Y_MAX;
+    const focalBandHeight = Math.max(1, focalYMax - focalYMin);
+    const focalCenterY = (focalYMin + focalYMax) / 2;
+    const focalCenterX = options?.focalCenterX ?? logicalWidth / 2;
+    const desktopBreakpointPx = options?.desktopBreakpointPx ?? DESKTOP_BREAKPOINT_PX;
+    const safeW = Math.max(1, Number.isFinite(headerWidth) ? headerWidth : logicalWidth);
+    const safeH = Math.max(1, Number.isFinite(headerHeight) ? headerHeight : focalBandHeight);
+    const isDesktop = safeW >= desktopBreakpointPx;
+    const scale = safeH / focalBandHeight;
+    const canvasWidth = logicalWidth * scale;
+    const canvasHeight = logicalHeight * scale;
+    const rawOffsetY = safeH / 2 - focalCenterY * scale;
+    const minOffsetY = safeH - canvasHeight;
+    const canvasOffsetY = Math.min(0, Math.max(minOffsetY, rawOffsetY));
+    let viewportWidth = 0;
+    let viewportLeft = 0;
+    let canvasOffsetX = 0;
+    let edgeFeather = false;
+    let clearZoneApplied = false;
+    const rawClear = isDesktop ? options?.clearZone : null;
+    if (rawClear && Number.isFinite(rawClear.left) && Number.isFinite(rawClear.right)) {
+      const clampedLeft = Math.max(0, Math.min(safeW, rawClear.left));
+      const clampedRight = Math.max(clampedLeft, Math.min(safeW, rawClear.right));
+      const clearWidth = clampedRight - clampedLeft;
+      if (clearWidth >= MIN_CLEAR_ZONE_WIDTH_PX) {
+        clearZoneApplied = true;
+        viewportWidth = Math.min(canvasWidth, clearWidth);
+        const clearCenter = (clampedLeft + clampedRight) / 2;
+        viewportLeft = Math.max(0, Math.min(safeW - viewportWidth, clearCenter - viewportWidth / 2));
+        if (canvasWidth <= viewportWidth) {
+          canvasOffsetX = 0;
+        } else {
+          const rawOffsetX = viewportWidth / 2 - focalCenterX * scale;
+          const minOffsetX = viewportWidth - canvasWidth;
+          canvasOffsetX = Math.min(0, Math.max(minOffsetX, rawOffsetX));
+        }
+        edgeFeather = viewportWidth < safeW - 8;
+      }
+    }
+    if (!clearZoneApplied) {
+      if (canvasWidth <= safeW) {
+        viewportWidth = canvasWidth;
+        viewportLeft = (safeW - viewportWidth) / 2;
+        canvasOffsetX = 0;
+        edgeFeather = isDesktop && canvasWidth < safeW - 8;
+      } else {
+        viewportWidth = safeW;
+        viewportLeft = 0;
+        const rawOffsetX = viewportWidth / 2 - focalCenterX * scale;
+        const minOffsetX = viewportWidth - canvasWidth;
+        canvasOffsetX = Math.min(0, Math.max(minOffsetX, rawOffsetX));
+        edgeFeather = false;
+      }
+    }
+    const visibleYMin = -canvasOffsetY / scale;
+    const visibleYMax = (safeH - canvasOffsetY) / scale;
+    const visibleXMin = -canvasOffsetX / scale;
+    const visibleXMax = (viewportWidth - canvasOffsetX) / scale;
+    return {
+      isDesktop,
+      headerWidth: safeW,
+      headerHeight: safeH,
+      scale,
+      canvasWidth,
+      canvasHeight,
+      viewportWidth,
+      viewportLeft,
+      canvasOffsetX,
+      canvasOffsetY,
+      visibleYMin,
+      visibleYMax,
+      visibleXMin,
+      visibleXMax,
+      edgeFeather,
+      clearZoneApplied
+    };
+  }
+  __name(computeBannerFraming, "computeBannerFraming");
+
+  // src/world/shell.ts
+  var LABYRINTH_SKILL_ROOM_LABELS = Object.freeze({
+    milking: "挤奶房",
+    foraging: "采摘房",
+    woodcutting: "伐木房",
+    cheesesmithing: "奶酪锻造房",
+    crafting: "制作房",
+    tailoring: "缝纫房",
+    cooking: "烹饪房",
+    brewing: "冲泡房",
+    alchemy: "炼金房",
+    enhancing: "强化房"
+  });
+  function formatLabyrinthHudSummary(lab) {
+    const floorTag = `迷宫 F${lab.floor}`;
+    if (lab.roomType === "combat") {
+      const foe = lab.monsterName ?? lab.monsterId ?? "迷宫怪物";
+      const lvl = lab.monsterLevel != null ? ` Lv.${lab.monsterLevel}` : "";
+      const rem = lab.remainingSec != null ? ` · ${Math.max(0, Math.round(lab.remainingSec))}s` : "";
+      return `${floorTag} · ${foe}${lvl}${rem}`;
+    }
+    if (lab.roomType === "skilling") {
+      const roomLabel = (lab.skillZone && LABYRINTH_SKILL_ROOM_LABELS[lab.skillZone]) ?? "技能房";
+      const pct = Math.round(lab.roomProgress * 100);
+      const rem = lab.remainingSec != null ? ` · ${Math.max(0, Math.round(lab.remainingSec))}s` : "";
+      return `${floorTag} · ${roomLabel} (${pct}%${rem})`;
+    }
+    if (lab.roomType === "treasure") {
+      return `${floorTag} · 宝藏房`;
+    }
+    return `${floorTag} · 传送层 (→ F${lab.floor + 1})`;
+  }
+  __name(formatLabyrinthHudSummary, "formatLabyrinthHudSummary");
+  var SHELL_STYLE_ID = "mwi-pw-shell-style";
+  var TOP_CONTROLS_ID = "mwi-pw-top-controls";
+  var TOGGLE_BTN_ID = "mwi-pw-toggle-btn";
+  var BUFF_PILL_ID = "mwi-pw-buff-pill";
+  var OVERLAY_ID = "mwi-pw-overlay";
+  var BANNER_UNDERLAY_ID = "mwi-pw-banner-underlay";
+  var COMPACT_HUD_CLASS = "mwi-pw-compact-hud";
+  var BUFFS_EXPANDED_CLASS = "mwi-pw-buffs-expanded";
+  var HUD_OVERLAP_CLASS = "mwi-pw-hud-overlap";
+  var ACTIONS_AWAKE_CLASS = "mwi-pw-actions-awake";
+  var OVERLAP_THRESHOLD_PX = 24;
+  var ACTIONS_AWAKE_TIMEOUT_MS = 4e3;
+  var BANNER_DBLCLICK_EXCLUDE_SELECTOR = 'button, a, input, select, textarea, [role="button"], [class*="Header_myActions"], [class*="Header_communityBuffs"], [class*="Header_rightHeader"], [class*="Header_navLogoAndPlayerCount"], #mwi-pw-top-controls';
+  function isBannerStageDoubleClickTarget(target, clientX, clientY, viewportRect) {
+    if (!viewportRect) return false;
+    const width = viewportRect.width ?? viewportRect.right - viewportRect.left;
+    const height = viewportRect.height ?? viewportRect.bottom - viewportRect.top;
+    if (width <= 0 || height <= 0) return false;
+    if (clientX < viewportRect.left || clientX > viewportRect.right || clientY < viewportRect.top || clientY > viewportRect.bottom) {
+      return false;
+    }
+    const el = target && typeof target.closest === "function" ? target : target?.parentElement ?? null;
+    if (el && typeof el.closest === "function" && el.closest(BANNER_DBLCLICK_EXCLUDE_SELECTOR)) {
+      return false;
+    }
+    return true;
+  }
+  __name(isBannerStageDoubleClickTarget, "isBannerStageDoubleClickTarget");
+  var SHELL_CSS = (
+    /* css */
+    `
 /* === MWI · Pixel World — Ambient Header Underlay & HUD De-Occlusion (v0.11.1) === */
 .mwi-pw-header-host.mwi-pw-header-pos-rel {
   position: relative;
 }
 
-:where(.mwi-pw-header-host > :not(#${Ct}):not(#${ut}):not(#${Le}):not(#${ke}):not([class*="QuestModal_"])) {
+:where(.mwi-pw-header-host > :not(#${BANNER_UNDERLAY_ID}):not(#${TOP_CONTROLS_ID}):not(#${TOGGLE_BTN_ID}):not(#${BUFF_PILL_ID}):not([class*="QuestModal_"])) {
   position: relative;
   z-index: 1;
 }
 
-#${Ct} {
+#${BANNER_UNDERLAY_ID} {
   position: absolute;
   inset: 0;
   z-index: 0;
@@ -209,7 +9887,7 @@ void main() {
   overflow: hidden;
 }
 
-#${Ct}.mwi-pw-banner-hidden {
+#${BANNER_UNDERLAY_ID}.mwi-pw-banner-hidden {
   display: none;
 }
 
@@ -252,19 +9930,19 @@ void main() {
   );
 }
 
-.mwi-pw-header-host:not(.${N}) .mwi-pw-banner-scrim {
+.mwi-pw-header-host:not(.${COMPACT_HUD_CLASS}) .mwi-pw-banner-scrim {
   background:
     linear-gradient(180deg, rgba(7, 10, 22, 0.34) 0%, rgba(7, 10, 22, 0.14) 50%, rgba(7, 10, 22, 0.38) 100%),
     radial-gradient(ellipse at center, rgba(7, 10, 22, 0.04) 0%, rgba(7, 10, 22, 0.32) 100%);
 }
 
 /* === Non-Destructive Compact HUD (Zero DOM Reparenting) === */
-.mwi-pw-header-host.${N} [class*="Header_leftHeader"],
-.mwi-pw-header-host.${N} [class*="Header_actionInfo"] {
+.mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_leftHeader"],
+.mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_actionInfo"] {
   position: static;
 }
 
-#${ut} {
+#${TOP_CONTROLS_ID} {
   position: absolute;
   top: 6px;
   right: var(--mwi-pw-buff-right, 260px);
@@ -275,7 +9953,7 @@ void main() {
   pointer-events: none;
 }
 
-#${ke} {
+#${BUFF_PILL_ID} {
   height: 24px;
   padding: 0 9px;
   display: none;
@@ -299,13 +9977,13 @@ void main() {
   transition: background 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
-.mwi-pw-header-host.${N} #${ke}.mwi-pw-buff-pill-visible {
+.mwi-pw-header-host.${COMPACT_HUD_CLASS} #${BUFF_PILL_ID}.mwi-pw-buff-pill-visible {
   display: inline-flex;
 }
 
-#${ke}:hover,
-#${ke}:focus-visible,
-.mwi-pw-header-host.${dt} #${ke} {
+#${BUFF_PILL_ID}:hover,
+#${BUFF_PILL_ID}:focus-visible,
+.mwi-pw-header-host.${BUFFS_EXPANDED_CLASS} #${BUFF_PILL_ID} {
   background: rgba(24, 36, 72, 0.88);
   border-color: rgba(158, 216, 255, 0.82);
   box-shadow: 0 0 10px rgba(126, 200, 255, 0.42);
@@ -313,13 +9991,13 @@ void main() {
 }
 
 @media (min-width: 820px) {
-  .mwi-pw-header-host.${N} [class*="Header_leftHeader"] {
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_leftHeader"] {
     justify-content: flex-start !important;
     gap: 6px;
     min-width: 0;
   }
 
-  .mwi-pw-header-host.${N} [class*="Header_navLogoAndPlayerCount"] {
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_navLogoAndPlayerCount"] {
     flex: 0 0 auto;
     width: auto;
     min-width: 0;
@@ -328,14 +10006,14 @@ void main() {
     gap: 2px;
   }
 
-  .mwi-pw-header-host.${N} [class*="Header_actionInfo"] {
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_actionInfo"] {
     justify-content: flex-start !important;
     align-items: center;
     gap: 6px;
     min-width: 0;
   }
 
-  .mwi-pw-header-host.${N} [class*="Header_myActions"] {
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_myActions"] {
     margin-left: 0 !important;
     margin-right: 0 !important;
     max-width: min(410px, 34vw);
@@ -350,7 +10028,7 @@ void main() {
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.32);
   }
 
-  .mwi-pw-header-host.${N} [class*="Header_communityBuffs"] {
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_communityBuffs"] {
     position: absolute;
     top: 34px;
     right: var(--mwi-pw-buff-right, 260px);
@@ -372,11 +10050,11 @@ void main() {
     transition: opacity 140ms ease, transform 140ms ease, visibility 140ms ease;
   }
 
-  .mwi-pw-header-host.${N}.${dt} [class*="Header_communityBuffs"],
-  .mwi-pw-header-host.${N}:has(#${ke}:hover) [class*="Header_communityBuffs"],
-  .mwi-pw-header-host.${N}:has(#${ke}:focus-visible) [class*="Header_communityBuffs"],
-  .mwi-pw-header-host.${N} [class*="Header_communityBuffs"]:hover,
-  .mwi-pw-header-host.${N} [class*="Header_communityBuffs"]:focus-within {
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS}.${BUFFS_EXPANDED_CLASS} [class*="Header_communityBuffs"],
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS}:has(#${BUFF_PILL_ID}:hover) [class*="Header_communityBuffs"],
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS}:has(#${BUFF_PILL_ID}:focus-visible) [class*="Header_communityBuffs"],
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_communityBuffs"]:hover,
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_communityBuffs"]:focus-within {
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
@@ -385,20 +10063,20 @@ void main() {
 }
 
 @media (max-width: 819px) {
-  .mwi-pw-header-host.${N} [class*="Header_leftHeader"] {
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_leftHeader"] {
     min-width: 0;
     max-width: 100%;
     align-items: flex-end;
   }
 
-  .mwi-pw-header-host.${N} [class*="Header_actionInfo"] {
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_actionInfo"] {
     min-width: 0;
     max-width: 100%;
     justify-content: flex-end;
     gap: 2px;
   }
 
-  .mwi-pw-header-host.${N} [class*="Header_myActions"] {
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_myActions"] {
     max-width: 100%;
     padding: 2px 4px;
     border-radius: 6px;
@@ -408,26 +10086,26 @@ void main() {
     border: 1px solid rgba(126, 200, 255, 0.2);
   }
 
-  #${ut} {
+  #${TOP_CONTROLS_ID} {
     top: 4px;
     left: 6px;
     right: auto;
   }
 
-  #${ke} {
+  #${BUFF_PILL_ID} {
     height: 22px;
     padding: 0 7px;
     font-size: 10px;
   }
 
-  #${Le}:not(.mwi-pw-floating) {
+  #${TOGGLE_BTN_ID}:not(.mwi-pw-floating) {
     height: 22px;
     min-width: 24px;
     padding: 0 6px;
     font-size: 12px;
   }
 
-  .mwi-pw-header-host.${N} [class*="Header_communityBuffs"] {
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_communityBuffs"] {
     position: absolute;
     top: 30px;
     left: 6px;
@@ -452,7 +10130,7 @@ void main() {
     transition: opacity 140ms ease, transform 140ms ease, visibility 140ms ease;
   }
 
-  .mwi-pw-header-host.${N}.${dt} [class*="Header_communityBuffs"] {
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS}.${BUFFS_EXPANDED_CLASS} [class*="Header_communityBuffs"] {
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
@@ -461,24 +10139,24 @@ void main() {
 }
 
 /* === Idle Auto-Fade with Hover / Focus / Tap Wake on Overlap (v0.11.1) === */
-.mwi-pw-header-host.${N} [class*="Header_myActions"] {
+.mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_myActions"] {
   transition: opacity 160ms ease, background 160ms ease;
 }
 
-.mwi-pw-header-host.${N}.${ze} [class*="Header_myActions"] {
+.mwi-pw-header-host.${COMPACT_HUD_CLASS}.${HUD_OVERLAP_CLASS} [class*="Header_myActions"] {
   opacity: 0.42;
   background: rgba(9, 13, 28, 0.34);
 }
 
-.mwi-pw-header-host.${N}.${ze} [class*="Header_myActions"]:hover,
-.mwi-pw-header-host.${N}.${ze} [class*="Header_myActions"]:focus,
-.mwi-pw-header-host.${N}.${ze} [class*="Header_myActions"]:focus-within,
-.mwi-pw-header-host.${N}.${ze}.${ct} [class*="Header_myActions"] {
+.mwi-pw-header-host.${COMPACT_HUD_CLASS}.${HUD_OVERLAP_CLASS} [class*="Header_myActions"]:hover,
+.mwi-pw-header-host.${COMPACT_HUD_CLASS}.${HUD_OVERLAP_CLASS} [class*="Header_myActions"]:focus,
+.mwi-pw-header-host.${COMPACT_HUD_CLASS}.${HUD_OVERLAP_CLASS} [class*="Header_myActions"]:focus-within,
+.mwi-pw-header-host.${COMPACT_HUD_CLASS}.${HUD_OVERLAP_CLASS}.${ACTIONS_AWAKE_CLASS} [class*="Header_myActions"] {
   opacity: 1;
   background: rgba(9, 13, 28, 0.56);
 }
 
-#${Le} {
+#${TOGGLE_BTN_ID} {
   height: 24px;
   min-width: 26px;
   padding: 0 7px;
@@ -502,20 +10180,20 @@ void main() {
   transition: background 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
-#${Le}:hover,
-#${Le}:focus-visible {
+#${TOGGLE_BTN_ID}:hover,
+#${TOGGLE_BTN_ID}:focus-visible {
   background: rgba(24, 36, 72, 0.88);
   border-color: rgba(158, 216, 255, 0.82);
   box-shadow: 0 0 10px rgba(126, 200, 255, 0.42);
   outline: none;
 }
 
-#${Le}.mwi-pw-btn-off {
+#${TOGGLE_BTN_ID}.mwi-pw-btn-off {
   opacity: 0.72;
   border-color: rgba(126, 150, 200, 0.45);
 }
 
-#${Le}.mwi-pw-floating {
+#${TOGGLE_BTN_ID}.mwi-pw-floating {
   position: fixed;
   bottom: 8px;
   right: 8px;
@@ -525,7 +10203,7 @@ void main() {
   z-index: 9998;
 }
 
-#${St} {
+#${OVERLAY_ID} {
   position: fixed;
   left: 0;
   right: 0;
@@ -544,17 +10222,17 @@ void main() {
   color: #e6ecff;
 }
 
-#${St}.mwi-pw-open {
+#${OVERLAY_ID}.mwi-pw-open {
   opacity: 1;
   pointer-events: auto;
   transform: translateY(0);
 }
 
-#${St}.mwi-pw-mode-fullscreen {
+#${OVERLAY_ID}.mwi-pw-mode-fullscreen {
   height: 100vh;
 }
 
-#${St}.mwi-pw-mode-halfscreen {
+#${OVERLAY_ID}.mwi-pw-mode-halfscreen {
   height: 50vh;
   bottom: auto;
   border-bottom: 3px solid #3d4b80;
@@ -933,4 +10611,1115 @@ void main() {
   font-size: 11px;
   color: #98a6d4;
 }
-`;function hi(){if(typeof document>"u"||document.getElementById(sr))return;if(typeof GM_addStyle=="function")try{GM_addStyle(lr);return}catch{}let a=document.createElement("style");a.id=sr,a.textContent=lr,(document.head??document.documentElement).appendChild(a)}h(hi,"injectShellStyle");var Nt=class{static{h(this,"PanoramicWorldShell")}engine;callbacks;mode;presentationMode;bannerOpacity;compactHud;buffsPinned=!1;buffsHovered=!1;buffHoverTimer=null;hudOverlapping=!1;actionsAwake=!1;actionsAwakeTimer=null;open=!1;bannerIntersecting=!0;lastBannerFraming=null;headerHostEl=null;bannerUnderlayEl=null;bannerViewportEl=null;topControlsEl=null;toggleBtn=null;buffPillEl=null;boundBuffsEl=null;boundMyActionsEl=null;overlayEl=null;stageEl=null;canvasEl=null;statusDotEl=null;statusTextEl=null;followLiveBtnEl=null;compactHudBtnEl=null;opacityBtnEl=null;modeBtnEl=null;combatLabelsEl=null;overworldDrawer=null;mountObserver=null;headerResizeObserver=null;headerIntersectionObserver=null;observerRafId=null;framingRafId=null;lastMirrorZone="idle";lastState=null;handleKeyDown=h(e=>{e.key==="Escape"&&(this.overworldDrawer?.isOpen()?this.overworldDrawer.close():this.presentationMode==="fullscreen"?this.minimizeToBanner():this.isBuffsExpanded()&&this.setBuffsExpanded(!1))},"handleKeyDown");handleDocumentClick=h(e=>{if(!this.buffsPinned)return;let t=e.target;t&&(this.buffPillEl?.contains(t)||this.boundBuffsEl?.contains(t))||this.setBuffsExpanded(!1)},"handleDocumentClick");handleBuffMouseEnter=h(()=>{!this.isDesktopViewport()||!this.isCompactHudActive()||(this.buffHoverTimer!==null&&(clearTimeout(this.buffHoverTimer),this.buffHoverTimer=null),this.buffsHovered=!0,this.syncBuffDisclosureClass())},"handleBuffMouseEnter");handleBuffMouseLeave=h(()=>{this.isDesktopViewport()&&(this.buffHoverTimer!==null&&clearTimeout(this.buffHoverTimer),this.buffHoverTimer=setTimeout(()=>{this.buffHoverTimer=null,this.buffsHovered=!1,this.syncBuffDisclosureClass()},180))},"handleBuffMouseLeave");handleMyActionsWake=h(()=>{!this.isCompactHudActive()||!this.hudOverlapping||this.wakeMyActions()},"handleMyActionsWake");handleHeaderDblClick=h(e=>{if(this.presentationMode!=="banner")return;let t=this.bannerViewportEl?.getBoundingClientRect();mi(e.target,e.clientX,e.clientY,t)&&this.setPresentationMode("fullscreen")},"handleHeaderDblClick");constructor(e,t,n,r){this.engine=e,this.mode=t,this.callbacks=n,this.presentationMode=r?.presentationMode??_e.mode,this.bannerOpacity=gt(r?.bannerOpacity??_e.bannerOpacity),this.compactHud=typeof r?.compactHud=="boolean"?r.compactHud:_e.compactHud}mount(){typeof document>"u"||(hi(),this.ensureOverlay(),this.ensureHeaderBanner(),this.ensureBuffPill(),this.ensureToggleButton(),this.applyPresentationMode(this.presentationMode,!1),this.syncHudControls(),document.addEventListener("keydown",this.handleKeyDown),document.addEventListener("click",this.handleDocumentClick),typeof MutationObserver<"u"&&!this.mountObserver&&(this.mountObserver=new MutationObserver(()=>{if(this.observerRafId!==null)return;let e=typeof requestAnimationFrame=="function"?requestAnimationFrame:t=>setTimeout(()=>t(Date.now()),16);this.observerRafId=e(()=>{this.observerRafId=null,(!this.headerHostEl?.isConnected||!document.getElementById(Ct))&&(this.ensureHeaderBanner(),this.presentationMode==="banner"&&(this.attachCanvasToActiveHost(),this.syncEnginePlayback())),!document.getElementById(ut)||!document.getElementById(Le)?(this.ensureBuffPill(),this.ensureToggleButton()):this.ensureBuffPill(),this.syncCompactHudState()})}),document.body&&this.mountObserver.observe(document.body,{childList:!0,subtree:!0})))}isOpen(){return this.open}getMode(){return this.mode}getPresentationMode(){return this.presentationMode}getBannerOpacity(){return this.bannerOpacity}getCompactHud(){return this.compactHud}setCompactHud(e){this.compactHud=!!e,this.compactHud||(this.buffsPinned=!1,this.buffsHovered=!1),this.syncCompactHudState(),this.presentationMode==="banner"&&this.applyBannerFraming(),this.syncHudControls(),this.callbacks.onCompactHudChange?.(this.compactHud)}toggleCompactHud(){return this.setCompactHud(!this.compactHud),this.compactHud}isBuffsExpanded(){return this.isCompactHudActive()&&(this.buffsPinned||this.buffsHovered)}setBuffsExpanded(e){this.buffHoverTimer!==null&&(clearTimeout(this.buffHoverTimer),this.buffHoverTimer=null),this.buffsPinned=e&&this.isCompactHudActive(),e||(this.buffsHovered=!1),this.syncBuffDisclosureClass()}toggleBuffsExpanded(){let e=!this.buffsPinned;return this.setBuffsExpanded(e),this.isBuffsExpanded()}getCanvas(){return this.canvasEl}getLastBannerFraming(){return this.lastBannerFraming}isHudOverlapping(){return this.hudOverlapping}isActionsAwake(){return this.actionsAwake}wakeMyActions(e=ui){!this.isCompactHudActive()||!this.hudOverlapping||(this.actionsAwake=!0,this.headerHostEl?.classList.add(ct),this.actionsAwakeTimer!==null&&clearTimeout(this.actionsAwakeTimer),this.actionsAwakeTimer=setTimeout(()=>{this.actionsAwakeTimer=null,this.actionsAwake=!1,this.headerHostEl?.classList.remove(ct)},e))}setPresentationMode(e){this.applyPresentationMode(e,!0)}setBannerOpacity(e){let t=gt(e);this.bannerOpacity=t,this.applyBannerOpacityStyle(),this.syncHudControls(),this.callbacks.onBannerOpacityChange?.(t)}cycleBannerOpacity(){let e=On(this.bannerOpacity,this.presentationMode);return this.bannerOpacity=e.bannerOpacity,this.applyBannerOpacityStyle(),this.callbacks.onBannerOpacityChange?.(e.bannerOpacity),this.presentationMode!=="fullscreen"&&e.mode!==this.presentationMode?this.applyPresentationMode(e.mode,!0):this.syncHudControls(),this.bannerOpacity}openWorld(){this.applyPresentationMode("fullscreen",!0)}minimizeToBanner(){let e=this.bannerOpacity<=0?"off":"banner";this.applyPresentationMode(e,!0)}turnOff(){this.applyPresentationMode("off",!0)}close(){this.minimizeToBanner()}openOverworld(){this.presentationMode!=="fullscreen"&&this.openWorld(),this.overworldDrawer?.openDrawer()}closeOverworld(){this.overworldDrawer?.close()}toggleOverworld(){return this.presentationMode!=="fullscreen"&&this.openWorld(),this.overworldDrawer?.toggle()??!1}toggleWorld(){return this.presentationMode==="fullscreen"?this.minimizeToBanner():this.openWorld(),this.open}handleCompactTriggerClick(){if(this.presentationMode==="off"){this.bannerOpacity<=0&&(this.bannerOpacity=_e.bannerOpacity,this.applyBannerOpacityStyle(),this.callbacks.onBannerOpacityChange?.(this.bannerOpacity)),this.applyPresentationMode("banner",!0);return}if(this.presentationMode==="banner"){this.openWorld();return}this.minimizeToBanner()}applyPresentationMode(e,t){this.overlayEl||this.ensureOverlay(),this.ensureHeaderBanner(),this.presentationMode=e,this.open=e==="fullscreen",this.overlayEl&&(this.overlayEl.classList.toggle("mwi-pw-open",this.open),this.overlayEl.setAttribute("aria-hidden",this.open?"false":"true")),this.open||this.overworldDrawer?.close(),this.bannerUnderlayEl&&this.bannerUnderlayEl.classList.toggle("mwi-pw-banner-hidden",e!=="banner"),this.applyBannerOpacityStyle(),this.syncCompactHudState(),this.attachCanvasToActiveHost(),this.syncToggleButtonAppearance(),this.syncHudControls(),this.lastState&&this.syncCombatLabels(this.lastState,this.engine.getActiveScene?.()??this.lastState.zone),this.syncEnginePlayback(),t&&this.callbacks.onPresentationModeChange?.(e)}attachCanvasToActiveHost(){let e=this.canvasEl;if(e){if(this.presentationMode==="fullscreen"){e.style.position="",e.style.left="",e.style.top="",this.stageEl&&e.parentElement!==this.stageEl&&(this.combatLabelsEl&&this.combatLabelsEl.parentElement===this.stageEl?this.stageEl.insertBefore(e,this.combatLabelsEl):this.stageEl.appendChild(e)),this.engine.setLayoutMode?.("integer"),this.engine.syncLayout?.();return}this.presentationMode==="banner"&&this.bannerViewportEl&&(e.parentElement!==this.bannerViewportEl&&this.bannerViewportEl.appendChild(e),this.engine.setLayoutMode?.("external"),this.applyBannerFraming())}}applyBannerOpacityStyle(){this.bannerViewportEl&&(this.bannerViewportEl.style.setProperty("--mwi-pw-banner-opacity",String(this.bannerOpacity)),this.bannerViewportEl.style.opacity=String(this.bannerOpacity))}applyBannerFraming(){if(!this.headerHostEl||!this.bannerViewportEl||!this.canvasEl)return null;let e=this.headerHostEl.getBoundingClientRect(),t=e.width>0?e.width:this.headerHostEl.clientWidth,n=e.height>0?e.height:this.headerHostEl.clientHeight;if(t<=0||n<=0)return null;let r,i=null,o=null,c=F(O.headerRightHeader,this.headerHostEl);if(this.syncTopControlsOffset(e,t,c),this.isCompactHudActive()){i=F(O.headerMyActions,this.headerHostEl),this.ensureMyActionsBinding(i);let d=8;if(i){o=i.getBoundingClientRect();let s=o.width>0?o.right-e.left+d:0,u=c&&c.getBoundingClientRect().width>0?c.getBoundingClientRect().left-e.left-d:t;r={left:Math.max(0,s),right:Math.min(t,u)}}}let l=or(t,n,{clearZone:r});if(this.lastBannerFraming=l,this.isCompactHudActive()){let d=0;if(o&&o.width>0){let u=o.left-e.left,p=o.right-e.left;d=Math.max(0,Math.min(l.viewportLeft+l.viewportWidth,p)-Math.max(l.viewportLeft,u))}let s=!!i&&(!l.clearZoneApplied||d>ci);this.setHudOverlap(s)}else this.setHudOverlap(!1);return this.bannerViewportEl.style.left=`${l.viewportLeft}px`,this.bannerViewportEl.style.width=`${l.viewportWidth}px`,this.bannerViewportEl.classList.toggle("mwi-pw-banner-feather",l.edgeFeather),this.presentationMode==="banner"&&(this.canvasEl.style.position="absolute",this.canvasEl.style.width=`${l.canvasWidth}px`,this.canvasEl.style.height=`${l.canvasHeight}px`,this.canvasEl.style.left=`${l.canvasOffsetX}px`,this.canvasEl.style.top=`${l.canvasOffsetY}px`),l}syncEnginePlayback(){if(this.presentationMode==="off"){this.engine.stop();return}if(this.presentationMode==="fullscreen"){this.engine.setTargetFps?.(_t),this.engine.setViewportVisible?.(!0),this.engine.start();return}this.engine.setTargetFps?.(ir);let e=!!(this.headerHostEl?.isConnected&&this.bannerViewportEl);this.engine.setViewportVisible?.(e&&this.bannerIntersecting),e&&this.bannerIntersecting?this.engine.start():this.engine.stop()}setMode(e){this.mode=e,this.overlayEl&&(this.overlayEl.classList.toggle("mwi-pw-mode-fullscreen",e==="fullscreen"),this.overlayEl.classList.toggle("mwi-pw-mode-halfscreen",e==="halfscreen")),this.syncHudControls(),this.callbacks.onModeChange(e)}updateState(e){this.lastMirrorZone=e.zone,this.lastState=e,this.engine.setState(e),this.renderHud(e)}refreshHud(){this.lastState&&this.renderHud(this.lastState)}renderHud(e){let t=this.engine.getActiveScene?.()??e.zone,n=this.engine.getPinnedScene?.()??null;if(this.overworldDrawer?.setZones(t,e.zone,n),this.syncFollowLiveButton(n),!this.statusTextEl||!this.statusDotEl)return;let r=Te[e.zone]??Te.idle,i=Math.round(e.progress*100),o=e.currentCount!==null?e.maxCount!==null&&e.maxCount>0?` [${e.currentCount}/${e.maxCount}]`:` [×${e.currentCount}]`:"",c=e.zone==="combat"&&e.monsterName&&!e.actionName.includes(e.monsterName)?` · ⚔ ${e.monsterName}`:"",l=wt(e),d=n!==null&&n!==l?`[PREVIEW: ${an(n)}] · LIVE: `:"";if(this.statusDotEl.style.backgroundColor=r.accent,e.labyrinth?.active){let s=li(e.labyrinth);this.statusTextEl.textContent=`${d}${e.characterName} · ${s}`}else this.statusTextEl.textContent=`${d}${e.characterName} · ${an(e.zone)} · ${e.actionName}${c}${o} (${i}%)`;this.syncCombatLabels(e,t)}syncCombatLabels(e,t){let n=this.combatLabelsEl;if(!n)return;if(this.presentationMode!=="fullscreen"||t!=="combat"||e.combat.allies.length===0&&e.combat.enemies.length===0){n.childElementCount>0&&(n.textContent=""),n.style.display="none";return}n.style.display="block";let r=document.createDocumentFragment(),i=Ue(Math.max(1,e.combat.allies.length),"ally"),o=Ue(Math.max(1,e.combat.enemies.length),"enemy"),c=h((s,u,p,m,f,b,g,v)=>{let w=document.createElement("div");w.className=`mwi-pw-actor-tag${f?"":" is-enemy"}${m?"":" is-downed"}`,w.style.left=`${g/480*100}%`,w.style.top=`${(v-56)/270*100}%`;let x=document.createElement("span");if(x.className="mwi-pw-actor-name",x.textContent=m?`${s} [${Math.round(u)}/${Math.round(p)}]`:`${s} [0/${Math.round(p)} · 阵亡]`,w.appendChild(x),m&&b){let y=document.createElement("span");y.className="mwi-pw-actor-cast",y.textContent=`✦ ${b}`,w.appendChild(y)}r.appendChild(w)},"addTag");e.combat.allies.forEach((s,u)=>{let p=i[Math.min(u,i.length-1)];c(s.name,s.hp,s.maxHp,s.alive,!0,s.castingAbilityName,p.x,p.y)}),e.combat.enemies.forEach((s,u)=>{let p=o[Math.min(u,o.length-1)];c(s.name,s.hp,s.maxHp,s.alive,!1,s.castingAbilityName,p.x,p.y)});let l=Ie(e.combat.combatZoneId),d=document.createElement("div");if(d.className="mwi-pw-biome-banner",e.labyrinth?.active&&e.labyrinth.roomType==="combat"){let s=e.labyrinth.remainingSec!=null?` · ${Math.max(0,Math.round(e.labyrinth.remainingSec))}s`:"";d.textContent=`⚔ 迷宫 F${e.labyrinth.floor} · ${l.nameCn} · ${l.nameEn} (${e.combat.allies.length}v${e.combat.enemies.length}${s})`}else d.textContent=`⚔ ${l.nameCn} · ${l.nameEn} (${e.combat.allies.length}v${e.combat.enemies.length})`;r.appendChild(d),n.textContent="",n.appendChild(r)}syncFollowLiveButton(e){this.followLiveBtnEl&&(this.followLiveBtnEl.style.display=e!==null?"inline-flex":"none")}syncToggleButtonAppearance(){this.toggleBtn&&(this.presentationMode==="off"?(this.toggleBtn.textContent="✦",this.toggleBtn.title="恢复像素世界背景 / Restore Pixel World",this.toggleBtn.setAttribute("aria-label","恢复像素世界背景 / Restore Pixel World"),this.toggleBtn.classList.add("mwi-pw-btn-off")):(this.toggleBtn.textContent="⤢",this.toggleBtn.title="放大像素世界 / Expand Pixel World",this.toggleBtn.setAttribute("aria-label","放大像素世界 / Expand Pixel World"),this.toggleBtn.classList.remove("mwi-pw-btn-off")))}syncHudControls(){if(this.compactHudBtnEl&&(this.compactHudBtnEl.textContent=this.compactHud?"顶栏精简: 开 / ON":"顶栏精简: 关 / OFF",this.compactHudBtnEl.setAttribute("aria-pressed",this.compactHud?"true":"false")),this.modeBtnEl&&(this.modeBtnEl.textContent=this.mode==="fullscreen"?"窗口: 全屏 / Full":"窗口: 半屏 / Half"),this.opacityBtnEl){let e=Math.round(this.bannerOpacity*100);this.opacityBtnEl.textContent=e<=0?"顶部背景: 0% (关)":`顶部透明: ${e}%`}}destroy(){this.presentationMode="off",this.open=!1,this.buffsPinned=!1,this.buffsHovered=!1,this.buffHoverTimer!==null&&(clearTimeout(this.buffHoverTimer),this.buffHoverTimer=null),this.setHudOverlap(!1),this.unbindBuffContainer(),this.unbindMyActions(),this.overworldDrawer?.close(),this.engine.stop(),this.engine.destroy(),this.observerRafId!==null&&typeof cancelAnimationFrame=="function"&&(cancelAnimationFrame(this.observerRafId),this.observerRafId=null),this.framingRafId!==null&&typeof cancelAnimationFrame=="function"&&(cancelAnimationFrame(this.framingRafId),this.framingRafId=null),this.overworldDrawer?.destroy(),this.overworldDrawer=null,this.mountObserver&&(this.mountObserver.disconnect(),this.mountObserver=null),this.headerResizeObserver&&(this.headerResizeObserver.disconnect(),this.headerResizeObserver=null),this.headerIntersectionObserver&&(this.headerIntersectionObserver.disconnect(),this.headerIntersectionObserver=null),typeof document<"u"&&(document.removeEventListener("keydown",this.handleKeyDown),document.removeEventListener("click",this.handleDocumentClick)),this.headerHostEl?.removeEventListener("dblclick",this.handleHeaderDblClick),this.headerHostEl?.classList.remove("mwi-pw-header-host","mwi-pw-header-pos-rel",N,dt,ze,ct),this.headerHostEl?.style.setProperty("--mwi-pw-buff-right",""),this.bannerUnderlayEl?.remove(),this.topControlsEl?.remove(),this.toggleBtn?.remove(),this.buffPillEl?.remove(),this.overlayEl?.remove(),this.headerHostEl=null,this.bannerUnderlayEl=null,this.bannerViewportEl=null,this.topControlsEl=null,this.toggleBtn=null,this.buffPillEl=null,this.overlayEl=null,this.stageEl=null,this.canvasEl=null}isDesktopViewport(){return typeof window>"u"?!0:(typeof window.innerWidth=="number"&&window.innerWidth>0?window.innerWidth:this.headerHostEl?.clientWidth??1024)>=un}isCompactHudActive(){return this.presentationMode==="banner"&&this.compactHud}unbindBuffContainer(){this.boundBuffsEl&&(this.boundBuffsEl.removeEventListener("mouseenter",this.handleBuffMouseEnter),this.boundBuffsEl.removeEventListener("mouseleave",this.handleBuffMouseLeave),this.boundBuffsEl=null)}unbindMyActions(){this.boundMyActionsEl&&(this.boundMyActionsEl.removeEventListener("touchstart",this.handleMyActionsWake),this.boundMyActionsEl.removeEventListener("pointerdown",this.handleMyActionsWake),this.boundMyActionsEl=null)}ensureMyActionsBinding(e){let t=e!==void 0?e:this.headerHostEl?.isConnected?F(O.headerMyActions,this.headerHostEl):null;t!==this.boundMyActionsEl&&(this.unbindMyActions(),t&&(t.addEventListener("touchstart",this.handleMyActionsWake,{passive:!0}),t.addEventListener("pointerdown",this.handleMyActionsWake),this.boundMyActionsEl=t))}clearActionsAwake(){this.actionsAwakeTimer!==null&&(clearTimeout(this.actionsAwakeTimer),this.actionsAwakeTimer=null),this.actionsAwake=!1,this.headerHostEl?.classList.remove(ct)}setHudOverlap(e){this.hudOverlapping=e,this.headerHostEl?.classList.toggle(ze,e),e||this.clearActionsAwake()}scheduleBannerFraming(){typeof requestAnimationFrame=="function"&&this.framingRafId===null&&(this.framingRafId=requestAnimationFrame(()=>{this.framingRafId=null,this.presentationMode==="banner"&&this.applyBannerFraming()}))}syncBuffDisclosureClass(){let e=this.isBuffsExpanded();this.headerHostEl?.classList.toggle(dt,e),this.buffPillEl?.setAttribute("aria-expanded",e?"true":"false")}syncCompactHudState(){let e=this.isCompactHudActive(),t=this.headerHostEl?.classList.contains(N)??!1;e||(this.buffsPinned=!1,this.buffsHovered=!1,this.buffHoverTimer!==null&&(clearTimeout(this.buffHoverTimer),this.buffHoverTimer=null),this.setHudOverlap(!1)),this.headerHostEl?.classList.toggle(N,e),this.syncBuffDisclosureClass(),this.ensureBuffPill(),this.ensureMyActionsBinding(),t!==e&&this.presentationMode==="banner"&&this.scheduleBannerFraming()}syncTopControlsOffset(e,t,n){if(!this.headerHostEl)return;let r=e??this.headerHostEl.getBoundingClientRect(),i=t??(r.width>0?r.width:this.headerHostEl.clientWidth);if(i<=0)return;let o=n!==void 0?n:F(O.headerRightHeader,this.headerHostEl);if(o){let c=o.getBoundingClientRect();if(c.width>0){let l=Math.max(8,Math.min(i-100,i-(c.left-r.left)+8));this.headerHostEl.style.setProperty("--mwi-pw-buff-right",`${Math.round(l)}px`)}}else this.headerHostEl.style.setProperty("--mwi-pw-buff-right","40px")}ensureTopControls(e){let t=document.getElementById(ut);return t||(t=document.createElement("div"),t.id=ut),this.topControlsEl=t,t.parentElement!==e&&e.appendChild(t),t}ensureBuffPill(){let e=this.headerHostEl?.isConnected?this.headerHostEl:F(O.header);if(!e)return;let t=this.ensureTopControls(e),n=F(O.headerCommunityBuffs,e);n!==this.boundBuffsEl&&(this.unbindBuffContainer(),n&&(n.addEventListener("mouseenter",this.handleBuffMouseEnter),n.addEventListener("mouseleave",this.handleBuffMouseLeave),this.boundBuffsEl=n));let r=document.getElementById(ke);r||(r=document.createElement("button"),r.id=ke,r.type="button",r.setAttribute("aria-expanded","false"),r.setAttribute("aria-label","社区增益 / Community Buffs"),r.title="查看社区增益 / Toggle Community Buffs",r.addEventListener("click",o=>{o.stopPropagation(),this.toggleBuffsExpanded()}),r.addEventListener("mouseenter",this.handleBuffMouseEnter),r.addEventListener("mouseleave",this.handleBuffMouseLeave)),this.buffPillEl=r,r.parentElement!==t&&(this.toggleBtn&&this.toggleBtn.parentElement===t?t.insertBefore(r,this.toggleBtn):t.appendChild(r));let i=n?n.childElementCount:0;r.textContent=i>0?`✦ Buff ×${i}`:"✦ Buff",r.classList.toggle("mwi-pw-buff-pill-visible",this.isCompactHudActive()&&!!n)}ensureHeaderBanner(){let e=F(O.header);if(!e)return;let t=this.headerHostEl!==e;if(t&&this.headerHostEl&&(this.headerHostEl.removeEventListener("dblclick",this.handleHeaderDblClick),this.headerHostEl.classList.remove("mwi-pw-header-host","mwi-pw-header-pos-rel",N,dt,ze,ct),this.headerResizeObserver?.disconnect(),this.headerResizeObserver=null,this.headerIntersectionObserver?.disconnect(),this.headerIntersectionObserver=null),this.headerHostEl=e,t&&e.addEventListener("dblclick",this.handleHeaderDblClick),e.classList.add("mwi-pw-header-host"),typeof window<"u"&&typeof window.getComputedStyle=="function"?window.getComputedStyle(e).position==="static"&&e.classList.add("mwi-pw-header-pos-rel"):e.classList.add("mwi-pw-header-pos-rel"),!this.bannerUnderlayEl){let n=document.createElement("div");n.id=Ct,n.setAttribute("aria-hidden","true");let r=document.createElement("div");r.className="mwi-pw-banner-viewport";let i=document.createElement("div");i.className="mwi-pw-banner-scrim",n.append(r,i),this.bannerUnderlayEl=n,this.bannerViewportEl=r}this.bannerUnderlayEl.parentElement!==e&&e.insertBefore(this.bannerUnderlayEl,e.firstChild),this.syncTopControlsOffset(),(t||!this.headerResizeObserver)&&typeof ResizeObserver<"u"&&(this.headerResizeObserver=new ResizeObserver(()=>{this.presentationMode==="banner"?this.applyBannerFraming():this.syncTopControlsOffset()}),this.headerResizeObserver.observe(e)),(t||!this.headerIntersectionObserver)&&typeof IntersectionObserver<"u"&&(this.headerIntersectionObserver=new IntersectionObserver(n=>{let r=n[n.length-1];if(!r)return;let i=r.isIntersecting;i!==this.bannerIntersecting&&(this.bannerIntersecting=i,this.presentationMode==="banner"&&this.syncEnginePlayback())},{threshold:0}),this.headerIntersectionObserver.observe(e))}ensureToggleButton(){let e=document.getElementById(Le);e||(e=document.createElement("button"),e.id=Le,e.type="button",e.addEventListener("click",n=>{n.stopPropagation(),this.handleCompactTriggerClick()})),this.toggleBtn=e,this.syncToggleButtonAppearance();let t=this.headerHostEl?.isConnected?this.headerHostEl:F(O.header);if(t){let n=this.ensureTopControls(t);e.classList.remove("mwi-pw-floating"),e.parentElement!==n&&n.appendChild(e)}else document.body&&e.parentElement!==document.body&&(e.classList.add("mwi-pw-floating"),document.body.appendChild(e))}ensureOverlay(){if(this.overlayEl&&document.body?.contains(this.overlayEl))return;let e=document.createElement("div");e.id=St,e.className=`mwi-pw-mode-${this.mode}`,e.setAttribute("role","dialog"),e.setAttribute("aria-label","MWI Pixel World"),e.setAttribute("aria-hidden","true");let t=document.createElement("div");t.className="mwi-pw-hud";let n=document.createElement("div");n.className="mwi-pw-hud-group";let r=document.createElement("span");r.className="mwi-pw-brand",r.textContent="✦ MWI · PIXEL WORLD";let i=document.createElement("div");i.className="mwi-pw-status-chip";let o=document.createElement("span");o.className="mwi-pw-status-dot";let c=document.createElement("span");c.textContent="Adventurer · 星光广场 · Idle (0%)",i.append(o,c),n.append(r,i);let l=document.createElement("div");l.className="mwi-pw-hud-group";let d=document.createElement("button");d.type="button",d.id="mwi-pw-follow-live-btn",d.className="mwi-pw-hud-btn mwi-pw-hud-btn-live",d.textContent="↩ 回到当前活动 / Follow Live",d.title="Snap back to your live MWI activity scene",d.style.display="none",d.addEventListener("click",()=>{this.engine.followLive?.(),this.syncFollowLiveButton(this.engine.getPinnedScene?.()??null)});let s=document.createElement("button");s.type="button",s.id="mwi-pw-overworld-btn",s.className="mwi-pw-hud-btn",s.textContent="🗺 世界地图 / Map",s.title="Open Mini-Overworld Region Map",s.addEventListener("click",()=>this.toggleOverworld());let u=document.createElement("button");u.type="button",u.id="mwi-pw-compact-hud-btn",u.className="mwi-pw-hud-btn",u.title="切换顶栏精简防遮挡布局 / Toggle Compact Header HUD",u.addEventListener("click",()=>this.toggleCompactHud());let p=document.createElement("button");p.type="button",p.id="mwi-pw-opacity-btn",p.className="mwi-pw-hud-btn",p.title="切换顶部背景透明度 (70% → 45% → 100% → 0%)",p.addEventListener("click",()=>this.cycleBannerOpacity());let m=document.createElement("button");m.type="button",m.className="mwi-pw-hud-btn",m.addEventListener("click",()=>{this.setMode(this.mode==="fullscreen"?"halfscreen":"fullscreen")});let f=document.createElement("button");f.type="button",f.id="mwi-pw-minimize-btn",f.className="mwi-pw-hud-btn",f.textContent="⤡ 收起到顶部",f.title="收起到顶部背景 / Minimize to Header (ESC)",f.addEventListener("click",()=>this.minimizeToBanner());let b=document.createElement("button");b.type="button",b.id="mwi-pw-off-btn",b.className="mwi-pw-hud-btn mwi-pw-hud-btn-close",b.textContent="✕ 关闭背景",b.title="关闭像素世界背景 / Turn Off Pixel World",b.addEventListener("click",()=>this.turnOff()),l.append(d,s,u,p,m,f,b),t.append(n,l);let g=document.createElement("div");g.className="mwi-pw-stage";let v=this.canvasEl??document.createElement("canvas");v.className="mwi-pw-canvas";let w=document.createElement("div");w.className="mwi-pw-combat-labels",w.style.display="none",g.append(v,w),e.append(t,g),document.body?.appendChild(e);let x=new Ft({onSelectZone:h(E=>{this.engine.switchScene?.(E,!0);let S=this.engine.getPinnedScene?.()??E;x.setZones(E,this.lastMirrorZone,S),this.syncFollowLiveButton(S)},"onSelectZone"),onClose:h(()=>{},"onClose")});x.mount(e);let y=this.canvasEl===null;this.overlayEl=e,this.stageEl=g,this.canvasEl=v,this.statusDotEl=o,this.statusTextEl=c,this.followLiveBtnEl=d,this.compactHudBtnEl=u,this.opacityBtnEl=p,this.modeBtnEl=m,this.combatLabelsEl=w,this.overworldDrawer=x,this.engine.setSceneChangeHandler?.((E,S)=>{this.overworldDrawer?.setZones(E,this.lastMirrorZone,S),this.syncFollowLiveButton(S),this.refreshHud()}),y&&this.engine.mount(v)}};function cr(){if(typeof window>"u"||typeof document>"u"||window.__MWI_PIXEL_WORLD__)return;let a=kt(),e=tn(a),t=new Mt({pollIntervalMs:500}),n=new Ot,r=new Nt(n,e.worldMode,{onModeChange(i){yt({worldMode:i},a)},onPresentationModeChange(i){yt({mode:i},a)},onBannerOpacityChange(i){yt({bannerOpacity:i},a)},onCompactHudChange(i){yt({compactHud:i},a)}},{presentationMode:e.mode,bannerOpacity:e.bannerOpacity,compactHud:e.compactHud});r.mount(),t.subscribe(i=>{r.updateState(i)}),t.start(),window.__MWI_PIXEL_WORLD__={version:"0.13.1",openWorld:h(()=>r.openWorld(),"openWorld"),closeWorld:h(()=>r.close(),"closeWorld"),toggleWorld:h(()=>r.toggleWorld(),"toggleWorld"),setPresentationMode:h(i=>r.setPresentationMode(i),"setPresentationMode"),getPresentationMode:h(()=>r.getPresentationMode(),"getPresentationMode"),setBannerOpacity:h(i=>r.setBannerOpacity(i),"setBannerOpacity"),getBannerOpacity:h(()=>r.getBannerOpacity(),"getBannerOpacity"),cycleBannerOpacity:h(()=>r.cycleBannerOpacity(),"cycleBannerOpacity"),setCompactHud:h(i=>r.setCompactHud(i),"setCompactHud"),getCompactHud:h(()=>r.getCompactHud(),"getCompactHud"),toggleCompactHud:h(()=>r.toggleCompactHud(),"toggleCompactHud"),openOverworld:h(()=>r.openOverworld(),"openOverworld"),closeOverworld:h(()=>r.closeOverworld(),"closeOverworld"),toggleOverworld:h(()=>r.toggleOverworld(),"toggleOverworld"),switchScene:h(i=>{n.switchScene(i,!0),r.refreshHud()},"switchScene"),followLive:h(()=>{n.followLive(),r.refreshHud()},"followLive"),getPinnedScene:h(()=>n.getPinnedScene(),"getPinnedScene"),setMode:h(i=>r.setMode(i),"setMode"),getState:h(()=>t.getState(),"getState"),setMockState:h(i=>t.setOverrideState(i),"setMockState"),setMockLabyrinthState:h(i=>t.setMockLabyrinthState(i),"setMockLabyrinthState"),setDemoMode:h(i=>t.setDemoMode(i),"setDemoMode"),pushCombatEvent:h(i=>t.pushCombatEvent(i),"pushCombatEvent"),getDiagnostics:h(()=>n.getDiagnostics(),"getDiagnostics")}}h(cr,"bootstrap");typeof document<"u"&&(document.readyState==="loading"?document.addEventListener("DOMContentLoaded",cr,{once:!0}):cr());})();
+`
+  );
+  function injectShellStyle() {
+    if (typeof document === "undefined") return;
+    if (document.getElementById(SHELL_STYLE_ID)) return;
+    if (typeof GM_addStyle === "function") {
+      try {
+        GM_addStyle(SHELL_CSS);
+        return;
+      } catch {
+      }
+    }
+    const style = document.createElement("style");
+    style.id = SHELL_STYLE_ID;
+    style.textContent = SHELL_CSS;
+    (document.head ?? document.documentElement).appendChild(style);
+  }
+  __name(injectShellStyle, "injectShellStyle");
+  var PanoramicWorldShell = class {
+    static {
+      __name(this, "PanoramicWorldShell");
+    }
+    engine;
+    callbacks;
+    mode;
+    presentationMode;
+    bannerOpacity;
+    compactHud;
+    buffsPinned = false;
+    buffsHovered = false;
+    buffHoverTimer = null;
+    hudOverlapping = false;
+    actionsAwake = false;
+    actionsAwakeTimer = null;
+    open = false;
+    bannerIntersecting = true;
+    lastBannerFraming = null;
+    headerHostEl = null;
+    bannerUnderlayEl = null;
+    bannerViewportEl = null;
+    topControlsEl = null;
+    toggleBtn = null;
+    buffPillEl = null;
+    boundBuffsEl = null;
+    boundMyActionsEl = null;
+    overlayEl = null;
+    stageEl = null;
+    canvasEl = null;
+    statusDotEl = null;
+    statusTextEl = null;
+    followLiveBtnEl = null;
+    compactHudBtnEl = null;
+    opacityBtnEl = null;
+    modeBtnEl = null;
+    combatLabelsEl = null;
+    overworldDrawer = null;
+    mountObserver = null;
+    headerResizeObserver = null;
+    headerIntersectionObserver = null;
+    observerRafId = null;
+    framingRafId = null;
+    lastMirrorZone = "idle";
+    lastState = null;
+    handleKeyDown = /* @__PURE__ */ __name((event) => {
+      if (event.key === "Escape") {
+        if (this.overworldDrawer?.isOpen()) {
+          this.overworldDrawer.close();
+        } else if (this.presentationMode === "fullscreen") {
+          this.minimizeToBanner();
+        } else if (this.isBuffsExpanded()) {
+          this.setBuffsExpanded(false);
+        }
+      }
+    }, "handleKeyDown");
+    handleDocumentClick = /* @__PURE__ */ __name((event) => {
+      if (!this.buffsPinned) return;
+      const target = event.target;
+      if (target && (this.buffPillEl?.contains(target) || this.boundBuffsEl?.contains(target))) {
+        return;
+      }
+      this.setBuffsExpanded(false);
+    }, "handleDocumentClick");
+    handleBuffMouseEnter = /* @__PURE__ */ __name(() => {
+      if (!this.isDesktopViewport() || !this.isCompactHudActive()) return;
+      if (this.buffHoverTimer !== null) {
+        clearTimeout(this.buffHoverTimer);
+        this.buffHoverTimer = null;
+      }
+      this.buffsHovered = true;
+      this.syncBuffDisclosureClass();
+    }, "handleBuffMouseEnter");
+    handleBuffMouseLeave = /* @__PURE__ */ __name(() => {
+      if (!this.isDesktopViewport()) return;
+      if (this.buffHoverTimer !== null) {
+        clearTimeout(this.buffHoverTimer);
+      }
+      this.buffHoverTimer = setTimeout(() => {
+        this.buffHoverTimer = null;
+        this.buffsHovered = false;
+        this.syncBuffDisclosureClass();
+      }, 180);
+    }, "handleBuffMouseLeave");
+    handleMyActionsWake = /* @__PURE__ */ __name(() => {
+      if (!this.isCompactHudActive() || !this.hudOverlapping) return;
+      this.wakeMyActions();
+    }, "handleMyActionsWake");
+    handleHeaderDblClick = /* @__PURE__ */ __name((event) => {
+      if (this.presentationMode !== "banner") return;
+      const viewportRect = this.bannerViewportEl?.getBoundingClientRect();
+      if (isBannerStageDoubleClickTarget(event.target, event.clientX, event.clientY, viewportRect)) {
+        this.setPresentationMode("fullscreen");
+      }
+    }, "handleHeaderDblClick");
+    constructor(engine, initialMode, callbacks, options) {
+      this.engine = engine;
+      this.mode = initialMode;
+      this.callbacks = callbacks;
+      this.presentationMode = options?.presentationMode ?? DEFAULT_PREFERENCES.mode;
+      this.bannerOpacity = normalizeBannerOpacity(
+        options?.bannerOpacity ?? DEFAULT_PREFERENCES.bannerOpacity
+      );
+      this.compactHud = typeof options?.compactHud === "boolean" ? options.compactHud : DEFAULT_PREFERENCES.compactHud;
+    }
+    mount() {
+      if (typeof document === "undefined") return;
+      injectShellStyle();
+      this.ensureOverlay();
+      this.ensureHeaderBanner();
+      this.ensureBuffPill();
+      this.ensureToggleButton();
+      this.applyPresentationMode(this.presentationMode, false);
+      this.syncHudControls();
+      document.addEventListener("keydown", this.handleKeyDown);
+      document.addEventListener("click", this.handleDocumentClick);
+      if (typeof MutationObserver !== "undefined" && !this.mountObserver) {
+        this.mountObserver = new MutationObserver(() => {
+          if (this.observerRafId !== null) return;
+          const schedule = typeof requestAnimationFrame === "function" ? requestAnimationFrame : (cb) => setTimeout(() => cb(Date.now()), 16);
+          this.observerRafId = schedule(() => {
+            this.observerRafId = null;
+            if (!this.headerHostEl?.isConnected || !document.getElementById(BANNER_UNDERLAY_ID)) {
+              this.ensureHeaderBanner();
+              if (this.presentationMode === "banner") {
+                this.attachCanvasToActiveHost();
+                this.syncEnginePlayback();
+              }
+            }
+            if (!document.getElementById(TOP_CONTROLS_ID) || !document.getElementById(TOGGLE_BTN_ID)) {
+              this.ensureBuffPill();
+              this.ensureToggleButton();
+            } else {
+              this.ensureBuffPill();
+            }
+            this.syncCompactHudState();
+          });
+        });
+        if (document.body) {
+          this.mountObserver.observe(document.body, {
+            childList: true,
+            subtree: true
+          });
+        }
+      }
+    }
+    isOpen() {
+      return this.open;
+    }
+    getMode() {
+      return this.mode;
+    }
+    getPresentationMode() {
+      return this.presentationMode;
+    }
+    getBannerOpacity() {
+      return this.bannerOpacity;
+    }
+    getCompactHud() {
+      return this.compactHud;
+    }
+    setCompactHud(enabled) {
+      this.compactHud = Boolean(enabled);
+      if (!this.compactHud) {
+        this.buffsPinned = false;
+        this.buffsHovered = false;
+      }
+      this.syncCompactHudState();
+      if (this.presentationMode === "banner") {
+        this.applyBannerFraming();
+      }
+      this.syncHudControls();
+      this.callbacks.onCompactHudChange?.(this.compactHud);
+    }
+    toggleCompactHud() {
+      this.setCompactHud(!this.compactHud);
+      return this.compactHud;
+    }
+    isBuffsExpanded() {
+      return this.isCompactHudActive() && (this.buffsPinned || this.buffsHovered);
+    }
+    setBuffsExpanded(expanded) {
+      if (this.buffHoverTimer !== null) {
+        clearTimeout(this.buffHoverTimer);
+        this.buffHoverTimer = null;
+      }
+      this.buffsPinned = expanded && this.isCompactHudActive();
+      if (!expanded) {
+        this.buffsHovered = false;
+      }
+      this.syncBuffDisclosureClass();
+    }
+    toggleBuffsExpanded() {
+      const next = !this.buffsPinned;
+      this.setBuffsExpanded(next);
+      return this.isBuffsExpanded();
+    }
+    getCanvas() {
+      return this.canvasEl;
+    }
+    getLastBannerFraming() {
+      return this.lastBannerFraming;
+    }
+    isHudOverlapping() {
+      return this.hudOverlapping;
+    }
+    isActionsAwake() {
+      return this.actionsAwake;
+    }
+    wakeMyActions(durationMs = ACTIONS_AWAKE_TIMEOUT_MS) {
+      if (!this.isCompactHudActive() || !this.hudOverlapping) return;
+      this.actionsAwake = true;
+      this.headerHostEl?.classList.add(ACTIONS_AWAKE_CLASS);
+      if (this.actionsAwakeTimer !== null) {
+        clearTimeout(this.actionsAwakeTimer);
+      }
+      this.actionsAwakeTimer = setTimeout(() => {
+        this.actionsAwakeTimer = null;
+        this.actionsAwake = false;
+        this.headerHostEl?.classList.remove(ACTIONS_AWAKE_CLASS);
+      }, durationMs);
+    }
+    setPresentationMode(nextMode) {
+      this.applyPresentationMode(nextMode, true);
+    }
+    setBannerOpacity(opacity) {
+      const normalized = normalizeBannerOpacity(opacity);
+      this.bannerOpacity = normalized;
+      this.applyBannerOpacityStyle();
+      this.syncHudControls();
+      this.callbacks.onBannerOpacityChange?.(normalized);
+    }
+    cycleBannerOpacity() {
+      const next = cycleBannerOpacityValue(this.bannerOpacity, this.presentationMode);
+      this.bannerOpacity = next.bannerOpacity;
+      this.applyBannerOpacityStyle();
+      this.callbacks.onBannerOpacityChange?.(next.bannerOpacity);
+      if (this.presentationMode !== "fullscreen" && next.mode !== this.presentationMode) {
+        this.applyPresentationMode(next.mode, true);
+      } else {
+        this.syncHudControls();
+      }
+      return this.bannerOpacity;
+    }
+    openWorld() {
+      this.applyPresentationMode("fullscreen", true);
+    }
+    minimizeToBanner() {
+      const targetMode = this.bannerOpacity <= 0 ? "off" : "banner";
+      this.applyPresentationMode(targetMode, true);
+    }
+    turnOff() {
+      this.applyPresentationMode("off", true);
+    }
+    close() {
+      this.minimizeToBanner();
+    }
+    openOverworld() {
+      if (this.presentationMode !== "fullscreen") this.openWorld();
+      this.overworldDrawer?.openDrawer();
+    }
+    closeOverworld() {
+      this.overworldDrawer?.close();
+    }
+    toggleOverworld() {
+      if (this.presentationMode !== "fullscreen") this.openWorld();
+      return this.overworldDrawer?.toggle() ?? false;
+    }
+    toggleWorld() {
+      if (this.presentationMode === "fullscreen") {
+        this.minimizeToBanner();
+      } else {
+        this.openWorld();
+      }
+      return this.open;
+    }
+    handleCompactTriggerClick() {
+      if (this.presentationMode === "off") {
+        if (this.bannerOpacity <= 0) {
+          this.bannerOpacity = DEFAULT_PREFERENCES.bannerOpacity;
+          this.applyBannerOpacityStyle();
+          this.callbacks.onBannerOpacityChange?.(this.bannerOpacity);
+        }
+        this.applyPresentationMode("banner", true);
+        return;
+      }
+      if (this.presentationMode === "banner") {
+        this.openWorld();
+        return;
+      }
+      this.minimizeToBanner();
+    }
+    applyPresentationMode(nextMode, emitCallback) {
+      if (!this.overlayEl) this.ensureOverlay();
+      this.ensureHeaderBanner();
+      this.presentationMode = nextMode;
+      this.open = nextMode === "fullscreen";
+      if (this.overlayEl) {
+        this.overlayEl.classList.toggle("mwi-pw-open", this.open);
+        this.overlayEl.setAttribute("aria-hidden", this.open ? "false" : "true");
+      }
+      if (!this.open) {
+        this.overworldDrawer?.close();
+      }
+      if (this.bannerUnderlayEl) {
+        this.bannerUnderlayEl.classList.toggle("mwi-pw-banner-hidden", nextMode !== "banner");
+      }
+      this.applyBannerOpacityStyle();
+      this.syncCompactHudState();
+      this.attachCanvasToActiveHost();
+      this.syncToggleButtonAppearance();
+      this.syncHudControls();
+      if (this.lastState) {
+        this.syncCombatLabels(this.lastState, this.engine.getActiveScene?.() ?? this.lastState.zone);
+      }
+      this.syncEnginePlayback();
+      if (emitCallback) {
+        this.callbacks.onPresentationModeChange?.(nextMode);
+      }
+    }
+    attachCanvasToActiveHost() {
+      const canvas = this.canvasEl;
+      if (!canvas) return;
+      if (this.presentationMode === "fullscreen") {
+        canvas.style.position = "";
+        canvas.style.left = "";
+        canvas.style.top = "";
+        if (this.stageEl && canvas.parentElement !== this.stageEl) {
+          if (this.combatLabelsEl && this.combatLabelsEl.parentElement === this.stageEl) {
+            this.stageEl.insertBefore(canvas, this.combatLabelsEl);
+          } else {
+            this.stageEl.appendChild(canvas);
+          }
+        }
+        this.engine.setLayoutMode?.("integer");
+        this.engine.syncLayout?.();
+        return;
+      }
+      if (this.presentationMode === "banner" && this.bannerViewportEl) {
+        if (canvas.parentElement !== this.bannerViewportEl) {
+          this.bannerViewportEl.appendChild(canvas);
+        }
+        this.engine.setLayoutMode?.("external");
+        this.applyBannerFraming();
+      }
+    }
+    applyBannerOpacityStyle() {
+      if (this.bannerViewportEl) {
+        this.bannerViewportEl.style.setProperty("--mwi-pw-banner-opacity", String(this.bannerOpacity));
+        this.bannerViewportEl.style.opacity = String(this.bannerOpacity);
+      }
+    }
+    applyBannerFraming() {
+      if (!this.headerHostEl || !this.bannerViewportEl || !this.canvasEl) return null;
+      const rect = this.headerHostEl.getBoundingClientRect();
+      const headerW = rect.width > 0 ? rect.width : this.headerHostEl.clientWidth;
+      const headerH = rect.height > 0 ? rect.height : this.headerHostEl.clientHeight;
+      if (headerW <= 0 || headerH <= 0) return null;
+      let clearZone;
+      let myActionsEl = null;
+      let actionRect = null;
+      const rightHeader = queryFirst(
+        MWI_SELECTORS.headerRightHeader,
+        this.headerHostEl
+      );
+      this.syncTopControlsOffset(rect, headerW, rightHeader);
+      if (this.isCompactHudActive()) {
+        myActionsEl = queryFirst(MWI_SELECTORS.headerMyActions, this.headerHostEl);
+        this.ensureMyActionsBinding(myActionsEl);
+        const margin = 8;
+        if (myActionsEl) {
+          actionRect = myActionsEl.getBoundingClientRect();
+          const rightEdge = actionRect.width > 0 ? actionRect.right - rect.left + margin : 0;
+          const rightLimit = rightHeader && rightHeader.getBoundingClientRect().width > 0 ? rightHeader.getBoundingClientRect().left - rect.left - margin : headerW;
+          clearZone = {
+            left: Math.max(0, rightEdge),
+            right: Math.min(headerW, rightLimit)
+          };
+        }
+      }
+      const framing = computeBannerFraming(headerW, headerH, { clearZone });
+      this.lastBannerFraming = framing;
+      if (this.isCompactHudActive()) {
+        let overlapPx = 0;
+        if (actionRect && actionRect.width > 0) {
+          const actionLeft = actionRect.left - rect.left;
+          const actionRight = actionRect.right - rect.left;
+          overlapPx = Math.max(
+            0,
+            Math.min(framing.viewportLeft + framing.viewportWidth, actionRight) - Math.max(framing.viewportLeft, actionLeft)
+          );
+        }
+        const isOverlapping = Boolean(myActionsEl) && (!framing.clearZoneApplied || overlapPx > OVERLAP_THRESHOLD_PX);
+        this.setHudOverlap(isOverlapping);
+      } else {
+        this.setHudOverlap(false);
+      }
+      this.bannerViewportEl.style.left = `${framing.viewportLeft}px`;
+      this.bannerViewportEl.style.width = `${framing.viewportWidth}px`;
+      this.bannerViewportEl.classList.toggle("mwi-pw-banner-feather", framing.edgeFeather);
+      if (this.presentationMode === "banner") {
+        this.canvasEl.style.position = "absolute";
+        this.canvasEl.style.width = `${framing.canvasWidth}px`;
+        this.canvasEl.style.height = `${framing.canvasHeight}px`;
+        this.canvasEl.style.left = `${framing.canvasOffsetX}px`;
+        this.canvasEl.style.top = `${framing.canvasOffsetY}px`;
+      }
+      return framing;
+    }
+    syncEnginePlayback() {
+      if (this.presentationMode === "off") {
+        this.engine.stop();
+        return;
+      }
+      if (this.presentationMode === "fullscreen") {
+        this.engine.setTargetFps?.(FULLSCREEN_TARGET_FPS);
+        this.engine.setViewportVisible?.(true);
+        this.engine.start();
+        return;
+      }
+      this.engine.setTargetFps?.(BANNER_TARGET_FPS);
+      const hasBannerHost = Boolean(this.headerHostEl?.isConnected && this.bannerViewportEl);
+      this.engine.setViewportVisible?.(hasBannerHost && this.bannerIntersecting);
+      if (hasBannerHost && this.bannerIntersecting) {
+        this.engine.start();
+      } else {
+        this.engine.stop();
+      }
+    }
+    setMode(mode) {
+      this.mode = mode;
+      if (this.overlayEl) {
+        this.overlayEl.classList.toggle(
+          "mwi-pw-mode-fullscreen",
+          mode === "fullscreen"
+        );
+        this.overlayEl.classList.toggle(
+          "mwi-pw-mode-halfscreen",
+          mode === "halfscreen"
+        );
+      }
+      this.syncHudControls();
+      this.callbacks.onModeChange(mode);
+    }
+    updateState(state) {
+      this.lastMirrorZone = state.zone;
+      this.lastState = state;
+      this.engine.setState(state);
+      this.renderHud(state);
+    }
+    refreshHud() {
+      if (this.lastState) {
+        this.renderHud(this.lastState);
+      }
+    }
+    renderHud(state) {
+      const activeScene = this.engine.getActiveScene?.() ?? state.zone;
+      const pinnedScene = this.engine.getPinnedScene?.() ?? null;
+      this.overworldDrawer?.setZones(activeScene, state.zone, pinnedScene);
+      this.syncFollowLiveButton(pinnedScene);
+      if (!this.statusTextEl || !this.statusDotEl) return;
+      const meta = ZONE_MAP[state.zone] ?? ZONE_MAP.idle;
+      const pct = Math.round(state.progress * 100);
+      const countInfo = state.currentCount !== null ? state.maxCount !== null && state.maxCount > 0 ? ` [${state.currentCount}/${state.maxCount}]` : ` [×${state.currentCount}]` : "";
+      const monsterInfo = state.zone === "combat" && state.monsterName && !state.actionName.includes(state.monsterName) ? ` · ⚔ ${state.monsterName}` : "";
+      const liveEffectiveZone = resolveEffectiveSceneZone(state);
+      const previewPrefix = pinnedScene !== null && pinnedScene !== liveEffectiveZone ? `[PREVIEW: ${getZoneLabel(pinnedScene)}] · LIVE: ` : "";
+      this.statusDotEl.style.backgroundColor = meta.accent;
+      if (state.labyrinth?.active) {
+        const labSummary = formatLabyrinthHudSummary(state.labyrinth);
+        this.statusTextEl.textContent = `${previewPrefix}${state.characterName} · ${labSummary}`;
+      } else {
+        this.statusTextEl.textContent = `${previewPrefix}${state.characterName} · ${getZoneLabel(state.zone)} · ${state.actionName}${monsterInfo}${countInfo} (${pct}%)`;
+      }
+      this.syncCombatLabels(state, activeScene);
+    }
+    syncCombatLabels(state, activeScene) {
+      const layer = this.combatLabelsEl;
+      if (!layer) return;
+      if (this.presentationMode !== "fullscreen" || activeScene !== "combat" || state.combat.allies.length === 0 && state.combat.enemies.length === 0) {
+        if (layer.childElementCount > 0) layer.textContent = "";
+        layer.style.display = "none";
+        return;
+      }
+      layer.style.display = "block";
+      const frag = document.createDocumentFragment();
+      const allySlots = computeFormationSlots(Math.max(1, state.combat.allies.length), "ally");
+      const enemySlots = computeFormationSlots(Math.max(1, state.combat.enemies.length), "enemy");
+      const addTag = /* @__PURE__ */ __name((name, hp, maxHp, alive, isAlly, castName, slotX, slotY) => {
+        const tag = document.createElement("div");
+        tag.className = `mwi-pw-actor-tag${isAlly ? "" : " is-enemy"}${alive ? "" : " is-downed"}`;
+        tag.style.left = `${slotX / LOGICAL_WIDTH * 100}%`;
+        tag.style.top = `${(slotY - 56) / LOGICAL_HEIGHT * 100}%`;
+        const nameEl = document.createElement("span");
+        nameEl.className = "mwi-pw-actor-name";
+        nameEl.textContent = alive ? `${name} [${Math.round(hp)}/${Math.round(maxHp)}]` : `${name} [0/${Math.round(maxHp)} · 阵亡]`;
+        tag.appendChild(nameEl);
+        if (alive && castName) {
+          const castEl = document.createElement("span");
+          castEl.className = "mwi-pw-actor-cast";
+          castEl.textContent = `✦ ${castName}`;
+          tag.appendChild(castEl);
+        }
+        frag.appendChild(tag);
+      }, "addTag");
+      state.combat.allies.forEach((a, i) => {
+        const slot = allySlots[Math.min(i, allySlots.length - 1)];
+        addTag(a.name, a.hp, a.maxHp, a.alive, true, a.castingAbilityName, slot.x, slot.y);
+      });
+      state.combat.enemies.forEach((e, i) => {
+        const slot = enemySlots[Math.min(i, enemySlots.length - 1)];
+        addTag(e.name, e.hp, e.maxHp, e.alive, false, e.castingAbilityName, slot.x, slot.y);
+      });
+      const biome = getCombatBiome(state.combat.combatZoneId);
+      const banner = document.createElement("div");
+      banner.className = "mwi-pw-biome-banner";
+      if (state.labyrinth?.active && state.labyrinth.roomType === "combat") {
+        const rem = state.labyrinth.remainingSec != null ? ` · ${Math.max(0, Math.round(state.labyrinth.remainingSec))}s` : "";
+        banner.textContent = `⚔ 迷宫 F${state.labyrinth.floor} · ${biome.nameCn} · ${biome.nameEn} (${state.combat.allies.length}v${state.combat.enemies.length}${rem})`;
+      } else {
+        banner.textContent = `⚔ ${biome.nameCn} · ${biome.nameEn} (${state.combat.allies.length}v${state.combat.enemies.length})`;
+      }
+      frag.appendChild(banner);
+      layer.textContent = "";
+      layer.appendChild(frag);
+    }
+    syncFollowLiveButton(pinnedScene) {
+      if (!this.followLiveBtnEl) return;
+      this.followLiveBtnEl.style.display = pinnedScene !== null ? "inline-flex" : "none";
+    }
+    syncToggleButtonAppearance() {
+      if (!this.toggleBtn) return;
+      if (this.presentationMode === "off") {
+        this.toggleBtn.textContent = "✦";
+        this.toggleBtn.title = "恢复像素世界背景 / Restore Pixel World";
+        this.toggleBtn.setAttribute("aria-label", "恢复像素世界背景 / Restore Pixel World");
+        this.toggleBtn.classList.add("mwi-pw-btn-off");
+      } else {
+        this.toggleBtn.textContent = "⤢";
+        this.toggleBtn.title = "放大像素世界 / Expand Pixel World";
+        this.toggleBtn.setAttribute("aria-label", "放大像素世界 / Expand Pixel World");
+        this.toggleBtn.classList.remove("mwi-pw-btn-off");
+      }
+    }
+    syncHudControls() {
+      if (this.compactHudBtnEl) {
+        this.compactHudBtnEl.textContent = this.compactHud ? "顶栏精简: 开 / ON" : "顶栏精简: 关 / OFF";
+        this.compactHudBtnEl.setAttribute("aria-pressed", this.compactHud ? "true" : "false");
+      }
+      if (this.modeBtnEl) {
+        this.modeBtnEl.textContent = this.mode === "fullscreen" ? "窗口: 全屏 / Full" : "窗口: 半屏 / Half";
+      }
+      if (this.opacityBtnEl) {
+        const pct = Math.round(this.bannerOpacity * 100);
+        this.opacityBtnEl.textContent = pct <= 0 ? "顶部背景: 0% (关)" : `顶部透明: ${pct}%`;
+      }
+    }
+    destroy() {
+      this.presentationMode = "off";
+      this.open = false;
+      this.buffsPinned = false;
+      this.buffsHovered = false;
+      if (this.buffHoverTimer !== null) {
+        clearTimeout(this.buffHoverTimer);
+        this.buffHoverTimer = null;
+      }
+      this.setHudOverlap(false);
+      this.unbindBuffContainer();
+      this.unbindMyActions();
+      this.overworldDrawer?.close();
+      this.engine.stop();
+      this.engine.destroy();
+      if (this.observerRafId !== null && typeof cancelAnimationFrame === "function") {
+        cancelAnimationFrame(this.observerRafId);
+        this.observerRafId = null;
+      }
+      if (this.framingRafId !== null && typeof cancelAnimationFrame === "function") {
+        cancelAnimationFrame(this.framingRafId);
+        this.framingRafId = null;
+      }
+      this.overworldDrawer?.destroy();
+      this.overworldDrawer = null;
+      if (this.mountObserver) {
+        this.mountObserver.disconnect();
+        this.mountObserver = null;
+      }
+      if (this.headerResizeObserver) {
+        this.headerResizeObserver.disconnect();
+        this.headerResizeObserver = null;
+      }
+      if (this.headerIntersectionObserver) {
+        this.headerIntersectionObserver.disconnect();
+        this.headerIntersectionObserver = null;
+      }
+      if (typeof document !== "undefined") {
+        document.removeEventListener("keydown", this.handleKeyDown);
+        document.removeEventListener("click", this.handleDocumentClick);
+      }
+      this.headerHostEl?.removeEventListener("dblclick", this.handleHeaderDblClick);
+      this.headerHostEl?.classList.remove(
+        "mwi-pw-header-host",
+        "mwi-pw-header-pos-rel",
+        COMPACT_HUD_CLASS,
+        BUFFS_EXPANDED_CLASS,
+        HUD_OVERLAP_CLASS,
+        ACTIONS_AWAKE_CLASS
+      );
+      this.headerHostEl?.style.setProperty("--mwi-pw-buff-right", "");
+      this.bannerUnderlayEl?.remove();
+      this.topControlsEl?.remove();
+      this.toggleBtn?.remove();
+      this.buffPillEl?.remove();
+      this.overlayEl?.remove();
+      this.headerHostEl = null;
+      this.bannerUnderlayEl = null;
+      this.bannerViewportEl = null;
+      this.topControlsEl = null;
+      this.toggleBtn = null;
+      this.buffPillEl = null;
+      this.overlayEl = null;
+      this.stageEl = null;
+      this.canvasEl = null;
+    }
+    isDesktopViewport() {
+      if (typeof window === "undefined") return true;
+      const width = typeof window.innerWidth === "number" && window.innerWidth > 0 ? window.innerWidth : this.headerHostEl?.clientWidth ?? 1024;
+      return width >= DESKTOP_BREAKPOINT_PX;
+    }
+    isCompactHudActive() {
+      return this.presentationMode === "banner" && this.compactHud;
+    }
+    unbindBuffContainer() {
+      if (this.boundBuffsEl) {
+        this.boundBuffsEl.removeEventListener("mouseenter", this.handleBuffMouseEnter);
+        this.boundBuffsEl.removeEventListener("mouseleave", this.handleBuffMouseLeave);
+        this.boundBuffsEl = null;
+      }
+    }
+    unbindMyActions() {
+      if (this.boundMyActionsEl) {
+        this.boundMyActionsEl.removeEventListener("touchstart", this.handleMyActionsWake);
+        this.boundMyActionsEl.removeEventListener("pointerdown", this.handleMyActionsWake);
+        this.boundMyActionsEl = null;
+      }
+    }
+    ensureMyActionsBinding(myActionsEl) {
+      const target = myActionsEl !== void 0 ? myActionsEl : this.headerHostEl?.isConnected ? queryFirst(MWI_SELECTORS.headerMyActions, this.headerHostEl) : null;
+      if (target === this.boundMyActionsEl) return;
+      this.unbindMyActions();
+      if (target) {
+        target.addEventListener("touchstart", this.handleMyActionsWake, { passive: true });
+        target.addEventListener("pointerdown", this.handleMyActionsWake);
+        this.boundMyActionsEl = target;
+      }
+    }
+    clearActionsAwake() {
+      if (this.actionsAwakeTimer !== null) {
+        clearTimeout(this.actionsAwakeTimer);
+        this.actionsAwakeTimer = null;
+      }
+      this.actionsAwake = false;
+      this.headerHostEl?.classList.remove(ACTIONS_AWAKE_CLASS);
+    }
+    setHudOverlap(overlapping) {
+      this.hudOverlapping = overlapping;
+      this.headerHostEl?.classList.toggle(HUD_OVERLAP_CLASS, overlapping);
+      if (!overlapping) {
+        this.clearActionsAwake();
+      }
+    }
+    scheduleBannerFraming() {
+      if (typeof requestAnimationFrame !== "function") return;
+      if (this.framingRafId !== null) return;
+      this.framingRafId = requestAnimationFrame(() => {
+        this.framingRafId = null;
+        if (this.presentationMode === "banner") {
+          this.applyBannerFraming();
+        }
+      });
+    }
+    syncBuffDisclosureClass() {
+      const expanded = this.isBuffsExpanded();
+      this.headerHostEl?.classList.toggle(BUFFS_EXPANDED_CLASS, expanded);
+      this.buffPillEl?.setAttribute("aria-expanded", expanded ? "true" : "false");
+    }
+    syncCompactHudState() {
+      const active = this.isCompactHudActive();
+      const prevCompact = this.headerHostEl?.classList.contains(COMPACT_HUD_CLASS) ?? false;
+      if (!active) {
+        this.buffsPinned = false;
+        this.buffsHovered = false;
+        if (this.buffHoverTimer !== null) {
+          clearTimeout(this.buffHoverTimer);
+          this.buffHoverTimer = null;
+        }
+        this.setHudOverlap(false);
+      }
+      this.headerHostEl?.classList.toggle(COMPACT_HUD_CLASS, active);
+      this.syncBuffDisclosureClass();
+      this.ensureBuffPill();
+      this.ensureMyActionsBinding();
+      if (prevCompact !== active && this.presentationMode === "banner") {
+        this.scheduleBannerFraming();
+      }
+    }
+    syncTopControlsOffset(headerRect, headerW, rightHeader) {
+      if (!this.headerHostEl) return;
+      const rect = headerRect ?? this.headerHostEl.getBoundingClientRect();
+      const width = headerW ?? (rect.width > 0 ? rect.width : this.headerHostEl.clientWidth);
+      if (width <= 0) return;
+      const rightEl = rightHeader !== void 0 ? rightHeader : queryFirst(MWI_SELECTORS.headerRightHeader, this.headerHostEl);
+      if (rightEl) {
+        const rightRect = rightEl.getBoundingClientRect();
+        if (rightRect.width > 0) {
+          const buffRight = Math.max(
+            8,
+            Math.min(width - 100, width - (rightRect.left - rect.left) + 8)
+          );
+          this.headerHostEl.style.setProperty("--mwi-pw-buff-right", `${Math.round(buffRight)}px`);
+        }
+      } else {
+        this.headerHostEl.style.setProperty("--mwi-pw-buff-right", "40px");
+      }
+    }
+    ensureTopControls(header) {
+      let controls = document.getElementById(TOP_CONTROLS_ID);
+      if (!controls) {
+        controls = document.createElement("div");
+        controls.id = TOP_CONTROLS_ID;
+      }
+      this.topControlsEl = controls;
+      if (controls.parentElement !== header) {
+        header.appendChild(controls);
+      }
+      return controls;
+    }
+    ensureBuffPill() {
+      const header = this.headerHostEl?.isConnected ? this.headerHostEl : queryFirst(MWI_SELECTORS.header);
+      if (!header) return;
+      const controls = this.ensureTopControls(header);
+      const buffsEl = queryFirst(MWI_SELECTORS.headerCommunityBuffs, header);
+      if (buffsEl !== this.boundBuffsEl) {
+        this.unbindBuffContainer();
+        if (buffsEl) {
+          buffsEl.addEventListener("mouseenter", this.handleBuffMouseEnter);
+          buffsEl.addEventListener("mouseleave", this.handleBuffMouseLeave);
+          this.boundBuffsEl = buffsEl;
+        }
+      }
+      let pill = document.getElementById(BUFF_PILL_ID);
+      if (!pill) {
+        pill = document.createElement("button");
+        pill.id = BUFF_PILL_ID;
+        pill.type = "button";
+        pill.setAttribute("aria-expanded", "false");
+        pill.setAttribute("aria-label", "社区增益 / Community Buffs");
+        pill.title = "查看社区增益 / Toggle Community Buffs";
+        pill.addEventListener("click", (event) => {
+          event.stopPropagation();
+          this.toggleBuffsExpanded();
+        });
+        pill.addEventListener("mouseenter", this.handleBuffMouseEnter);
+        pill.addEventListener("mouseleave", this.handleBuffMouseLeave);
+      }
+      this.buffPillEl = pill;
+      if (pill.parentElement !== controls) {
+        if (this.toggleBtn && this.toggleBtn.parentElement === controls) {
+          controls.insertBefore(pill, this.toggleBtn);
+        } else {
+          controls.appendChild(pill);
+        }
+      }
+      const buffCount = buffsEl ? buffsEl.childElementCount : 0;
+      pill.textContent = buffCount > 0 ? `✦ Buff ×${buffCount}` : "✦ Buff";
+      pill.classList.toggle(
+        "mwi-pw-buff-pill-visible",
+        this.isCompactHudActive() && Boolean(buffsEl)
+      );
+    }
+    ensureHeaderBanner() {
+      const header = queryFirst(MWI_SELECTORS.header);
+      if (!header) {
+        return;
+      }
+      const headerChanged = this.headerHostEl !== header;
+      if (headerChanged && this.headerHostEl) {
+        this.headerHostEl.removeEventListener("dblclick", this.handleHeaderDblClick);
+        this.headerHostEl.classList.remove(
+          "mwi-pw-header-host",
+          "mwi-pw-header-pos-rel",
+          COMPACT_HUD_CLASS,
+          BUFFS_EXPANDED_CLASS,
+          HUD_OVERLAP_CLASS,
+          ACTIONS_AWAKE_CLASS
+        );
+        this.headerResizeObserver?.disconnect();
+        this.headerResizeObserver = null;
+        this.headerIntersectionObserver?.disconnect();
+        this.headerIntersectionObserver = null;
+      }
+      this.headerHostEl = header;
+      if (headerChanged) {
+        header.addEventListener("dblclick", this.handleHeaderDblClick);
+      }
+      header.classList.add("mwi-pw-header-host");
+      if (typeof window !== "undefined" && typeof window.getComputedStyle === "function") {
+        const computedPos = window.getComputedStyle(header).position;
+        if (computedPos === "static") {
+          header.classList.add("mwi-pw-header-pos-rel");
+        }
+      } else {
+        header.classList.add("mwi-pw-header-pos-rel");
+      }
+      if (!this.bannerUnderlayEl) {
+        const underlay = document.createElement("div");
+        underlay.id = BANNER_UNDERLAY_ID;
+        underlay.setAttribute("aria-hidden", "true");
+        const viewport = document.createElement("div");
+        viewport.className = "mwi-pw-banner-viewport";
+        const scrim = document.createElement("div");
+        scrim.className = "mwi-pw-banner-scrim";
+        underlay.append(viewport, scrim);
+        this.bannerUnderlayEl = underlay;
+        this.bannerViewportEl = viewport;
+      }
+      if (this.bannerUnderlayEl.parentElement !== header) {
+        header.insertBefore(this.bannerUnderlayEl, header.firstChild);
+      }
+      this.syncTopControlsOffset();
+      if (headerChanged || !this.headerResizeObserver) {
+        if (typeof ResizeObserver !== "undefined") {
+          this.headerResizeObserver = new ResizeObserver(() => {
+            if (this.presentationMode === "banner") {
+              this.applyBannerFraming();
+            } else {
+              this.syncTopControlsOffset();
+            }
+          });
+          this.headerResizeObserver.observe(header);
+        }
+      }
+      if (headerChanged || !this.headerIntersectionObserver) {
+        if (typeof IntersectionObserver !== "undefined") {
+          this.headerIntersectionObserver = new IntersectionObserver(
+            (entries) => {
+              const entry = entries[entries.length - 1];
+              if (!entry) return;
+              const visible = entry.isIntersecting;
+              if (visible !== this.bannerIntersecting) {
+                this.bannerIntersecting = visible;
+                if (this.presentationMode === "banner") {
+                  this.syncEnginePlayback();
+                }
+              }
+            },
+            { threshold: 0 }
+          );
+          this.headerIntersectionObserver.observe(header);
+        }
+      }
+    }
+    ensureToggleButton() {
+      let btn = document.getElementById(TOGGLE_BTN_ID);
+      if (!btn) {
+        btn = document.createElement("button");
+        btn.id = TOGGLE_BTN_ID;
+        btn.type = "button";
+        btn.addEventListener("click", (event) => {
+          event.stopPropagation();
+          this.handleCompactTriggerClick();
+        });
+      }
+      this.toggleBtn = btn;
+      this.syncToggleButtonAppearance();
+      const header = this.headerHostEl?.isConnected ? this.headerHostEl : queryFirst(MWI_SELECTORS.header);
+      if (header) {
+        const controls = this.ensureTopControls(header);
+        btn.classList.remove("mwi-pw-floating");
+        if (btn.parentElement !== controls) {
+          controls.appendChild(btn);
+        }
+      } else if (document.body && btn.parentElement !== document.body) {
+        btn.classList.add("mwi-pw-floating");
+        document.body.appendChild(btn);
+      }
+    }
+    ensureOverlay() {
+      if (this.overlayEl && document.body?.contains(this.overlayEl)) return;
+      const overlay = document.createElement("div");
+      overlay.id = OVERLAY_ID;
+      overlay.className = `mwi-pw-mode-${this.mode}`;
+      overlay.setAttribute("role", "dialog");
+      overlay.setAttribute("aria-label", "MWI Pixel World");
+      overlay.setAttribute("aria-hidden", "true");
+      const hud = document.createElement("div");
+      hud.className = "mwi-pw-hud";
+      const leftGroup = document.createElement("div");
+      leftGroup.className = "mwi-pw-hud-group";
+      const brand = document.createElement("span");
+      brand.className = "mwi-pw-brand";
+      brand.textContent = "✦ MWI · PIXEL WORLD";
+      const statusChip = document.createElement("div");
+      statusChip.className = "mwi-pw-status-chip";
+      const statusDot = document.createElement("span");
+      statusDot.className = "mwi-pw-status-dot";
+      const statusText = document.createElement("span");
+      statusText.textContent = "Adventurer · 星光广场 · Idle (0%)";
+      statusChip.append(statusDot, statusText);
+      leftGroup.append(brand, statusChip);
+      const rightGroup = document.createElement("div");
+      rightGroup.className = "mwi-pw-hud-group";
+      const followLiveBtn = document.createElement("button");
+      followLiveBtn.type = "button";
+      followLiveBtn.id = "mwi-pw-follow-live-btn";
+      followLiveBtn.className = "mwi-pw-hud-btn mwi-pw-hud-btn-live";
+      followLiveBtn.textContent = "↩ 回到当前活动 / Follow Live";
+      followLiveBtn.title = "Snap back to your live MWI activity scene";
+      followLiveBtn.style.display = "none";
+      followLiveBtn.addEventListener("click", () => {
+        this.engine.followLive?.();
+        this.syncFollowLiveButton(this.engine.getPinnedScene?.() ?? null);
+      });
+      const overworldBtn = document.createElement("button");
+      overworldBtn.type = "button";
+      overworldBtn.id = "mwi-pw-overworld-btn";
+      overworldBtn.className = "mwi-pw-hud-btn";
+      overworldBtn.textContent = "🗺 世界地图 / Map";
+      overworldBtn.title = "Open Mini-Overworld Region Map";
+      overworldBtn.addEventListener("click", () => this.toggleOverworld());
+      const compactHudBtn = document.createElement("button");
+      compactHudBtn.type = "button";
+      compactHudBtn.id = "mwi-pw-compact-hud-btn";
+      compactHudBtn.className = "mwi-pw-hud-btn";
+      compactHudBtn.title = "切换顶栏精简防遮挡布局 / Toggle Compact Header HUD";
+      compactHudBtn.addEventListener("click", () => this.toggleCompactHud());
+      const opacityBtn = document.createElement("button");
+      opacityBtn.type = "button";
+      opacityBtn.id = "mwi-pw-opacity-btn";
+      opacityBtn.className = "mwi-pw-hud-btn";
+      opacityBtn.title = "切换顶部背景透明度 (70% → 45% → 100% → 0%)";
+      opacityBtn.addEventListener("click", () => this.cycleBannerOpacity());
+      const modeBtn = document.createElement("button");
+      modeBtn.type = "button";
+      modeBtn.className = "mwi-pw-hud-btn";
+      modeBtn.addEventListener("click", () => {
+        this.setMode(this.mode === "fullscreen" ? "halfscreen" : "fullscreen");
+      });
+      const minimizeBtn = document.createElement("button");
+      minimizeBtn.type = "button";
+      minimizeBtn.id = "mwi-pw-minimize-btn";
+      minimizeBtn.className = "mwi-pw-hud-btn";
+      minimizeBtn.textContent = "⤡ 收起到顶部";
+      minimizeBtn.title = "收起到顶部背景 / Minimize to Header (ESC)";
+      minimizeBtn.addEventListener("click", () => this.minimizeToBanner());
+      const offBtn = document.createElement("button");
+      offBtn.type = "button";
+      offBtn.id = "mwi-pw-off-btn";
+      offBtn.className = "mwi-pw-hud-btn mwi-pw-hud-btn-close";
+      offBtn.textContent = "✕ 关闭背景";
+      offBtn.title = "关闭像素世界背景 / Turn Off Pixel World";
+      offBtn.addEventListener("click", () => this.turnOff());
+      rightGroup.append(
+        followLiveBtn,
+        overworldBtn,
+        compactHudBtn,
+        opacityBtn,
+        modeBtn,
+        minimizeBtn,
+        offBtn
+      );
+      hud.append(leftGroup, rightGroup);
+      const stage = document.createElement("div");
+      stage.className = "mwi-pw-stage";
+      const canvas = this.canvasEl ?? document.createElement("canvas");
+      canvas.className = "mwi-pw-canvas";
+      const combatLabels = document.createElement("div");
+      combatLabels.className = "mwi-pw-combat-labels";
+      combatLabels.style.display = "none";
+      stage.append(canvas, combatLabels);
+      overlay.append(hud, stage);
+      document.body?.appendChild(overlay);
+      const drawer = new MiniOverworldDrawer({
+        onSelectZone: /* @__PURE__ */ __name((zone) => {
+          this.engine.switchScene?.(zone, true);
+          const pinned = this.engine.getPinnedScene?.() ?? zone;
+          drawer.setZones(zone, this.lastMirrorZone, pinned);
+          this.syncFollowLiveButton(pinned);
+        }, "onSelectZone"),
+        onClose: /* @__PURE__ */ __name(() => {
+        }, "onClose")
+      });
+      drawer.mount(overlay);
+      const shouldMountEngine = this.canvasEl === null;
+      this.overlayEl = overlay;
+      this.stageEl = stage;
+      this.canvasEl = canvas;
+      this.statusDotEl = statusDot;
+      this.statusTextEl = statusText;
+      this.followLiveBtnEl = followLiveBtn;
+      this.compactHudBtnEl = compactHudBtn;
+      this.opacityBtnEl = opacityBtn;
+      this.modeBtnEl = modeBtn;
+      this.combatLabelsEl = combatLabels;
+      this.overworldDrawer = drawer;
+      this.engine.setSceneChangeHandler?.((zone, pinned) => {
+        this.overworldDrawer?.setZones(zone, this.lastMirrorZone, pinned);
+        this.syncFollowLiveButton(pinned);
+        this.refreshHud();
+      });
+      if (shouldMountEngine) {
+        this.engine.mount(canvas);
+      }
+    }
+  };
+
+  // src/index.ts
+  function bootstrap() {
+    if (typeof window === "undefined" || typeof document === "undefined") return;
+    if (window.__MWI_PIXEL_WORLD__) return;
+    const storage = createStorageAdapter();
+    const prefs = loadPreferences(storage);
+    const mirror = new MwiStateMirror({ pollIntervalMs: 500 });
+    const engine = new SceneManager();
+    const shell = new PanoramicWorldShell(
+      engine,
+      prefs.worldMode,
+      {
+        onModeChange(mode) {
+          savePreferences({ worldMode: mode }, storage);
+        },
+        onPresentationModeChange(mode) {
+          savePreferences({ mode }, storage);
+        },
+        onBannerOpacityChange(bannerOpacity) {
+          savePreferences({ bannerOpacity }, storage);
+        },
+        onCompactHudChange(compactHud) {
+          savePreferences({ compactHud }, storage);
+        }
+      },
+      {
+        presentationMode: prefs.mode,
+        bannerOpacity: prefs.bannerOpacity,
+        compactHud: prefs.compactHud
+      }
+    );
+    shell.mount();
+    mirror.subscribe((state) => {
+      shell.updateState(state);
+    });
+    mirror.start();
+    window.__MWI_PIXEL_WORLD__ = {
+      version: true ? "0.13.2" : "0.13.2",
+      openWorld: /* @__PURE__ */ __name(() => shell.openWorld(), "openWorld"),
+      closeWorld: /* @__PURE__ */ __name(() => shell.close(), "closeWorld"),
+      toggleWorld: /* @__PURE__ */ __name(() => shell.toggleWorld(), "toggleWorld"),
+      setPresentationMode: /* @__PURE__ */ __name((mode) => shell.setPresentationMode(mode), "setPresentationMode"),
+      getPresentationMode: /* @__PURE__ */ __name(() => shell.getPresentationMode(), "getPresentationMode"),
+      setBannerOpacity: /* @__PURE__ */ __name((opacity) => shell.setBannerOpacity(opacity), "setBannerOpacity"),
+      getBannerOpacity: /* @__PURE__ */ __name(() => shell.getBannerOpacity(), "getBannerOpacity"),
+      cycleBannerOpacity: /* @__PURE__ */ __name(() => shell.cycleBannerOpacity(), "cycleBannerOpacity"),
+      setCompactHud: /* @__PURE__ */ __name((enabled) => shell.setCompactHud(enabled), "setCompactHud"),
+      getCompactHud: /* @__PURE__ */ __name(() => shell.getCompactHud(), "getCompactHud"),
+      toggleCompactHud: /* @__PURE__ */ __name(() => shell.toggleCompactHud(), "toggleCompactHud"),
+      openOverworld: /* @__PURE__ */ __name(() => shell.openOverworld(), "openOverworld"),
+      closeOverworld: /* @__PURE__ */ __name(() => shell.closeOverworld(), "closeOverworld"),
+      toggleOverworld: /* @__PURE__ */ __name(() => shell.toggleOverworld(), "toggleOverworld"),
+      switchScene: /* @__PURE__ */ __name((zone) => {
+        engine.switchScene(zone, true);
+        shell.refreshHud();
+      }, "switchScene"),
+      followLive: /* @__PURE__ */ __name(() => {
+        engine.followLive();
+        shell.refreshHud();
+      }, "followLive"),
+      getPinnedScene: /* @__PURE__ */ __name(() => engine.getPinnedScene(), "getPinnedScene"),
+      setMode: /* @__PURE__ */ __name((mode) => shell.setMode(mode), "setMode"),
+      getState: /* @__PURE__ */ __name(() => mirror.getState(), "getState"),
+      setMockState: /* @__PURE__ */ __name((override) => mirror.setOverrideState(override), "setMockState"),
+      setMockLabyrinthState: /* @__PURE__ */ __name((override) => mirror.setMockLabyrinthState(override), "setMockLabyrinthState"),
+      setDemoMode: /* @__PURE__ */ __name((enabled) => mirror.setDemoMode(enabled), "setDemoMode"),
+      pushCombatEvent: /* @__PURE__ */ __name((event) => mirror.pushCombatEvent(event), "pushCombatEvent"),
+      getDiagnostics: /* @__PURE__ */ __name(() => engine.getDiagnostics(), "getDiagnostics")
+    };
+  }
+  __name(bootstrap, "bootstrap");
+  if (typeof document !== "undefined") {
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", bootstrap, { once: true });
+    } else {
+      bootstrap();
+    }
+  }
+})();

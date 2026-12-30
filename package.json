@@ -1,7 +1,7 @@
 {
   "name": "mwi-pixel-world",
-  "version": "0.13.1",
-  "description": "Milky Way Idle — Pixel World: Hi-Bit 48x64 Pre-Baked Paper-Doll Hero, 3-Stop Color-Ramp Equipment Shading, 5 Skill Choreographies & Detailed Workshop Stations",
+  "version": "0.13.2",
+  "description": "MWI · Bifrost (Pixel World) — Hi-Bit WebGL2 live pixel world for Milky Way Idle: 1:1 real-time mirror of all 13 skills, combat, labyrinth & 8-layer paper-doll gear. Zero UI skinning, strictly read-only.",
   "type": "module",
   "private": true,
   "scripts": {
