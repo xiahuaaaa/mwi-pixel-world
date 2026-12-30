@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MWI · Pixel World
 // @namespace    mwi-pixel-world
-// @version      0.9.2
+// @version      0.9.3
 // @description  Milky Way Idle — State-Driven Multi-Scene Router & All 13 MWI Skill + Idle Hi-Bit WebGL2 Scenes
 // @match        https://www.milkywayidle.com/*
 // @match        https://test.milkywayidle.com/*
@@ -922,11 +922,17 @@
   function readActorCastName(rec, extras) {
     return typeof rec.castingAbilityName == "string" && rec.castingAbilityName.trim() || extractAbilitySlug(extras.preparingAbilityHrid) || (typeof rec.abilityHrid == "string" ? humanizeHridSegment(rec.abilityHrid) : null) || (extras.isPreparingAutoAttack ? "Auto Attack" : null);
   }
+  function isFin(v) {
+    return typeof v == "number" && Number.isFinite(v);
+  }
+  function nonEmptyStr(v) {
+    return typeof v == "string" && v.trim() ? v.trim() : null;
+  }
   function numPos(v, fb) {
-    return typeof v == "number" && v > 0 ? v : fb;
+    return isFin(v) && v > 0 ? v : fb;
   }
   function numNonNeg(v, fb) {
-    return typeof v == "number" && Number.isFinite(v) ? Math.max(0, v) : fb;
+    return isFin(v) ? Math.max(0, v) : fb;
   }
   function parsePlayerCombatActor(pRec, idx) {
     let d = pRec.combatDetails, name = typeof d?.name == "string" && d.name.trim() || typeof pRec.name == "string" && pRec.name.trim() || `Hero ${idx + 1}`, maxHp = numPos(d?.maxHitpoints ?? pRec.maxHitpoints, 1e3), hp = numNonNeg(d?.currentHitpoints ?? pRec.currentHitpoints, maxHp), maxMp = numPos(d?.maxManapoints ?? pRec.maxManapoints, 300), mp = numNonNeg(d?.currentManapoints ?? pRec.currentManapoints, maxMp), extras = readActorFiberExtras(pRec), castName = readActorCastName(pRec, extras), weaponHint = typeof pRec.weaponHrid == "string" && pRec.weaponHrid || castName || "";
@@ -969,19 +975,23 @@
     if (Array.isArray(actions) && actions.length > 0) {
       snapshot.queueLength = actions.length;
       let first = actions[0];
-      first && typeof first == "object" && (typeof first.actionHrid == "string" && first.actionHrid.trim() && (snapshot.actionHrid = first.actionHrid.trim()), typeof first.currentCount == "number" && Number.isFinite(first.currentCount) && (snapshot.currentCount = first.currentCount), typeof first.maxCount == "number" && Number.isFinite(first.maxCount) && (snapshot.maxCount = first.maxCount), typeof first.primaryItemHash == "string" && first.primaryItemHash.trim() && (snapshot.primaryItemHash = first.primaryItemHash.trim()), typeof first.updatedAt == "string" && first.updatedAt.trim() && (snapshot.actionUpdatedAt = first.updatedAt.trim()), typeof first.progress == "number" && Number.isFinite(first.progress) && (snapshot.progress = clampProgress(first.progress)));
+      if (first && typeof first == "object") {
+        let hrid = nonEmptyStr(first.actionHrid);
+        hrid && (snapshot.actionHrid = hrid), isFin(first.currentCount) && (snapshot.currentCount = first.currentCount), isFin(first.maxCount) && (snapshot.maxCount = first.maxCount);
+        let itemHash = nonEmptyStr(first.primaryItemHash);
+        itemHash && (snapshot.primaryItemHash = itemHash);
+        let updated = nonEmptyStr(first.updatedAt);
+        updated && (snapshot.actionUpdatedAt = updated), isFin(first.progress) && (snapshot.progress = clampProgress(first.progress));
+      }
     }
-    typeof stateObj.recentLootCounter == "number" && Number.isFinite(stateObj.recentLootCounter) && (snapshot.recentLootCounter = stateObj.recentLootCounter), Array.isArray(stateObj.recentLootItems) && (snapshot.recentLootItems = stateObj.recentLootItems);
+    isFin(stateObj.recentLootCounter) && (snapshot.recentLootCounter = stateObj.recentLootCounter), Array.isArray(stateObj.recentLootItems) && (snapshot.recentLootItems = stateObj.recentLootItems);
     let monsters = (Array.isArray(stateObj.monsters) ? stateObj.monsters : null) ?? (Array.isArray(stateObj.combatMonsters) ? stateObj.combatMonsters : null);
     if (monsters && monsters.length > 0) {
       let zoneHint = classifyCombatZone(snapshot.actionHrid ?? snapshot.actionName) ?? "dragon_planet", parsedEnemies = [];
       for (let i = 0; i < Math.min(5, monsters.length); i++) {
         let m = monsters[i];
         if (!m || typeof m != "object") continue;
-        let mRec = m, details = mRec.combatDetails, rawName = typeof details?.name == "string" && details.name.trim() || typeof mRec.name == "string" && mRec.name.trim() || (typeof mRec.hrid == "string" ? humanizeHridSegment(mRec.hrid) : `Enemy ${i + 1}`), hpRaw = details?.currentHitpoints ?? mRec.currentHitpoints, maxHpRaw = details?.maxHitpoints ?? mRec.maxHitpoints, mpRaw = details?.currentManapoints ?? mRec.currentManapoints, maxMpRaw = details?.maxManapoints ?? mRec.maxManapoints, maxHp = typeof maxHpRaw == "number" && maxHpRaw > 0 ? maxHpRaw : 1e3, hp = typeof hpRaw == "number" && Number.isFinite(hpRaw) ? Math.max(0, hpRaw) : maxHp, maxMp = typeof maxMpRaw == "number" && maxMpRaw > 0 ? maxMpRaw : 200, mp = typeof mpRaw == "number" && Number.isFinite(mpRaw) ? Math.max(0, mpRaw) : maxMp, extras = readActorFiberExtras(mRec), castName = readActorCastName(mRec, extras), mSlug = normalizeMonsterId(
-          typeof mRec.hrid == "string" ? mRec.hrid : rawName,
-          zoneHint
-        );
+        let mRec = m, details = mRec.combatDetails, rawName = nonEmptyStr(details?.name) || nonEmptyStr(mRec.name) || (typeof mRec.hrid == "string" ? humanizeHridSegment(mRec.hrid) : `Enemy ${i + 1}`), maxHp = numPos(details?.maxHitpoints ?? mRec.maxHitpoints, 1e3), hp = numNonNeg(details?.currentHitpoints ?? mRec.currentHitpoints, maxHp), maxMp = numPos(details?.maxManapoints ?? mRec.maxManapoints, 200), mp = numNonNeg(details?.currentManapoints ?? mRec.currentManapoints, maxMp), extras = readActorFiberExtras(mRec), castName = readActorCastName(mRec, extras), mSlug = normalizeMonsterId(typeof mRec.hrid == "string" ? mRec.hrid : rawName, zoneHint);
         parsedEnemies.push({
           id: `enemy_${i}_${mSlug}`,
           name: rawName,
@@ -1006,10 +1016,10 @@
         snapshot.monsterName = primary.name, snapshot.bossHp = primary.hp, snapshot.bossMaxHp = primary.maxHp;
       }
     } else if (stateObj.combatUnit && typeof stateObj.combatUnit == "object") {
-      let unit = stateObj.combatUnit, target = unit.target ?? unit.monster ?? unit, details = target.combatDetails, rawName = typeof target.monsterName == "string" && target.monsterName.trim() || typeof details?.name == "string" && details.name.trim() || (typeof target.hrid == "string" ? humanizeHridSegment(target.hrid) : "");
+      let unit = stateObj.combatUnit, target = unit.target ?? unit.monster ?? unit, details = target.combatDetails, rawName = nonEmptyStr(target.monsterName) || nonEmptyStr(details?.name) || (typeof target.hrid == "string" ? humanizeHridSegment(target.hrid) : "");
       rawName && target.isPlayer !== !0 && (snapshot.monsterName = rawName);
       let bHp = details?.currentHitpoints ?? target.currentHitpoints, bMaxHp = details?.maxHitpoints ?? target.maxHitpoints;
-      typeof bHp == "number" && Number.isFinite(bHp) && (snapshot.bossHp = Math.max(0, bHp)), typeof bMaxHp == "number" && Number.isFinite(bMaxHp) && bMaxHp > 0 && (snapshot.bossMaxHp = bMaxHp);
+      isFin(bHp) && (snapshot.bossHp = Math.max(0, bHp)), isFin(bMaxHp) && bMaxHp > 0 && (snapshot.bossMaxHp = bMaxHp);
     }
     let parsedAllies = extractBattleAllies(stateObj);
     parsedAllies.length > 0 && (snapshot.allies = parsedAllies, snapshot.playerHp = parsedAllies[0].hp, snapshot.playerMaxHp = parsedAllies[0].maxHp);
@@ -1083,18 +1093,29 @@
     }
     return typeof r.recentLootCounter == "number" && Number.isFinite(r.recentLootCounter) && (score += r.recentLootCounter * 0.5), score;
   }
-  function pickFreshestSkillingFiber(fiber) {
-    let best = null, inspect = (f) => {
-      if (!(!f || typeof f != "object"))
-        for (let cand of [f.stateNode?.state, f.memoizedProps]) {
-          let s = scoreSkillingState(cand);
-          s >= 0 && (!best || s > best.score) && (best = { state: cand, fiber: f, score: s });
+  function pickFreshestFiber(fiber, scoreFn, extractFn, propsFirst = !1) {
+    let best = null;
+    for (let f of [fiber, fiber.alternate]) {
+      if (!f || typeof f != "object") continue;
+      let st = f.stateNode?.state;
+      for (let cand of propsFirst ? [f.memoizedProps, st] : [st, f.memoizedProps]) {
+        let s = scoreFn(cand);
+        if (s >= 0 && (!best || s > best.score)) {
+          let val = extractFn(cand);
+          val !== null && (best = { val, fiber: f, score: s });
         }
-    };
-    return inspect(fiber), inspect(fiber.alternate), best ? { state: best.state, fiber: best.fiber } : null;
+      }
+    }
+    return best ? { val: best.val, fiber: best.fiber } : null;
   }
   function findLiveSkillingFiberState(rootEl, cachedFiber, maxNodes = 300) {
-    return bfsReactRootFiber(rootEl, cachedFiber, maxNodes, pickFreshestSkillingFiber);
+    let hit = bfsReactRootFiber(
+      rootEl,
+      cachedFiber,
+      maxNodes,
+      (f) => pickFreshestFiber(f, scoreSkillingState, (c) => c)
+    );
+    return hit ? { state: hit.val, fiber: hit.fiber } : null;
   }
   var LABYRINTH_MONSTER_STYLES = Object.freeze({
     shadow_archer: "ranged",
@@ -1160,42 +1181,81 @@
   function getLabyrinthMonsterCombatStyle(monsterId) {
     return monsterId && monsterId in LABYRINTH_MONSTER_STYLES ? LABYRINTH_MONSTER_STYLES[monsterId] : "smash";
   }
-  function findActiveLabyrinthRoom(cl) {
-    let directCandidates = [cl.currentRoom, cl.activeRoom, cl.room];
-    for (let cand of directCandidates)
+  function parseLabyrinthPathData(raw) {
+    let parsed = raw;
+    if (typeof parsed == "string")
+      try {
+        parsed = JSON.parse(parsed);
+      } catch {
+        return [];
+      }
+    if (!Array.isArray(parsed)) return [];
+    let out = [];
+    for (let pt of parsed)
+      if (Array.isArray(pt) && typeof pt[0] == "number" && typeof pt[1] == "number")
+        out.push({ x: pt[0], y: pt[1] });
+      else if (pt && typeof pt == "object") {
+        let r = pt;
+        typeof r.x == "number" && typeof r.y == "number" && out.push({ x: r.x, y: r.y });
+      }
+    return out;
+  }
+  function lookupLabyrinthCell(rd, x, y) {
+    if (Array.isArray(rd)) {
+      let row = rd[y];
+      if (Array.isArray(row) && row[x] && typeof row[x] == "object") return row[x];
+    } else if (rd && typeof rd == "object") {
+      let cell = rd[`${x},${y}`];
+      if (cell && typeof cell == "object") return cell;
+    }
+    return null;
+  }
+  function findActiveLabyrinthRoom(cl, preferNonPortal = !1) {
+    let rd = cl.roomData;
+    if (typeof rd == "string")
+      try {
+        rd = JSON.parse(rd);
+      } catch {
+        rd = null;
+      }
+    let path = parseLabyrinthPathData(cl.pathData);
+    if (path.length > 0) {
+      let atPath = lookupLabyrinthCell(rd, path[0].x, path[0].y);
+      if (atPath) return atPath;
+    }
+    for (let cand of [cl.currentRoom, cl.activeRoom, cl.room])
       if (cand && typeof cand == "object" && !Array.isArray(cand)) {
         let rec = cand;
         if (rec.roomType || rec.monsterHrid || rec.skillHrid) return rec;
       }
-    let rd = cl.roomData;
+    let pos = cl.currentPos ?? cl.currentPosition ?? cl.playerPos;
+    if (pos && typeof pos.x == "number" && typeof pos.y == "number") {
+      let atPos = lookupLabyrinthCell(rd, pos.x, pos.y);
+      if (atPos) return atPos;
+    }
+    let isMarked = (r) => !!(r.isCurrent || r.active || r.inProgress || r.isActive), pickFromList = (list) => {
+      let marked = list.find(isMarked);
+      if (marked) return marked;
+      if (preferNonPortal) {
+        let live = list.find((r) => {
+          let rt = normalizeLabyrinthRoomType(r.roomType);
+          return (rt === "skilling" || rt === "combat") && !r.cleared;
+        });
+        if (live) return live;
+      }
+      return list.find((r) => typeof r.roomType == "string" && !String(r.roomType).includes("empty") && !r.cleared) ?? list.find((r) => typeof r.roomType == "string") ?? list[0] ?? null;
+    };
     if (rd && typeof rd == "object" && !Array.isArray(rd)) {
       let rec = rd;
-      if (rec.roomType || rec.monsterHrid || rec.skillHrid) return rec;
-      let vals = Object.values(rec).filter((v) => !!(v && typeof v == "object")), activeVal = vals.find((v) => v.isCurrent || v.active || v.inProgress || v.isActive);
-      if (activeVal) return activeVal;
-      let typedVal = vals.find((v) => typeof v.roomType == "string");
-      if (typedVal) return typedVal;
+      return rec.roomType || rec.monsterHrid || rec.skillHrid ? rec : pickFromList(Object.values(rec).filter((v) => !!(v && typeof v == "object")));
     }
     if (Array.isArray(rd)) {
       let flat = [];
       for (let item of rd)
         if (Array.isArray(item))
-          for (let sub of item)
-            sub && typeof sub == "object" && flat.push(sub);
+          for (let sub of item) sub && typeof sub == "object" && flat.push(sub);
         else item && typeof item == "object" && flat.push(item);
-      let pos = cl.currentPos ?? cl.currentPosition ?? cl.playerPos;
-      if (pos && typeof pos.x == "number" && typeof pos.y == "number") {
-        let row = rd[pos.y];
-        if (Array.isArray(row) && row[pos.x] && typeof row[pos.x] == "object")
-          return row[pos.x];
-      }
-      let activeRoom = flat.find((r) => r.isCurrent || r.active || r.inProgress || r.isActive);
-      if (activeRoom) return activeRoom;
-      let combatOrSkill = flat.find(
-        (r) => typeof r.roomType == "string" && !String(r.roomType).includes("empty") && !r.cleared
-      );
-      if (combatOrSkill) return combatOrSkill;
-      if (flat.length > 0) return flat[0];
+      return pickFromList(flat);
     }
     return null;
   }
@@ -1229,27 +1289,26 @@
   }
   function extractLabyrinthState(candidate) {
     if (!candidate || typeof candidate != "object") return null;
-    let root = candidate, obj = root.state && typeof root.state == "object" ? root.state : root, cl = obj.characterLabyrinth, lrp = obj.labyrinthRoomProgress, lbm = obj.labyrinthBattleMonsters, hasCl = !!(cl && typeof cl == "object"), hasLbm = Array.isArray(lbm) && lbm.length > 0, hasLrp = typeof lrp == "number" && Number.isFinite(lrp) || !!(lrp && typeof lrp == "object");
+    let root = candidate, obj = root.state && typeof root.state == "object" ? root.state : root, cl = obj.characterLabyrinth, lrp = obj.labyrinthRoomProgress, lbm = obj.labyrinthBattleMonsters, hasCl = !!(cl && typeof cl == "object"), hasLbm = Array.isArray(lbm) && lbm.length > 0, hasLrp = isFin(lrp) || !!(lrp && typeof lrp == "object");
     if (!hasCl && !hasLbm && !hasLrp) return null;
-    let floorRaw = cl?.currentFloor ?? cl?.floor, floor = typeof floorRaw == "number" && Number.isFinite(floorRaw) && floorRaw >= 1 ? Math.round(floorRaw) : 1, activeRoom = hasCl ? findActiveLabyrinthRoom(cl) : null, rawRoomType = activeRoom?.roomType ?? cl?.roomType ?? (hasLbm ? "/labyrinth_room_types/combat" : void 0), roomType = normalizeLabyrinthRoomType(rawRoomType);
-    roomType === "portal" && hasLbm && (roomType = "combat");
-    let rawSkillHrid = typeof activeRoom?.skillHrid == "string" && activeRoom.skillHrid || typeof cl?.skillHrid == "string" && cl.skillHrid || null, skillZone = classifyLabyrinthSkillZone(rawSkillHrid);
-    roomType === "portal" && skillZone && (roomType = "skilling");
-    let firstMonsterRec = hasLbm && lbm[0] && typeof lbm[0] == "object" ? lbm[0] : null, rawMonsterHrid = typeof activeRoom?.monsterHrid == "string" && activeRoom.monsterHrid || typeof firstMonsterRec?.hrid == "string" && firstMonsterRec.hrid || typeof firstMonsterRec?.monsterHrid == "string" && firstMonsterRec.monsterHrid || null, monsterId = normalizeLabyrinthMonsterSlug(rawMonsterHrid), rawLevel = activeRoom?.targetLevel ?? activeRoom?.monsterLevel ?? firstMonsterRec?.level ?? firstMonsterRec?.targetLevel, monsterLevel = typeof rawLevel == "number" && Number.isFinite(rawLevel) && rawLevel > 0 ? Math.round(rawLevel) : null, battleMonsters = parseLabyrinthBattleMonsters(lbm, monsterId, monsterLevel), battleAllies = extractBattleAllies(obj), monsterName = battleMonsters[0]?.name ?? (typeof firstMonsterRec?.name == "string" && firstMonsterRec.name.trim() ? firstMonsterRec.name.trim() : null) ?? (monsterId && LABYRINTH_MONSTER_NAMES[monsterId]) ?? (monsterId ? humanizeHridSegment(monsterId) : null), roomProgress = 0, remainingSec = null, doubleProgressCount = null, isDoubleProgress = !1;
-    if (typeof lrp == "number" && Number.isFinite(lrp))
+    let floorRaw = cl?.currentFloor ?? cl?.floor, floor = isFin(floorRaw) && floorRaw >= 1 ? Math.round(floorRaw) : 1, activeRoom = hasCl ? findActiveLabyrinthRoom(cl, hasLbm || hasLrp) : null, rawRoomType = activeRoom?.roomType ?? cl?.roomType ?? (hasLbm ? "/labyrinth_room_types/combat" : void 0), roomType = hasLbm ? "combat" : normalizeLabyrinthRoomType(rawRoomType), skillZone = classifyLabyrinthSkillZone(nonEmptyStr(activeRoom?.skillHrid) || nonEmptyStr(cl?.skillHrid)), firstMonsterRec = hasLbm && lbm[0] && typeof lbm[0] == "object" ? lbm[0] : null, monsterId = normalizeLabyrinthMonsterSlug(
+      nonEmptyStr(activeRoom?.monsterHrid) || nonEmptyStr(firstMonsterRec?.hrid) || nonEmptyStr(firstMonsterRec?.monsterHrid)
+    ), rawLevel = activeRoom?.recommendedLevel ?? activeRoom?.targetLevel ?? activeRoom?.monsterLevel ?? firstMonsterRec?.level ?? firstMonsterRec?.targetLevel, monsterLevel = isFin(rawLevel) && rawLevel > 0 ? Math.round(rawLevel) : null, battleMonsters = parseLabyrinthBattleMonsters(lbm, monsterId, monsterLevel), battleAllies = extractBattleAllies(obj), monsterName = battleMonsters[0]?.name ?? nonEmptyStr(firstMonsterRec?.name) ?? (monsterId && LABYRINTH_MONSTER_NAMES[monsterId]) ?? (monsterId ? humanizeHridSegment(monsterId) : null), roomProgress = 0, remainingSec = null, doubleProgressCount = null, isDoubleProgress = !1;
+    if (isFin(lrp))
       roomProgress = clampProgress(lrp > 1 ? lrp / 100 : lrp);
     else if (lrp && typeof lrp == "object") {
       let pr = lrp;
-      typeof pr.progress == "number" && Number.isFinite(pr.progress) ? roomProgress = clampProgress(pr.progress > 1 ? pr.progress / 100 : pr.progress) : typeof pr.currentProgress == "number" && typeof pr.maxProgress == "number" && pr.maxProgress > 0 ? roomProgress = clampProgress(pr.currentProgress / pr.maxProgress) : typeof pr.current == "number" && typeof pr.target == "number" && pr.target > 0 && (roomProgress = clampProgress(pr.current / pr.target));
+      isFin(pr.currentWorkValue) && isFin(pr.targetWorkValue) && pr.targetWorkValue > 0 ? roomProgress = clampProgress(pr.currentWorkValue / pr.targetWorkValue) : isFin(pr.targetLevel) && pr.targetLevel > 0 ? (roomProgress = clampProgress((isFin(pr.currentEnhLevel) ? pr.currentEnhLevel : 0) / pr.targetLevel), hasLbm || (roomType = "skilling", skillZone || (skillZone = "enhancing"))) : isFin(pr.progress) ? roomProgress = clampProgress(pr.progress > 1 ? pr.progress / 100 : pr.progress) : isFin(pr.currentProgress) ? roomProgress = isFin(pr.maxProgress) && pr.maxProgress > 0 ? clampProgress(pr.currentProgress / pr.maxProgress) : clampProgress(pr.currentProgress) : isFin(pr.current) && isFin(pr.target) && pr.target > 0 && (roomProgress = clampProgress(pr.current / pr.target));
       let rem = pr.remainingSec ?? pr.remainingSeconds ?? pr.remainingTime ?? pr.timeRemaining;
-      if (typeof rem == "number" && Number.isFinite(rem) && rem >= 0)
+      if (isFin(rem) && rem >= 0)
         remainingSec = rem > 1e3 ? Math.round(rem / 1e3) : Math.round(rem);
       else if (typeof pr.endTime == "string" || typeof pr.expiresAt == "string") {
         let endMs = Date.parse(String(pr.endTime ?? pr.expiresAt));
         Number.isFinite(endMs) && (remainingSec = Math.max(0, Math.round((endMs - Date.now()) / 1e3)));
-      }
-      typeof pr.doubleProgressCount == "number" && Number.isFinite(pr.doubleProgressCount) && (doubleProgressCount = pr.doubleProgressCount), (pr.isDoubleProgress === !0 || pr.doubleProgress === !0) && (isDoubleProgress = !0);
+      } else isFin(pr.actionCounter) && isFin(pr.actionTimeMs) && pr.actionTimeMs > 0 && (remainingSec = Math.max(0, Math.round(120 - pr.actionCounter * pr.actionTimeMs / 1e3)));
+      isFin(pr.doubleProgressCount) && (doubleProgressCount = pr.doubleProgressCount), (pr.isDoubleProgress === !0 || pr.doubleProgress === !0) && (isDoubleProgress = !0);
     }
+    !hasLbm && (roomType === "portal" || roomType === "descend") && (hasLrp || roomType === "portal" && skillZone) && (roomType = "skilling");
     let active = !!(hasLbm || hasLrp || hasCl && (cl.isActive === !0 || cl.inLabyrinth === !0) || activeRoom && (activeRoom.inProgress === !0 || activeRoom.isActive === !0));
     return {
       telemetry: Object.freeze({
@@ -1282,24 +1341,14 @@
     }
     return r.labyrinthRoomProgress !== void 0 && r.labyrinthRoomProgress !== null && (score = Math.max(score, 10) + 25), Array.isArray(r.labyrinthBattleMonsters) && r.labyrinthBattleMonsters.length > 0 && (score = Math.max(score, 10) + 40), score;
   }
-  function pickFreshestLabyrinthFiber(fiber) {
-    let best = null, inspect = (f) => {
-      if (!(!f || typeof f != "object"))
-        for (let cand of [f.memoizedProps, f.stateNode?.state]) {
-          let s = scoreLabyrinthCandidate(cand);
-          if (s >= 0 && (!best || s > best.score)) {
-            let extracted = extractLabyrinthState(cand);
-            extracted && (best = { data: extracted, fiber: f, score: s });
-          }
-        }
-    };
-    return inspect(fiber), inspect(fiber.alternate), best ? {
-      data: best.data,
-      fiber: best.fiber
-    } : null;
-  }
   function findLiveLabyrinthFiberState(rootEl, cachedFiber, maxNodes = 6e3) {
-    return bfsReactRootFiber(rootEl, cachedFiber, maxNodes, pickFreshestLabyrinthFiber);
+    let hit = bfsReactRootFiber(
+      rootEl,
+      cachedFiber,
+      maxNodes,
+      (f) => pickFreshestFiber(f, scoreLabyrinthCandidate, extractLabyrinthState, !0)
+    );
+    return hit ? { data: hit.val, fiber: hit.fiber } : null;
   }
   function readDomLabyrinthFallback(root) {
     let panel = queryFirst(MWI_SELECTORS.labyrinthPanel, root);
@@ -1321,39 +1370,23 @@
   function readFiberSnapshot(el, maxSteps = 45) {
     if (!el) return null;
     try {
-      let record = el, fiberKey = Object.keys(record).find(
-        (k) => k.startsWith("__reactFiber$") || k.startsWith("__reactContainer$") || k.startsWith("__reactProps$")
-      );
-      if (!fiberKey) return null;
-      let startNode = record[fiberKey];
+      let record = el, fiberKey = Object.keys(record).find((k) => /^__react(?:Fiber|Container|Props)\$/.test(k)), startNode = fiberKey ? record[fiberKey] : void 0;
       if (!startNode || typeof startNode != "object") return null;
-      let directProps = startNode.memoizedProps ?? startNode, merged = {};
-      typeof directProps.actionHrid == "string" && (merged.actionHrid = directProps.actionHrid), typeof directProps.actionName == "string" && (merged.actionName = directProps.actionName), typeof directProps.progress == "number" && (merged.progress = clampProgress(directProps.progress)), typeof directProps.currentCount == "number" && (merged.currentCount = directProps.currentCount), typeof directProps.maxCount == "number" && (merged.maxCount = directProps.maxCount), typeof directProps.primaryItemHash == "string" && (merged.primaryItemHash = directProps.primaryItemHash), typeof directProps.monsterName == "string" && (merged.monsterName = directProps.monsterName);
+      let dp = startNode.memoizedProps ?? startNode, merged = {};
+      for (let k of ["actionHrid", "actionName", "primaryItemHash", "monsterName"])
+        typeof dp[k] == "string" && (merged[k] = dp[k]);
+      typeof dp.progress == "number" && (merged.progress = clampProgress(dp.progress)), typeof dp.currentCount == "number" && (merged.currentCount = dp.currentCount), typeof dp.maxCount == "number" && (merged.maxCount = dp.maxCount);
       let inspectNode = (node) => {
-        let stateNode = node.stateNode;
-        if (stateNode && typeof stateNode == "object") {
-          let fromGameCore = extractGameCoreState(stateNode.gameCore) ?? extractGameCoreState(stateNode.state);
-          if (fromGameCore) return fromGameCore;
+        let sn = node.stateNode, mp = node.memoizedProps;
+        return (sn && typeof sn == "object" ? extractGameCoreState(sn.gameCore) ?? extractGameCoreState(sn.state) : null) ?? (mp && typeof mp == "object" ? extractGameCoreState(mp.gameCore) ?? extractGameCoreState(mp) : null);
+      };
+      for (let [dir, limit] of [["return", maxSteps], ["child", Math.min(20, maxSteps)]]) {
+        let cur = startNode;
+        for (let i = 0; i < limit && cur; i++) {
+          let found = inspectNode(cur);
+          if (found) return { ...merged, ...found };
+          cur = cur[dir];
         }
-        let mProps = node.memoizedProps;
-        if (mProps && typeof mProps == "object") {
-          let fromProps = extractGameCoreState(mProps.gameCore) ?? extractGameCoreState(mProps);
-          if (fromProps) return fromProps;
-        }
-        return null;
-      }, cursor = startNode;
-      for (let i = 0; i < maxSteps && cursor; i++) {
-        let found = inspectNode(cursor);
-        if (found)
-          return { ...merged, ...found };
-        cursor = cursor.return;
-      }
-      cursor = startNode;
-      for (let i = 0; i < Math.min(20, maxSteps) && cursor; i++) {
-        let found = inspectNode(cursor);
-        if (found)
-          return { ...merged, ...found };
-        cursor = cursor.child;
       }
       return Object.keys(merged).length > 0 ? merged : null;
     } catch {
@@ -6431,7 +6464,7 @@ void main() {
     shell.mount(), mirror.subscribe((state) => {
       shell.updateState(state);
     }), mirror.start(), window.__MWI_PIXEL_WORLD__ = {
-      version: "0.9.2",
+      version: "0.9.3",
       openWorld: () => shell.openWorld(),
       closeWorld: () => shell.close(),
       toggleWorld: () => shell.toggleWorld(),
