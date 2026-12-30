@@ -20,9 +20,11 @@ import {
   drawLabyrinthRoomOverlay,
   drawSkillingProgressBar,
   drawSkillingShaderFx,
+  drawWorkstationItem,
   resolveSkillingPalette,
   type SkillingPalette,
 } from './skilling-choreography.ts';
+import { renderPaperDollHero } from './paper-doll.ts';
 
 const CHEESE_GEAR_WORD_RE =
   /(?:sword|mace|spear|bulwark|helmet|plate|boots|gauntlets|brush|shears|hatchet|hammer|chisel|needle|spatula|pot|alembic|enhancer|buckler|shield|axe|armor|weapon|tool|platebody|platelegs|剑|锤|矛|盾|头盔|板甲|胸甲|护腿|靴|手套|刷|剪|斧|凿|针|锅|器|甲|武器|工具|护手|护胫)/i;
@@ -199,6 +201,7 @@ export class IndoorWorkshopScene implements SceneInstance {
         currentCount: state.skilling?.currentCount ?? state.currentCount ?? 0,
         maxCount: state.skilling?.maxCount ?? state.maxCount ?? 0,
         color: pal.barHighlight,
+        itemHrid: state.skilling?.targetItemHrid ?? null,
       });
       this.juice.spawnRadialParticles(238, 174, 20, this.variant.sparkFrame, 'spark_gold', 48);
     } else if (state.completionCount < this.lastCompletionCount) {
@@ -285,7 +288,20 @@ export class IndoorWorkshopScene implements SceneInstance {
       b: (1 - tierMix + pal.tint[2] * tierMix) * flashBoost,
     });
 
-    if (cheeseCraft) {
+    const itemAtlas = options?.itemAtlas ?? null;
+    const drewWorkItem =
+      working &&
+      drawWorkstationItem(batcher, itemAtlas, state.skilling?.targetItemHrid, {
+        x: stationX + (cheeseCraft ? 16 : -2) + propShakeX,
+        y: stationY - 38,
+        progress,
+        elapsed: t,
+        isImpact: cycle.isImpactFrame,
+        flashBoost,
+        glowColor: pal.barHighlight,
+      });
+
+    if (cheeseCraft && !drewWorkItem) {
       const cheeseFrame = resolveCheeseSpriteFrame(tier);
       const bob = working && cycle.isImpactFrame ? -1 : 0;
       batcher.drawSprite({
@@ -298,18 +314,31 @@ export class IndoorWorkshopScene implements SceneInstance {
       });
     }
 
-    const capeFrame = Math.floor(t * 4.5) % 2 === 0 ? 'hero_cape_0' : 'hero_cape_1';
-    const toolPrefix = cheeseCraft ? 'hero_cheesemaking' : v.heroToolPrefix;
-    const bodyFrame = working
-      ? `${toolPrefix}_${cycle.frameIndex}`
-      : Math.floor(t * 2.2) % 2 === 0 ? 'hero_idle_0' : 'hero_idle_1';
-    batcher.drawSprite({ frame: capeFrame, x: heroX + cycle.lungeX, y: heroY });
-    batcher.drawSprite({ frame: bodyFrame, x: heroX + cycle.lungeX, y: heroY });
+    const drewPaperDoll = renderPaperDollHero(batcher, {
+      x: heroX + cycle.lungeX,
+      y: heroY,
+      elapsed: t,
+      equipment: state.equipment,
+      itemAtlas,
+      activeToolHrid: working ? (state.skilling?.activeToolHrid ?? null) : null,
+      swingPhase: working ? (cycle.frameIndex / 3) : 0,
+      isActing: working,
+    });
+    if (!drewPaperDoll) {
+      const capeFrame = Math.floor(t * 4.5) % 2 === 0 ? 'hero_cape_0' : 'hero_cape_1';
+      const toolPrefix = cheeseCraft ? 'hero_cheesemaking' : v.heroToolPrefix;
+      const bodyFrame = working
+        ? `${toolPrefix}_${cycle.frameIndex}`
+        : Math.floor(t * 2.2) % 2 === 0 ? 'hero_idle_0' : 'hero_idle_1';
+      batcher.drawSprite({ frame: capeFrame, x: heroX + cycle.lungeX, y: heroY });
+      batcher.drawSprite({ frame: bodyFrame, x: heroX + cycle.lungeX, y: heroY });
+    }
 
     if (!options?.bannerMode) drawSkillingProgressBar(batcher, progress, pal);
     drawLabyrinthRoomOverlay(batcher, t, state.labyrinth, this.juice.doubleBurstTimer);
-    this.juice.renderPopups(batcher);
+    this.juice.renderPopups(batcher, itemAtlas);
     batcher.flushAlpha();
+    batcher.flushItems?.(itemAtlas);
 
     drawSkillingShaderFx(
       batcher, t, stationX, stationY, stationX, stationY - 34, 85, 140,

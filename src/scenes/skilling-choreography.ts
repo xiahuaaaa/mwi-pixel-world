@@ -1,3 +1,4 @@
+import type { ItemPixelAtlas } from '../assets/item-pixel-atlas.ts';
 import type { AlchemyMode, EnhancingOutcome, LabyrinthTelemetry, MaterialTier } from '../core/state-mirror.ts';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH, type WebGL2SpriteBatcher } from '../render/webgl2-batcher.ts';
 import type { SecondaryAtlasBinding } from './scene-registry.ts';
@@ -259,6 +260,57 @@ interface FloatingYieldPopup {
   life: number;
   maxLife: number;
   color: RGB;
+  itemHrid?: string | null;
+}
+
+/**
+ * Draws the real 24x24 pixelized target item directly on a workstation / altar / gathering spot
+ * with subtle progress charge glow & rhythmic work bounce. Returns true if drawn from itemAtlas.
+ */
+export function drawWorkstationItem(
+  batcher: WebGL2SpriteBatcher,
+  itemAtlas: ItemPixelAtlas | null | undefined,
+  itemHrid: string | null | undefined,
+  opts: {
+    readonly x: number;
+    readonly y: number;
+    readonly progress: number;
+    readonly elapsed: number;
+    readonly isImpact?: boolean;
+    readonly flashBoost?: number;
+    readonly glowColor?: RGB;
+    readonly size?: number;
+  },
+): boolean {
+  if (!itemAtlas || !itemHrid) return false;
+  const slot = itemAtlas.requestItem(itemHrid);
+  if (!slot) return false;
+
+  const sz = opts.size ?? 22;
+  const bob = Math.round(Math.sin(opts.elapsed * 3.6) * 1.5) + (opts.isImpact ? -2 : 0);
+  const cx = Math.round(opts.x);
+  const cy = Math.round(opts.y + bob);
+  const boost = opts.flashBoost ?? 1;
+  const charge = Math.min(1, Math.max(0, opts.progress));
+  const glow = opts.glowColor ?? slot.palette.highlight;
+
+  // Subtle progress charge glow behind the pixelized item
+  if (charge > 0.04 || boost > 1.05) {
+    const a = Math.min(0.55, 0.14 + charge * 0.28 + (boost - 1) * 0.45);
+    batcher.drawRect(cx - Math.floor(sz / 2) - 2, cy - Math.floor(sz / 2) - 2, sz + 4, sz + 4, glow[0], glow[1], glow[2], a, true);
+  }
+
+  batcher.drawItemSprite({
+    slot,
+    x: cx,
+    y: cy,
+    w: sz,
+    h: sz,
+    r: boost,
+    g: boost,
+    b: boost,
+  });
+  return true;
 }
 
 export interface SkillingParticle {
@@ -436,6 +488,7 @@ export class SkillingJuiceController {
     enhancingOutcome?: EnhancingOutcome;
     enhancingLevel?: number | null;
     color: RGB;
+    itemHrid?: string | null;
   }): void {
     this.completionTimer = 0.56;
     this.propRecoilTimer = 0.22;
@@ -470,6 +523,7 @@ export class SkillingJuiceController {
       life: 0,
       maxLife: 1.05,
       color,
+      itemHrid: opts.itemHrid ?? null,
     });
     if (this.popups.length > 5) this.popups.shift();
   }
@@ -531,12 +585,25 @@ export class SkillingJuiceController {
     void extras;
   }
 
-  public renderPopups(batcher: WebGL2SpriteBatcher): void {
+  public renderPopups(batcher: WebGL2SpriteBatcher, itemAtlas?: ItemPixelAtlas | null): void {
     for (const p of this.popups) {
       const alpha = Math.min(1, Math.max(0, 1 - Math.max(0, p.life - 0.55) / (p.maxLife - 0.55)));
       const glyphs = [...p.text].filter((ch) => /[0-9+\-!/CRITKMFAL]/.test(ch));
       let gx = Math.round(p.x - (glyphs.length * 7) / 2);
       const gy = Math.round(p.y);
+      if (p.itemHrid && itemAtlas) {
+        const slot = itemAtlas.requestItem(p.itemHrid);
+        if (slot) {
+          batcher.drawItemSprite({
+            slot,
+            x: gx - 10,
+            y: gy + 3,
+            w: 16,
+            h: 16,
+            a: alpha,
+          });
+        }
+      }
       for (const ch of glyphs) {
         batcher.drawSprite({ frame: `glyph_${ch}`, x: gx, y: gy, r: p.color[0], g: p.color[1], b: p.color[2], a: alpha });
         gx += 7;

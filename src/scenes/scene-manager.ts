@@ -13,6 +13,7 @@
  */
 
 import { AtlasCache, type AtlasCacheDiagnostics, type LoadedAtlas } from '../assets/atlas-cache.ts';
+import { ItemPixelAtlas, type ItemPixelAtlasDiagnostics } from '../assets/item-pixel-atlas.ts';
 import { INITIAL_MIRROR_STATE, type IslandZone, type MirrorState } from '../core/state-mirror.ts';
 import {
   LOGICAL_HEIGHT,
@@ -50,10 +51,12 @@ export interface EngineDiagnostics {
   readonly maxFrameMs: number;
   readonly atlasReady: boolean;
   readonly atlas: AtlasCacheDiagnostics;
+  readonly itemAtlas: ItemPixelAtlasDiagnostics;
 }
 
 export class SceneManager implements PixelWorldEngine {
   private readonly atlasCache: AtlasCache;
+  private readonly itemAtlas = new ItemPixelAtlas();
   private readonly batcher = new WebGL2SpriteBatcher();
   private readonly registry: Map<IslandZone, SceneDescriptor>;
   private readonly instances = new Map<IslandZone, SceneInstance>();
@@ -131,6 +134,10 @@ export class SceneManager implements PixelWorldEngine {
     return this.atlasCache;
   }
 
+  public getItemPixelAtlas(): ItemPixelAtlas {
+    return this.itemAtlas;
+  }
+
   public getActiveScene(): IslandZone {
     return this.activeScene;
   }
@@ -202,6 +209,7 @@ export class SceneManager implements PixelWorldEngine {
         (!desc.secondaryAtlasId || this.secondaryAtlas?.sceneId === desc.secondaryAtlasId) &&
         (desc.extraAtlasIds ?? []).every((id) => this.extraAtlases.get(id)?.sceneId === id),
       atlas: this.atlasCache.getDiagnostics(),
+      itemAtlas: this.itemAtlas.getDiagnostics(),
     });
   }
 
@@ -501,7 +509,9 @@ export class SceneManager implements PixelWorldEngine {
     if (typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     }
-    this.atlasCache.disposeAll(this.batcher.getWebGLContext());
+    const gl = this.batcher.getWebGLContext();
+    this.itemAtlas.dispose(gl);
+    this.atlasCache.disposeAll(gl);
     this.batcher.destroy();
     this.canvas = null;
   }
@@ -584,6 +594,7 @@ export class SceneManager implements PixelWorldEngine {
       }
       inst.render(this.batcher, this.activeAtlas, this.state, secBinding, extraBindings, {
         bannerMode: this.layoutMode === 'external',
+        itemAtlas: this.itemAtlas,
       });
     } else {
       this.loadingTime += dtSec;
