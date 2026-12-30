@@ -225,6 +225,8 @@ test('storage: GM_* adapter, localStorage fallback, memory fallback, and prefere
     gmAdapter,
   );
   assert.deepEqual(saved, {
+    mode: 'banner',
+    bannerOpacity: 0.7,
     worldMode: 'halfscreen',
     fps: 60,
   });
@@ -246,6 +248,8 @@ test('storage: GM_* adapter, localStorage fallback, memory fallback, and prefere
   });
   savePreferences({ worldMode: 'halfscreen', fps: 2 }, lsAdapter);
   assert.deepEqual(loadPreferences(lsAdapter), {
+    mode: 'banner',
+    bannerOpacity: 0.7,
     worldMode: 'halfscreen',
     fps: 12,
   });
@@ -267,9 +271,9 @@ test('storage: GM_* adapter, localStorage fallback, memory fallback, and prefere
   assert.deepEqual(normalizePreferences(null), DEFAULT_PREFERENCES);
 });
 
-test('architecture invariants: v0.9.2, 0 ws.send, @require=0, no @connect *, MutationObserver<=1, GM_setValue<30KB, @version sync', () => {
+test('architecture invariants: v0.10.0, 0 ws.send, @require=0, no @connect *, MutationObserver<=1, GM_setValue<30KB, @version sync', () => {
   const result = checkArchitecture();
   assert.equal(result.ok, true, `Architecture errors:\n${result.errors.join('\n')}`);
-  assert.equal(result.stats.version, '0.9.2');
+  assert.equal(result.stats.version, '0.10.0');
   assert.ok(result.stats.distObserverCount <= 1);
 });

@@ -1,6 +1,11 @@
 export type WorldMode = 'fullscreen' | 'halfscreen';
+export type PresentationMode = 'banner' | 'fullscreen' | 'off';
+
+export const BANNER_OPACITY_STEPS = [0.7, 0.45, 1, 0] as const;
 
 export interface UserPreferences {
+  mode: PresentationMode;
+  bannerOpacity: number;
   worldMode: WorldMode;
   fps: number;
 }
@@ -28,6 +33,8 @@ export function getUtf8ByteLength(value: string): number {
 }
 
 export const DEFAULT_PREFERENCES: Readonly<UserPreferences> = Object.freeze({
+  mode: 'banner',
+  bannerOpacity: 0.7,
   worldMode: 'fullscreen',
   fps: 60,
 });
@@ -35,9 +42,40 @@ export const DEFAULT_PREFERENCES: Readonly<UserPreferences> = Object.freeze({
 const MIN_FPS = 12;
 const MAX_FPS = 60;
 
+export function normalizeBannerOpacity(value: unknown): number {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return Math.round(Math.min(1, Math.max(0, value)) * 100) / 100;
+  }
+  return DEFAULT_PREFERENCES.bannerOpacity;
+}
+
+export function cycleBannerOpacityValue(
+  currentOpacity: number,
+  currentMode: PresentationMode = 'banner',
+): { mode: PresentationMode; bannerOpacity: number } {
+  const effectiveOpacity = currentMode === 'off' ? 0 : normalizeBannerOpacity(currentOpacity);
+  let idx = BANNER_OPACITY_STEPS.findIndex((step) => Math.abs(step - effectiveOpacity) < 0.03);
+  if (idx < 0) idx = 0;
+  const nextOpacity = BANNER_OPACITY_STEPS[(idx + 1) % BANNER_OPACITY_STEPS.length];
+  if (nextOpacity <= 0) {
+    return { mode: 'off', bannerOpacity: 0 };
+  }
+  return {
+    mode: currentMode === 'fullscreen' ? 'fullscreen' : 'banner',
+    bannerOpacity: nextOpacity,
+  };
+}
+
 export function normalizePreferences(
   raw: Partial<UserPreferences> | null | undefined,
 ): UserPreferences {
+  const mode: PresentationMode =
+    raw?.mode === 'banner' || raw?.mode === 'fullscreen' || raw?.mode === 'off'
+      ? raw.mode
+      : DEFAULT_PREFERENCES.mode;
+
+  const bannerOpacity = normalizeBannerOpacity(raw?.bannerOpacity);
+
   const worldMode: WorldMode =
     raw?.worldMode === 'halfscreen' || raw?.worldMode === 'fullscreen'
       ? raw.worldMode
@@ -48,7 +86,7 @@ export function normalizePreferences(
     fps = Math.min(MAX_FPS, Math.max(MIN_FPS, Math.round(raw.fps)));
   }
 
-  return { worldMode, fps };
+  return { mode, bannerOpacity, worldMode, fps };
 }
 
 function createMemoryBackend(): StorageBackend {

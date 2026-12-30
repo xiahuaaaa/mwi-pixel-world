@@ -1,5 +1,7 @@
 import type { IslandZone, MirrorState } from '../core/state-mirror.ts';
-import type { WorldMode } from '../core/storage.ts';
+import type { PresentationMode, WorldMode } from '../core/storage.ts';
+
+export type EngineLayoutMode = 'integer' | 'external';
 
 /**
  * Core rendering engine interface for the panoramic Pixel World canvas.
@@ -14,6 +16,11 @@ export interface PixelWorldEngine {
   setSceneChangeHandler?(
     handler: ((zone: IslandZone, pinned: IslandZone | null) => void) | null,
   ): void;
+  setTargetFps?(fps: number): void;
+  getTargetFps?(): number;
+  setViewportVisible?(visible: boolean): void;
+  setLayoutMode?(mode: EngineLayoutMode): void;
+  syncLayout?(): void;
   start(): void;
   stop(): void;
   destroy(): void;
@@ -169,4 +176,6 @@ export function getZoneLabel(zone: IslandZone): string {
 
 export interface WorldShellCallbacks {
   onModeChange: (mode: WorldMode) => void;
+  onPresentationModeChange?: (mode: PresentationMode) => void;
+  onBannerOpacityChange?: (opacity: number) => void;
 }

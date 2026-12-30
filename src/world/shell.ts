@@ -1,11 +1,19 @@
 import { MWI_SELECTORS, queryFirst } from '../core/selectors.ts';
 import type { IslandZone, LabyrinthTelemetry, MirrorState } from '../core/state-mirror.ts';
-import type { WorldMode } from '../core/storage.ts';
+import {
+  DEFAULT_PREFERENCES,
+  cycleBannerOpacityValue,
+  normalizeBannerOpacity,
+  type PresentationMode,
+  type WorldMode,
+} from '../core/storage.ts';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../render/webgl2-batcher.ts';
 import { computeFormationSlots } from '../scenes/boss-arena.ts';
 import { getCombatBiome } from '../scenes/combat-biomes.ts';
 import { MiniOverworldDrawer } from '../scenes/mini-overworld.ts';
+import { BANNER_TARGET_FPS, FULLSCREEN_TARGET_FPS } from '../scenes/scene-manager.ts';
 import { resolveEffectiveSceneZone } from '../scenes/scene-registry.ts';
+import { computeBannerFraming, type BannerFramingLayout } from './banner-framing.ts';
 import { ZONE_MAP, getZoneLabel } from './types.ts';
 import type { PixelWorldEngine, WorldShellCallbacks } from './types.ts';
 
@@ -47,47 +55,120 @@ declare const GM_addStyle: ((css: string) => void) | undefined;
 const SHELL_STYLE_ID = 'mwi-pw-shell-style';
 const TOGGLE_BTN_ID = 'mwi-pw-toggle-btn';
 const OVERLAY_ID = 'mwi-pw-overlay';
+const BANNER_UNDERLAY_ID = 'mwi-pw-banner-underlay';
 
 /**
- * Strictly scoped styles for ONLY the Pixel World toggle button and overlay.
- * Zero CSS rules target or modify any native Milky Way Idle UI element.
+ * Strictly scoped styles for the Pixel World ambient header underlay, compact 28x28
+ * expand trigger, and fullscreen overlay. Uses zero-specificity `:where()` for native
+ * header child stacking so native MWI positioning, flex/grid flow, and dropdowns stay untouched.
  */
 const SHELL_CSS = /* css */ `
-/* === MWI · Pixel World — Clean Panoramic World Toggle Shell === */
+/* === MWI · Pixel World — Ambient Header Underlay & Fullscreen Shell (v0.10.0) === */
+.mwi-pw-header-host {
+  overflow: hidden;
+}
+
+.mwi-pw-header-host.mwi-pw-header-pos-rel {
+  position: relative;
+}
+
+:where(.mwi-pw-header-host > :not(#${BANNER_UNDERLAY_ID}):not(#${TOGGLE_BTN_ID})) {
+  position: relative;
+  z-index: 1;
+}
+
+#${BANNER_UNDERLAY_ID} {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+#${BANNER_UNDERLAY_ID}.mwi-pw-banner-hidden {
+  display: none;
+}
+
+.mwi-pw-banner-viewport {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: var(--mwi-pw-banner-opacity, 0.7);
+  transition: opacity 160ms ease;
+}
+
+.mwi-pw-banner-viewport.mwi-pw-banner-feather {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 14%, black 86%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, black 14%, black 86%, transparent 100%);
+}
+
+.mwi-pw-banner-viewport > .mwi-pw-canvas {
+  position: absolute;
+  max-width: none;
+  max-height: none;
+  pointer-events: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.mwi-pw-banner-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(7, 10, 22, 0.44) 0%, rgba(7, 10, 22, 0.22) 50%, rgba(7, 10, 22, 0.50) 100%),
+    radial-gradient(ellipse at center, rgba(7, 10, 22, 0.06) 0%, rgba(7, 10, 22, 0.42) 100%);
+}
+
 #${TOGGLE_BTN_ID} {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  margin-left: auto;
+  justify-content: center;
   font-family: "Courier New", ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12px;
+  font-size: 14px;
+  line-height: 1;
   font-weight: 700;
-  letter-spacing: 0.4px;
   color: #e6ecff;
-  background: linear-gradient(180deg, #212a52 0%, #13172b 100%);
-  border: 2px solid #7ec8ff;
-  border-radius: 0;
+  background: rgba(15, 20, 42, 0.84);
+  border: 1.5px solid rgba(126, 200, 255, 0.78);
+  border-radius: 4px;
   box-shadow:
-    inset 0 0 0 2px #232b4d,
-    0 0 10px rgba(126, 200, 255, 0.42);
+    inset 0 0 0 1px rgba(35, 43, 77, 0.8),
+    0 2px 8px rgba(0, 0, 0, 0.45);
   cursor: pointer;
   user-select: none;
-  z-index: 9998;
-  transition: transform 100ms steps(2, end), box-shadow 120ms ease;
+  pointer-events: auto;
+  z-index: 3;
+  transition: transform 100ms ease, background 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
 #${TOGGLE_BTN_ID}:hover {
-  background: linear-gradient(180deg, #2d3a70 0%, #1a203c 100%);
+  background: rgba(34, 46, 88, 0.94);
+  border-color: #9ed8ff;
   box-shadow:
-    inset 0 0 0 2px #3d4b80,
-    0 0 16px rgba(126, 200, 255, 0.72);
+    inset 0 0 0 1px rgba(61, 75, 128, 0.9),
+    0 0 12px rgba(126, 200, 255, 0.65);
+}
+
+#${TOGGLE_BTN_ID}.mwi-pw-btn-off {
+  opacity: 0.72;
+  border-color: rgba(126, 150, 200, 0.55);
 }
 
 #${TOGGLE_BTN_ID}.mwi-pw-floating {
   position: fixed;
-  top: 10px;
-  right: 14px;
+  top: 8px;
+  right: 8px;
+  z-index: 9998;
 }
 
 #${OVERLAY_ID} {
@@ -145,8 +226,28 @@ const SHELL_CSS = /* css */ `
 .mwi-pw-hud-group {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
   min-width: 0;
+}
+
+@media (max-width: 819px) {
+  .mwi-pw-hud {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .mwi-pw-status-chip {
+    max-width: 100%;
+    font-size: 11px;
+  }
+  .mwi-pw-hud-btn {
+    padding: 3px 7px;
+    font-size: 11px;
+  }
+  .mwi-pw-stage > .mwi-pw-canvas {
+    max-width: 100vw;
+    height: auto !important;
+  }
 }
 
 .mwi-pw-brand {
@@ -499,26 +600,46 @@ function injectShellStyle(): void {
   (document.head ?? document.documentElement).appendChild(style);
 }
 
+export interface WorldShellInitialOptions {
+  presentationMode?: PresentationMode;
+  bannerOpacity?: number;
+}
+
 /**
- * Direction C Panoramic World Toggle Shell.
- * Mounts a single glowing header toggle button and manages the fullscreen/halfscreen
- * 640x360 pixel island overlay + sleek HUD bar. Never modifies native MWI UI styles.
+ * Dual-Mode Presentation Shell (v0.10.0):
+ * - Default `'banner'` mode: non-invasive ~70% opacity ambient underlay inside MWI's Header_header
+ *   with protective dark scrim, responsive focal-band framing, 18 FPS pacing, and compact 28x28 expand trigger.
+ * - `'fullscreen'` mode: full-featured 16:9 overlay reusing the EXACT SAME <canvas> + WebGL2 context at 60 FPS.
+ * - `'off'` mode: hides banner & overlay with strict 0 rAF ticks, keeping only the unobtrusive 28x28 restore trigger.
  * Uses at most ONE MutationObserver across the entire userscript.
  */
 export class PanoramicWorldShell {
   private readonly engine: PixelWorldEngine;
   private readonly callbacks: WorldShellCallbacks;
   private mode: WorldMode;
+  private presentationMode: PresentationMode;
+  private bannerOpacity: number;
   private open = false;
+  private bannerIntersecting = true;
+  private lastBannerFraming: BannerFramingLayout | null = null;
+
+  private headerHostEl: HTMLElement | null = null;
+  private bannerUnderlayEl: HTMLDivElement | null = null;
+  private bannerViewportEl: HTMLDivElement | null = null;
   private toggleBtn: HTMLButtonElement | null = null;
   private overlayEl: HTMLDivElement | null = null;
+  private stageEl: HTMLDivElement | null = null;
+  private canvasEl: HTMLCanvasElement | null = null;
   private statusDotEl: HTMLSpanElement | null = null;
   private statusTextEl: HTMLSpanElement | null = null;
   private followLiveBtnEl: HTMLButtonElement | null = null;
+  private opacityBtnEl: HTMLButtonElement | null = null;
   private modeBtnEl: HTMLButtonElement | null = null;
   private combatLabelsEl: HTMLDivElement | null = null;
   private overworldDrawer: MiniOverworldDrawer | null = null;
   private mountObserver: MutationObserver | null = null;
+  private headerResizeObserver: ResizeObserver | null = null;
+  private headerIntersectionObserver: IntersectionObserver | null = null;
   private observerRafId: number | null = null;
   private lastMirrorZone: IslandZone = 'idle';
   private lastState: MirrorState | null = null;
@@ -527,8 +648,8 @@ export class PanoramicWorldShell {
     if (event.key === 'Escape') {
       if (this.overworldDrawer?.isOpen()) {
         this.overworldDrawer.close();
-      } else if (this.open) {
-        this.close();
+      } else if (this.presentationMode === 'fullscreen') {
+        this.minimizeToBanner();
       }
     }
   };
@@ -537,17 +658,24 @@ export class PanoramicWorldShell {
     engine: PixelWorldEngine,
     initialMode: WorldMode,
     callbacks: WorldShellCallbacks,
+    options?: WorldShellInitialOptions,
   ) {
     this.engine = engine;
     this.mode = initialMode;
     this.callbacks = callbacks;
+    this.presentationMode = options?.presentationMode ?? DEFAULT_PREFERENCES.mode;
+    this.bannerOpacity = normalizeBannerOpacity(
+      options?.bannerOpacity ?? DEFAULT_PREFERENCES.bannerOpacity,
+    );
   }
 
   public mount(): void {
     if (typeof document === 'undefined') return;
     injectShellStyle();
-    this.ensureToggleButton();
     this.ensureOverlay();
+    this.ensureHeaderBanner();
+    this.ensureToggleButton();
+    this.applyPresentationMode(this.presentationMode, false);
     this.syncHudControls();
 
     document.addEventListener('keydown', this.handleKeyDown);
@@ -562,6 +690,13 @@ export class PanoramicWorldShell {
             : (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 16) as unknown as number;
         this.observerRafId = schedule(() => {
           this.observerRafId = null;
+          if (!this.headerHostEl?.isConnected || !document.getElementById(BANNER_UNDERLAY_ID)) {
+            this.ensureHeaderBanner();
+            if (this.presentationMode === 'banner') {
+              this.attachCanvasToActiveHost();
+              this.syncEnginePlayback();
+            }
+          }
           if (!document.getElementById(TOGGLE_BTN_ID)) {
             this.ensureToggleButton();
           }
@@ -584,24 +719,66 @@ export class PanoramicWorldShell {
     return this.mode;
   }
 
+  public getPresentationMode(): PresentationMode {
+    return this.presentationMode;
+  }
+
+  public getBannerOpacity(): number {
+    return this.bannerOpacity;
+  }
+
+  public getCanvas(): HTMLCanvasElement | null {
+    return this.canvasEl;
+  }
+
+  public getLastBannerFraming(): BannerFramingLayout | null {
+    return this.lastBannerFraming;
+  }
+
+  public setPresentationMode(nextMode: PresentationMode): void {
+    this.applyPresentationMode(nextMode, true);
+  }
+
+  public setBannerOpacity(opacity: number): void {
+    const normalized = normalizeBannerOpacity(opacity);
+    this.bannerOpacity = normalized;
+    this.applyBannerOpacityStyle();
+    this.syncHudControls();
+    this.callbacks.onBannerOpacityChange?.(normalized);
+  }
+
+  public cycleBannerOpacity(): number {
+    const next = cycleBannerOpacityValue(this.bannerOpacity, this.presentationMode);
+    this.bannerOpacity = next.bannerOpacity;
+    this.applyBannerOpacityStyle();
+    this.callbacks.onBannerOpacityChange?.(next.bannerOpacity);
+    if (this.presentationMode !== 'fullscreen' && next.mode !== this.presentationMode) {
+      this.applyPresentationMode(next.mode, true);
+    } else {
+      this.syncHudControls();
+    }
+    return this.bannerOpacity;
+  }
+
   public openWorld(): void {
-    if (!this.overlayEl) this.ensureOverlay();
-    this.open = true;
-    this.overlayEl?.classList.add('mwi-pw-open');
-    this.overlayEl?.setAttribute('aria-hidden', 'false');
-    this.engine.start();
+    this.applyPresentationMode('fullscreen', true);
+  }
+
+  public minimizeToBanner(): void {
+    const targetMode: PresentationMode = this.bannerOpacity <= 0 ? 'off' : 'banner';
+    this.applyPresentationMode(targetMode, true);
+  }
+
+  public turnOff(): void {
+    this.applyPresentationMode('off', true);
   }
 
   public close(): void {
-    this.open = false;
-    this.overworldDrawer?.close();
-    this.overlayEl?.classList.remove('mwi-pw-open');
-    this.overlayEl?.setAttribute('aria-hidden', 'true');
-    this.engine.stop();
+    this.minimizeToBanner();
   }
 
   public openOverworld(): void {
-    if (!this.open) this.openWorld();
+    if (this.presentationMode !== 'fullscreen') this.openWorld();
     this.overworldDrawer?.openDrawer();
   }
 
@@ -610,17 +787,148 @@ export class PanoramicWorldShell {
   }
 
   public toggleOverworld(): boolean {
-    if (!this.open) this.openWorld();
+    if (this.presentationMode !== 'fullscreen') this.openWorld();
     return this.overworldDrawer?.toggle() ?? false;
   }
 
   public toggleWorld(): boolean {
-    if (this.open) {
-      this.close();
+    if (this.presentationMode === 'fullscreen') {
+      this.minimizeToBanner();
     } else {
       this.openWorld();
     }
     return this.open;
+  }
+
+  private handleCompactTriggerClick(): void {
+    if (this.presentationMode === 'off') {
+      if (this.bannerOpacity <= 0) {
+        this.bannerOpacity = DEFAULT_PREFERENCES.bannerOpacity;
+        this.applyBannerOpacityStyle();
+        this.callbacks.onBannerOpacityChange?.(this.bannerOpacity);
+      }
+      this.applyPresentationMode('banner', true);
+      return;
+    }
+    if (this.presentationMode === 'banner') {
+      this.openWorld();
+      return;
+    }
+    this.minimizeToBanner();
+  }
+
+  private applyPresentationMode(nextMode: PresentationMode, emitCallback: boolean): void {
+    if (!this.overlayEl) this.ensureOverlay();
+    this.ensureHeaderBanner();
+
+    this.presentationMode = nextMode;
+    this.open = nextMode === 'fullscreen';
+
+    if (this.overlayEl) {
+      this.overlayEl.classList.toggle('mwi-pw-open', this.open);
+      this.overlayEl.setAttribute('aria-hidden', this.open ? 'false' : 'true');
+    }
+    if (!this.open) {
+      this.overworldDrawer?.close();
+    }
+    if (this.bannerUnderlayEl) {
+      this.bannerUnderlayEl.classList.toggle('mwi-pw-banner-hidden', nextMode !== 'banner');
+    }
+
+    this.applyBannerOpacityStyle();
+    this.attachCanvasToActiveHost();
+    this.syncToggleButtonAppearance();
+    this.syncHudControls();
+    if (this.lastState) {
+      this.syncCombatLabels(this.lastState, this.engine.getActiveScene?.() ?? this.lastState.zone);
+    }
+    this.syncEnginePlayback();
+
+    if (emitCallback) {
+      this.callbacks.onPresentationModeChange?.(nextMode);
+    }
+  }
+
+  private attachCanvasToActiveHost(): void {
+    const canvas = this.canvasEl;
+    if (!canvas) return;
+
+    if (this.presentationMode === 'fullscreen') {
+      canvas.style.position = '';
+      canvas.style.left = '';
+      canvas.style.top = '';
+      if (this.stageEl && canvas.parentElement !== this.stageEl) {
+        if (this.combatLabelsEl && this.combatLabelsEl.parentElement === this.stageEl) {
+          this.stageEl.insertBefore(canvas, this.combatLabelsEl);
+        } else {
+          this.stageEl.appendChild(canvas);
+        }
+      }
+      this.engine.setLayoutMode?.('integer');
+      this.engine.syncLayout?.();
+      return;
+    }
+
+    if (this.presentationMode === 'banner' && this.bannerViewportEl) {
+      if (canvas.parentElement !== this.bannerViewportEl) {
+        this.bannerViewportEl.appendChild(canvas);
+      }
+      this.engine.setLayoutMode?.('external');
+      this.applyBannerFraming();
+    }
+  }
+
+  private applyBannerOpacityStyle(): void {
+    if (this.bannerViewportEl) {
+      this.bannerViewportEl.style.setProperty('--mwi-pw-banner-opacity', String(this.bannerOpacity));
+      this.bannerViewportEl.style.opacity = String(this.bannerOpacity);
+    }
+  }
+
+  public applyBannerFraming(): BannerFramingLayout | null {
+    if (!this.headerHostEl || !this.bannerViewportEl || !this.canvasEl) return null;
+    const rect = this.headerHostEl.getBoundingClientRect();
+    const headerW = rect.width > 0 ? rect.width : this.headerHostEl.clientWidth;
+    const headerH = rect.height > 0 ? rect.height : this.headerHostEl.clientHeight;
+    if (headerW <= 0 || headerH <= 0) return null;
+
+    const framing = computeBannerFraming(headerW, headerH);
+    this.lastBannerFraming = framing;
+
+    this.bannerViewportEl.style.left = `${framing.viewportLeft}px`;
+    this.bannerViewportEl.style.width = `${framing.viewportWidth}px`;
+    this.bannerViewportEl.classList.toggle('mwi-pw-banner-feather', framing.edgeFeather);
+
+    if (this.presentationMode === 'banner') {
+      this.canvasEl.style.position = 'absolute';
+      this.canvasEl.style.width = `${framing.canvasWidth}px`;
+      this.canvasEl.style.height = `${framing.canvasHeight}px`;
+      this.canvasEl.style.left = `${framing.canvasOffsetX}px`;
+      this.canvasEl.style.top = `${framing.canvasOffsetY}px`;
+    }
+    return framing;
+  }
+
+  private syncEnginePlayback(): void {
+    if (this.presentationMode === 'off') {
+      this.engine.stop();
+      return;
+    }
+    if (this.presentationMode === 'fullscreen') {
+      this.engine.setTargetFps?.(FULLSCREEN_TARGET_FPS);
+      this.engine.setViewportVisible?.(true);
+      this.engine.start();
+      return;
+    }
+    // Banner mode: 18 FPS + strict 0 rAF ticks when header is missing or out of viewport
+    this.engine.setTargetFps?.(BANNER_TARGET_FPS);
+    const hasBannerHost = Boolean(this.headerHostEl?.isConnected && this.bannerViewportEl);
+    this.engine.setViewportVisible?.(hasBannerHost && this.bannerIntersecting);
+    if (hasBannerHost && this.bannerIntersecting) {
+      this.engine.start();
+    } else {
+      this.engine.stop();
+    }
   }
 
   public setMode(mode: WorldMode): void {
@@ -690,7 +998,11 @@ export class PanoramicWorldShell {
   private syncCombatLabels(state: MirrorState, activeScene: IslandZone): void {
     const layer = this.combatLabelsEl;
     if (!layer) return;
-    if (activeScene !== 'combat' || (state.combat.allies.length === 0 && state.combat.enemies.length === 0)) {
+    if (
+      this.presentationMode !== 'fullscreen' ||
+      activeScene !== 'combat' ||
+      (state.combat.allies.length === 0 && state.combat.enemies.length === 0)
+    ) {
       if (layer.childElementCount > 0) layer.textContent = '';
       layer.style.display = 'none';
       return;
@@ -764,15 +1076,38 @@ export class PanoramicWorldShell {
     this.followLiveBtnEl.style.display = pinnedScene !== null ? 'inline-flex' : 'none';
   }
 
+  private syncToggleButtonAppearance(): void {
+    if (!this.toggleBtn) return;
+    if (this.presentationMode === 'off') {
+      this.toggleBtn.textContent = '✦';
+      this.toggleBtn.title = '恢复像素世界背景 / Restore Pixel World';
+      this.toggleBtn.setAttribute('aria-label', '恢复像素世界背景 / Restore Pixel World');
+      this.toggleBtn.classList.add('mwi-pw-btn-off');
+    } else {
+      this.toggleBtn.textContent = '⤢';
+      this.toggleBtn.title = '放大像素世界 / Expand Pixel World';
+      this.toggleBtn.setAttribute('aria-label', '放大像素世界 / Expand Pixel World');
+      this.toggleBtn.classList.remove('mwi-pw-btn-off');
+    }
+  }
+
   public syncHudControls(): void {
     if (this.modeBtnEl) {
       this.modeBtnEl.textContent =
-        this.mode === 'fullscreen' ? '模式: 全屏 / Full' : '模式: 半屏 / Half';
+        this.mode === 'fullscreen' ? '窗口: 全屏 / Full' : '窗口: 半屏 / Half';
+    }
+    if (this.opacityBtnEl) {
+      const pct = Math.round(this.bannerOpacity * 100);
+      this.opacityBtnEl.textContent =
+        pct <= 0 ? '顶部背景: 0% (关)' : `顶部透明: ${pct}%`;
     }
   }
 
   public destroy(): void {
-    this.close();
+    this.presentationMode = 'off';
+    this.open = false;
+    this.overworldDrawer?.close();
+    this.engine.stop();
     this.engine.destroy();
     if (this.observerRafId !== null && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(this.observerRafId);
@@ -784,13 +1119,106 @@ export class PanoramicWorldShell {
       this.mountObserver.disconnect();
       this.mountObserver = null;
     }
+    if (this.headerResizeObserver) {
+      this.headerResizeObserver.disconnect();
+      this.headerResizeObserver = null;
+    }
+    if (this.headerIntersectionObserver) {
+      this.headerIntersectionObserver.disconnect();
+      this.headerIntersectionObserver = null;
+    }
     if (typeof document !== 'undefined') {
       document.removeEventListener('keydown', this.handleKeyDown);
     }
+    this.headerHostEl?.classList.remove('mwi-pw-header-host', 'mwi-pw-header-pos-rel');
+    this.bannerUnderlayEl?.remove();
     this.toggleBtn?.remove();
     this.overlayEl?.remove();
+    this.headerHostEl = null;
+    this.bannerUnderlayEl = null;
+    this.bannerViewportEl = null;
     this.toggleBtn = null;
     this.overlayEl = null;
+    this.stageEl = null;
+    this.canvasEl = null;
+  }
+
+  private ensureHeaderBanner(): void {
+    const header = queryFirst<HTMLElement>(MWI_SELECTORS.header);
+    if (!header) {
+      return;
+    }
+
+    const headerChanged = this.headerHostEl !== header;
+    if (headerChanged && this.headerHostEl) {
+      this.headerHostEl.classList.remove('mwi-pw-header-host', 'mwi-pw-header-pos-rel');
+      this.headerResizeObserver?.disconnect();
+      this.headerResizeObserver = null;
+      this.headerIntersectionObserver?.disconnect();
+      this.headerIntersectionObserver = null;
+    }
+
+    this.headerHostEl = header;
+    header.classList.add('mwi-pw-header-host');
+    if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+      const computedPos = window.getComputedStyle(header).position;
+      if (computedPos === 'static') {
+        header.classList.add('mwi-pw-header-pos-rel');
+      }
+    } else {
+      header.classList.add('mwi-pw-header-pos-rel');
+    }
+
+    if (!this.bannerUnderlayEl) {
+      const underlay = document.createElement('div');
+      underlay.id = BANNER_UNDERLAY_ID;
+      underlay.setAttribute('aria-hidden', 'true');
+
+      const viewport = document.createElement('div');
+      viewport.className = 'mwi-pw-banner-viewport';
+
+      const scrim = document.createElement('div');
+      scrim.className = 'mwi-pw-banner-scrim';
+
+      underlay.append(viewport, scrim);
+      this.bannerUnderlayEl = underlay;
+      this.bannerViewportEl = viewport;
+    }
+
+    if (this.bannerUnderlayEl.parentElement !== header) {
+      header.insertBefore(this.bannerUnderlayEl, header.firstChild);
+    }
+
+    if (headerChanged || !this.headerResizeObserver) {
+      if (typeof ResizeObserver !== 'undefined') {
+        this.headerResizeObserver = new ResizeObserver(() => {
+          if (this.presentationMode === 'banner') {
+            this.applyBannerFraming();
+          }
+        });
+        this.headerResizeObserver.observe(header);
+      }
+    }
+
+    if (headerChanged || !this.headerIntersectionObserver) {
+      if (typeof IntersectionObserver !== 'undefined') {
+        this.headerIntersectionObserver = new IntersectionObserver(
+          (entries) => {
+            const entry = entries[entries.length - 1];
+            if (!entry) return;
+            const visible = entry.isIntersecting;
+            if (visible !== this.bannerIntersecting) {
+              this.bannerIntersecting = visible;
+              if (this.presentationMode === 'banner') {
+                this.syncEnginePlayback();
+              }
+            }
+          },
+          { threshold: 0 },
+        );
+        this.headerIntersectionObserver.observe(header);
+      }
+    }
   }
 
   private ensureToggleButton(): void {
@@ -799,13 +1227,17 @@ export class PanoramicWorldShell {
       btn = document.createElement('button');
       btn.id = TOGGLE_BTN_ID;
       btn.type = 'button';
-      btn.textContent = '✦ 像素世界';
-      btn.title = '✦ 进入像素世界 / Pixel World';
-      btn.addEventListener('click', () => this.toggleWorld());
+      btn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        this.handleCompactTriggerClick();
+      });
     }
     this.toggleBtn = btn;
+    this.syncToggleButtonAppearance();
 
-    const header = queryFirst<HTMLElement>(MWI_SELECTORS.header);
+    const header = this.headerHostEl?.isConnected
+      ? this.headerHostEl
+      : queryFirst<HTMLElement>(MWI_SELECTORS.header);
     if (header) {
       btn.classList.remove('mwi-pw-floating');
       if (btn.parentElement !== header) {
@@ -827,7 +1259,7 @@ export class PanoramicWorldShell {
     overlay.setAttribute('aria-label', 'MWI Pixel World');
     overlay.setAttribute('aria-hidden', 'true');
 
-    // Floating compact top HUD bar
+    // Floating compact top HUD bar (shown ONLY in fullscreen mode)
     const hud = document.createElement('div');
     hud.className = 'mwi-pw-hud';
 
@@ -872,6 +1304,13 @@ export class PanoramicWorldShell {
     overworldBtn.title = 'Open Mini-Overworld Region Map';
     overworldBtn.addEventListener('click', () => this.toggleOverworld());
 
+    const opacityBtn = document.createElement('button');
+    opacityBtn.type = 'button';
+    opacityBtn.id = 'mwi-pw-opacity-btn';
+    opacityBtn.className = 'mwi-pw-hud-btn';
+    opacityBtn.title = '切换顶部背景透明度 (70% → 45% → 100% → 0%)';
+    opacityBtn.addEventListener('click', () => this.cycleBannerOpacity());
+
     const modeBtn = document.createElement('button');
     modeBtn.type = 'button';
     modeBtn.className = 'mwi-pw-hud-btn';
@@ -879,21 +1318,30 @@ export class PanoramicWorldShell {
       this.setMode(this.mode === 'fullscreen' ? 'halfscreen' : 'fullscreen');
     });
 
-    const closeBtn = document.createElement('button');
-    closeBtn.type = 'button';
-    closeBtn.className = 'mwi-pw-hud-btn mwi-pw-hud-btn-close';
-    closeBtn.textContent = '✕ 关闭';
-    closeBtn.title = 'Close Pixel World (ESC)';
-    closeBtn.addEventListener('click', () => this.close());
+    const minimizeBtn = document.createElement('button');
+    minimizeBtn.type = 'button';
+    minimizeBtn.id = 'mwi-pw-minimize-btn';
+    minimizeBtn.className = 'mwi-pw-hud-btn';
+    minimizeBtn.textContent = '⤡ 收起到顶部';
+    minimizeBtn.title = '收起到顶部背景 / Minimize to Header (ESC)';
+    minimizeBtn.addEventListener('click', () => this.minimizeToBanner());
 
-    rightGroup.append(followLiveBtn, overworldBtn, modeBtn, closeBtn);
+    const offBtn = document.createElement('button');
+    offBtn.type = 'button';
+    offBtn.id = 'mwi-pw-off-btn';
+    offBtn.className = 'mwi-pw-hud-btn mwi-pw-hud-btn-close';
+    offBtn.textContent = '✕ 关闭背景';
+    offBtn.title = '关闭像素世界背景 / Turn Off Pixel World';
+    offBtn.addEventListener('click', () => this.turnOff());
+
+    rightGroup.append(followLiveBtn, overworldBtn, opacityBtn, modeBtn, minimizeBtn, offBtn);
     hud.append(leftGroup, rightGroup);
 
     // Panoramic canvas stage (integer-scaled 480x270 -> 1920x1080 exact 4x)
     const stage = document.createElement('div');
     stage.className = 'mwi-pw-stage';
 
-    const canvas = document.createElement('canvas');
+    const canvas = this.canvasEl ?? document.createElement('canvas');
     canvas.className = 'mwi-pw-canvas';
     const combatLabels = document.createElement('div');
     combatLabels.className = 'mwi-pw-combat-labels';
@@ -916,10 +1364,14 @@ export class PanoramicWorldShell {
     });
     drawer.mount(overlay);
 
+    const shouldMountEngine = this.canvasEl === null;
     this.overlayEl = overlay;
+    this.stageEl = stage;
+    this.canvasEl = canvas;
     this.statusDotEl = statusDot;
     this.statusTextEl = statusText;
     this.followLiveBtnEl = followLiveBtn;
+    this.opacityBtnEl = opacityBtn;
     this.modeBtnEl = modeBtn;
     this.combatLabelsEl = combatLabels;
     this.overworldDrawer = drawer;
@@ -929,6 +1381,8 @@ export class PanoramicWorldShell {
       this.syncFollowLiveButton(pinned);
       this.refreshHud();
     });
-    this.engine.mount(canvas);
+    if (shouldMountEngine) {
+      this.engine.mount(canvas);
+    }
   }
 }

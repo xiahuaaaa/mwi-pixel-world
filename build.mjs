@@ -36,6 +36,7 @@ await esbuild.build({
   target: ['es2022'],
   minify: false,
   minifySyntax: true,
+  minifyWhitespace: true,
   legalComments: 'none',
   sourcemap: false,
   outfile: outFile,
