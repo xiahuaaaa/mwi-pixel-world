@@ -13,7 +13,12 @@ import { getCombatBiome } from '../scenes/combat-biomes.ts';
 import { MiniOverworldDrawer } from '../scenes/mini-overworld.ts';
 import { BANNER_TARGET_FPS, FULLSCREEN_TARGET_FPS } from '../scenes/scene-manager.ts';
 import { resolveEffectiveSceneZone } from '../scenes/scene-registry.ts';
-import { computeBannerFraming, type BannerFramingLayout } from './banner-framing.ts';
+import {
+  DESKTOP_BREAKPOINT_PX,
+  computeBannerFraming,
+  type BannerClearZone,
+  type BannerFramingLayout,
+} from './banner-framing.ts';
 import { ZONE_MAP, getZoneLabel } from './types.ts';
 import type { PixelWorldEngine, WorldShellCallbacks } from './types.ts';
 
@@ -54,25 +59,25 @@ declare const GM_addStyle: ((css: string) => void) | undefined;
 
 const SHELL_STYLE_ID = 'mwi-pw-shell-style';
 const TOGGLE_BTN_ID = 'mwi-pw-toggle-btn';
+const BUFF_PILL_ID = 'mwi-pw-buff-pill';
 const OVERLAY_ID = 'mwi-pw-overlay';
 const BANNER_UNDERLAY_ID = 'mwi-pw-banner-underlay';
+const COMPACT_HUD_CLASS = 'mwi-pw-compact-hud';
+const BUFFS_EXPANDED_CLASS = 'mwi-pw-buffs-expanded';
 
 /**
- * Strictly scoped styles for the Pixel World ambient header underlay, compact 28x28
- * expand trigger, and fullscreen overlay. Uses zero-specificity `:where()` for native
- * header child stacking so native MWI positioning, flex/grid flow, and dropdowns stay untouched.
+ * Strictly scoped styles for the Pixel World ambient header underlay, non-destructive
+ * HUD de-occlusion (v0.11.0), compact 28x28 expand trigger, and fullscreen overlay.
+ * NOTE: `.mwi-pw-header-host` MUST NOT set `overflow: hidden` so native MWI
+ * `[class*="QuestModal_questModalContainer"]` modals inside `Header_header` are never clipped.
  */
-const SHELL_CSS = /* css */ `
-/* === MWI · Pixel World — Ambient Header Underlay & Fullscreen Shell (v0.10.0) === */
-.mwi-pw-header-host {
-  overflow: hidden;
-}
-
+export const SHELL_CSS = /* css */ `
+/* === MWI · Pixel World — Ambient Header Underlay & HUD De-Occlusion (v0.11.0) === */
 .mwi-pw-header-host.mwi-pw-header-pos-rel {
   position: relative;
 }
 
-:where(.mwi-pw-header-host > :not(#${BANNER_UNDERLAY_ID}):not(#${TOGGLE_BTN_ID})) {
+:where(.mwi-pw-header-host > :not(#${BANNER_UNDERLAY_ID}):not(#${TOGGLE_BTN_ID}):not(#${BUFF_PILL_ID}):not([class*="QuestModal_"])) {
   position: relative;
   z-index: 1;
 }
@@ -96,12 +101,12 @@ const SHELL_CSS = /* css */ `
   overflow: hidden;
   pointer-events: none;
   opacity: var(--mwi-pw-banner-opacity, 0.7);
-  transition: opacity 160ms ease;
+  transition: opacity 160ms ease, left 160ms ease, width 160ms ease;
 }
 
 .mwi-pw-banner-viewport.mwi-pw-banner-feather {
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 14%, black 86%, transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0%, black 14%, black 86%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 12%, black 88%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, black 12%, black 88%, transparent 100%);
 }
 
 .mwi-pw-banner-viewport > .mwi-pw-canvas {
@@ -113,14 +118,192 @@ const SHELL_CSS = /* css */ `
   image-rendering: crisp-edges;
 }
 
+/* Localized edge-only scrim keeps center pixel sprites bright & crisp */
 .mwi-pw-banner-scrim {
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(7, 10, 22, 0.20) 0%,
+    rgba(7, 10, 22, 0) 26%,
+    rgba(7, 10, 22, 0) 74%,
+    rgba(7, 10, 22, 0.24) 100%
+  );
+}
+
+.mwi-pw-header-host:not(.${COMPACT_HUD_CLASS}) .mwi-pw-banner-scrim {
   background:
-    linear-gradient(180deg, rgba(7, 10, 22, 0.44) 0%, rgba(7, 10, 22, 0.22) 50%, rgba(7, 10, 22, 0.50) 100%),
-    radial-gradient(ellipse at center, rgba(7, 10, 22, 0.06) 0%, rgba(7, 10, 22, 0.42) 100%);
+    linear-gradient(180deg, rgba(7, 10, 22, 0.34) 0%, rgba(7, 10, 22, 0.14) 50%, rgba(7, 10, 22, 0.38) 100%),
+    radial-gradient(ellipse at center, rgba(7, 10, 22, 0.04) 0%, rgba(7, 10, 22, 0.32) 100%);
+}
+
+/* === Non-Destructive Compact HUD (Zero DOM Reparenting) === */
+.mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_leftHeader"],
+.mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_actionInfo"] {
+  position: static;
+}
+
+#${BUFF_PILL_ID} {
+  position: absolute;
+  top: 6px;
+  right: var(--mwi-pw-buff-right, 260px);
+  z-index: 4;
+  height: 24px;
+  padding: 0 9px;
+  display: none;
+  align-items: center;
+  gap: 4px;
+  font-family: "Microsoft YaHei", "PingFang SC", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  color: #e6ecff;
+  background: rgba(9, 13, 28, 0.68);
+  border: 1px solid rgba(126, 200, 255, 0.38);
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  pointer-events: auto;
+  transition: background 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.mwi-pw-header-host.${COMPACT_HUD_CLASS} #${BUFF_PILL_ID}.mwi-pw-buff-pill-visible {
+  display: inline-flex;
+}
+
+#${BUFF_PILL_ID}:hover,
+#${BUFF_PILL_ID}:focus-visible,
+.mwi-pw-header-host.${BUFFS_EXPANDED_CLASS} #${BUFF_PILL_ID} {
+  background: rgba(24, 36, 72, 0.88);
+  border-color: rgba(158, 216, 255, 0.82);
+  box-shadow: 0 0 10px rgba(126, 200, 255, 0.42);
+  outline: none;
+}
+
+@media (min-width: 820px) {
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_actionInfo"] {
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_myActions"] {
+    max-width: min(440px, 38vw);
+    flex: 0 1 auto;
+    align-self: center;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: rgba(9, 13, 28, 0.56);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border: 1px solid rgba(126, 200, 255, 0.22);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.32);
+  }
+
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_communityBuffs"] {
+    position: absolute;
+    top: 34px;
+    right: var(--mwi-pw-buff-right, 260px);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    background: rgba(9, 13, 28, 0.86);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(126, 200, 255, 0.36);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-4px);
+    transition: opacity 140ms ease, transform 140ms ease, visibility 140ms ease;
+  }
+
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS}.${BUFFS_EXPANDED_CLASS} [class*="Header_communityBuffs"],
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS}:has(#${BUFF_PILL_ID}:hover) [class*="Header_communityBuffs"],
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS}:has(#${BUFF_PILL_ID}:focus-visible) [class*="Header_communityBuffs"],
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_communityBuffs"]:hover,
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_communityBuffs"]:focus-within {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 819px) {
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_leftHeader"] {
+    min-width: 0;
+    max-width: 100%;
+    align-items: flex-end;
+  }
+
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_actionInfo"] {
+    min-width: 0;
+    max-width: 100%;
+    justify-content: flex-end;
+    gap: 2px;
+  }
+
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_myActions"] {
+    max-width: 100%;
+    padding: 2px 4px;
+    border-radius: 6px;
+    background: rgba(9, 13, 28, 0.56);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border: 1px solid rgba(126, 200, 255, 0.2);
+  }
+
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS} #${BUFF_PILL_ID} {
+    top: 4px;
+    left: 6px;
+    right: auto;
+    height: 22px;
+    padding: 0 7px;
+    font-size: 10px;
+  }
+
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_communityBuffs"] {
+    position: absolute;
+    top: 30px;
+    left: 6px;
+    right: auto;
+    max-width: calc(100vw - 12px);
+    z-index: 6;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 6px;
+    border-radius: 8px;
+    background: rgba(9, 13, 28, 0.90);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(126, 200, 255, 0.38);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-4px);
+    transition: opacity 140ms ease, transform 140ms ease, visibility 140ms ease;
+  }
+
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS}.${BUFFS_EXPANDED_CLASS} [class*="Header_communityBuffs"] {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
 }
 
 #${TOGGLE_BTN_ID} {
@@ -605,12 +788,14 @@ function injectShellStyle(): void {
 export interface WorldShellInitialOptions {
   presentationMode?: PresentationMode;
   bannerOpacity?: number;
+  compactHud?: boolean;
 }
 
 /**
- * Dual-Mode Presentation Shell (v0.10.0):
- * - Default `'banner'` mode: non-invasive ~70% opacity ambient underlay inside MWI's Header_header
- *   with protective dark scrim, responsive focal-band framing, 18 FPS pacing, and compact 28x28 expand trigger.
+ * Dual-Mode Presentation Shell (v0.11.0):
+ * - Default `'banner'` mode: non-invasive ambient underlay inside MWI's Header_header
+ *   with non-destructive HUD de-occlusion (progressive disclosure buffs, frosted docked action bar,
+ *   dynamic Action Clear-Zone framing & localized edge scrim), 18 FPS pacing, and compact 28x28 expand trigger.
  * - `'fullscreen'` mode: full-featured 16:9 overlay reusing the EXACT SAME <canvas> + WebGL2 context at 60 FPS.
  * - `'off'` mode: hides banner & overlay with strict 0 rAF ticks, keeping only the unobtrusive 28x28 restore trigger.
  * Uses at most ONE MutationObserver across the entire userscript.
@@ -621,6 +806,10 @@ export class PanoramicWorldShell {
   private mode: WorldMode;
   private presentationMode: PresentationMode;
   private bannerOpacity: number;
+  private compactHud: boolean;
+  private buffsPinned = false;
+  private buffsHovered = false;
+  private buffHoverTimer: ReturnType<typeof setTimeout> | null = null;
   private open = false;
   private bannerIntersecting = true;
   private lastBannerFraming: BannerFramingLayout | null = null;
@@ -629,12 +818,15 @@ export class PanoramicWorldShell {
   private bannerUnderlayEl: HTMLDivElement | null = null;
   private bannerViewportEl: HTMLDivElement | null = null;
   private toggleBtn: HTMLButtonElement | null = null;
+  private buffPillEl: HTMLButtonElement | null = null;
+  private boundBuffsEl: HTMLElement | null = null;
   private overlayEl: HTMLDivElement | null = null;
   private stageEl: HTMLDivElement | null = null;
   private canvasEl: HTMLCanvasElement | null = null;
   private statusDotEl: HTMLSpanElement | null = null;
   private statusTextEl: HTMLSpanElement | null = null;
   private followLiveBtnEl: HTMLButtonElement | null = null;
+  private compactHudBtnEl: HTMLButtonElement | null = null;
   private opacityBtnEl: HTMLButtonElement | null = null;
   private modeBtnEl: HTMLButtonElement | null = null;
   private combatLabelsEl: HTMLDivElement | null = null;
@@ -652,8 +844,41 @@ export class PanoramicWorldShell {
         this.overworldDrawer.close();
       } else if (this.presentationMode === 'fullscreen') {
         this.minimizeToBanner();
+      } else if (this.isBuffsExpanded()) {
+        this.setBuffsExpanded(false);
       }
     }
+  };
+
+  private readonly handleDocumentClick = (event: MouseEvent): void => {
+    if (!this.buffsPinned) return;
+    const target = event.target as Node | null;
+    if (target && (this.buffPillEl?.contains(target) || this.boundBuffsEl?.contains(target))) {
+      return;
+    }
+    this.setBuffsExpanded(false);
+  };
+
+  private readonly handleBuffMouseEnter = (): void => {
+    if (!this.isDesktopViewport() || !this.isCompactHudActive()) return;
+    if (this.buffHoverTimer !== null) {
+      clearTimeout(this.buffHoverTimer);
+      this.buffHoverTimer = null;
+    }
+    this.buffsHovered = true;
+    this.syncBuffDisclosureClass();
+  };
+
+  private readonly handleBuffMouseLeave = (): void => {
+    if (!this.isDesktopViewport()) return;
+    if (this.buffHoverTimer !== null) {
+      clearTimeout(this.buffHoverTimer);
+    }
+    this.buffHoverTimer = setTimeout(() => {
+      this.buffHoverTimer = null;
+      this.buffsHovered = false;
+      this.syncBuffDisclosureClass();
+    }, 180);
   };
 
   constructor(
@@ -669,6 +894,10 @@ export class PanoramicWorldShell {
     this.bannerOpacity = normalizeBannerOpacity(
       options?.bannerOpacity ?? DEFAULT_PREFERENCES.bannerOpacity,
     );
+    this.compactHud =
+      typeof options?.compactHud === 'boolean'
+        ? options.compactHud
+        : DEFAULT_PREFERENCES.compactHud;
   }
 
   public mount(): void {
@@ -677,10 +906,12 @@ export class PanoramicWorldShell {
     this.ensureOverlay();
     this.ensureHeaderBanner();
     this.ensureToggleButton();
+    this.ensureBuffPill();
     this.applyPresentationMode(this.presentationMode, false);
     this.syncHudControls();
 
     document.addEventListener('keydown', this.handleKeyDown);
+    document.addEventListener('click', this.handleDocumentClick);
 
     // Single resilient MutationObserver with rAF coalescing (strictly <= 1 observer)
     if (typeof MutationObserver !== 'undefined' && !this.mountObserver) {
@@ -702,6 +933,8 @@ export class PanoramicWorldShell {
           if (!document.getElementById(TOGGLE_BTN_ID)) {
             this.ensureToggleButton();
           }
+          this.ensureBuffPill();
+          this.syncCompactHudState();
         });
       });
       if (document.body) {
@@ -727,6 +960,51 @@ export class PanoramicWorldShell {
 
   public getBannerOpacity(): number {
     return this.bannerOpacity;
+  }
+
+  public getCompactHud(): boolean {
+    return this.compactHud;
+  }
+
+  public setCompactHud(enabled: boolean): void {
+    this.compactHud = Boolean(enabled);
+    if (!this.compactHud) {
+      this.buffsPinned = false;
+      this.buffsHovered = false;
+    }
+    this.syncCompactHudState();
+    if (this.presentationMode === 'banner') {
+      this.applyBannerFraming();
+    }
+    this.syncHudControls();
+    this.callbacks.onCompactHudChange?.(this.compactHud);
+  }
+
+  public toggleCompactHud(): boolean {
+    this.setCompactHud(!this.compactHud);
+    return this.compactHud;
+  }
+
+  public isBuffsExpanded(): boolean {
+    return this.isCompactHudActive() && (this.buffsPinned || this.buffsHovered);
+  }
+
+  public setBuffsExpanded(expanded: boolean): void {
+    if (this.buffHoverTimer !== null) {
+      clearTimeout(this.buffHoverTimer);
+      this.buffHoverTimer = null;
+    }
+    this.buffsPinned = expanded && this.isCompactHudActive();
+    if (!expanded) {
+      this.buffsHovered = false;
+    }
+    this.syncBuffDisclosureClass();
+  }
+
+  public toggleBuffsExpanded(): boolean {
+    const next = !this.buffsPinned;
+    this.setBuffsExpanded(next);
+    return this.isBuffsExpanded();
   }
 
   public getCanvas(): HTMLCanvasElement | null {
@@ -838,6 +1116,7 @@ export class PanoramicWorldShell {
     }
 
     this.applyBannerOpacityStyle();
+    this.syncCompactHudState();
     this.attachCanvasToActiveHost();
     this.syncToggleButtonAppearance();
     this.syncHudControls();
@@ -894,7 +1173,42 @@ export class PanoramicWorldShell {
     const headerH = rect.height > 0 ? rect.height : this.headerHostEl.clientHeight;
     if (headerW <= 0 || headerH <= 0) return null;
 
-    const framing = computeBannerFraming(headerW, headerH);
+    let clearZone: BannerClearZone | undefined;
+    if (this.isCompactHudActive()) {
+      const myActions = queryFirst<HTMLElement>(MWI_SELECTORS.headerMyActions, this.headerHostEl);
+      const rightHeader = queryFirst<HTMLElement>(
+        MWI_SELECTORS.headerRightHeader,
+        this.headerHostEl,
+      );
+      const margin = 8;
+      if (myActions) {
+        const actionRect = myActions.getBoundingClientRect();
+        const rightEdge =
+          actionRect.width > 0 ? actionRect.right - rect.left + margin : 0;
+        const rightLimit =
+          rightHeader && rightHeader.getBoundingClientRect().width > 0
+            ? rightHeader.getBoundingClientRect().left - rect.left - margin
+            : headerW;
+        clearZone = {
+          left: Math.max(0, rightEdge),
+          right: Math.min(headerW, rightLimit),
+        };
+      }
+      if (rightHeader) {
+        const rightRect = rightHeader.getBoundingClientRect();
+        if (rightRect.width > 0) {
+          const buffRight = Math.max(
+            8,
+            Math.min(headerW - 100, headerW - (rightRect.left - rect.left) + 8),
+          );
+          this.headerHostEl.style.setProperty('--mwi-pw-buff-right', `${Math.round(buffRight)}px`);
+        }
+      } else {
+        this.headerHostEl.style.setProperty('--mwi-pw-buff-right', '40px');
+      }
+    }
+
+    const framing = computeBannerFraming(headerW, headerH, { clearZone });
     this.lastBannerFraming = framing;
 
     this.bannerViewportEl.style.left = `${framing.viewportLeft}px`;
@@ -1094,6 +1408,12 @@ export class PanoramicWorldShell {
   }
 
   public syncHudControls(): void {
+    if (this.compactHudBtnEl) {
+      this.compactHudBtnEl.textContent = this.compactHud
+        ? '顶栏精简: 开 / ON'
+        : '顶栏精简: 关 / OFF';
+      this.compactHudBtnEl.setAttribute('aria-pressed', this.compactHud ? 'true' : 'false');
+    }
     if (this.modeBtnEl) {
       this.modeBtnEl.textContent =
         this.mode === 'fullscreen' ? '窗口: 全屏 / Full' : '窗口: 半屏 / Half';
@@ -1108,6 +1428,13 @@ export class PanoramicWorldShell {
   public destroy(): void {
     this.presentationMode = 'off';
     this.open = false;
+    this.buffsPinned = false;
+    this.buffsHovered = false;
+    if (this.buffHoverTimer !== null) {
+      clearTimeout(this.buffHoverTimer);
+      this.buffHoverTimer = null;
+    }
+    this.unbindBuffContainer();
     this.overworldDrawer?.close();
     this.engine.stop();
     this.engine.destroy();
@@ -1131,18 +1458,114 @@ export class PanoramicWorldShell {
     }
     if (typeof document !== 'undefined') {
       document.removeEventListener('keydown', this.handleKeyDown);
+      document.removeEventListener('click', this.handleDocumentClick);
     }
-    this.headerHostEl?.classList.remove('mwi-pw-header-host', 'mwi-pw-header-pos-rel');
+    this.headerHostEl?.classList.remove(
+      'mwi-pw-header-host',
+      'mwi-pw-header-pos-rel',
+      COMPACT_HUD_CLASS,
+      BUFFS_EXPANDED_CLASS,
+    );
+    this.headerHostEl?.style.setProperty('--mwi-pw-buff-right', '');
     this.bannerUnderlayEl?.remove();
     this.toggleBtn?.remove();
+    this.buffPillEl?.remove();
     this.overlayEl?.remove();
     this.headerHostEl = null;
     this.bannerUnderlayEl = null;
     this.bannerViewportEl = null;
     this.toggleBtn = null;
+    this.buffPillEl = null;
     this.overlayEl = null;
     this.stageEl = null;
     this.canvasEl = null;
+  }
+
+  private isDesktopViewport(): boolean {
+    if (typeof window === 'undefined') return true;
+    const width =
+      typeof window.innerWidth === 'number' && window.innerWidth > 0
+        ? window.innerWidth
+        : this.headerHostEl?.clientWidth ?? 1024;
+    return width >= DESKTOP_BREAKPOINT_PX;
+  }
+
+  private isCompactHudActive(): boolean {
+    return this.presentationMode === 'banner' && this.compactHud;
+  }
+
+  private unbindBuffContainer(): void {
+    if (this.boundBuffsEl) {
+      this.boundBuffsEl.removeEventListener('mouseenter', this.handleBuffMouseEnter);
+      this.boundBuffsEl.removeEventListener('mouseleave', this.handleBuffMouseLeave);
+      this.boundBuffsEl = null;
+    }
+  }
+
+  private syncBuffDisclosureClass(): void {
+    const expanded = this.isBuffsExpanded();
+    this.headerHostEl?.classList.toggle(BUFFS_EXPANDED_CLASS, expanded);
+    this.buffPillEl?.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+  }
+
+  private syncCompactHudState(): void {
+    const active = this.isCompactHudActive();
+    if (!active) {
+      this.buffsPinned = false;
+      this.buffsHovered = false;
+      if (this.buffHoverTimer !== null) {
+        clearTimeout(this.buffHoverTimer);
+        this.buffHoverTimer = null;
+      }
+    }
+    this.headerHostEl?.classList.toggle(COMPACT_HUD_CLASS, active);
+    this.syncBuffDisclosureClass();
+    this.ensureBuffPill();
+  }
+
+  private ensureBuffPill(): void {
+    const header = this.headerHostEl?.isConnected
+      ? this.headerHostEl
+      : queryFirst<HTMLElement>(MWI_SELECTORS.header);
+    if (!header) return;
+
+    const buffsEl = queryFirst<HTMLElement>(MWI_SELECTORS.headerCommunityBuffs, header);
+    if (buffsEl !== this.boundBuffsEl) {
+      this.unbindBuffContainer();
+      if (buffsEl) {
+        buffsEl.addEventListener('mouseenter', this.handleBuffMouseEnter);
+        buffsEl.addEventListener('mouseleave', this.handleBuffMouseLeave);
+        this.boundBuffsEl = buffsEl;
+      }
+    }
+
+    let pill = document.getElementById(BUFF_PILL_ID) as HTMLButtonElement | null;
+    if (!pill) {
+      pill = document.createElement('button');
+      pill.id = BUFF_PILL_ID;
+      pill.type = 'button';
+      pill.setAttribute('aria-expanded', 'false');
+      pill.setAttribute('aria-label', '社区增益 / Community Buffs');
+      pill.title = '查看社区增益 / Toggle Community Buffs';
+      pill.addEventListener('click', (event) => {
+        event.stopPropagation();
+        this.toggleBuffsExpanded();
+      });
+      pill.addEventListener('mouseenter', this.handleBuffMouseEnter);
+      pill.addEventListener('mouseleave', this.handleBuffMouseLeave);
+    }
+    this.buffPillEl = pill;
+
+    if (pill.parentElement !== header) {
+      header.appendChild(pill);
+    }
+
+    const buffCount = buffsEl ? buffsEl.childElementCount : 0;
+    pill.textContent = buffCount > 0 ? `✦ Buff ×${buffCount}` : '✦ Buff';
+    pill.classList.toggle(
+      'mwi-pw-buff-pill-visible',
+      this.isCompactHudActive() && Boolean(buffsEl),
+    );
   }
 
   private ensureHeaderBanner(): void {
@@ -1153,7 +1576,12 @@ export class PanoramicWorldShell {
 
     const headerChanged = this.headerHostEl !== header;
     if (headerChanged && this.headerHostEl) {
-      this.headerHostEl.classList.remove('mwi-pw-header-host', 'mwi-pw-header-pos-rel');
+      this.headerHostEl.classList.remove(
+        'mwi-pw-header-host',
+        'mwi-pw-header-pos-rel',
+        COMPACT_HUD_CLASS,
+        BUFFS_EXPANDED_CLASS,
+      );
       this.headerResizeObserver?.disconnect();
       this.headerResizeObserver = null;
       this.headerIntersectionObserver?.disconnect();
@@ -1306,6 +1734,13 @@ export class PanoramicWorldShell {
     overworldBtn.title = 'Open Mini-Overworld Region Map';
     overworldBtn.addEventListener('click', () => this.toggleOverworld());
 
+    const compactHudBtn = document.createElement('button');
+    compactHudBtn.type = 'button';
+    compactHudBtn.id = 'mwi-pw-compact-hud-btn';
+    compactHudBtn.className = 'mwi-pw-hud-btn';
+    compactHudBtn.title = '切换顶栏精简防遮挡布局 / Toggle Compact Header HUD';
+    compactHudBtn.addEventListener('click', () => this.toggleCompactHud());
+
     const opacityBtn = document.createElement('button');
     opacityBtn.type = 'button';
     opacityBtn.id = 'mwi-pw-opacity-btn';
@@ -1336,7 +1771,15 @@ export class PanoramicWorldShell {
     offBtn.title = '关闭像素世界背景 / Turn Off Pixel World';
     offBtn.addEventListener('click', () => this.turnOff());
 
-    rightGroup.append(followLiveBtn, overworldBtn, opacityBtn, modeBtn, minimizeBtn, offBtn);
+    rightGroup.append(
+      followLiveBtn,
+      overworldBtn,
+      compactHudBtn,
+      opacityBtn,
+      modeBtn,
+      minimizeBtn,
+      offBtn,
+    );
     hud.append(leftGroup, rightGroup);
 
     // Panoramic canvas stage (integer-scaled 480x270 -> 1920x1080 exact 4x)
@@ -1373,6 +1816,7 @@ export class PanoramicWorldShell {
     this.statusDotEl = statusDot;
     this.statusTextEl = statusText;
     this.followLiveBtnEl = followLiveBtn;
+    this.compactHudBtnEl = compactHudBtn;
     this.opacityBtnEl = opacityBtn;
     this.modeBtnEl = modeBtn;
     this.combatLabelsEl = combatLabels;

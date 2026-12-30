@@ -21,6 +21,9 @@ export interface PixelWorldRuntimeApi {
   setBannerOpacity: (opacity: number) => void;
   getBannerOpacity: () => number;
   cycleBannerOpacity: () => number;
+  setCompactHud: (enabled: boolean) => void;
+  getCompactHud: () => boolean;
+  toggleCompactHud: () => boolean;
   openOverworld: () => void;
   closeOverworld: () => void;
   toggleOverworld: () => boolean;
@@ -67,10 +70,14 @@ function bootstrap(): void {
       onBannerOpacityChange(bannerOpacity) {
         savePreferences({ bannerOpacity }, storage);
       },
+      onCompactHudChange(compactHud) {
+        savePreferences({ compactHud }, storage);
+      },
     },
     {
       presentationMode: prefs.mode,
       bannerOpacity: prefs.bannerOpacity,
+      compactHud: prefs.compactHud,
     },
   );
 
@@ -81,7 +88,7 @@ function bootstrap(): void {
   mirror.start();
 
   window.__MWI_PIXEL_WORLD__ = {
-    version: typeof __MWI_PW_VERSION__ === 'string' ? __MWI_PW_VERSION__ : '0.10.0',
+    version: typeof __MWI_PW_VERSION__ === 'string' ? __MWI_PW_VERSION__ : '0.11.0',
     openWorld: () => shell.openWorld(),
     closeWorld: () => shell.close(),
     toggleWorld: () => shell.toggleWorld(),
@@ -90,6 +97,9 @@ function bootstrap(): void {
     setBannerOpacity: (opacity) => shell.setBannerOpacity(opacity),
     getBannerOpacity: () => shell.getBannerOpacity(),
     cycleBannerOpacity: () => shell.cycleBannerOpacity(),
+    setCompactHud: (enabled) => shell.setCompactHud(enabled),
+    getCompactHud: () => shell.getCompactHud(),
+    toggleCompactHud: () => shell.toggleCompactHud(),
     openOverworld: () => shell.openOverworld(),
     closeOverworld: () => shell.closeOverworld(),
     toggleOverworld: () => shell.toggleOverworld(),
