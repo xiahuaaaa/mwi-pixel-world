@@ -21,7 +21,7 @@ import {
   type IntegerScaleLayout,
   type RenderBackend,
 } from '../render/webgl2-batcher.ts';
-import { ZONE_MAP, type PixelWorldEngine } from '../world/types.ts';
+import { ZONE_MAP, type EngineLayoutMode, type PixelWorldEngine } from '../world/types.ts';
 import {
   createDefaultSceneRegistry,
   resolveEffectiveSceneZone,
@@ -29,6 +29,9 @@ import {
   type SceneInstance,
   type SecondaryAtlasBinding,
 } from './scene-registry.ts';
+
+export const BANNER_TARGET_FPS = 18;
+export const FULLSCREEN_TARGET_FPS = 60;
 
 export interface EngineDiagnostics {
   readonly backend: RenderBackend;
@@ -39,6 +42,8 @@ export interface EngineDiagnostics {
   readonly logicalWidth: number;
   readonly logicalHeight: number;
   readonly integerScale: number;
+  readonly targetFps: number;
+  readonly viewportVisible: boolean;
   readonly running: boolean;
   readonly rafTickCount: number;
   readonly avgFrameMs: number;
@@ -76,6 +81,9 @@ export class SceneManager implements PixelWorldEngine {
   private rafId: number | null = null;
   private lastRafTime = 0;
   private loadingTime = 0;
+  private targetFps = FULLSCREEN_TARGET_FPS;
+  private viewportVisible = true;
+  private layoutMode: EngineLayoutMode = 'integer';
 
   // Performance telemetry
   private rafTickCount = 0;
@@ -84,11 +92,16 @@ export class SceneManager implements PixelWorldEngine {
 
   private sceneChangeHandler: ((zone: IslandZone, pinned: IslandZone | null) => void) | null = null;
 
+  private isDocumentHidden(): boolean {
+    if (typeof document === 'undefined') return false;
+    return document.hidden === true || document.visibilityState === 'hidden';
+  }
+
   private readonly handleVisibilityChange = (): void => {
     if (!this.running) return;
-    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+    if (this.isDocumentHidden()) {
       this.cancelRaf();
-    } else {
+    } else if (this.viewportVisible) {
       this.lastRafTime = 0;
       this.scheduleRaf();
     }
@@ -136,6 +149,31 @@ export class SceneManager implements PixelWorldEngine {
     this.sceneChangeHandler = handler;
   }
 
+  public setTargetFps(fps: number): void {
+    if (!Number.isFinite(fps) || fps <= 0) return;
+    this.targetFps = Math.min(FULLSCREEN_TARGET_FPS, Math.max(1, Math.round(fps)));
+  }
+
+  public getTargetFps(): number {
+    return this.targetFps;
+  }
+
+  public setViewportVisible(visible: boolean): void {
+    if (this.viewportVisible === visible) return;
+    this.viewportVisible = visible;
+    if (!visible) {
+      this.cancelRaf();
+    } else if (this.running && !this.isDocumentHidden()) {
+      this.lastRafTime = 0;
+      this.scheduleRaf();
+    }
+  }
+
+  public setLayoutMode(mode: EngineLayoutMode): void {
+    this.layoutMode = mode;
+    this.syncLayout();
+  }
+
   public getDiagnostics(): EngineDiagnostics {
     const layout: IntegerScaleLayout = this.batcher.getLayout();
     const avg =
@@ -152,6 +190,8 @@ export class SceneManager implements PixelWorldEngine {
       logicalWidth: LOGICAL_WIDTH,
       logicalHeight: LOGICAL_HEIGHT,
       integerScale: layout.scale,
+      targetFps: this.targetFps,
+      viewportVisible: this.viewportVisible,
       running: this.running && this.rafId !== null,
       rafTickCount: this.rafTickCount,
       avgFrameMs: Number(avg.toFixed(3)),
@@ -425,13 +465,18 @@ export class SceneManager implements PixelWorldEngine {
   }
 
   public start(): void {
-    if (this.running) return;
+    if (this.running) {
+      if (this.viewportVisible && !this.isDocumentHidden()) {
+        this.scheduleRaf();
+      }
+      return;
+    }
     this.running = true;
     this.lastRafTime = 0;
     this.syncLayout();
     void this.ensureSceneAtlas(this.activeScene);
 
-    if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
+    if (this.viewportVisible && !this.isDocumentHidden()) {
       this.scheduleRaf();
     }
   }
@@ -462,8 +507,8 @@ export class SceneManager implements PixelWorldEngine {
   }
 
   private scheduleRaf(): void {
-    if (this.rafId !== null || !this.running) return;
-    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+    if (this.rafId !== null || !this.running || !this.viewportVisible) return;
+    if (this.isDocumentHidden()) {
       return;
     }
     if (typeof requestAnimationFrame === 'undefined') return;
@@ -479,13 +524,23 @@ export class SceneManager implements PixelWorldEngine {
 
   private readonly onFrame = (now: number): void => {
     this.rafId = null;
-    if (!this.running) return;
-    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+    if (!this.running || !this.viewportVisible) return;
+    if (this.isDocumentHidden()) {
+      return;
+    }
+
+    // Adaptive frame-pacing: throttle in banner mode (18 FPS -> ~55.56ms min interval), full 60 FPS in fullscreen.
+    const minIntervalMs = this.targetFps < FULLSCREEN_TARGET_FPS ? 1000 / this.targetFps : 0;
+    if (minIntervalMs > 0 && this.lastRafTime > 0 && now - this.lastRafTime < minIntervalMs - 0.5) {
+      this.scheduleRaf();
       return;
     }
 
     this.rafTickCount += 1;
-    const dtSec = this.lastRafTime > 0 ? Math.min(0.05, (now - this.lastRafTime) / 1000) : 1 / 60;
+    const dtSec =
+      this.lastRafTime > 0
+        ? Math.min(0.1, Math.max(0.001, (now - this.lastRafTime) / 1000))
+        : 1 / this.targetFps;
     this.lastRafTime = now;
 
     const t0 = typeof performance !== 'undefined' ? performance.now() : now;
@@ -527,7 +582,9 @@ export class SceneManager implements PixelWorldEngine {
           }
         }
       }
-      inst.render(this.batcher, this.activeAtlas, this.state, secBinding, extraBindings);
+      inst.render(this.batcher, this.activeAtlas, this.state, secBinding, extraBindings, {
+        bannerMode: this.layoutMode === 'external',
+      });
     } else {
       this.loadingTime += dtSec;
       const meta = ZONE_MAP[this.activeScene] ?? ZONE_MAP.idle;
@@ -535,8 +592,19 @@ export class SceneManager implements PixelWorldEngine {
     }
   }
 
-  private syncLayout(): void {
+  public syncLayout(): void {
     if (!this.canvas) return;
+    if (this.layoutMode === 'external') {
+      if (this.canvas.width !== LOGICAL_WIDTH || this.canvas.height !== LOGICAL_HEIGHT) {
+        this.canvas.width = LOGICAL_WIDTH;
+        this.canvas.height = LOGICAL_HEIGHT;
+      }
+      const gl = this.batcher.getWebGLContext();
+      if (gl) {
+        gl.viewport(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      }
+      return;
+    }
     const parent = this.canvas.parentElement;
     const w = parent ? parent.clientWidth : typeof window !== 'undefined' ? window.innerWidth : LOGICAL_WIDTH;
     const h = parent ? parent.clientHeight : typeof window !== 'undefined' ? window.innerHeight : LOGICAL_HEIGHT;

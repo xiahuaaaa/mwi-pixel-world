@@ -1,7 +1,7 @@
 {
   "name": "mwi-pixel-world",
-  "version": "0.9.3",
-  "description": "Milky Way Idle — Pixel World: Hierarchical Labyrinth Rooms, 115-Monster Pixel Atlas (v2), 18 Combat Biomes, Hi-Bit Flipbook VFX & v3 Skilling Scenes",
+  "version": "0.10.0",
+  "description": "Milky Way Idle — Pixel World: Ambient Header Backdrop Mode, Responsive Desktop/Mobile Focal-Band Framing, One-Click Fullscreen Expand & All 13 Skill Scenes",
   "type": "module",
   "private": true,
   "scripts": {

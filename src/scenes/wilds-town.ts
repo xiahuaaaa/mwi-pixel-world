@@ -12,7 +12,7 @@
 import type { LoadedAtlas } from '../assets/atlas-cache.ts';
 import type { IslandZone, MirrorState } from '../core/state-mirror.ts';
 import type { WebGL2SpriteBatcher } from '../render/webgl2-batcher.ts';
-import type { SceneInstance, SecondaryAtlasBinding } from './scene-registry.ts';
+import type { SceneInstance, SceneRenderOptions, SecondaryAtlasBinding } from './scene-registry.ts';
 import {
   SkillingJuiceController,
   computeActionCycle,
@@ -223,6 +223,7 @@ export class WildsTownScene implements SceneInstance {
     state: MirrorState,
     _secondary?: SecondaryAtlasBinding | null,
     extras?: ReadonlyMap<string, SecondaryAtlasBinding> | null,
+    options?: SceneRenderOptions,
   ): void {
     const t = this.elapsed;
     const v = this.variant;
@@ -271,7 +272,7 @@ export class WildsTownScene implements SceneInstance {
     batcher.drawSprite({ frame: capeFrame, x: v.heroX + cycle.lungeX, y: v.heroY });
     batcher.drawSprite({ frame: bodyFrame, x: v.heroX + cycle.lungeX, y: v.heroY });
 
-    if (v.showProgressBar) drawSkillingProgressBar(batcher, progress, pal);
+    if (v.showProgressBar && !options?.bannerMode) drawSkillingProgressBar(batcher, progress, pal);
     drawLabyrinthRoomOverlay(batcher, t, state.labyrinth, this.juice.doubleBurstTimer);
     this.juice.renderPopups(batcher);
     batcher.flushAlpha();

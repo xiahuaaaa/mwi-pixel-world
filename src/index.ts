@@ -5,7 +5,7 @@ import {
   loadPreferences,
   savePreferences,
 } from './core/storage.ts';
-import type { WorldMode } from './core/storage.ts';
+import type { PresentationMode, WorldMode } from './core/storage.ts';
 import { SceneManager, type EngineDiagnostics } from './scenes/scene-manager.ts';
 import { PanoramicWorldShell } from './world/shell.ts';
 
@@ -16,6 +16,11 @@ export interface PixelWorldRuntimeApi {
   openWorld: () => void;
   closeWorld: () => void;
   toggleWorld: () => boolean;
+  setPresentationMode: (mode: PresentationMode) => void;
+  getPresentationMode: () => PresentationMode;
+  setBannerOpacity: (opacity: number) => void;
+  getBannerOpacity: () => number;
+  cycleBannerOpacity: () => number;
   openOverworld: () => void;
   closeOverworld: () => void;
   toggleOverworld: () => boolean;
@@ -49,11 +54,25 @@ function bootstrap(): void {
   const mirror = new MwiStateMirror({ pollIntervalMs: 500 });
   const engine = new SceneManager();
 
-  const shell = new PanoramicWorldShell(engine, prefs.worldMode, {
-    onModeChange(mode) {
-      savePreferences({ worldMode: mode }, storage);
+  const shell = new PanoramicWorldShell(
+    engine,
+    prefs.worldMode,
+    {
+      onModeChange(mode) {
+        savePreferences({ worldMode: mode }, storage);
+      },
+      onPresentationModeChange(mode) {
+        savePreferences({ mode }, storage);
+      },
+      onBannerOpacityChange(bannerOpacity) {
+        savePreferences({ bannerOpacity }, storage);
+      },
     },
-  });
+    {
+      presentationMode: prefs.mode,
+      bannerOpacity: prefs.bannerOpacity,
+    },
+  );
 
   shell.mount();
   mirror.subscribe((state) => {
@@ -62,10 +81,15 @@ function bootstrap(): void {
   mirror.start();
 
   window.__MWI_PIXEL_WORLD__ = {
-    version: typeof __MWI_PW_VERSION__ === 'string' ? __MWI_PW_VERSION__ : '0.9.3',
+    version: typeof __MWI_PW_VERSION__ === 'string' ? __MWI_PW_VERSION__ : '0.10.0',
     openWorld: () => shell.openWorld(),
     closeWorld: () => shell.close(),
     toggleWorld: () => shell.toggleWorld(),
+    setPresentationMode: (mode) => shell.setPresentationMode(mode),
+    getPresentationMode: () => shell.getPresentationMode(),
+    setBannerOpacity: (opacity) => shell.setBannerOpacity(opacity),
+    getBannerOpacity: () => shell.getBannerOpacity(),
+    cycleBannerOpacity: () => shell.cycleBannerOpacity(),
     openOverworld: () => shell.openOverworld(),
     closeOverworld: () => shell.closeOverworld(),
     toggleOverworld: () => shell.toggleOverworld(),

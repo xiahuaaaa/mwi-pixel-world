@@ -11,6 +11,7 @@ export const MWI_SELECTORS = {
     '[class*="GamePage_"]',
   ],
   header: [
+    '[class*="Header_header__"]',
     '[class*="Header_header"]',
     '[class*="Header_"]',
   ],

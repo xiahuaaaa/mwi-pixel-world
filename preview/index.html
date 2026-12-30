@@ -15,7 +15,7 @@
       }
       .GamePage_gamePage__mock {
         display: grid;
-        grid-template-rows: 52px 1fr 110px;
+        grid-template-rows: 104px 1fr 110px;
         grid-template-columns: 220px 1fr 260px;
         gap: 10px;
         padding: 10px;
@@ -25,14 +25,44 @@
         grid-column: 1 / -1;
         display: flex;
         align-items: center;
-        gap: 14px;
-        padding: 0 14px;
-        background: #1e2338;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 10px 44px 10px 14px;
+        background: linear-gradient(180deg, #1b2138 0%, #131729 100%);
+        border: 1px solid #2d3861;
         border-radius: 6px;
       }
-      .Header_characterName__mock { font-weight: 700; color: #f5c96b; }
-      .Header_action__mock { display: flex; align-items: center; gap: 10px; flex: 1; max-width: 520px; }
-      .Header_actionName__mock { font-size: 13px; white-space: nowrap; }
+      .Header_characterName__mock { font-weight: 700; color: #f5c96b; white-space: nowrap; }
+      .Header_action__mock { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 180px; max-width: 520px; }
+      .Header_actionName__mock { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .Header_nativeBtn__mock {
+        padding: 5px 10px;
+        background: rgba(34, 46, 86, 0.88);
+        color: #eef3ff;
+        border: 1px solid #5972bf;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      @media (max-width: 819px) {
+        .GamePage_gamePage__mock {
+          grid-template-rows: 116px auto 1fr auto auto;
+          grid-template-columns: minmax(0, 1fr);
+          gap: 8px;
+          padding: 8px;
+        }
+        .Header_header__mock {
+          align-content: center;
+          gap: 6px 10px;
+          padding: 8px 40px 8px 10px;
+        }
+        .Header_action__mock {
+          flex-basis: 100%;
+          min-width: 0;
+          max-width: none;
+        }
+      }
       .ProgressBar_progressBar__mock { flex: 1; height: 14px; background: #10131f; border-radius: 4px; overflow: hidden; }
       .ProgressBar_fill__mock { height: 100%; width: 72%; background: #4c8fe0; }
       .NavigationBar_navigationBar__mock,
@@ -79,6 +109,7 @@
             <div class="ProgressBar_fill__mock" id="mock-progress-fill"></div>
           </div>
         </div>
+        <button class="Header_nativeBtn__mock" type="button" id="mock-header-btn" onclick="this.dataset.clicks = String(Number(this.dataset.clicks || 0) + 1)">队列 (2)</button>
       </header>
 
       <nav class="NavigationBar_navigationBar__mock">
