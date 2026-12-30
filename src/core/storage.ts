@@ -6,6 +6,7 @@ export const BANNER_OPACITY_STEPS = [0.7, 0.45, 1, 0] as const;
 export interface UserPreferences {
   mode: PresentationMode;
   bannerOpacity: number;
+  compactHud: boolean;
   worldMode: WorldMode;
   fps: number;
 }
@@ -35,6 +36,7 @@ export function getUtf8ByteLength(value: string): number {
 export const DEFAULT_PREFERENCES: Readonly<UserPreferences> = Object.freeze({
   mode: 'banner',
   bannerOpacity: 0.7,
+  compactHud: true,
   worldMode: 'fullscreen',
   fps: 60,
 });
@@ -76,6 +78,11 @@ export function normalizePreferences(
 
   const bannerOpacity = normalizeBannerOpacity(raw?.bannerOpacity);
 
+  const compactHud =
+    typeof raw?.compactHud === 'boolean'
+      ? raw.compactHud
+      : DEFAULT_PREFERENCES.compactHud;
+
   const worldMode: WorldMode =
     raw?.worldMode === 'halfscreen' || raw?.worldMode === 'fullscreen'
       ? raw.worldMode
@@ -86,7 +93,7 @@ export function normalizePreferences(
     fps = Math.min(MAX_FPS, Math.max(MIN_FPS, Math.round(raw.fps)));
   }
 
-  return { mode, bannerOpacity, worldMode, fps };
+  return { mode, bannerOpacity, compactHud, worldMode, fps };
 }
 
 function createMemoryBackend(): StorageBackend {

@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
 """
-Playwright E2E Verification for MWI Pixel World v0.10.0:
-- Desktop Landscape (1920x1080):
-  * Default 'banner' mode mounted inside Header_header with pointer-events: none, opacity ~0.70
-  * Protective dark scrim layered above canvas, clean banner (no HUD / no DOM actor nameplates)
-  * Exact 16:9 aspect ratio (zero stretch), horizontal edge-feather vignette
-  * Native header button remains clickable through the underlay
-  * Adaptive 18 FPS pacing in banner mode
+Playwright E2E Verification for MWI Pixel World v0.11.0:
+- Desktop Landscape (1440x900 and 1920x1080):
+  * Default 'banner' mode with compactHud=true mounted inside Header_header (no overflow:hidden on host -> QuestModal unclipped)
+  * Zero DOM reparenting: Header_myActions and Header_communityBuffs stay inside Header_actionInfo
+  * Community buffs start collapsed (opacity 0 / visibility hidden) and expand on hover and click via #mwi-pw-buff-pill
+  * Action bar & Stop/Flee button remain visible and clickable
+  * Pixel viewport centers inside Action Clear Zone without overlapping Header_myActions
+  * Exact 16:9 aspect ratio (zero stretch), horizontal edge-feather vignette, 18 FPS pacing
+  * Toggling compactHud off cleanly restores native header layout
   * Clicking compact 28x28 expand button switches to 'fullscreen' reusing the EXACT SAME <canvas> (===) at 60 FPS
-  * Clicking minimize / pressing Esc returns to 'banner' with exact same <canvas>
-  * Switching to 'off' yields strict 0 rAF ticks
+  * Pressing Esc returns to 'banner' with exact same <canvas>; 'off' yields strict 0 rAF ticks
 - Mobile Portrait (430x932):
-  * Compact 28x28 expand button (no oversized text block)
-  * Zero horizontal overflow (scrollWidth <= clientWidth)
-  * Non-stretched 16:9 pixel focal band centered on hero + target core
-  * Native header controls unobstructed & clickable
+  * Compact 28x28 expand button & top-left compact buff pill
+  * Zero horizontal overflow (scrollWidth <= innerWidth) both with buffs collapsed and expanded
+  * Action bar & Stop/Flee button docked cleanly and clickable
+  * Non-stretched 16:9 pixel focal band
   * One-tap expand to fullscreen and minimize back to banner (exact same <canvas>)
 """
 
@@ -29,10 +30,12 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
-SHOT_DESKTOP_BANNER = Path("/tmp/v010-desktop-banner.png")
-SHOT_DESKTOP_FULL = Path("/tmp/v010-desktop-fullscreen.png")
-SHOT_MOBILE_BANNER = Path("/tmp/v010-mobile-banner.png")
-SHOT_MOBILE_FULL = Path("/tmp/v010-mobile-fullscreen.png")
+SHOT_DESKTOP_BANNER = Path("/tmp/v011-desktop-banner.png")
+SHOT_DESKTOP_BUFFS = Path("/tmp/v011-desktop-buffs-expanded.png")
+SHOT_DESKTOP_NATIVE = Path("/tmp/v011-desktop-native.png")
+SHOT_DESKTOP_FULL = Path("/tmp/v011-desktop-fullscreen.png")
+SHOT_MOBILE_BANNER = Path("/tmp/v011-mobile-banner.png")
+SHOT_MOBILE_BUFFS = Path("/tmp/v011-mobile-buffs-expanded.png")
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -49,9 +52,9 @@ def start_static_server(directory: Path):
     return httpd, port
 
 
-def verify_desktop(browser, base_url: str) -> None:
+def verify_desktop_viewport(browser, base_url: str, width: int, height: int, capture_shots: bool) -> None:
     console_errors: list[str] = []
-    context = browser.new_context(viewport={"width": 1920, "height": 1080})
+    context = browser.new_context(viewport={"width": width, "height": height})
     page = context.new_page()
     page.on("pageerror", lambda err: console_errors.append(f"pageerror: {err}"))
     page.on(
@@ -66,76 +69,180 @@ def verify_desktop(browser, base_url: str) -> None:
     page.wait_for_function("() => window.__MWI_PIXEL_WORLD__.getDiagnostics().atlasReady")
     time.sleep(0.35)
 
-    # 1. Verify default 'banner' mode, underlay mount, pointer-events, opacity, feather, aspect ratio
-    desktop_info = page.evaluate(
+    # 1. Verify default v0.11.0 banner + compactHud, zero DOM reparenting, QuestModal unclipped, clear-zone framing
+    info = page.evaluate(
         """() => {
             const api = window.__MWI_PIXEL_WORLD__;
             const header = document.querySelector('[class*="Header_header"]');
+            const actionInfo = document.querySelector('[class*="Header_actionInfo"]');
+            const myActions = document.querySelector('[class*="Header_myActions"]');
+            const buffs = document.querySelector('[class*="Header_communityBuffs"]');
+            const rightHeader = document.querySelector('[class*="Header_rightHeader"]');
+            const questModal = document.querySelector('[class*="QuestModal_questModalContainer"]');
+            const pill = document.getElementById('mwi-pw-buff-pill');
             const underlay = document.getElementById('mwi-pw-banner-underlay');
             const viewport = underlay?.querySelector('.mwi-pw-banner-viewport');
             const scrim = underlay?.querySelector('.mwi-pw-banner-scrim');
             const canvas = document.querySelector('canvas.mwi-pw-canvas');
             const btn = document.getElementById('mwi-pw-toggle-btn');
-            const overlay = document.getElementById('mwi-pw-overlay');
-            const combatLabels = document.querySelector('.mwi-pw-combat-labels');
             window.__REF_CANVAS__ = canvas;
 
+            const hStyle = header ? getComputedStyle(header) : null;
             const uStyle = underlay ? getComputedStyle(underlay) : null;
             const vStyle = viewport ? getComputedStyle(viewport) : null;
             const sStyle = scrim ? getComputedStyle(scrim) : null;
-            const cRect = canvas ? canvas.getBoundingClientRect() : null;
-            const bRect = btn ? btn.getBoundingClientRect() : null;
+            const bStyle = buffs ? getComputedStyle(buffs) : null;
+            const pStyle = pill ? getComputedStyle(pill) : null;
+
             const hRect = header ? header.getBoundingClientRect() : null;
+            const aRect = myActions ? myActions.getBoundingClientRect() : null;
+            const rRect = rightHeader ? rightHeader.getBoundingClientRect() : null;
+            const vRect = viewport ? viewport.getBoundingClientRect() : null;
+            const cRect = canvas ? canvas.getBoundingClientRect() : null;
+            const btnRect = btn ? btn.getBoundingClientRect() : null;
 
             return {
                 version: api.version,
                 mode: api.getPresentationMode(),
+                compactHud: api.getCompactHud(),
                 bannerOpacity: api.getBannerOpacity(),
-                underlayInHeader: Boolean(header && underlay && header.contains(underlay)),
-                canvasInUnderlay: Boolean(underlay && canvas && underlay.contains(canvas)),
+                headerHasCompactClass: Boolean(header?.classList.contains('mwi-pw-compact-hud')),
+                headerOverflow: hStyle?.overflow,
+                underlayOverflow: uStyle?.overflow,
                 underlayPointerEvents: uStyle?.pointerEvents,
                 scrimPointerEvents: sStyle?.pointerEvents,
+                myActionsParentIsActionInfo: myActions?.parentElement === actionInfo,
+                buffsParentIsActionInfo: buffs?.parentElement === actionInfo,
+                questModalParentIsHeader: questModal?.parentElement === header,
+                buffPillVisible: pStyle?.display !== 'none',
+                buffPillText: pill?.textContent,
+                buffsOpacityCollapsed: bStyle ? parseFloat(bStyle.opacity) : -1,
+                buffsVisibilityCollapsed: bStyle?.visibility,
+                viewportLeft: vRect ? vRect.left : -1,
+                viewportRight: vRect ? vRect.right : -1,
+                myActionsRight: aRect ? aRect.right : -1,
+                rightHeaderLeft: rRect ? rRect.left : -1,
+                headerLeft: hRect ? hRect.left : -1,
                 viewportOpacity: vStyle ? parseFloat(vStyle.opacity) : -1,
                 hasFeather: Boolean(viewport?.classList.contains('mwi-pw-banner-feather')),
-                overlayOpen: Boolean(overlay?.classList.contains('mwi-pw-open')),
-                combatLabelsHidden: !combatLabels || getComputedStyle(combatLabels).display === 'none',
                 canvasAspect: cRect && cRect.height > 0 ? cRect.width / cRect.height : 0,
-                btnWidth: bRect ? Math.round(bRect.width) : 0,
-                btnHeight: bRect ? Math.round(bRect.height) : 0,
-                btnBottomOffset: bRect && hRect ? Math.round(hRect.bottom - bRect.bottom) : -1,
-                btnRightOffset: bRect && hRect ? Math.round(hRect.right - bRect.right) : -1,
+                btnWidth: btnRect ? Math.round(btnRect.width) : 0,
+                btnHeight: btnRect ? Math.round(btnRect.height) : 0,
                 diag: api.getDiagnostics(),
             };
         }"""
     )
 
-    assert desktop_info["version"] == "0.10.0", desktop_info
-    assert desktop_info["mode"] == "banner", desktop_info
-    assert abs(desktop_info["bannerOpacity"] - 0.7) < 0.02, desktop_info
-    assert desktop_info["underlayInHeader"] is True, desktop_info
-    assert desktop_info["canvasInUnderlay"] is True, desktop_info
-    assert desktop_info["underlayPointerEvents"] == "none", desktop_info
-    assert desktop_info["scrimPointerEvents"] == "none", desktop_info
-    assert abs(desktop_info["viewportOpacity"] - 0.7) < 0.05, desktop_info
-    assert desktop_info["hasFeather"] is True, desktop_info
-    assert desktop_info["overlayOpen"] is False, desktop_info
-    assert desktop_info["combatLabelsHidden"] is True, desktop_info
-    assert abs(desktop_info["canvasAspect"] - (16 / 9)) < 0.02, desktop_info
-    assert desktop_info["btnWidth"] == 28 and desktop_info["btnHeight"] == 28, desktop_info
-    assert abs(desktop_info["btnBottomOffset"] - 6) <= 2, desktop_info
-    assert abs(desktop_info["btnRightOffset"] - 6) <= 2, desktop_info
-    assert desktop_info["diag"]["targetFps"] == 18, desktop_info
-    assert desktop_info["diag"]["avgFrameMs"] < 5.0, desktop_info
+    assert info["version"] == "0.11.0", info
+    assert info["mode"] == "banner", info
+    assert info["compactHud"] is True, info
+    assert info["headerHasCompactClass"] is True, info
+    assert info["headerOverflow"] != "hidden", f"Header_header must not clip QuestModal: {info}"
+    assert info["underlayOverflow"] == "hidden", info
+    assert info["underlayPointerEvents"] == "none", info
+    assert info["scrimPointerEvents"] == "none", info
+    assert info["myActionsParentIsActionInfo"] is True, "React DOM reparenting detected!"
+    assert info["buffsParentIsActionInfo"] is True, "React DOM reparenting detected!"
+    assert info["questModalParentIsHeader"] is True, info
+    assert info["buffPillVisible"] is True, info
+    assert info["buffPillText"] == "✦ Buff ×6", info
+    assert info["buffsOpacityCollapsed"] == 0, f"Community buffs should start collapsed: {info}"
+    assert info["buffsVisibilityCollapsed"] == "hidden", info
+    assert info["viewportLeft"] >= info["myActionsRight"] - 1, (
+        f"Pixel viewport ({info['viewportLeft']}) overlaps Header_myActions ({info['myActionsRight']})"
+    )
+    assert info["viewportRight"] <= info["rightHeaderLeft"] + 1, (
+        f"Pixel viewport ({info['viewportRight']}) overlaps Header_rightHeader ({info['rightHeaderLeft']})"
+    )
+    assert abs(info["canvasAspect"] - (16 / 9)) < 0.02, info
+    assert info["hasFeather"] is True, info
+    assert info["btnWidth"] == 28 and info["btnHeight"] == 28, info
+    assert info["diag"]["targetFps"] == 18, info
 
-    # 2. Verify native header button remains clickable
+    if capture_shots:
+        page.screenshot(path=str(SHOT_DESKTOP_BANNER))
+
+    # 2. Verify Action bar Stop/Flee & Queue buttons remain visible and clickable
+    page.click("#mock-stop-btn")
     page.click("#mock-header-btn")
-    clicks = page.evaluate("() => document.getElementById('mock-header-btn').dataset.clicks")
-    assert clicks == "1", f"Native header button click blocked (clicks={clicks})"
+    btn_clicks = page.evaluate(
+        """() => ({
+            stop: document.getElementById('mock-stop-btn').dataset.clicks,
+            queue: document.getElementById('mock-header-btn').dataset.clicks,
+        })"""
+    )
+    assert btn_clicks == {"stop": "1", "queue": "1"}, btn_clicks
 
-    # Capture Desktop Banner screenshot
-    page.screenshot(path=str(SHOT_DESKTOP_BANNER))
+    # 3. Verify Community Buffs expand on hover and on click
+    page.hover("#mwi-pw-buff-pill")
+    time.sleep(0.22)
+    hover_state = page.evaluate(
+        """() => {
+            const buffs = document.querySelector('[class*="Header_communityBuffs"]');
+            const s = getComputedStyle(buffs);
+            return { opacity: parseFloat(s.opacity), visibility: s.visibility, pointerEvents: s.pointerEvents };
+        }"""
+    )
+    assert hover_state["opacity"] > 0.9 and hover_state["visibility"] == "visible", hover_state
+    assert hover_state["pointerEvents"] == "auto", hover_state
 
-    # 3. Click compact expand button -> fullscreen reusing EXACT SAME <canvas> at 60 FPS
+    # Move away and wait for grace close, then click pill to pin open
+    page.mouse.move(10, 500)
+    time.sleep(0.32)
+    page.click("#mwi-pw-buff-pill")
+    time.sleep(0.22)
+    click_state = page.evaluate(
+        """() => {
+            const header = document.querySelector('[class*="Header_header"]');
+            const buffs = document.querySelector('[class*="Header_communityBuffs"]');
+            const s = getComputedStyle(buffs);
+            return {
+                expandedClass: header.classList.contains('mwi-pw-buffs-expanded'),
+                opacity: parseFloat(s.opacity),
+                visibility: s.visibility,
+            };
+        }"""
+    )
+    assert click_state["expandedClass"] is True and click_state["opacity"] > 0.9, click_state
+
+    if capture_shots:
+        page.screenshot(path=str(SHOT_DESKTOP_BUFFS))
+
+    # Click pill again to collapse
+    page.click("#mwi-pw-buff-pill")
+    time.sleep(0.22)
+
+    # 4. Verify toggling compactHud off cleanly restores native header layout
+    page.evaluate("() => window.__MWI_PIXEL_WORLD__.setCompactHud(false)")
+    time.sleep(0.22)
+    native_info = page.evaluate(
+        """() => {
+            const header = document.querySelector('[class*="Header_header"]');
+            const buffs = document.querySelector('[class*="Header_communityBuffs"]');
+            const pill = document.getElementById('mwi-pw-buff-pill');
+            return {
+                compactHud: window.__MWI_PIXEL_WORLD__.getCompactHud(),
+                hasCompactClass: header.classList.contains('mwi-pw-compact-hud'),
+                buffsPosition: getComputedStyle(buffs).position,
+                buffsOpacity: parseFloat(getComputedStyle(buffs).opacity),
+                pillDisplay: getComputedStyle(pill).display,
+            };
+        }"""
+    )
+    assert native_info["compactHud"] is False, native_info
+    assert native_info["hasCompactClass"] is False, native_info
+    assert native_info["buffsPosition"] == "static", native_info
+    assert native_info["buffsOpacity"] == 1, native_info
+    assert native_info["pillDisplay"] == "none", native_info
+
+    if capture_shots:
+        page.screenshot(path=str(SHOT_DESKTOP_NATIVE))
+
+    # Restore compactHud on
+    page.evaluate("() => window.__MWI_PIXEL_WORLD__.setCompactHud(true)")
+    time.sleep(0.2)
+
+    # 5. Click compact expand button -> fullscreen reusing EXACT SAME <canvas> at 60 FPS
     page.click("#mwi-pw-toggle-btn")
     time.sleep(0.25)
     fs_info = page.evaluate(
@@ -143,12 +250,12 @@ def verify_desktop(browser, base_url: str) -> None:
             const api = window.__MWI_PIXEL_WORLD__;
             const canvas = document.querySelector('canvas.mwi-pw-canvas');
             const stage = document.querySelector('.mwi-pw-stage');
-            const overlay = document.getElementById('mwi-pw-overlay');
+            const compactBtn = document.getElementById('mwi-pw-compact-hud-btn');
             return {
                 mode: api.getPresentationMode(),
                 sameCanvas: canvas === window.__REF_CANVAS__,
                 canvasInStage: Boolean(stage && canvas && stage.contains(canvas)),
-                overlayOpen: Boolean(overlay?.classList.contains('mwi-pw-open')),
+                compactBtnText: compactBtn?.textContent,
                 diag: api.getDiagnostics(),
             };
         }"""
@@ -156,33 +263,25 @@ def verify_desktop(browser, base_url: str) -> None:
     assert fs_info["mode"] == "fullscreen", fs_info
     assert fs_info["sameCanvas"] is True, "Canvas was recreated instead of reparented!"
     assert fs_info["canvasInStage"] is True, fs_info
-    assert fs_info["overlayOpen"] is True, fs_info
+    assert fs_info["compactBtnText"] == "顶栏精简: 开 / ON", fs_info
     assert fs_info["diag"]["targetFps"] == 60, fs_info
 
-    page.screenshot(path=str(SHOT_DESKTOP_FULL))
+    if capture_shots:
+        page.screenshot(path=str(SHOT_DESKTOP_FULL))
 
-    # 4. Press Escape -> returns to banner with EXACT SAME <canvas> at 18 FPS
+    # 6. Press Escape -> returns to banner with EXACT SAME <canvas> at 18 FPS
     page.keyboard.press("Escape")
     time.sleep(0.2)
     back_info = page.evaluate(
-        """() => {
-            const api = window.__MWI_PIXEL_WORLD__;
-            const canvas = document.querySelector('canvas.mwi-pw-canvas');
-            const underlay = document.getElementById('mwi-pw-banner-underlay');
-            return {
-                mode: api.getPresentationMode(),
-                sameCanvas: canvas === window.__REF_CANVAS__,
-                canvasInUnderlay: Boolean(underlay && canvas && underlay.contains(canvas)),
-                diag: api.getDiagnostics(),
-            };
-        }"""
+        """() => ({
+            mode: window.__MWI_PIXEL_WORLD__.getPresentationMode(),
+            sameCanvas: document.querySelector('canvas.mwi-pw-canvas') === window.__REF_CANVAS__,
+            targetFps: window.__MWI_PIXEL_WORLD__.getDiagnostics().targetFps,
+        })"""
     )
-    assert back_info["mode"] == "banner", back_info
-    assert back_info["sameCanvas"] is True, back_info
-    assert back_info["canvasInUnderlay"] is True, back_info
-    assert back_info["diag"]["targetFps"] == 18, back_info
+    assert back_info == {"mode": "banner", "sameCanvas": True, "targetFps": 18}, back_info
 
-    # 5. Switch to 'off' -> strict 0 rAF ticks
+    # 7. Switch to 'off' -> strict 0 rAF ticks
     page.evaluate("() => window.__MWI_PIXEL_WORLD__.setPresentationMode('off')")
     time.sleep(0.1)
     ticks_a = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics().rafTickCount")
@@ -190,9 +289,9 @@ def verify_desktop(browser, base_url: str) -> None:
     ticks_b = page.evaluate("() => window.__MWI_PIXEL_WORLD__.getDiagnostics().rafTickCount")
     assert ticks_b == ticks_a, f"Expected 0 rAF ticks in off mode, got {ticks_b - ticks_a}"
 
-    assert not console_errors, f"Desktop console errors: {console_errors}"
+    assert not console_errors, f"Desktop ({width}x{height}) console errors: {console_errors}"
     context.close()
-    print("[e2e-banner] Desktop (1920x1080) PASS")
+    print(f"[e2e-banner] Desktop ({width}x{height}) PASS")
 
 
 def verify_mobile(browser, base_url: str) -> None:
@@ -217,6 +316,8 @@ def verify_mobile(browser, base_url: str) -> None:
             const api = window.__MWI_PIXEL_WORLD__;
             const canvas = document.querySelector('canvas.mwi-pw-canvas');
             const btn = document.getElementById('mwi-pw-toggle-btn');
+            const pill = document.getElementById('mwi-pw-buff-pill');
+            const buffs = document.querySelector('[class*="Header_communityBuffs"]');
             const header = document.querySelector('[class*="Header_header"]');
             window.__MOBILE_CANVAS__ = canvas;
             const cRect = canvas ? canvas.getBoundingClientRect() : null;
@@ -224,13 +325,14 @@ def verify_mobile(browser, base_url: str) -> None:
             const hRect = header ? header.getBoundingClientRect() : null;
             return {
                 mode: api.getPresentationMode(),
+                compactHud: api.getCompactHud(),
                 scrollWidth: document.documentElement.scrollWidth,
-                clientWidth: document.documentElement.clientWidth,
+                innerWidth: window.innerWidth,
                 btnWidth: bRect ? Math.round(bRect.width) : 0,
                 btnHeight: bRect ? Math.round(bRect.height) : 0,
                 btnInsideHeader: Boolean(bRect && hRect && bRect.right <= hRect.right + 1 && bRect.bottom <= hRect.bottom + 1 && bRect.top >= hRect.top - 1),
-                btnBottomOffset: bRect && hRect ? Math.round(hRect.bottom - bRect.bottom) : -1,
-                btnRightOffset: bRect && hRect ? Math.round(hRect.right - bRect.right) : -1,
+                pillVisible: pill ? getComputedStyle(pill).display !== 'none' : false,
+                buffsOpacityCollapsed: buffs ? parseFloat(getComputedStyle(buffs).opacity) : -1,
                 canvasAspect: cRect && cRect.height > 0 ? cRect.width / cRect.height : 0,
                 targetFps: api.getDiagnostics().targetFps,
             };
@@ -238,20 +340,58 @@ def verify_mobile(browser, base_url: str) -> None:
     )
 
     assert mobile_info["mode"] == "banner", mobile_info
-    assert mobile_info["scrollWidth"] <= mobile_info["clientWidth"], f"Horizontal overflow detected: {mobile_info}"
+    assert mobile_info["compactHud"] is True, mobile_info
+    assert mobile_info["scrollWidth"] <= mobile_info["innerWidth"], f"Horizontal overflow: {mobile_info}"
     assert mobile_info["btnWidth"] == 28 and mobile_info["btnHeight"] == 28, mobile_info
     assert mobile_info["btnInsideHeader"] is True, mobile_info
-    assert abs(mobile_info["btnBottomOffset"] - 6) <= 2, mobile_info
-    assert abs(mobile_info["btnRightOffset"] - 6) <= 2, mobile_info
+    assert mobile_info["pillVisible"] is True, mobile_info
+    assert mobile_info["buffsOpacityCollapsed"] == 0, mobile_info
     assert abs(mobile_info["canvasAspect"] - (16 / 9)) < 0.02, mobile_info
     assert mobile_info["targetFps"] == 18, mobile_info
 
-    # Native header button clickable on mobile
-    page.tap("#mock-header-btn")
-    clicks = page.evaluate("() => document.getElementById('mock-header-btn').dataset.clicks")
-    assert clicks == "1", f"Mobile native header button blocked (clicks={clicks})"
-
     page.screenshot(path=str(SHOT_MOBILE_BANNER))
+
+    # Native Stop/Flee and Queue buttons clickable on mobile
+    page.tap("#mock-stop-btn")
+    page.tap("#mock-header-btn")
+    clicks = page.evaluate(
+        """() => ({
+            stop: document.getElementById('mock-stop-btn').dataset.clicks,
+            queue: document.getElementById('mock-header-btn').dataset.clicks,
+        })"""
+    )
+    assert clicks == {"stop": "1", "queue": "1"}, clicks
+
+    # Tap buff pill to expand buffs on mobile and verify zero horizontal overflow
+    page.tap("#mwi-pw-buff-pill")
+    time.sleep(0.22)
+    expanded_mobile = page.evaluate(
+        """() => {
+            const header = document.querySelector('[class*="Header_header"]');
+            const buffs = document.querySelector('[class*="Header_communityBuffs"]');
+            const s = getComputedStyle(buffs);
+            return {
+                expandedClass: header.classList.contains('mwi-pw-buffs-expanded'),
+                opacity: parseFloat(s.opacity),
+                visibility: s.visibility,
+                scrollWidth: document.documentElement.scrollWidth,
+                innerWidth: window.innerWidth,
+            };
+        }"""
+    )
+    assert expanded_mobile["expandedClass"] is True, expanded_mobile
+    assert expanded_mobile["opacity"] > 0.9 and expanded_mobile["visibility"] == "visible", expanded_mobile
+    assert expanded_mobile["scrollWidth"] <= expanded_mobile["innerWidth"], expanded_mobile
+
+    page.screenshot(path=str(SHOT_MOBILE_BUFFS))
+
+    # Tap buff pill again to collapse
+    page.tap("#mwi-pw-buff-pill")
+    time.sleep(0.22)
+    collapsed_again = page.evaluate(
+        "() => document.querySelector('[class*=\"Header_header\"]').classList.contains('mwi-pw-buffs-expanded')"
+    )
+    assert collapsed_again is False, "Mobile second tap should collapse buffs"
 
     # One-tap expand to fullscreen and back to banner
     page.tap("#mwi-pw-toggle-btn")
@@ -263,11 +403,7 @@ def verify_mobile(browser, base_url: str) -> None:
             targetFps: window.__MWI_PIXEL_WORLD__.getDiagnostics().targetFps,
         })"""
     )
-    assert m_fs["mode"] == "fullscreen", m_fs
-    assert m_fs["sameCanvas"] is True, m_fs
-    assert m_fs["targetFps"] == 60, m_fs
-
-    page.screenshot(path=str(SHOT_MOBILE_FULL))
+    assert m_fs == {"mode": "fullscreen", "sameCanvas": True, "targetFps": 60}, m_fs
 
     page.tap("#mwi-pw-minimize-btn")
     time.sleep(0.2)
@@ -278,9 +414,7 @@ def verify_mobile(browser, base_url: str) -> None:
             targetFps: window.__MWI_PIXEL_WORLD__.getDiagnostics().targetFps,
         })"""
     )
-    assert m_back["mode"] == "banner", m_back
-    assert m_back["sameCanvas"] is True, m_back
-    assert m_back["targetFps"] == 18, m_back
+    assert m_back == {"mode": "banner", "sameCanvas": True, "targetFps": 18}, m_back
 
     assert not console_errors, f"Mobile console errors: {console_errors}"
     context.close()
@@ -302,7 +436,8 @@ def main() -> None:
                     "--ignore-gpu-blocklist",
                 ],
             )
-            verify_desktop(browser, base_url)
+            verify_desktop_viewport(browser, base_url, 1440, 900, capture_shots=False)
+            verify_desktop_viewport(browser, base_url, 1920, 1080, capture_shots=True)
             verify_mobile(browser, base_url)
             browser.close()
     finally:

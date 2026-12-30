@@ -178,4 +178,5 @@ export interface WorldShellCallbacks {
   onModeChange: (mode: WorldMode) => void;
   onPresentationModeChange?: (mode: PresentationMode) => void;
   onBannerOpacityChange?: (opacity: number) => void;
+  onCompactHudChange?: (compactHud: boolean) => void;
 }

@@ -15,6 +15,13 @@ export const MWI_SELECTORS = {
     '[class*="Header_header"]',
     '[class*="Header_"]',
   ],
+  headerLeftHeader: ['[class*="Header_leftHeader"]'],
+  headerNavLogo: ['[class*="Header_navLogoAndPlayerCount"]'],
+  headerActionInfo: ['[class*="Header_actionInfo"]'],
+  headerMyActions: ['[class*="Header_myActions"]'],
+  headerCommunityBuffs: ['[class*="Header_communityBuffs"]'],
+  headerRightHeader: ['[class*="Header_rightHeader"]'],
+  questModalContainer: ['[class*="QuestModal_questModalContainer"]'],
   headerAction: [
     '[class*="Header_action"]',
     '[class*="Header_currentAction"]',

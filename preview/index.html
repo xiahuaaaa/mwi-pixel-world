@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MWI · Pixel World v0.5.0 — Phase 2 Multi-Scene Router & All 13 Skill Scenes</title>
+    <title>MWI · Pixel World v0.11.0 — Header HUD De-Occlusion & All 13 Skill Scenes</title>
     <style>
       * { box-sizing: border-box; }
       body {
@@ -15,7 +15,7 @@
       }
       .GamePage_gamePage__mock {
         display: grid;
-        grid-template-rows: 104px 1fr 110px;
+        grid-template-rows: 124px 1fr 110px;
         grid-template-columns: 220px 1fr 260px;
         gap: 10px;
         padding: 10px;
@@ -23,47 +23,167 @@
       }
       .Header_header__mock {
         grid-column: 1 / -1;
+        position: relative;
         display: flex;
         align-items: center;
-        flex-wrap: wrap;
+        justify-content: space-between;
         gap: 12px;
-        padding: 10px 44px 10px 14px;
+        padding: 8px 42px 8px 12px;
         background: linear-gradient(180deg, #1b2138 0%, #131729 100%);
         border: 1px solid #2d3861;
         border-radius: 6px;
       }
-      .Header_characterName__mock { font-weight: 700; color: #f5c96b; white-space: nowrap; }
-      .Header_action__mock { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 180px; max-width: 520px; }
-      .Header_actionName__mock { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .Header_leftHeader__mock {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex: 1;
+        min-width: 0;
+      }
+      .Header_navLogoAndPlayerCount__mock {
+        width: 210px;
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .Header_logoTitle__mock {
+        font-size: 14px;
+        font-weight: 800;
+        color: #8ad4ff;
+        letter-spacing: 0.4px;
+      }
+      .Header_playerCount__mock {
+        font-size: 11px;
+        color: #93a4d4;
+      }
+      .Header_actionInfo__mock {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex: 1;
+        min-width: 0;
+      }
+      .Header_myActions__mock {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+        width: 480px;
+        max-width: 100%;
+      }
+      .Header_action__mock {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .Header_actionName__mock {
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .Header_actionControls__mock {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .Header_hugunnEst__mock {
+        font-size: 11px;
+        color: #a6b7e8;
+        white-space: nowrap;
+      }
       .Header_nativeBtn__mock {
-        padding: 5px 10px;
+        padding: 3px 8px;
         background: rgba(34, 46, 86, 0.88);
         color: #eef3ff;
         border: 1px solid #5972bf;
         border-radius: 4px;
         cursor: pointer;
-        font-size: 12px;
+        font-size: 11px;
         white-space: nowrap;
+      }
+      .Header_stopBtn__mock {
+        background: rgba(112, 34, 54, 0.9);
+        border-color: #d95b7a;
+      }
+      .Header_communityBuffs__mock {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .Header_buffBadge__mock {
+        width: 34px;
+        height: 34px;
+        border-radius: 6px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        font-weight: 700;
+        color: #fff;
+        background: linear-gradient(135deg, #3c54a8, #7b49b8);
+        border: 1px solid rgba(190, 215, 255, 0.45);
+        cursor: pointer;
+      }
+      .Header_rightHeader__mock {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 3px;
+        flex-shrink: 0;
+        min-width: 170px;
+      }
+      .Header_characterName__mock { font-weight: 700; color: #f5c96b; white-space: nowrap; font-size: 13px; }
+      .Header_questHint__mock { font-size: 11px; color: #9ec5ff; white-space: nowrap; }
+      .QuestModal_questModalContainer__mock {
+        position: absolute;
+        top: 130px;
+        right: 16px;
+        width: 220px;
+        padding: 10px;
+        background: rgba(16, 20, 40, 0.95);
+        border: 1px solid #6b88d6;
+        border-radius: 6px;
+        z-index: 20;
+        display: none;
+      }
+      .QuestModal_questModalContainer__mock.is-open {
+        display: block;
       }
       @media (max-width: 819px) {
         .GamePage_gamePage__mock {
-          grid-template-rows: 116px auto 1fr auto auto;
+          grid-template-rows: 108px auto 1fr auto auto;
           grid-template-columns: minmax(0, 1fr);
           gap: 8px;
           padding: 8px;
         }
         .Header_header__mock {
-          align-content: center;
-          gap: 6px 10px;
-          padding: 8px 40px 8px 10px;
+          padding: 6px 38px 6px 8px;
+          gap: 6px;
+          align-items: stretch;
         }
-        .Header_action__mock {
-          flex-basis: 100%;
+        .Header_navLogoAndPlayerCount__mock {
+          display: none;
+        }
+        .Header_actionInfo__mock {
+          flex-direction: column-reverse;
+          align-items: flex-start;
+          gap: 4px;
+        }
+        .Header_myActions__mock {
+          width: 100%;
+        }
+        .Header_rightHeader__mock {
           min-width: 0;
-          max-width: none;
+          justify-content: flex-start;
         }
       }
-      .ProgressBar_progressBar__mock { flex: 1; height: 14px; background: #10131f; border-radius: 4px; overflow: hidden; }
+      .ProgressBar_progressBar__mock { flex: 1; min-width: 60px; height: 12px; background: #10131f; border-radius: 4px; overflow: hidden; }
       .ProgressBar_fill__mock { height: 100%; width: 72%; background: #4c8fe0; }
       .NavigationBar_navigationBar__mock,
       .MainPanel_mainPanel__mock,
@@ -102,14 +222,43 @@
   <body>
     <div class="GamePage_gamePage__mock">
       <header class="Header_header__mock">
-        <span class="Header_characterName__mock">StarlightHero</span>
-        <div class="Header_action__mock" data-action-hrid="/actions/combat/dragon_planet">
-          <span class="Header_actionName__mock" id="mock-action-name">战斗 · 巨龙星球 (Boss 战阵)</span>
-          <div class="ProgressBar_progressBar__mock" id="mock-progress-bar" aria-valuenow="72" aria-valuemax="100">
-            <div class="ProgressBar_fill__mock" id="mock-progress-fill"></div>
+        <div class="Header_leftHeader__mock">
+          <div class="Header_navLogoAndPlayerCount__mock">
+            <span class="Header_logoTitle__mock">Milky Way Idle</span>
+            <span class="Header_playerCount__mock">Online: 14,280</span>
+          </div>
+          <div class="Header_actionInfo__mock">
+            <div class="Header_myActions__mock">
+              <div class="Header_action__mock" data-action-hrid="/actions/combat/dragon_planet">
+                <span class="Header_actionName__mock" id="mock-action-name">战斗 · 巨龙星球 (Boss 战阵)</span>
+                <div class="ProgressBar_progressBar__mock" id="mock-progress-bar" aria-valuenow="72" aria-valuemax="100">
+                  <div class="ProgressBar_fill__mock" id="mock-progress-fill"></div>
+                </div>
+              </div>
+              <div class="Header_actionControls__mock">
+                <button class="Header_nativeBtn__mock Header_stopBtn__mock" type="button" id="mock-stop-btn" onclick="this.dataset.clicks = String(Number(this.dataset.clicks || 0) + 1)">逃跑 / Stop</button>
+                <button class="Header_nativeBtn__mock" type="button" id="mock-header-btn" onclick="this.dataset.clicks = String(Number(this.dataset.clicks || 0) + 1)">+2 队列中的行动</button>
+                <span class="Header_hugunnEst__mock">Hugunn: 2h 14m</span>
+              </div>
+            </div>
+            <div class="Header_communityBuffs__mock" id="mock-community-buffs">
+              <button class="Header_buffBadge__mock" type="button" title="MooPass">MP</button>
+              <button class="Header_buffBadge__mock" type="button" title="XP Buff">XP</button>
+              <button class="Header_buffBadge__mock" type="button" title="Gathering">GA</button>
+              <button class="Header_buffBadge__mock" type="button" title="Production">PR</button>
+              <button class="Header_buffBadge__mock" type="button" title="Combat">CB</button>
+              <button class="Header_buffBadge__mock" type="button" title="Enhancing">EN</button>
+            </div>
           </div>
         </div>
-        <button class="Header_nativeBtn__mock" type="button" id="mock-header-btn" onclick="this.dataset.clicks = String(Number(this.dataset.clicks || 0) + 1)">队列 (2)</button>
+        <div class="Header_rightHeader__mock">
+          <span class="Header_characterName__mock">StarlightHero</span>
+          <span class="Header_questHint__mock">Lv.128 · 每日任务 3/3</span>
+        </div>
+        <div class="QuestModal_questModalContainer__mock" id="mock-quest-modal">
+          <strong>Quest Modal</strong>
+          <div style="font-size: 12px; margin-top: 4px;">Unclipped modal inside Header_header</div>
+        </div>
       </header>
 
       <nav class="NavigationBar_navigationBar__mock">

@@ -10,6 +10,14 @@ export const FOCAL_CENTER_X = LOGICAL_WIDTH / 2; // 240px
 /** Responsive breakpoint distinguishing Desktop/Landscape from Mobile/Portrait headers. */
 export const DESKTOP_BREAKPOINT_PX = 820;
 
+/** Minimum horizontal clear-zone width (CSS px) required before shifting Desktop banner framing. */
+export const MIN_CLEAR_ZONE_WIDTH_PX = 220;
+
+export interface BannerClearZone {
+  readonly left: number;
+  readonly right: number;
+}
+
 export interface BannerFramingOptions {
   readonly logicalWidth?: number;
   readonly logicalHeight?: number;
@@ -17,6 +25,7 @@ export interface BannerFramingOptions {
   readonly focalYMax?: number;
   readonly focalCenterX?: number;
   readonly desktopBreakpointPx?: number;
+  readonly clearZone?: BannerClearZone | null;
 }
 
 export interface BannerFramingLayout {
@@ -45,6 +54,8 @@ export interface BannerFramingLayout {
   readonly visibleXMax: number;
   /** True when horizontal edge-feather vignette mask should be applied (desktop wide header). */
   readonly edgeFeather: boolean;
+  /** True when Desktop Action Clear-Zone framing was actively applied. */
+  readonly clearZoneApplied: boolean;
 }
 
 /**
@@ -53,8 +64,10 @@ export interface BannerFramingLayout {
  *
  * Guarantees:
  * - Strict 1:1 square pixel aspect ratio (`canvasWidth / canvasHeight === logicalWidth / logicalHeight`).
- * - Vertical focal band (`y = 115..235`) fills `headerHeight` cleanly.
- * - Desktop (`>= 820px`): centers viewport horizontally with smooth edge-feather vignette.
+ * - Vertical focal band (`y = 105..225`) fills `headerHeight` cleanly.
+ * - Desktop (`>= 820px`): when a usable `clearZone` (`width >= 220px`) is supplied, centers the pixel
+ *   viewport inside `[clearZone.left, clearZone.right]` (clamped to `[0, headerWidth]`); otherwise
+ *   centers horizontally with smooth edge-feather vignette.
  * - Mobile (`< 820px`): tightens horizontal framing onto hero + target core (`focalCenterX = 240`)
  *   with zero horizontal overflow.
  */
@@ -86,25 +99,53 @@ export function computeBannerFraming(
   const minOffsetY = safeH - canvasHeight;
   const canvasOffsetY = Math.min(0, Math.max(minOffsetY, rawOffsetY));
 
-  let viewportWidth: number;
-  let viewportLeft: number;
-  let canvasOffsetX: number;
-  let edgeFeather: boolean;
+  let viewportWidth = 0;
+  let viewportLeft = 0;
+  let canvasOffsetX = 0;
+  let edgeFeather = false;
+  let clearZoneApplied = false;
 
-  if (canvasWidth <= safeW) {
-    // Canvas fits horizontally within header -> center viewport and feather left/right edges on desktop.
-    viewportWidth = canvasWidth;
-    viewportLeft = (safeW - viewportWidth) / 2;
-    canvasOffsetX = 0;
-    edgeFeather = isDesktop && canvasWidth < safeW - 8;
-  } else {
-    // Narrow header (e.g. mobile portrait 390x115 or 430x120) -> fill header width and focus on hero+target core.
-    viewportWidth = safeW;
-    viewportLeft = 0;
-    const rawOffsetX = viewportWidth / 2 - focalCenterX * scale;
-    const minOffsetX = viewportWidth - canvasWidth;
-    canvasOffsetX = Math.min(0, Math.max(minOffsetX, rawOffsetX));
-    edgeFeather = false;
+  const rawClear = isDesktop ? options?.clearZone : null;
+  if (
+    rawClear &&
+    Number.isFinite(rawClear.left) &&
+    Number.isFinite(rawClear.right)
+  ) {
+    const clampedLeft = Math.max(0, Math.min(safeW, rawClear.left));
+    const clampedRight = Math.max(clampedLeft, Math.min(safeW, rawClear.right));
+    const clearWidth = clampedRight - clampedLeft;
+    if (clearWidth >= MIN_CLEAR_ZONE_WIDTH_PX) {
+      clearZoneApplied = true;
+      viewportWidth = Math.min(canvasWidth, clearWidth);
+      const clearCenter = (clampedLeft + clampedRight) / 2;
+      viewportLeft = Math.max(0, Math.min(safeW - viewportWidth, clearCenter - viewportWidth / 2));
+      if (canvasWidth <= viewportWidth) {
+        canvasOffsetX = 0;
+      } else {
+        const rawOffsetX = viewportWidth / 2 - focalCenterX * scale;
+        const minOffsetX = viewportWidth - canvasWidth;
+        canvasOffsetX = Math.min(0, Math.max(minOffsetX, rawOffsetX));
+      }
+      edgeFeather = viewportWidth < safeW - 8;
+    }
+  }
+
+  if (!clearZoneApplied) {
+    if (canvasWidth <= safeW) {
+      // Canvas fits horizontally within header -> center viewport and feather left/right edges on desktop.
+      viewportWidth = canvasWidth;
+      viewportLeft = (safeW - viewportWidth) / 2;
+      canvasOffsetX = 0;
+      edgeFeather = isDesktop && canvasWidth < safeW - 8;
+    } else {
+      // Narrow header (e.g. mobile portrait 390x115 or 430x120) -> fill header width and focus on hero+target core.
+      viewportWidth = safeW;
+      viewportLeft = 0;
+      const rawOffsetX = viewportWidth / 2 - focalCenterX * scale;
+      const minOffsetX = viewportWidth - canvasWidth;
+      canvasOffsetX = Math.min(0, Math.max(minOffsetX, rawOffsetX));
+      edgeFeather = false;
+    }
   }
 
   const visibleYMin = -canvasOffsetY / scale;
@@ -128,5 +169,6 @@ export function computeBannerFraming(
     visibleXMin,
     visibleXMax,
     edgeFeather,
+    clearZoneApplied,
   };
 }
