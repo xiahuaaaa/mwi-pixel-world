@@ -21,7 +21,9 @@ import {
   drawSkillingProgressBar,
   drawSkillingShaderFx,
   drawWorkstationItem,
+  resolveSkillChoreography,
   resolveSkillingPalette,
+  sampleChoreographyPose,
   type SkillingPalette,
 } from './skilling-choreography.ts';
 import { renderPaperDollHero } from './paper-doll.ts';
@@ -77,6 +79,7 @@ export type WorkshopVariantZone =
 interface WorkshopVariantConfig {
   readonly zone: WorkshopVariantZone;
   readonly stationFrame: string;
+  readonly stationItemAnchor: readonly [number, number];
   readonly heroToolPrefix: string;
   readonly primaryLight: readonly [number, number, number];
   readonly secondaryLight: readonly [number, number, number];
@@ -90,6 +93,7 @@ export const WORKSHOP_VARIANTS: Readonly<Record<WorkshopVariantZone, WorkshopVar
   cheesesmithing: {
     zone: 'cheesesmithing',
     stationFrame: 'station_cheesesmithing',
+    stationItemAnchor: [18, -44],
     heroToolPrefix: 'hero_smithing',
     primaryLight: [1.0, 0.58, 0.22],
     secondaryLight: [1.0, 0.84, 0.36],
@@ -101,6 +105,7 @@ export const WORKSHOP_VARIANTS: Readonly<Record<WorkshopVariantZone, WorkshopVar
   crafting: {
     zone: 'crafting',
     stationFrame: 'station_crafting',
+    stationItemAnchor: [22, -45],
     heroToolPrefix: 'hero_crafting',
     primaryLight: [0.96, 0.74, 0.32],
     secondaryLight: [0.86, 0.64, 0.28],
@@ -112,6 +117,7 @@ export const WORKSHOP_VARIANTS: Readonly<Record<WorkshopVariantZone, WorkshopVar
   tailoring: {
     zone: 'tailoring',
     stationFrame: 'station_tailoring',
+    stationItemAnchor: [26, -42],
     heroToolPrefix: 'hero_tailoring',
     primaryLight: [0.58, 0.42, 0.98],
     secondaryLight: [0.92, 0.64, 1.0],
@@ -123,6 +129,7 @@ export const WORKSHOP_VARIANTS: Readonly<Record<WorkshopVariantZone, WorkshopVar
   cooking: {
     zone: 'cooking',
     stationFrame: 'station_cooking',
+    stationItemAnchor: [28, -45],
     heroToolPrefix: 'hero_cooking',
     primaryLight: [1.0, 0.46, 0.20],
     secondaryLight: [1.0, 0.76, 0.32],
@@ -134,6 +141,7 @@ export const WORKSHOP_VARIANTS: Readonly<Record<WorkshopVariantZone, WorkshopVar
   brewing: {
     zone: 'brewing',
     stationFrame: 'station_brewing',
+    stationItemAnchor: [28, -44],
     heroToolPrefix: 'hero_brewing',
     primaryLight: [0.24, 0.86, 0.74],
     secondaryLight: [0.64, 0.96, 0.84],
@@ -260,25 +268,48 @@ export class IndoorWorkshopScene implements SceneInstance {
     const progress = this.juice.getDisplayProgress();
     const pal = resolveSkillingPalette(tier, t, this.getFallbackPalette());
     const cycle = computeActionCycle(progress, t, this.juice.completionTimer, working);
+    const choreography = resolveSkillChoreography(v.zone, { isCheesePress: cheeseCraft });
+    const pose = sampleChoreographyPose(choreography, t, cycle, working);
+
+    const heroX = 200;
+    const heroY = 212;
+    const stationX = 272;
+    const stationY = 212;
+
     if (this.juice.observeCycleImpact(cycle)) {
-      this.juice.spawnRadialParticles(244, 172, 10, v.sparkFrame, 'spark_gold', 48);
+      if (pose.allowImpactSparks) {
+        this.juice.spawnRadialParticles(stationX - 18, stationY - 40, 10, v.sparkFrame, 'spark_gold', 48);
+      } else {
+        const cfg =
+          choreography === 'pour_stir' ? [4, -10, -54, 6, 3, -18, 0.95, 'steam_puff', 'spark_jade'] as const
+          : choreography === 'toss_cook' ? [5, -22, -46, 5, 6, -24, 0.72, 'steam_puff', 'spark_gold'] as const
+          : choreography === 'weave_stitch' ? [4, -16, -48, 7, -4, -10, 0.68, 'spark_indigo', 'spark_indigo'] as const
+          : [3, -24, -46, 6, 4, -14, 0.85, 'steam_puff', 'steam_puff'] as const;
+        for (let i = 0; i < cfg[0]; i++) {
+          this.juice.addParticle({
+            x: stationX + cfg[1] + (i - 1.5) * cfg[3],
+            y: stationY + cfg[2],
+            vx: (i - 1.5) * cfg[4],
+            vy: cfg[5] - (i % 2) * 5,
+            life: 0,
+            maxLife: cfg[6],
+            frame: i % 2 === 0 ? cfg[7] : cfg[8],
+          }, 48);
+        }
+      }
     }
 
     batcher.drawSprite({ frame: 'backdrop_workshop', x: 0, y: 0 });
     batcher.drawSprite({ frame: Math.floor(t * 7.0) % 2 === 0 ? 'hearth_fire_0' : 'hearth_fire_1', x: 85, y: 158 });
     batcher.drawSprite({ frame: 'prop_rack', x: 406, y: 184 });
 
-    const heroX = 204;
-    const heroY = 212;
-    const stationX = 268;
-    const stationY = 212;
     batcher.drawSprite({ frame: 'hero_shadow', x: heroX + 2, y: heroY + 2 });
-    batcher.drawSprite({ frame: 'hero_shadow', x: stationX, y: stationY + 2, scaleX: 2.2, scaleY: 1 });
+    batcher.drawSprite({ frame: 'hero_shadow', x: stationX, y: stationY + 2, scaleX: 2.3, scaleY: 1 });
 
-    const propShakeX = this.juice.getPropShakeX(t);
-    const flashBoost = this.juice.getPropFlashBoost();
+    const propShakeX = pose.allowPropShake ? this.juice.getPropShakeX(t) : 0;
+    const flashBoost = pose.allowPropShake ? this.juice.getPropFlashBoost() : 1;
     const stationFrame = cheeseCraft ? 'station_cheese_press' : v.stationFrame;
-    const tierMix = tier === 'standard' || cheeseCraft ? 0 : 0.24;
+    const tierMix = tier === 'standard' || cheeseCraft || v.zone === 'brewing' ? 0 : 0.20;
     batcher.drawSprite({
       frame: stationFrame,
       x: stationX + propShakeX,
@@ -289,25 +320,27 @@ export class IndoorWorkshopScene implements SceneInstance {
     });
 
     const itemAtlas = options?.itemAtlas ?? null;
+    const [itemAnchorDx, itemAnchorDy] = cheeseCraft ? [21, -43] : v.stationItemAnchor;
     const drewWorkItem =
       working &&
       drawWorkstationItem(batcher, itemAtlas, state.skilling?.targetItemHrid, {
-        x: stationX + (cheeseCraft ? 16 : -2) + propShakeX,
-        y: stationY - 38,
+        x: stationX + itemAnchorDx + propShakeX,
+        y: stationY + itemAnchorDy,
         progress,
         elapsed: t,
-        isImpact: cycle.isImpactFrame,
+        isImpact: pose.allowPropShake && cycle.isImpactFrame,
         flashBoost,
         glowColor: pal.barHighlight,
+        grounded: true,
+        size: 20,
       });
 
     if (cheeseCraft && !drewWorkItem) {
       const cheeseFrame = resolveCheeseSpriteFrame(tier);
-      const bob = working && cycle.isImpactFrame ? -1 : 0;
       batcher.drawSprite({
         frame: cheeseFrame,
-        x: stationX + 16 + propShakeX,
-        y: stationY - 33 + bob,
+        x: stationX + 21 + propShakeX,
+        y: stationY - 37,
         r: flashBoost,
         g: flashBoost,
         b: flashBoost,
@@ -315,11 +348,14 @@ export class IndoorWorkshopScene implements SceneInstance {
     }
 
     const drewPaperDoll = renderPaperDollHero(batcher, {
-      x: heroX + cycle.lungeX,
+      x: heroX,
       y: heroY,
       elapsed: t,
       equipment: state.equipment,
       itemAtlas,
+      paperDollAtlas: options?.paperDollAtlas ?? null,
+      choreography,
+      frameIndex: pose.frameIndex,
       activeToolHrid: working ? (state.skilling?.activeToolHrid ?? null) : null,
       swingPhase: working ? (cycle.frameIndex / 3) : 0,
       isActing: working,
@@ -328,10 +364,10 @@ export class IndoorWorkshopScene implements SceneInstance {
       const capeFrame = Math.floor(t * 4.5) % 2 === 0 ? 'hero_cape_0' : 'hero_cape_1';
       const toolPrefix = cheeseCraft ? 'hero_cheesemaking' : v.heroToolPrefix;
       const bodyFrame = working
-        ? `${toolPrefix}_${cycle.frameIndex}`
+        ? `${toolPrefix}_${pose.frameIndex}`
         : Math.floor(t * 2.2) % 2 === 0 ? 'hero_idle_0' : 'hero_idle_1';
-      batcher.drawSprite({ frame: capeFrame, x: heroX + cycle.lungeX, y: heroY });
-      batcher.drawSprite({ frame: bodyFrame, x: heroX + cycle.lungeX, y: heroY });
+      batcher.drawSprite({ frame: capeFrame, x: heroX + pose.bodyOffsetX, y: heroY });
+      batcher.drawSprite({ frame: bodyFrame, x: heroX + pose.bodyOffsetX, y: heroY });
     }
 
     if (!options?.bannerMode) drawSkillingProgressBar(batcher, progress, pal);

@@ -1,6 +1,6 @@
 {
   "id": "indoor-workshop",
-  "version": 3,
+  "version": 4,
   "image": "indoor-workshop.webp",
   "width": 1024,
   "height": 512,
@@ -26,53 +26,53 @@
     "station_tailoring": {
       "x": 554,
       "y": 2,
-      "w": 100,
-      "h": 86,
-      "anchorX": 0.5,
-      "anchorY": 0.88
-    },
-    "station_cheese_press": {
-      "x": 656,
-      "y": 2,
       "w": 108,
-      "h": 80,
-      "anchorX": 0.5,
-      "anchorY": 0.88
-    },
-    "station_cooking": {
-      "x": 766,
-      "y": 2,
-      "w": 104,
-      "h": 80,
+      "h": 88,
       "anchorX": 0.5,
       "anchorY": 0.88
     },
     "station_brewing": {
-      "x": 872,
+      "x": 664,
       "y": 2,
-      "w": 100,
-      "h": 80,
+      "w": 112,
+      "h": 84,
+      "anchorX": 0.5,
+      "anchorY": 0.88
+    },
+    "station_cheese_press": {
+      "x": 778,
+      "y": 2,
+      "w": 112,
+      "h": 84,
+      "anchorX": 0.5,
+      "anchorY": 0.88
+    },
+    "station_cooking": {
+      "x": 892,
+      "y": 2,
+      "w": 112,
+      "h": 84,
       "anchorX": 0.5,
       "anchorY": 0.88
     },
     "station_cheesesmithing": {
       "x": 2,
       "y": 274,
-      "w": 104,
-      "h": 78,
+      "w": 112,
+      "h": 82,
       "anchorX": 0.5,
       "anchorY": 0.88
     },
     "station_crafting": {
-      "x": 108,
+      "x": 116,
       "y": 274,
-      "w": 104,
-      "h": 76,
+      "w": 112,
+      "h": 82,
       "anchorX": 0.5,
       "anchorY": 0.88
     },
     "hero_brewing_0": {
-      "x": 214,
+      "x": 230,
       "y": 274,
       "w": 48,
       "h": 56,
@@ -80,7 +80,7 @@
       "anchorY": 0.92
     },
     "hero_brewing_1": {
-      "x": 264,
+      "x": 280,
       "y": 274,
       "w": 48,
       "h": 56,
@@ -88,7 +88,7 @@
       "anchorY": 0.92
     },
     "hero_brewing_2": {
-      "x": 314,
+      "x": 330,
       "y": 274,
       "w": 48,
       "h": 56,
@@ -96,7 +96,7 @@
       "anchorY": 0.92
     },
     "hero_brewing_3": {
-      "x": 364,
+      "x": 380,
       "y": 274,
       "w": 48,
       "h": 56,
@@ -104,7 +104,7 @@
       "anchorY": 0.92
     },
     "hero_cape_0": {
-      "x": 414,
+      "x": 430,
       "y": 274,
       "w": 48,
       "h": 56,
@@ -112,7 +112,7 @@
       "anchorY": 0.92
     },
     "hero_cape_1": {
-      "x": 464,
+      "x": 480,
       "y": 274,
       "w": 48,
       "h": 56,
@@ -120,7 +120,7 @@
       "anchorY": 0.92
     },
     "hero_cheesemaking_0": {
-      "x": 514,
+      "x": 530,
       "y": 274,
       "w": 48,
       "h": 56,
@@ -128,7 +128,7 @@
       "anchorY": 0.92
     },
     "hero_cheesemaking_1": {
-      "x": 564,
+      "x": 580,
       "y": 274,
       "w": 48,
       "h": 56,
@@ -136,7 +136,7 @@
       "anchorY": 0.92
     },
     "hero_cheesemaking_2": {
-      "x": 614,
+      "x": 630,
       "y": 274,
       "w": 48,
       "h": 56,
@@ -144,7 +144,7 @@
       "anchorY": 0.92
     },
     "hero_cheesemaking_3": {
-      "x": 664,
+      "x": 680,
       "y": 274,
       "w": 48,
       "h": 56,
@@ -152,7 +152,7 @@
       "anchorY": 0.92
     },
     "hero_cooking_0": {
-      "x": 714,
+      "x": 730,
       "y": 274,
       "w": 48,
       "h": 56,
@@ -160,7 +160,7 @@
       "anchorY": 0.92
     },
     "hero_cooking_1": {
-      "x": 764,
+      "x": 780,
       "y": 274,
       "w": 48,
       "h": 56,
@@ -168,7 +168,7 @@
       "anchorY": 0.92
     },
     "hero_cooking_2": {
-      "x": 814,
+      "x": 830,
       "y": 274,
       "w": 48,
       "h": 56,
@@ -176,7 +176,7 @@
       "anchorY": 0.92
     },
     "hero_cooking_3": {
-      "x": 864,
+      "x": 880,
       "y": 274,
       "w": 48,
       "h": 56,
@@ -184,7 +184,7 @@
       "anchorY": 0.92
     },
     "hero_crafting_0": {
-      "x": 914,
+      "x": 930,
       "y": 274,
       "w": 48,
       "h": 56,
@@ -192,472 +192,472 @@
       "anchorY": 0.92
     },
     "hero_crafting_1": {
-      "x": 964,
-      "y": 274,
+      "x": 2,
+      "y": 358,
       "w": 48,
       "h": 56,
       "anchorX": 0.5,
       "anchorY": 0.92
     },
     "hero_crafting_2": {
-      "x": 2,
-      "y": 354,
+      "x": 52,
+      "y": 358,
       "w": 48,
       "h": 56,
       "anchorX": 0.5,
       "anchorY": 0.92
     },
     "hero_crafting_3": {
-      "x": 52,
-      "y": 354,
+      "x": 102,
+      "y": 358,
       "w": 48,
       "h": 56,
       "anchorX": 0.5,
       "anchorY": 0.92
     },
     "hero_idle_0": {
-      "x": 102,
-      "y": 354,
+      "x": 152,
+      "y": 358,
       "w": 48,
       "h": 56,
       "anchorX": 0.5,
       "anchorY": 0.92
     },
     "hero_idle_1": {
-      "x": 152,
-      "y": 354,
+      "x": 202,
+      "y": 358,
       "w": 48,
       "h": 56,
       "anchorX": 0.5,
       "anchorY": 0.92
     },
     "hero_smithing_0": {
-      "x": 202,
-      "y": 354,
+      "x": 252,
+      "y": 358,
       "w": 48,
       "h": 56,
       "anchorX": 0.5,
       "anchorY": 0.92
     },
     "hero_smithing_1": {
-      "x": 252,
-      "y": 354,
+      "x": 302,
+      "y": 358,
       "w": 48,
       "h": 56,
       "anchorX": 0.5,
       "anchorY": 0.92
     },
     "hero_smithing_2": {
-      "x": 302,
-      "y": 354,
+      "x": 352,
+      "y": 358,
       "w": 48,
       "h": 56,
       "anchorX": 0.5,
       "anchorY": 0.92
     },
     "hero_smithing_3": {
-      "x": 352,
-      "y": 354,
+      "x": 402,
+      "y": 358,
       "w": 48,
       "h": 56,
       "anchorX": 0.5,
       "anchorY": 0.92
     },
     "hero_tailoring_0": {
-      "x": 402,
-      "y": 354,
+      "x": 452,
+      "y": 358,
       "w": 48,
       "h": 56,
       "anchorX": 0.5,
       "anchorY": 0.92
     },
     "hero_tailoring_1": {
-      "x": 452,
-      "y": 354,
+      "x": 502,
+      "y": 358,
       "w": 48,
       "h": 56,
       "anchorX": 0.5,
       "anchorY": 0.92
     },
     "hero_tailoring_2": {
-      "x": 502,
-      "y": 354,
+      "x": 552,
+      "y": 358,
       "w": 48,
       "h": 56,
       "anchorX": 0.5,
       "anchorY": 0.92
     },
     "hero_tailoring_3": {
-      "x": 552,
-      "y": 354,
+      "x": 602,
+      "y": 358,
       "w": 48,
       "h": 56,
       "anchorX": 0.5,
       "anchorY": 0.92
     },
     "hero_work_0": {
-      "x": 602,
-      "y": 354,
+      "x": 652,
+      "y": 358,
       "w": 48,
       "h": 56,
       "anchorX": 0.5,
       "anchorY": 0.92
     },
     "hero_work_1": {
-      "x": 652,
-      "y": 354,
+      "x": 702,
+      "y": 358,
       "w": 48,
       "h": 56,
       "anchorX": 0.5,
       "anchorY": 0.92
     },
     "hearth_fire_0": {
-      "x": 702,
-      "y": 354,
+      "x": 752,
+      "y": 358,
       "w": 48,
       "h": 46,
       "anchorX": 0.5,
       "anchorY": 0.9
     },
     "hearth_fire_1": {
-      "x": 752,
-      "y": 354,
+      "x": 802,
+      "y": 358,
       "w": 48,
       "h": 46,
       "anchorX": 0.5,
       "anchorY": 0.9
     },
     "burst_spark_0": {
-      "x": 802,
-      "y": 354,
+      "x": 852,
+      "y": 358,
       "w": 44,
       "h": 44,
       "anchorX": 0.5,
       "anchorY": 0.5
     },
     "burst_spark_1": {
-      "x": 848,
-      "y": 354,
+      "x": 898,
+      "y": 358,
       "w": 44,
       "h": 44,
       "anchorX": 0.5,
       "anchorY": 0.5
     },
     "burst_spark_2": {
-      "x": 894,
-      "y": 354,
+      "x": 944,
+      "y": 358,
       "w": 44,
       "h": 44,
       "anchorX": 0.5,
       "anchorY": 0.5
     },
     "burst_spark_3": {
-      "x": 940,
-      "y": 354,
+      "x": 2,
+      "y": 416,
       "w": 44,
       "h": 44,
       "anchorX": 0.5,
       "anchorY": 0.5
     },
     "cheese_azure": {
-      "x": 986,
-      "y": 354,
+      "x": 48,
+      "y": 416,
       "w": 36,
       "h": 30,
       "anchorX": 0.5,
       "anchorY": 0.85
     },
     "cheese_burble": {
-      "x": 2,
-      "y": 412,
+      "x": 86,
+      "y": 416,
       "w": 36,
       "h": 30,
       "anchorX": 0.5,
       "anchorY": 0.85
     },
     "cheese_crimson": {
-      "x": 40,
-      "y": 412,
+      "x": 124,
+      "y": 416,
       "w": 36,
       "h": 30,
       "anchorX": 0.5,
       "anchorY": 0.85
     },
     "cheese_eternal": {
-      "x": 78,
-      "y": 412,
+      "x": 162,
+      "y": 416,
       "w": 36,
       "h": 30,
       "anchorX": 0.5,
       "anchorY": 0.85
     },
     "cheese_holy": {
-      "x": 116,
-      "y": 412,
+      "x": 200,
+      "y": 416,
       "w": 36,
       "h": 30,
       "anchorX": 0.5,
       "anchorY": 0.85
     },
     "cheese_rainbow": {
-      "x": 154,
-      "y": 412,
+      "x": 238,
+      "y": 416,
       "w": 36,
       "h": 30,
       "anchorX": 0.5,
       "anchorY": 0.85
     },
     "cheese_standard": {
-      "x": 192,
-      "y": 412,
+      "x": 276,
+      "y": 416,
       "w": 36,
       "h": 30,
       "anchorX": 0.5,
       "anchorY": 0.85
     },
     "cheese_verdant": {
-      "x": 230,
-      "y": 412,
+      "x": 314,
+      "y": 416,
       "w": 36,
       "h": 30,
       "anchorX": 0.5,
       "anchorY": 0.85
     },
     "steam_puff": {
-      "x": 268,
-      "y": 412,
+      "x": 352,
+      "y": 416,
       "w": 16,
       "h": 16,
       "anchorX": 0.5,
       "anchorY": 0.5
     },
     "hero_shadow": {
-      "x": 286,
-      "y": 412,
+      "x": 370,
+      "y": 416,
       "w": 36,
       "h": 14,
       "anchorX": 0.5,
       "anchorY": 0.5
     },
     "spark_gold": {
-      "x": 324,
-      "y": 412,
+      "x": 408,
+      "y": 416,
       "w": 12,
       "h": 12,
       "anchorX": 0.5,
       "anchorY": 0.5
     },
     "spark_indigo": {
-      "x": 338,
-      "y": 412,
+      "x": 422,
+      "y": 416,
       "w": 12,
       "h": 12,
       "anchorX": 0.5,
       "anchorY": 0.5
     },
     "spark_jade": {
-      "x": 352,
-      "y": 412,
+      "x": 436,
+      "y": 416,
       "w": 12,
       "h": 12,
       "anchorX": 0.5,
       "anchorY": 0.5
     },
     "spark_orange": {
-      "x": 366,
-      "y": 412,
+      "x": 450,
+      "y": 416,
       "w": 12,
       "h": 12,
       "anchorX": 0.5,
       "anchorY": 0.5
     },
     "glyph_!": {
-      "x": 380,
-      "y": 412,
+      "x": 464,
+      "y": 416,
       "w": 7,
       "h": 9,
       "anchorX": 0.0,
       "anchorY": 0.0
     },
     "glyph_+": {
-      "x": 389,
-      "y": 412,
+      "x": 473,
+      "y": 416,
       "w": 7,
       "h": 9,
       "anchorX": 0.0,
       "anchorY": 0.0
     },
     "glyph_-": {
-      "x": 398,
-      "y": 412,
+      "x": 482,
+      "y": 416,
       "w": 7,
       "h": 9,
       "anchorX": 0.0,
       "anchorY": 0.0
     },
     "glyph_/": {
-      "x": 407,
-      "y": 412,
+      "x": 491,
+      "y": 416,
       "w": 7,
       "h": 9,
       "anchorX": 0.0,
       "anchorY": 0.0
     },
     "glyph_0": {
-      "x": 416,
-      "y": 412,
+      "x": 500,
+      "y": 416,
       "w": 7,
       "h": 9,
       "anchorX": 0.0,
       "anchorY": 0.0
     },
     "glyph_1": {
-      "x": 425,
-      "y": 412,
+      "x": 509,
+      "y": 416,
       "w": 7,
       "h": 9,
       "anchorX": 0.0,
       "anchorY": 0.0
     },
     "glyph_2": {
-      "x": 434,
-      "y": 412,
+      "x": 518,
+      "y": 416,
       "w": 7,
       "h": 9,
       "anchorX": 0.0,
       "anchorY": 0.0
     },
     "glyph_3": {
-      "x": 443,
-      "y": 412,
+      "x": 527,
+      "y": 416,
       "w": 7,
       "h": 9,
       "anchorX": 0.0,
       "anchorY": 0.0
     },
     "glyph_4": {
-      "x": 452,
-      "y": 412,
+      "x": 536,
+      "y": 416,
       "w": 7,
       "h": 9,
       "anchorX": 0.0,
       "anchorY": 0.0
     },
     "glyph_5": {
-      "x": 461,
-      "y": 412,
+      "x": 545,
+      "y": 416,
       "w": 7,
       "h": 9,
       "anchorX": 0.0,
       "anchorY": 0.0
     },
     "glyph_6": {
-      "x": 470,
-      "y": 412,
+      "x": 554,
+      "y": 416,
       "w": 7,
       "h": 9,
       "anchorX": 0.0,
       "anchorY": 0.0
     },
     "glyph_7": {
-      "x": 479,
-      "y": 412,
+      "x": 563,
+      "y": 416,
       "w": 7,
       "h": 9,
       "anchorX": 0.0,
       "anchorY": 0.0
     },
     "glyph_8": {
-      "x": 488,
-      "y": 412,
+      "x": 572,
+      "y": 416,
       "w": 7,
       "h": 9,
       "anchorX": 0.0,
       "anchorY": 0.0
     },
     "glyph_9": {
-      "x": 497,
-      "y": 412,
+      "x": 581,
+      "y": 416,
       "w": 7,
       "h": 9,
       "anchorX": 0.0,
       "anchorY": 0.0
     },
     "glyph_A": {
-      "x": 506,
-      "y": 412,
+      "x": 590,
+      "y": 416,
       "w": 7,
       "h": 9,
       "anchorX": 0.0,
       "anchorY": 0.0
     },
     "glyph_C": {
-      "x": 515,
-      "y": 412,
+      "x": 599,
+      "y": 416,
       "w": 7,
       "h": 9,
       "anchorX": 0.0,
       "anchorY": 0.0
     },
     "glyph_F": {
-      "x": 524,
-      "y": 412,
+      "x": 608,
+      "y": 416,
       "w": 7,
       "h": 9,
       "anchorX": 0.0,
       "anchorY": 0.0
     },
     "glyph_I": {
-      "x": 533,
-      "y": 412,
+      "x": 617,
+      "y": 416,
       "w": 7,
       "h": 9,
       "anchorX": 0.0,
       "anchorY": 0.0
     },
     "glyph_K": {
-      "x": 542,
-      "y": 412,
+      "x": 626,
+      "y": 416,
       "w": 7,
       "h": 9,
       "anchorX": 0.0,
       "anchorY": 0.0
     },
     "glyph_L": {
-      "x": 551,
-      "y": 412,
+      "x": 635,
+      "y": 416,
       "w": 7,
       "h": 9,
       "anchorX": 0.0,
       "anchorY": 0.0
     },
     "glyph_M": {
-      "x": 560,
-      "y": 412,
+      "x": 644,
+      "y": 416,
       "w": 7,
       "h": 9,
       "anchorX": 0.0,
       "anchorY": 0.0
     },
     "glyph_R": {
-      "x": 569,
-      "y": 412,
+      "x": 653,
+      "y": 416,
       "w": 7,
       "h": 9,
       "anchorX": 0.0,
       "anchorY": 0.0
     },
     "glyph_T": {
-      "x": 578,
-      "y": 412,
+      "x": 662,
+      "y": 416,
       "w": 7,
       "h": 9,
       "anchorX": 0.0,
       "anchorY": 0.0
     },
     "white_px": {
-      "x": 587,
-      "y": 412,
+      "x": 671,
+      "y": 416,
       "w": 4,
       "h": 4,
       "anchorX": 0.0,

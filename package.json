@@ -1,11 +1,12 @@
 {
   "name": "mwi-pixel-world",
-  "version": "0.12.0",
-  "description": "Milky Way Idle — Pixel World: Non-Destructive Header HUD De-Occlusion, Progressive Disclosure Buffs, Action Clear-Zone Framing & All 13 Skill Scenes",
+  "version": "0.13.0",
+  "description": "Milky Way Idle — Pixel World: Hi-Bit 48x64 Pre-Baked Paper-Doll Hero, 3-Stop Color-Ramp Equipment Shading, 5 Skill Choreographies & Detailed Workshop Stations",
   "type": "module",
   "private": true,
   "scripts": {
     "build:atlases": "python3 scripts/build-atlases.py",
+    "build:paperdoll": "python3 scripts/build_hero_paperdoll_atlas.py",
     "build:vfx": "python3 scripts/build_vfx_flipbooks.py",
     "typecheck": "tsc --noEmit",
     "build": "node build.mjs",

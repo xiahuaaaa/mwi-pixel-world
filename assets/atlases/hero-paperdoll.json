@@ -1,0 +1,275 @@
+{
+  "id": "hero-paperdoll",
+  "version": 1,
+  "image": "hero-paperdoll.webp",
+  "width": 402,
+  "height": 332,
+  "logicalWidth": 480,
+  "logicalHeight": 270,
+  "frames": {
+    "hero_base_f0": {
+      "x": 2,
+      "y": 2,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "hero_base_f1": {
+      "x": 52,
+      "y": 2,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "hero_base_f2": {
+      "x": 102,
+      "y": 2,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "hero_base_f3": {
+      "x": 152,
+      "y": 2,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_cape_f0": {
+      "x": 202,
+      "y": 2,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_cape_f1": {
+      "x": 252,
+      "y": 2,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_cape_f2": {
+      "x": 302,
+      "y": 2,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_cape_f3": {
+      "x": 352,
+      "y": 2,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_legs_f0": {
+      "x": 2,
+      "y": 68,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_legs_f1": {
+      "x": 52,
+      "y": 68,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_legs_f2": {
+      "x": 102,
+      "y": 68,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_legs_f3": {
+      "x": 152,
+      "y": 68,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_feet_f0": {
+      "x": 202,
+      "y": 68,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_feet_f1": {
+      "x": 252,
+      "y": 68,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_feet_f2": {
+      "x": 302,
+      "y": 68,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_feet_f3": {
+      "x": 352,
+      "y": 68,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_torso_plate_f0": {
+      "x": 2,
+      "y": 134,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_torso_plate_f1": {
+      "x": 52,
+      "y": 134,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_torso_plate_f2": {
+      "x": 102,
+      "y": 134,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_torso_plate_f3": {
+      "x": 152,
+      "y": 134,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_torso_robe_f0": {
+      "x": 202,
+      "y": 134,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_torso_robe_f1": {
+      "x": 252,
+      "y": 134,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_torso_robe_f2": {
+      "x": 302,
+      "y": 134,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_torso_robe_f3": {
+      "x": 352,
+      "y": 134,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_hands_f0": {
+      "x": 2,
+      "y": 200,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_hands_f1": {
+      "x": 52,
+      "y": 200,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_hands_f2": {
+      "x": 102,
+      "y": 200,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_hands_f3": {
+      "x": 152,
+      "y": 200,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_head_helm": {
+      "x": 202,
+      "y": 200,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_head_hood": {
+      "x": 252,
+      "y": 200,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_head_chef": {
+      "x": 302,
+      "y": 200,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_head_crown": {
+      "x": 352,
+      "y": 200,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    },
+    "layer_head_hat": {
+      "x": 2,
+      "y": 266,
+      "w": 48,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.92
+    }
+  }
+}

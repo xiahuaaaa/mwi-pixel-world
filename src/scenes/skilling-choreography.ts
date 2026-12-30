@@ -1,5 +1,5 @@
 import type { ItemPixelAtlas } from '../assets/item-pixel-atlas.ts';
-import type { AlchemyMode, EnhancingOutcome, LabyrinthTelemetry, MaterialTier } from '../core/state-mirror.ts';
+import type { AlchemyMode, EnhancingOutcome, IslandZone, LabyrinthTelemetry, MaterialTier } from '../core/state-mirror.ts';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH, type WebGL2SpriteBatcher } from '../render/webgl2-batcher.ts';
 import type { SecondaryAtlasBinding } from './scene-registry.ts';
 
@@ -198,6 +198,123 @@ export function resolveSkillingPalette(
   return MATERIAL_TIER_PALETTES[tier];
 }
 
+export type SkillChoreographyId =
+  | 'pour_stir'
+  | 'toss_cook'
+  | 'weave_stitch'
+  | 'carve_craft'
+  | 'strike_forge'
+  | 'press_cheese'
+  | 'channel_cast'
+  | 'idle';
+
+export interface ChoreographyPose {
+  readonly choreography: SkillChoreographyId;
+  readonly frameIndex: 0 | 1 | 2 | 3;
+  readonly capeLagFrame: 0 | 1 | 2 | 3;
+  readonly bodyOffsetX: number;
+  readonly bodyOffsetY: number;
+  readonly toolOffsetX: number;
+  readonly toolOffsetY: number;
+  readonly offHandOffsetX: number;
+  readonly offHandOffsetY: number;
+  readonly allowPropShake: boolean;
+  readonly allowImpactSparks: boolean;
+}
+
+/**
+ * Resolves the distinct skill-specific action choreography for any MWI zone:
+ * - `brewing` / `alchemy` -> `'pour_stir'` (smooth teapot/alembic pour & figure-8 stir, ZERO hammering!)
+ * - `cooking` -> `'toss_cook'` (rhythmic upward pan-toss flicks)
+ * - `tailoring` -> `'weave_stitch'` (horizontal shuttle-weaving & needle oscillation)
+ * - `crafting` -> `'carve_craft'` (controlled diagonal chiseling/planing strokes)
+ * - `cheesesmithing` -> `'press_cheese'` (cheese) or `'strike_forge'` (gear)
+ * - `enhancing` -> `'channel_cast'` (raised-hand arcane channeling)
+ * - `woodcutting` / `combat` / `milking` / `foraging` -> `'strike_forge'`
+ */
+const CHOREOGRAPHY_BY_ZONE: Readonly<Partial<Record<IslandZone, SkillChoreographyId>>> = {
+  brewing: 'pour_stir', alchemy: 'pour_stir', cooking: 'toss_cook',
+  tailoring: 'weave_stitch', crafting: 'carve_craft', enhancing: 'channel_cast',
+  woodcutting: 'strike_forge', combat: 'strike_forge', milking: 'strike_forge', foraging: 'strike_forge',
+};
+
+export function resolveSkillChoreography(
+  zone: IslandZone,
+  opts?: { readonly isCheesePress?: boolean },
+): SkillChoreographyId {
+  if (zone === 'cheesesmithing') return opts?.isCheesePress ? 'press_cheese' : 'strike_forge';
+  return CHOREOGRAPHY_BY_ZONE[zone] ?? 'idle';
+}
+
+const mkPose = (
+  choreography: SkillChoreographyId,
+  frameIndex: 0 | 1 | 2 | 3,
+  bodyOffsetX: number,
+  toolOffsetX: number,
+  toolOffsetY: number,
+  offHandOffsetX = 0,
+  offHandOffsetY = 0,
+  allowPropShake = false,
+  allowImpactSparks = false,
+): ChoreographyPose => ({
+  choreography,
+  frameIndex,
+  capeLagFrame: ((frameIndex + 3) % 4) as 0 | 1 | 2 | 3,
+  bodyOffsetX,
+  bodyOffsetY: 0,
+  toolOffsetX,
+  toolOffsetY,
+  offHandOffsetX,
+  offHandOffsetY,
+  allowPropShake,
+  allowImpactSparks,
+});
+
+export function sampleChoreographyPose(
+  choreography: SkillChoreographyId,
+  elapsed: number,
+  cycle: ActionCycleSample,
+  isActing: boolean,
+): ChoreographyPose {
+  if (!isActing || choreography === 'idle') {
+    const bf: 0 | 1 = Math.floor(elapsed * 2.2) % 2 === 0 ? 0 : 1;
+    return mkPose('idle', bf, 0, 0, Math.round(Math.sin(elapsed * 2.4)));
+  }
+  const f = cycle.frameIndex;
+  switch (choreography) {
+    case 'pour_stir': {
+      const pf: 2 | 3 = Math.sin(elapsed * 2.6) > 0.15 ? 2 : 3;
+      return mkPose(choreography, pf, 1, Math.round(Math.sin(elapsed * 3.0) * 4) + 3, Math.round(Math.sin(elapsed * 6.0) * 2) - 2, 0, Math.round(Math.cos(elapsed * 3.0)));
+    }
+    case 'toss_cook': {
+      const fl = Math.max(0, Math.sin(elapsed * 5.2));
+      const cf: 1 | 2 | 3 = fl > 0.55 ? 1 : fl > 0.1 ? 2 : 3;
+      return mkPose(choreography, cf, fl > 0.55 ? 1 : 0, Math.round(Math.cos(elapsed * 5.2) * 2) + 2, -Math.round(fl * 7), 0, -Math.round(fl * 2));
+    }
+    case 'weave_stitch': {
+      const o = Math.sin(elapsed * 5.8);
+      const wf: 0 | 2 | 3 = o > 0.35 ? 2 : o < -0.35 ? 0 : 3;
+      return mkPose(choreography, wf, Math.round(o), Math.round(o * 6) + 2, Math.round(Math.cos(elapsed * 2.9) * 2) - 1, Math.round(-o * 2));
+    }
+    case 'carve_craft': {
+      const s = Math.sin(elapsed * 5.4);
+      const kf: 1 | 2 | 3 = s > 0.25 ? 2 : s < -0.4 ? 1 : 3;
+      return mkPose(choreography, kf, s > 0.25 ? 2 : 0, Math.round(s * 5) + 2, Math.round(s * 3), 1, 0, true, true);
+    }
+    case 'press_cheese': {
+      const p = Math.sin(elapsed * 3.0);
+      const qf: 0 | 1 | 2 = p > 0.2 ? 2 : p < -0.3 ? 1 : 0;
+      return mkPose(choreography, qf, p > 0.2 ? 1 : 0, 2, Math.round(p * 4), 0, Math.round(p * 2));
+    }
+    case 'channel_cast': {
+      const p = Math.sin(elapsed * 4.2);
+      return mkPose(choreography, p > 0 ? 1 : 3, 0, 3, -6 + Math.round(p * 2), -1, -4 + Math.round(Math.cos(elapsed * 4.2) * 2));
+    }
+    default:
+      return mkPose('strike_forge', f, cycle.lungeX, f === 1 ? -3 : f === 2 ? 6 : f === 3 ? 4 : 1, f === 1 ? -7 : f === 2 ? 3 : f === 3 ? 2 : 0, f === 2 ? -1 : 0, f === 1 ? -1 : 0, true, true);
+  }
+}
+
 export type ActionStage = 'idle' | 'windup' | 'work' | 'impact' | 'collect';
 export interface ActionCycleSample {
   readonly stage: ActionStage;
@@ -280,23 +397,43 @@ export function drawWorkstationItem(
     readonly flashBoost?: number;
     readonly glowColor?: RGB;
     readonly size?: number;
+    /** When true (default for tables/trays), rests with subtle contact shadow and minimal bounce. */
+    readonly grounded?: boolean;
   },
 ): boolean {
   if (!itemAtlas || !itemHrid) return false;
   const slot = itemAtlas.requestItem(itemHrid);
   if (!slot) return false;
 
-  const sz = opts.size ?? 22;
-  const bob = Math.round(Math.sin(opts.elapsed * 3.6) * 1.5) + (opts.isImpact ? -2 : 0);
+  const sz = opts.size ?? 20;
+  const grounded = opts.grounded ?? false;
+  const bob = grounded
+    ? (opts.isImpact ? -1 : 0)
+    : Math.round(Math.sin(opts.elapsed * 3.6) * 1.5) + (opts.isImpact ? -2 : 0);
   const cx = Math.round(opts.x);
   const cy = Math.round(opts.y + bob);
   const boost = opts.flashBoost ?? 1;
   const charge = Math.min(1, Math.max(0, opts.progress));
   const glow = opts.glowColor ?? slot.palette.highlight;
 
+  // Subtle contact shadow underneath grounded workstation items (serving tray / plate / mat)
+  if (grounded) {
+    batcher.drawRect(
+      cx - Math.floor(sz * 0.42),
+      Math.round(opts.y + Math.floor(sz * 0.36)),
+      Math.max(8, Math.round(sz * 0.84)),
+      3,
+      0.06,
+      0.05,
+      0.10,
+      0.42,
+    );
+  }
+
   // Subtle progress charge glow behind the pixelized item
   if (charge > 0.04 || boost > 1.05) {
-    const a = Math.min(0.55, 0.14 + charge * 0.28 + (boost - 1) * 0.45);
+    const baseGlow = grounded ? 0.08 : 0.14;
+    const a = Math.min(grounded ? 0.34 : 0.55, baseGlow + charge * (grounded ? 0.18 : 0.28) + (boost - 1) * 0.38);
     batcher.drawRect(cx - Math.floor(sz / 2) - 2, cy - Math.floor(sz / 2) - 2, sz + 4, sz + 4, glow[0], glow[1], glow[2], a, true);
   }
 

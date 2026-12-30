@@ -346,14 +346,15 @@ test('Phase 5 Gate 4: Upgraded v3 skilling atlases (<= 120 KB each, 8 official c
       `Expected ${spec.id}.webp <= 120 KB, got ${(webpBytes / 1024).toFixed(1)} KB`,
     );
 
+    const expectedVer = spec.id === 'indoor-workshop' ? 4 : 3;
     const manifest = JSON.parse(readFileSync(jsonPath, 'utf8'));
-    assert.equal(manifest.version, 3, `${spec.id} manifest version must be 3`);
-    assert.equal(ATLAS_SCHEMA_VERSIONS[spec.id], 3);
+    assert.equal(manifest.version, expectedVer, `${spec.id} manifest version must be ${expectedVer}`);
+    assert.equal(ATLAS_SCHEMA_VERSIONS[spec.id], expectedVer);
     assert.equal(isManifestCompatible(spec.id, manifest), true);
     assert.ok((ATLAS_REQUIRED_FRAMES[spec.id]?.length ?? 0) >= 4);
 
-    // Reject stale v2 and v1 records
-    assert.equal(isManifestCompatible(spec.id, { ...manifest, version: 2 }), false);
+    // Reject stale v2 and v1 records (and v3 for v4 indoor-workshop)
+    assert.equal(isManifestCompatible(spec.id, { ...manifest, version: expectedVer - 1 }), false);
     assert.equal(isManifestCompatible(spec.id, { ...manifest, version: 1 }), false);
 
     for (const prefix of [...spec.tools, ...spec.bursts]) {
@@ -366,7 +367,7 @@ test('Phase 5 Gate 4: Upgraded v3 skilling atlases (<= 120 KB each, 8 official c
     }
   }
 
-  // Verify AtlasCache fetches with ?v=3 cache-busting
+  // Verify AtlasCache fetches with ?v=4 cache-busting for indoor-workshop
   const prevFetch = globalThis.fetch;
   const prevCreateImageBitmap = globalThis.createImageBitmap;
   const fetchedUrls = [];
@@ -385,17 +386,17 @@ test('Phase 5 Gate 4: Upgraded v3 skilling atlases (<= 120 KB each, 8 official c
 
     const cache = new AtlasCache({ baseUrl: 'https://cdn.example.test/atlases' });
     const loaded = await cache.loadAtlas('indoor-workshop', {
-      expectedVersion: 3,
+      expectedVersion: 4,
       requiredFrames: ['hero_cheesemaking_0', 'station_cheese_press', 'cheese_burble', 'cheese_eternal'],
     });
-    assert.equal(loaded.manifest.version, 3);
+    assert.equal(loaded.manifest.version, 4);
     assert.ok(
-      fetchedUrls.some((u) => u.includes('indoor-workshop.json?v=3')),
-      `Expected cache-busted ?v=3 manifest fetch, got: ${fetchedUrls.join(', ')}`,
+      fetchedUrls.some((u) => u.includes('indoor-workshop.json?v=4')),
+      `Expected cache-busted ?v=4 manifest fetch, got: ${fetchedUrls.join(', ')}`,
     );
     assert.ok(
-      fetchedUrls.some((u) => u.includes('indoor-workshop.webp?v=3')),
-      `Expected cache-busted ?v=3 webp fetch, got: ${fetchedUrls.join(', ')}`,
+      fetchedUrls.some((u) => u.includes('indoor-workshop.webp?v=4')),
+      `Expected cache-busted ?v=4 webp fetch, got: ${fetchedUrls.join(', ')}`,
     );
   } finally {
     globalThis.fetch = prevFetch;
