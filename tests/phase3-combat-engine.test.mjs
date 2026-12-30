@@ -23,7 +23,9 @@ import {
 import {
   ALL_COMBAT_STYLES,
   BossArenaScene,
+  COMBAT_UNIT_BAR_WIDTH,
   buildActorUiExclusionBoxes,
+  computeCombatUnitBarLayout,
   computeFormationSlots,
   getBackdropFrameForArchetype,
   getHeroSpritePrefixForStyle,
@@ -737,4 +739,155 @@ test('Hotfix v0.6.1 Fix 3: Real MWI DOM ProgressBar_text (缠绕, 快速治疗�
   assert.equal(snap2.combat.allies[0].castingAbilityName, '自动攻击');
   assert.equal(snap2.combat.allies[0].combatStyle, 'magic_nature');
   assert.equal(snap2.combat.allies[1].combatStyle, 'magic_nature');
+});
+
+test('v0.13.1 Combat HUD: ALL unit HP, MP & cast bars render cleanly below each actor foot Y (barY > actorFootY)', () => {
+  // 1. Verify layout helper across all 1v1..5v5 formations and bottom clamping
+  for (let count = 1; count <= 5; count++) {
+    for (const side of ['ally', 'enemy']) {
+      for (const slot of computeFormationSlots(count, side)) {
+        const layout = computeCombatUnitBarLayout(slot);
+        assert.equal(layout.width, COMBAT_UNIT_BAR_WIDTH);
+        assert.equal(layout.x, Math.round(slot.x - COMBAT_UNIT_BAR_WIDTH / 2));
+        assert.equal(layout.barY, Math.round(slot.y + 4));
+        assert.ok(
+          layout.barY > slot.y,
+          `Expected ${side} barY (${layout.barY}) > actorFootY (${slot.y})`,
+        );
+        assert.ok(layout.barY <= 260, `Expected barY (${layout.barY}) clamped <= LOGICAL_HEIGHT - 10`);
+        assert.equal(layout.hpY, layout.barY);
+        assert.ok(layout.mpY > layout.hpY, 'MP bar must sit below HP bar');
+        assert.ok(layout.castY > layout.mpY, 'Cast bar must stack cleanly below MP bar');
+      }
+    }
+  }
+  // Verify clamping near bottom edge
+  const clamped = computeCombatUnitBarLayout({ x: 240, y: 266 });
+  assert.equal(clamped.barY, 260);
+  assert.equal(clamped.castY + 2, 270);
+
+  // 2. Render BossArenaScene with a recording mock batcher and verify actual drawRect calls
+  const rects = [];
+  const mockBatcher = {
+    drawSprite() {},
+    drawRect(x, y, w, h, r, g, b, a) {
+      rects.push({ x, y, w, h, r, g, b, a });
+    },
+    drawArenaShaderFx() {},
+    flushAlpha() {},
+    flushAdditive() {},
+    flushItems() {},
+    getActiveTexture() {
+      return null;
+    },
+    bindAtlas() {},
+  };
+
+  const allies = [
+    {
+      id: 'ally_0',
+      name: 'HeroOne',
+      isAlly: true,
+      hp: 1800,
+      maxHp: 2000,
+      mp: 900,
+      maxMp: 1200,
+      alive: true,
+      monsterId: null,
+      combatStyle: 'slash',
+      weaponTier: 'radiant',
+      castingAbilityName: '缠绕',
+      castProgress: 0.65,
+      castSeq: 1,
+    },
+    {
+      id: 'ally_1',
+      name: 'HeroTwo',
+      isAlly: true,
+      hp: 1400,
+      maxHp: 2000,
+      mp: 600,
+      maxMp: 1000,
+      alive: true,
+      monsterId: null,
+      combatStyle: 'magic_nature',
+      weaponTier: 'celestial',
+      castingAbilityName: null,
+      castProgress: 0,
+      castSeq: 0,
+    },
+  ];
+  const enemies = [
+    {
+      id: 'enemy_0',
+      name: 'Granite Golem',
+      isAlly: false,
+      hp: 3200,
+      maxHp: 5000,
+      mp: 500,
+      maxMp: 1000,
+      alive: true,
+      monsterId: 'granite_golem',
+      combatStyle: 'smash',
+      weaponTier: 'novice',
+      castingAbilityName: '地震',
+      castProgress: 0.5,
+      castSeq: 1,
+    },
+  ];
+
+  const scene = new BossArenaScene();
+  const combatState = {
+    ...INITIAL_MIRROR_STATE,
+    zone: 'combat',
+    actionHrid: '/actions/combat/golem_cave',
+    combat: {
+      ...INITIAL_MIRROR_STATE.combat,
+      combatZoneId: 'golem_cave',
+      allies,
+      enemies,
+    },
+  };
+  scene.render(mockBatcher, null, combatState);
+
+  const allySlots = computeFormationSlots(allies.length, 'ally');
+  const enemySlots = computeFormationSlots(enemies.length, 'enemy');
+  const unitPairs = [
+    ...allies.map((actor, i) => ({ actor, slot: allySlots[i] })),
+    ...enemies.map((actor, i) => ({ actor, slot: enemySlots[i] })),
+  ];
+
+  for (const { actor, slot } of unitPairs) {
+    const expectedX = Math.round(slot.x - COMBAT_UNIT_BAR_WIDTH / 2);
+    const expectedBarY = Math.round(slot.y + 4);
+
+    // HP track (w=36, h=4) rendered below actor's feet
+    const hpTrack = rects.find(
+      (rc) => rc.x === expectedX && rc.w === COMBAT_UNIT_BAR_WIDTH && rc.h === 4 && rc.y === expectedBarY,
+    );
+    assert.ok(hpTrack, `Expected HP bar track for ${actor.id} at (${expectedX}, ${expectedBarY})`);
+    assert.ok(hpTrack.y > slot.y, `Expected HP bar y (${hpTrack.y}) > actorFootY (${slot.y})`);
+
+    // MP track (w=36, h=2) rendered below HP bar
+    const mpTrack = rects.find(
+      (rc) => rc.x === expectedX && rc.w === COMBAT_UNIT_BAR_WIDTH && rc.h === 2 && rc.y === expectedBarY + 5,
+    );
+    assert.ok(mpTrack, `Expected MP bar track for ${actor.id} at (${expectedX}, ${expectedBarY + 5})`);
+    assert.ok(mpTrack.y > hpTrack.y, `Expected MP bar y (${mpTrack.y}) > HP bar y (${hpTrack.y})`);
+
+    // No overhead HP bar at old slot.y - 53
+    const oldOverhead = rects.find(
+      (rc) => rc.x === expectedX && rc.w === COMBAT_UNIT_BAR_WIDTH && rc.y === Math.round(slot.y - 53),
+    );
+    assert.equal(oldOverhead, undefined, `Actor ${actor.id} must NOT render overhead bar at y=${slot.y - 53}`);
+
+    // If casting, cast bar must stack below MP bar
+    if (actor.castingAbilityName && actor.castProgress > 0.02) {
+      const castTrack = rects.find(
+        (rc) => rc.x === expectedX && rc.w === COMBAT_UNIT_BAR_WIDTH && rc.h === 2 && rc.y === expectedBarY + 8,
+      );
+      assert.ok(castTrack, `Expected cast bar for ${actor.id} at (${expectedX}, ${expectedBarY + 8})`);
+      assert.ok(castTrack.y > mpTrack.y, `Expected cast bar y (${castTrack.y}) > MP bar y (${mpTrack.y})`);
+    }
+  }
 });
