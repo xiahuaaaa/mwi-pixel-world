@@ -179,7 +179,7 @@ export function resolveFloatingTextPosition(opts: {
     return false;
   };
 
-  // Candidate positions: dedicated center impact corridor & upper-mid clear lane first
+  // Candidate positions: dedicated center impact corridor & mid-lower Banner-safe lane first
   const corridorX = 238;
   const candidateXs = [
     corridorX,
@@ -187,17 +187,16 @@ export function resolveFloatingTextPosition(opts: {
     corridorX + 10,
     Math.max(54, Math.min(426, Math.round(opts.preferX))),
   ];
+  const clampedPreferY = Math.max(124, Math.min(192, Math.round(opts.preferY)));
   const candidateYs = [
-    Math.max(42, Math.min(138, Math.round(opts.preferY))),
-    92,
-    76,
-    108,
-    60,
-    124,
-    46,
-    140,
-    34,
+    clampedPreferY,
     154,
+    168,
+    140,
+    180,
+    128,
+    190,
+    118,
   ];
 
   for (const cy of candidateYs) {
@@ -208,10 +207,10 @@ export function resolveFloatingTextPosition(opts: {
     }
   }
 
-  // Fallback: stack cleanly in the center corridor
+  // Fallback: stack cleanly in the center corridor within the Banner-visible safe band
   return {
     x: corridorX,
-    y: Math.max(36, 62 + (opts.existing.length % 5) * 15),
+    y: Math.min(190, 126 + (opts.existing.length % 5) * 15),
   };
 }
 
@@ -629,7 +628,7 @@ export class BossArenaScene implements SceneInstance {
         this.pushFloatingDamage({
           text: `+${Math.round(ev.amount)}`,
           preferX: fromSlot.x,
-          preferY: fromSlot.y - 62,
+          preferY: Math.max(134, Math.min(184, fromSlot.y - 34)),
           r: 0.34,
           g: 0.98,
           b: 0.56,
@@ -710,7 +709,7 @@ export class BossArenaScene implements SceneInstance {
       this.pushFloatingDamage({
         text: isCrit ? `CRIT ${Math.round(ev.amount)}!` : `-${Math.round(ev.amount)}`,
         preferX: 238,
-        preferY: 88,
+        preferY: 152,
         r: isCrit ? CRIT_DIGITS_COLOR[0] : ev.isAlly ? 0.96 : 1.0,
         g: isCrit ? CRIT_DIGITS_COLOR[1] : ev.isAlly ? 0.98 : 0.42,
         b: isCrit ? CRIT_DIGITS_COLOR[2] : ev.isAlly ? 0.92 : 0.48,
@@ -746,7 +745,7 @@ export class BossArenaScene implements SceneInstance {
       text: opts.text,
       x: pos.x,
       y: pos.y,
-      vy: opts.isCrit ? -17 : -14,
+      vy: opts.isCrit ? -12 : -10,
       life: 0,
       maxLife: opts.maxLife,
       r: opts.r,
@@ -871,7 +870,7 @@ export class BossArenaScene implements SceneInstance {
       this.pushFloatingDamage({
         text,
         preferX: this.lastExclusionBoxes.length > 0 ? 238 : this.bossBaseX - 18,
-        preferY: this.lastExclusionBoxes.length > 0 ? 74 : this.bossBaseY - 78,
+        preferY: this.lastExclusionBoxes.length > 0 ? 148 : Math.max(136, this.bossBaseY - 42),
         r: ev.isCrit ? CRIT_DIGITS_COLOR[0] : 0.96,
         g: ev.isCrit ? CRIT_DIGITS_COLOR[1] : 0.96,
         b: ev.isCrit ? CRIT_DIGITS_COLOR[2] : 1.0,
@@ -911,7 +910,7 @@ export class BossArenaScene implements SceneInstance {
       this.pushFloatingDamage({
         text,
         preferX: this.lastExclusionBoxes.length > 0 ? 228 : this.playerBaseX - 6,
-        preferY: this.lastExclusionBoxes.length > 0 ? 106 : this.playerBaseY - 52,
+        preferY: this.lastExclusionBoxes.length > 0 ? 166 : Math.max(146, this.playerBaseY - 28),
         r: 1.0,
         g: 0.38,
         b: 0.48,
@@ -1533,7 +1532,7 @@ export class BossArenaScene implements SceneInstance {
     }
 
     // 7. Floating Damage Glyphs + Fallback Melee Slash Arc & Sparks (on primary atlas)
-    this.drawFloatingDamageNumbers(batcher, shakeX, shakeY);
+    this.drawFloatingDamageNumbers(batcher, shakeX, shakeY, bannerMode);
     batcher.flushAlpha();
 
     const primaryStyle = allies[0]?.combatStyle ?? 'slash';
@@ -1953,6 +1952,7 @@ export class BossArenaScene implements SceneInstance {
     batcher: WebGL2SpriteBatcher,
     shakeX: number,
     shakeY: number,
+    bannerMode = false,
   ): void {
     for (const f of this.floatingNumbers) {
       const alpha = Math.min(1, Math.max(0, 1 - Math.pow(f.life / f.maxLife, 2)));
@@ -1962,7 +1962,8 @@ export class BossArenaScene implements SceneInstance {
           : f.scale;
       const step = 6 * drawScale;
       let cursorX = Math.round(f.x - (f.text.length * step) / 2) + shakeX;
-      const py = Math.round(f.y) + shakeY;
+      const rawPy = Math.round(f.y) + shakeY;
+      const py = bannerMode ? Math.max(118, Math.min(194, rawPy)) : rawPy;
       const badgeCol = f.badgeColor ?? CRIT_BADGE_COLOR;
 
       for (let i = 0; i < f.text.length; i++) {
