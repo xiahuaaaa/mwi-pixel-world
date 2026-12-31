@@ -21,7 +21,7 @@ import {
 } from '../src/scenes/ability-vfx.ts';
 import { SceneManager } from '../src/scenes/scene-manager.ts';
 
-test('Phase 4 Gate 1: All 32 flipbook archetypes (12 core + 7 auto-attacks + 13 melee abilities) exist in vfx-flipbooks.json v3 and vfx-flipbooks.webp <= 150 KB', () => {
+test('Phase 4 Gate 1: All 40 flipbook archetypes (12 core + 7 auto-attacks + 13 melee + 8 ranged abilities) exist in vfx-flipbooks.json v4 and vfx-flipbooks.webp <= 150 KB', () => {
   const webpPath = resolve(process.cwd(), 'assets/atlases/vfx-flipbooks.webp');
   const jsonPath = resolve(process.cwd(), 'assets/atlases/vfx-flipbooks.json');
 
@@ -33,11 +33,11 @@ test('Phase 4 Gate 1: All 32 flipbook archetypes (12 core + 7 auto-attacks + 13 
 
   const manifest = JSON.parse(readFileSync(jsonPath, 'utf8'));
   assert.equal(manifest.id, 'vfx-flipbooks');
-  assert.equal(manifest.version, 3);
+  assert.equal(manifest.version, 4);
   assert.equal(manifest.logicalWidth, 480);
   assert.equal(manifest.logicalHeight, 270);
-  assert.equal(ALL_VFX_FLIPBOOKS.length, 32);
-  assert.equal(ATLAS_SCHEMA_VERSIONS['vfx-flipbooks'], 3);
+  assert.equal(ALL_VFX_FLIPBOOKS.length, 40);
+  assert.equal(ATLAS_SCHEMA_VERSIONS['vfx-flipbooks'], 4);
   assert.ok(ATLAS_REQUIRED_FRAMES['vfx-flipbooks']?.length >= 12);
   assert.equal(isManifestCompatible('vfx-flipbooks', manifest), true);
 
@@ -75,7 +75,7 @@ test('Phase 4 Gate 2: Canonical MWI abilities (EN & CN) map to exact flipbook ar
     ['frost_nova', 'vfx_frost_nova', 2],
     ['water_strike', 'vfx_frost_nova', 2],
     ['blizzard', 'vfx_frost_nova', 3],
-    ['rain_of_arrows', 'vfx_arrow_barrage', 2],
+    ['volley', 'vfx_arrow_barrage', 2],
     ['smite', 'vfx_lightning_rift', 2],
     ['starfall', 'vfx_void_vortex', 3],
     ['hit_spark', 'vfx_hit_spark', 1],

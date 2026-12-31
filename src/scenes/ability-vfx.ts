@@ -81,7 +81,15 @@ export type VfxFlipbookArchetype =
   | 'vfx_ab_sweep'
   | 'vfx_ab_stunning_blow'
   | 'vfx_ab_fracturing_impact'
-  | 'vfx_ab_shield_bash';
+  | 'vfx_ab_shield_bash'
+  | 'vfx_ab_quick_shot'
+  | 'vfx_ab_aqua_arrow'
+  | 'vfx_ab_flame_arrow'
+  | 'vfx_ab_rain_of_arrows'
+  | 'vfx_ab_silencing_shot'
+  | 'vfx_ab_steady_shot'
+  | 'vfx_ab_pestilent_shot'
+  | 'vfx_ab_penetrating_shot';
 
 export const ALL_AUTO_ATTACK_FLIPBOOKS: readonly VfxFlipbookArchetype[] = Object.freeze([
   'vfx_auto_stab',
@@ -109,8 +117,20 @@ export const ALL_MELEE_ABILITY_FLIPBOOKS: readonly VfxFlipbookArchetype[] = Obje
   'vfx_ab_shield_bash',
 ]);
 
+export const ALL_RANGED_ABILITY_FLIPBOOKS: readonly VfxFlipbookArchetype[] = Object.freeze([
+  'vfx_ab_quick_shot',
+  'vfx_ab_aqua_arrow',
+  'vfx_ab_flame_arrow',
+  'vfx_ab_rain_of_arrows',
+  'vfx_ab_silencing_shot',
+  'vfx_ab_steady_shot',
+  'vfx_ab_pestilent_shot',
+  'vfx_ab_penetrating_shot',
+]);
+
 const AUTO_ATTACK_FLIPBOOKS = new Set<VfxFlipbookArchetype>(ALL_AUTO_ATTACK_FLIPBOOKS);
 const MELEE_ABILITY_FLIPBOOKS = new Set<VfxFlipbookArchetype>(ALL_MELEE_ABILITY_FLIPBOOKS);
+const RANGED_ABILITY_FLIPBOOKS = new Set<VfxFlipbookArchetype>(ALL_RANGED_ABILITY_FLIPBOOKS);
 
 export const ALL_VFX_FLIPBOOKS: readonly VfxFlipbookArchetype[] = Object.freeze([
   'vfx_vine_eruption',
@@ -127,6 +147,7 @@ export const ALL_VFX_FLIPBOOKS: readonly VfxFlipbookArchetype[] = Object.freeze(
   'vfx_hit_spark',
   ...ALL_AUTO_ATTACK_FLIPBOOKS,
   ...ALL_MELEE_ABILITY_FLIPBOOKS,
+  ...ALL_RANGED_ABILITY_FLIPBOOKS,
 ]);
 
 export type VfxTier = 1 | 2 | 3;
@@ -172,6 +193,14 @@ export const VFX_FLIPBOOK_META: Readonly<
   vfx_ab_stunning_blow: { frameCount: 8, fps: 14 },
   vfx_ab_fracturing_impact: { frameCount: 8, fps: 14 },
   vfx_ab_shield_bash: { frameCount: 8, fps: 14 },
+  vfx_ab_quick_shot: { frameCount: 8, fps: 14 },
+  vfx_ab_aqua_arrow: { frameCount: 8, fps: 14 },
+  vfx_ab_flame_arrow: { frameCount: 8, fps: 14 },
+  vfx_ab_rain_of_arrows: { frameCount: 8, fps: 14 },
+  vfx_ab_silencing_shot: { frameCount: 8, fps: 14 },
+  vfx_ab_steady_shot: { frameCount: 8, fps: 14 },
+  vfx_ab_pestilent_shot: { frameCount: 8, fps: 14 },
+  vfx_ab_penetrating_shot: { frameCount: 8, fps: 14 },
 });
 
 export function getAutoAttackFlipbookForStyle(
@@ -206,6 +235,7 @@ const BOLD_AOE_FLIPBOOKS = new Set<VfxFlipbookArchetype>([
   'vfx_ab_crippling_slash',
   'vfx_ab_sweep',
   'vfx_ab_fracturing_impact',
+  'vfx_ab_rain_of_arrows',
 ]);
 
 /**
@@ -321,7 +351,8 @@ export function normalizeAbilityHridKey(abilityNameOrHrid: string): string {
 }
 
 /**
- * 1:1 Data-Driven Ability HRID -> Unique Flipbook Spec registry (Batch 1: 13 Melee Abilities).
+ * 1:1 Data-Driven Ability HRID -> Unique Flipbook Spec registry
+ * (Batch 1: 13 Melee Abilities, Batch 2: 8 Ranged Abilities).
  */
 export const ABILITY_HRID_VFX_MAP: Readonly<Record<string, AbilityVfxSpec>> = Object.freeze({
   // Stab (4)
@@ -340,6 +371,15 @@ export const ABILITY_HRID_VFX_MAP: Readonly<Record<string, AbilityVfxSpec>> = Ob
   stunning_blow: makeSpec('shockwave_aoe', 'vfx_ab_stunning_blow', 2, [0.98, 0.80, 0.08], [1.0, 0.98, 0.76], 0.94),
   fracturing_impact: makeSpec('shockwave_aoe', 'vfx_ab_fracturing_impact', 2, [0.92, 0.35, 0.05], [0.98, 0.75, 0.14], 0.96, false, true),
   shield_bash: makeSpec('slash_flurry', 'vfx_ab_shield_bash', 2, [0.38, 0.65, 0.98], [0.99, 0.88, 0.28], 0.90),
+  // Ranged (8)
+  quick_shot: makeSpec('projectile_volley', 'vfx_ab_quick_shot', 2, [0.29, 0.87, 0.50], [0.99, 0.88, 0.28], 0.86),
+  aqua_arrow: makeSpec('projectile_volley', 'vfx_ab_aqua_arrow', 2, [0.22, 0.74, 0.97], [0.65, 0.95, 0.99], 0.90),
+  flame_arrow: makeSpec('projectile_volley', 'vfx_ab_flame_arrow', 2, [0.98, 0.45, 0.09], [0.99, 0.88, 0.28], 0.90),
+  rain_of_arrows: makeSpec('sky_fall', 'vfx_ab_rain_of_arrows', 2, [0.38, 0.65, 0.98], [0.99, 0.88, 0.28], 0.96, false, true),
+  silencing_shot: makeSpec('curse_mark', 'vfx_ab_silencing_shot', 2, [0.66, 0.33, 0.97], [0.94, 0.67, 0.99], 0.92),
+  steady_shot: makeSpec('projectile_volley', 'vfx_ab_steady_shot', 2, [0.20, 0.83, 0.60], [0.98, 0.80, 0.08], 0.92),
+  pestilent_shot: makeSpec('curse_mark', 'vfx_ab_pestilent_shot', 2, [0.52, 0.80, 0.09], [0.85, 0.98, 0.62], 0.94),
+  penetrating_shot: makeSpec('breath_beam', 'vfx_ab_penetrating_shot', 2, [0.18, 0.83, 0.75], [1.0, 0.94, 0.54], 0.94),
 });
 
 const ABILITY_VFX_RULES: readonly AbilityVfxRule[] = [
@@ -882,6 +922,7 @@ export class AbilityVfxEngine {
         (isBeam ||
           isAuto ||
           MELEE_ABILITY_FLIPBOOKS.has(fx.spec.flipbook) ||
+          RANGED_ABILITY_FLIPBOOKS.has(fx.spec.flipbook) ||
           fx.spec.flipbook === 'vfx_crescent_slash' ||
           fx.spec.flipbook === 'vfx_arrow_barrage');
       const scale = getFlipbookRenderScale(

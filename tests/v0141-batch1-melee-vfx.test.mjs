@@ -43,8 +43,8 @@ test('v0.14.1 Batch 1 Gate 1: All 13 melee vfx_ab_* flipbooks exist in vfx-flipb
   const manifest = JSON.parse(readFileSync(jsonPath, 'utf8'));
   const webpBytes = statSync(webpPath).size;
 
-  assert.equal(manifest.version, 3, 'vfx-flipbooks.json manifest version must be 3');
-  assert.equal(ATLAS_SCHEMA_VERSIONS['vfx-flipbooks'], 3, 'ATLAS_SCHEMA_VERSIONS["vfx-flipbooks"] must be 3');
+  assert.ok(manifest.version >= 3, 'vfx-flipbooks.json manifest version must be >= 3');
+  assert.ok(ATLAS_SCHEMA_VERSIONS['vfx-flipbooks'] >= 3, 'ATLAS_SCHEMA_VERSIONS["vfx-flipbooks"] must be >= 3');
   assert.ok(
     webpBytes <= 150 * 1024,
     `vfx-flipbooks.webp (${(webpBytes / 1024).toFixed(1)} KB) exceeds 150 KB lossless budget`,

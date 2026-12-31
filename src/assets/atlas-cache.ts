@@ -77,7 +77,7 @@ export const DEFAULT_ATLAS_BASE_URL =
 export const ATLAS_SCHEMA_VERSIONS: Readonly<Record<string, number>> = Object.freeze({
   'boss-arena': 2,
   monsters: 2,
-  'vfx-flipbooks': 3,
+  'vfx-flipbooks': 4,
   'hero-paperdoll': 1,
   'arcane-sanctuary': 3,
   'indoor-workshop': 4,
@@ -113,6 +113,14 @@ export const ATLAS_REQUIRED_FRAMES: Readonly<Record<string, readonly string[]>> 
     'vfx_ab_stunning_blow_0',
     'vfx_ab_fracturing_impact_0',
     'vfx_ab_shield_bash_0',
+    'vfx_ab_quick_shot_0',
+    'vfx_ab_aqua_arrow_0',
+    'vfx_ab_flame_arrow_0',
+    'vfx_ab_rain_of_arrows_0',
+    'vfx_ab_silencing_shot_0',
+    'vfx_ab_steady_shot_0',
+    'vfx_ab_pestilent_shot_0',
+    'vfx_ab_penetrating_shot_0',
   ]),
   'hero-paperdoll': Object.freeze([
     'hero_base_f0',
