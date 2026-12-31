@@ -2,7 +2,7 @@
 // @name         MWI · Bifrost
 // @name:zh-CN   MWI · Bifrost（彩虹桥 · 像素世界）
 // @namespace    https://milkywayidle.com/mwi-bifrost
-// @version      0.15.0
+// @version      0.15.1
 // @description  Hi-Bit WebGL2 live pixel world for Milky Way Idle — 1:1 real-time mirror of all 13 skills, combat, labyrinth & 8-layer paper-doll gear. Zero UI skinning, strictly read-only (0 ws.send).
 // @description:zh-CN 银河奶牛放置（Milky Way Idle）高精像素世界插件（MWI · Hugunn 姐妹套件）——WebGL2 原生渲染，1:1 实时同步全部 13 项技能、战斗、迷宫与 8 层纸娃娃装备，零侵入原生 UI，严格只读安全（0 ws.send）。
 // @author       adudu
@@ -7335,17 +7335,16 @@ void main() {
       corridorX + 10,
       Math.max(54, Math.min(426, Math.round(opts.preferX)))
     ];
+    const clampedPreferY = Math.max(124, Math.min(192, Math.round(opts.preferY)));
     const candidateYs = [
-      Math.max(42, Math.min(138, Math.round(opts.preferY))),
-      92,
-      76,
-      108,
-      60,
-      124,
-      46,
+      clampedPreferY,
+      154,
+      168,
       140,
-      34,
-      154
+      180,
+      128,
+      190,
+      118
     ];
     for (const cy of candidateYs) {
       for (const cx of candidateXs) {
@@ -7356,7 +7355,7 @@ void main() {
     }
     return {
       x: corridorX,
-      y: Math.max(36, 62 + opts.existing.length % 5 * 15)
+      y: Math.min(190, 126 + opts.existing.length % 5 * 15)
     };
   }
   __name(resolveFloatingTextPosition, "resolveFloatingTextPosition");
@@ -7687,7 +7686,7 @@ void main() {
           this.pushFloatingDamage({
             text: `+${Math.round(ev.amount)}`,
             preferX: fromSlot.x,
-            preferY: fromSlot.y - 62,
+            preferY: Math.max(134, Math.min(184, fromSlot.y - 34)),
             r: 0.34,
             g: 0.98,
             b: 0.56,
@@ -7765,7 +7764,7 @@ void main() {
         this.pushFloatingDamage({
           text: isCrit ? `CRIT ${Math.round(ev.amount)}!` : `-${Math.round(ev.amount)}`,
           preferX: 238,
-          preferY: 88,
+          preferY: 152,
           r: isCrit ? CRIT_DIGITS_COLOR[0] : ev.isAlly ? 0.96 : 1,
           g: isCrit ? CRIT_DIGITS_COLOR[1] : ev.isAlly ? 0.98 : 0.42,
           b: isCrit ? CRIT_DIGITS_COLOR[2] : ev.isAlly ? 0.92 : 0.48,
@@ -7789,7 +7788,7 @@ void main() {
         text: opts.text,
         x: pos.x,
         y: pos.y,
-        vy: opts.isCrit ? -17 : -14,
+        vy: opts.isCrit ? -12 : -10,
         life: 0,
         maxLife: opts.maxLife,
         r: opts.r,
@@ -7892,7 +7891,7 @@ void main() {
         this.pushFloatingDamage({
           text,
           preferX: this.lastExclusionBoxes.length > 0 ? 238 : this.bossBaseX - 18,
-          preferY: this.lastExclusionBoxes.length > 0 ? 74 : this.bossBaseY - 78,
+          preferY: this.lastExclusionBoxes.length > 0 ? 148 : Math.max(136, this.bossBaseY - 42),
           r: ev.isCrit ? CRIT_DIGITS_COLOR[0] : 0.96,
           g: ev.isCrit ? CRIT_DIGITS_COLOR[1] : 0.96,
           b: ev.isCrit ? CRIT_DIGITS_COLOR[2] : 1,
@@ -7932,7 +7931,7 @@ void main() {
         this.pushFloatingDamage({
           text,
           preferX: this.lastExclusionBoxes.length > 0 ? 228 : this.playerBaseX - 6,
-          preferY: this.lastExclusionBoxes.length > 0 ? 106 : this.playerBaseY - 52,
+          preferY: this.lastExclusionBoxes.length > 0 ? 166 : Math.max(146, this.playerBaseY - 28),
           r: 1,
           g: 0.38,
           b: 0.48,
@@ -8461,7 +8460,7 @@ void main() {
           batcher.bindAtlas(primaryAtlas, primaryTex);
         }
       }
-      this.drawFloatingDamageNumbers(batcher, shakeX, shakeY);
+      this.drawFloatingDamageNumbers(batcher, shakeX, shakeY, bannerMode);
       batcher.flushAlpha();
       const primaryStyle = allies[0]?.combatStyle ?? "slash";
       if (!vfxBinding && this.playerAttackTimer > 0.08 && primaryStyle === "slash") {
@@ -8783,13 +8782,14 @@ void main() {
         batcher.drawRect(pBarX, pBarY, pFillW, 2, 0.64, 0.98, 0.78, 1);
       }
     }
-    drawFloatingDamageNumbers(batcher, shakeX, shakeY) {
+    drawFloatingDamageNumbers(batcher, shakeX, shakeY, bannerMode = false) {
       for (const f of this.floatingNumbers) {
         const alpha = Math.min(1, Math.max(0, 1 - Math.pow(f.life / f.maxLife, 2)));
         const drawScale = f.isCrit && f.life < 0.14 ? Number((f.scale * (1.18 - f.life / 0.14 * 0.18)).toFixed(3)) : f.scale;
         const step = 6 * drawScale;
         let cursorX = Math.round(f.x - f.text.length * step / 2) + shakeX;
-        const py = Math.round(f.y) + shakeY;
+        const rawPy = Math.round(f.y) + shakeY;
+        const py = bannerMode ? Math.max(118, Math.min(194, rawPy)) : rawPy;
         const badgeCol = f.badgeColor ?? CRIT_BADGE_COLOR;
         for (let i = 0; i < f.text.length; i++) {
           const ch = f.text[i];
@@ -12107,7 +12107,7 @@ void main() {
     });
     mirror.start();
     window.__MWI_PIXEL_WORLD__ = {
-      version: true ? "0.15.0" : "0.15.0",
+      version: true ? "0.15.1" : "0.15.1",
       openWorld: /* @__PURE__ */ __name(() => shell.openWorld(), "openWorld"),
       closeWorld: /* @__PURE__ */ __name(() => shell.close(), "closeWorld"),
       toggleWorld: /* @__PURE__ */ __name(() => shell.toggleWorld(), "toggleWorld"),
