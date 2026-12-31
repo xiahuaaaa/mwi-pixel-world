@@ -2,7 +2,7 @@
 // @name         MWI · Bifrost
 // @name:zh-CN   MWI · Bifrost（彩虹桥 · 像素世界）
 // @namespace    https://milkywayidle.com/mwi-bifrost
-// @version      0.15.1
+// @version      0.15.2
 // @description  Hi-Bit WebGL2 live pixel world for Milky Way Idle — 1:1 real-time mirror of all 13 skills, combat, labyrinth & 8-layer paper-doll gear. Zero UI skinning, strictly read-only (0 ws.send).
 // @description:zh-CN 银河奶牛放置（Milky Way Idle）高精像素世界插件（MWI · Hugunn 姐妹套件）——WebGL2 原生渲染，1:1 实时同步全部 13 项技能、战斗、迷宫与 8 层纸娃娃装备，零侵入原生 UI，严格只读安全（0 ws.send）。
 // @author       adudu
@@ -17,8 +17,9 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_xmlhttpRequest
-// @connect      raw.githubusercontent.com
+// @connect      fastly.jsdelivr.net
 // @connect      cdn.jsdelivr.net
+// @connect      raw.githubusercontent.com
 // @run-at       document-idle
 // ==/UserScript==
 
@@ -771,8 +772,17 @@
     熔岩魔像: "lava_golem",
     钢铁魔像: "iron_golem",
     冰火巨龙: "frostfire_dragon",
+    霜火巨龙: "frostfire_dragon",
+    霜火龙: "frostfire_dragon",
+    常青巨龙: "green_dragon",
+    常青龙: "green_dragon",
+    黑曜石巨龙: "black_dragon",
+    黑曜石龙: "black_dragon",
+    炼狱巨龙: "red_dragon",
+    炼狱龙: "red_dragon",
     远古巨龙: "ancient_dragon",
     远古星龙: "ancient_dragon",
+    长老巨龙: "elder_dragon",
     长老龙: "elder_dragon",
     红龙: "red_dragon",
     蓝龙: "blue_dragon",
@@ -822,6 +832,18 @@
       return getCombatBiome(fallbackZone).defaultMonsters[0] ?? "ancient_dragon";
     }
     if (cleaned === "ancient_star_dragon") return "ancient_dragon";
+    if (cleaned === "evergreen_dragon" || cleaned === "emerald_dragon" || cleaned === "verdant_dragon") {
+      return "green_dragon";
+    }
+    if (cleaned === "obsidian_dragon" || cleaned === "shadow_dragon") return "black_dragon";
+    if (cleaned === "infernal_dragon" || cleaned === "crimson_dragon" || cleaned === "flame_dragon") {
+      return "red_dragon";
+    }
+    if (cleaned === "sapphire_dragon" || cleaned === "ice_dragon" || cleaned === "crystal_dragon") {
+      return "blue_dragon";
+    }
+    if (cleaned === "frost_dragon") return "frostfire_dragon";
+    if (cleaned === "elder_star_dragon") return "elder_dragon";
     return cleaned;
   }
   __name(normalizeMonsterId, "normalizeMonsterId");
@@ -3169,7 +3191,13 @@
   __name(savePreferences, "savePreferences");
 
   // src/assets/atlas-cache.ts
-  var DEFAULT_ATLAS_BASE_URL = "https://raw.githubusercontent.com/xiahuaaaa/mwi-pixel-world/main/assets/atlases";
+  var ATLAS_FETCH_TIMEOUT_MS = 6e3;
+  var DEFAULT_ATLAS_BASE_URLS = Object.freeze([
+    "https://fastly.jsdelivr.net/gh/xiahuaaaa/mwi-pixel-world@main/assets/atlases",
+    "https://cdn.jsdelivr.net/gh/xiahuaaaa/mwi-pixel-world@main/assets/atlases",
+    "https://raw.githubusercontent.com/xiahuaaaa/mwi-pixel-world/main/assets/atlases"
+  ]);
+  var DEFAULT_ATLAS_BASE_URL = DEFAULT_ATLAS_BASE_URLS[0];
   var ATLAS_SCHEMA_VERSIONS = Object.freeze({
     "boss-arena": 2,
     monsters: 2,
@@ -3320,12 +3348,42 @@
   var IDB_STORE = "atlases";
   var ITEM_PIXELS_STORE = "item_pixels";
   var IDB_VERSION = 2;
-  function resolveAtlasBaseUrl(explicitBase) {
-    const raw = explicitBase ?? (typeof window !== "undefined" ? window.__MWI_PIXEL_WORLD_ATLAS_BASE__ : void 0) ?? DEFAULT_ATLAS_BASE_URL;
-    return raw.replace(/\/+$/, "");
+  function normalizeBaseUrl(url) {
+    if (!url || typeof url !== "string") return null;
+    const trimmed = url.trim().replace(/\/+$/, "");
+    return trimmed.length > 0 ? trimmed : null;
   }
-  __name(resolveAtlasBaseUrl, "resolveAtlasBaseUrl");
-  function gmRequest(url, responseType) {
+  __name(normalizeBaseUrl, "normalizeBaseUrl");
+  function resolveAtlasBaseUrls(explicitBase, stickyBase) {
+    const candidates = [];
+    const seen = /* @__PURE__ */ new Set();
+    const push = /* @__PURE__ */ __name((url) => {
+      const normalized = normalizeBaseUrl(url);
+      if (!normalized || seen.has(normalized)) return;
+      seen.add(normalized);
+      candidates.push(normalized);
+    }, "push");
+    push(stickyBase);
+    push(explicitBase);
+    if (typeof window !== "undefined") {
+      push(window.__MWI_PIXEL_WORLD_ATLAS_BASE__);
+    }
+    for (const base of DEFAULT_ATLAS_BASE_URLS) {
+      push(base);
+    }
+    return Object.freeze(candidates);
+  }
+  __name(resolveAtlasBaseUrls, "resolveAtlasBaseUrls");
+  var AtlasRequestTimeoutError = class extends Error {
+    static {
+      __name(this, "AtlasRequestTimeoutError");
+    }
+    constructor(message) {
+      super(message);
+      this.name = "AtlasRequestTimeoutError";
+    }
+  };
+  function gmRequest(url, responseType, timeoutMs = ATLAS_FETCH_TIMEOUT_MS) {
     return new Promise((resolve, reject) => {
       if (typeof GM_xmlhttpRequest !== "function") {
         reject(new Error("GM_xmlhttpRequest unavailable"));
@@ -3335,6 +3393,7 @@
         method: "GET",
         url,
         responseType,
+        timeout: timeoutMs,
         onload(res) {
           if (res.status >= 200 && res.status < 300) {
             if (responseType === "text") {
@@ -3348,37 +3407,69 @@
         },
         onerror(err) {
           reject(err instanceof Error ? err : new Error(`GM_xmlhttpRequest failed for ${url}`));
+        },
+        ontimeout() {
+          reject(new AtlasRequestTimeoutError(`GM_xmlhttpRequest timeout (${timeoutMs}ms) for ${url}`));
         }
       });
     });
   }
   __name(gmRequest, "gmRequest");
-  async function fetchTextSafe(url) {
-    if (typeof GM_xmlhttpRequest === "function") {
-      try {
-        return await gmRequest(url, "text");
-      } catch {
+  async function fetchWithTimeout(url, timeoutMs = ATLAS_FETCH_TIMEOUT_MS) {
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    let timer = null;
+    if (controller) {
+      timer = setTimeout(() => {
+        controller.abort();
+      }, timeoutMs);
+    }
+    try {
+      const resp = await fetch(url, {
+        cache: "no-cache",
+        ...controller ? { signal: controller.signal } : {}
+      });
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status} loading ${url}`);
+      }
+      return resp;
+    } catch (err) {
+      if (controller?.signal.aborted) {
+        throw new AtlasRequestTimeoutError(`fetch timeout (${timeoutMs}ms) for ${url}`);
+      }
+      throw err;
+    } finally {
+      if (timer !== null) {
+        clearTimeout(timer);
       }
     }
-    const resp = await fetch(url, { cache: "no-cache" });
-    if (!resp.ok) {
-      throw new Error(`HTTP ${resp.status} loading ${url}`);
+  }
+  __name(fetchWithTimeout, "fetchWithTimeout");
+  async function fetchTextSafe(url, timeoutMs = ATLAS_FETCH_TIMEOUT_MS) {
+    if (typeof GM_xmlhttpRequest === "function") {
+      try {
+        return await gmRequest(url, "text", timeoutMs);
+      } catch (err) {
+        if (err instanceof AtlasRequestTimeoutError) {
+          throw err;
+        }
+      }
     }
+    const resp = await fetchWithTimeout(url, timeoutMs);
     return resp.text();
   }
   __name(fetchTextSafe, "fetchTextSafe");
-  async function fetchBlobSafe(url) {
+  async function fetchBlobSafe(url, timeoutMs = ATLAS_FETCH_TIMEOUT_MS) {
     if (typeof GM_xmlhttpRequest === "function") {
       try {
-        const blob = await gmRequest(url, "blob");
+        const blob = await gmRequest(url, "blob", timeoutMs);
         if (blob && blob.size > 0) return blob;
-      } catch {
+      } catch (err) {
+        if (err instanceof AtlasRequestTimeoutError) {
+          throw err;
+        }
       }
     }
-    const resp = await fetch(url, { cache: "no-cache" });
-    if (!resp.ok) {
-      throw new Error(`HTTP ${resp.status} loading ${url}`);
-    }
+    const resp = await fetchWithTimeout(url, timeoutMs);
     return resp.blob();
   }
   __name(fetchBlobSafe, "fetchBlobSafe");
@@ -3482,18 +3573,27 @@
       __name(this, "AtlasCache");
     }
     baseUrlOverride;
+    timeoutMs;
     memoryCache = /* @__PURE__ */ new Map();
     gpuTextures = /* @__PURE__ */ new Map();
     inflight = /* @__PURE__ */ new Map();
+    stickyBaseUrl = null;
     lastLoadSource = null;
     deletedTextureCount = 0;
     idbHits = 0;
     networkLoads = 0;
     constructor(options) {
       this.baseUrlOverride = options?.baseUrl;
+      this.timeoutMs = typeof options?.timeoutMs === "number" && options.timeoutMs > 0 ? options.timeoutMs : ATLAS_FETCH_TIMEOUT_MS;
     }
     getBaseUrl() {
-      return resolveAtlasBaseUrl(this.baseUrlOverride);
+      return this.getCandidateBaseUrls()[0] ?? DEFAULT_ATLAS_BASE_URL;
+    }
+    getCandidateBaseUrls() {
+      return resolveAtlasBaseUrls(this.baseUrlOverride, this.stickyBaseUrl);
+    }
+    getStickyBaseUrl() {
+      return this.stickyBaseUrl;
     }
     getDiagnostics() {
       return Object.freeze({
@@ -3502,7 +3602,8 @@
         activeGpuScenes: Object.freeze([...this.gpuTextures.keys()]),
         deletedTextureCount: this.deletedTextureCount,
         idbHits: this.idbHits,
-        networkLoads: this.networkLoads
+        networkLoads: this.networkLoads,
+        stickyBaseUrl: this.stickyBaseUrl
       });
     }
     async loadAtlas(sceneId, options) {
@@ -3525,45 +3626,60 @@
       const idbRecord = await readFromIdb(cacheKey);
       if (idbRecord && idbRecord.blob && isManifestCompatible(sceneId, idbRecord.manifest, options)) {
         try {
-          const image2 = await decodeImageBlob(idbRecord.blob);
-          const loaded2 = {
+          const image = await decodeImageBlob(idbRecord.blob);
+          const loaded = {
             sceneId,
             manifest: idbRecord.manifest,
-            image: image2,
+            image,
             source: "idb"
           };
-          this.memoryCache.set(sceneId, loaded2);
+          this.memoryCache.set(sceneId, loaded);
           this.lastLoadSource = "idb";
           this.idbHits += 1;
-          return loaded2;
+          return loaded;
         } catch {
         }
       }
-      const base = this.getBaseUrl();
-      const jsonUrl = `${base}/${sceneId}.json?v=${expectedVersion}`;
-      const jsonText = await fetchTextSafe(jsonUrl);
-      const manifest = JSON.parse(jsonText);
-      const imgFile = manifest.image || `${sceneId}.webp`;
-      const imgUrl = `${base}/${imgFile}?v=${expectedVersion}`;
-      const blob = await fetchBlobSafe(imgUrl);
-      await writeToIdb({
-        key: cacheKey,
-        sceneId,
-        manifest,
-        blob,
-        cachedAt: Date.now()
-      });
-      const image = await decodeImageBlob(blob);
-      const loaded = {
-        sceneId,
-        manifest,
-        image,
-        source: "network"
-      };
-      this.memoryCache.set(sceneId, loaded);
-      this.lastLoadSource = "network";
-      this.networkLoads += 1;
-      return loaded;
+      const candidates = this.getCandidateBaseUrls();
+      const errors = [];
+      for (const base of candidates) {
+        try {
+          const jsonUrl = `${base}/${sceneId}.json?v=${expectedVersion}`;
+          const jsonText = await fetchTextSafe(jsonUrl, this.timeoutMs);
+          const manifest = JSON.parse(jsonText);
+          if (!manifest || typeof manifest !== "object" || !manifest.frames) {
+            throw new Error(`Invalid manifest JSON from ${jsonUrl}`);
+          }
+          const imgFile = manifest.image || `${sceneId}.webp`;
+          const imgUrl = `${base}/${imgFile}?v=${expectedVersion}`;
+          const blob = await fetchBlobSafe(imgUrl, this.timeoutMs);
+          const image = await decodeImageBlob(blob);
+          this.stickyBaseUrl = base;
+          await writeToIdb({
+            key: cacheKey,
+            sceneId,
+            manifest,
+            blob,
+            cachedAt: Date.now()
+          });
+          const loaded = {
+            sceneId,
+            manifest,
+            image,
+            source: "network"
+          };
+          this.memoryCache.set(sceneId, loaded);
+          this.lastLoadSource = "network";
+          this.networkLoads += 1;
+          return loaded;
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          errors.push(`${base} -> ${msg}`);
+        }
+      }
+      throw new Error(
+        `Failed to load atlas "${sceneId}" from all ${candidates.length} CDN(s): ${errors.join(" | ")}`
+      );
     }
     /**
      * Uploads (or reuses) a pixel-crisp GL_NEAREST WebGL2 texture for the scene.
@@ -7279,6 +7395,44 @@ void main() {
     }
   }
   __name(getHeroSpritePrefixForStyle, "getHeroSpritePrefixForStyle");
+  var MONSTER_FRAME_ALIASES = Object.freeze({
+    evergreen_dragon: "green_dragon",
+    emerald_dragon: "green_dragon",
+    verdant_dragon: "green_dragon",
+    obsidian_dragon: "black_dragon",
+    shadow_dragon: "black_dragon",
+    infernal_dragon: "red_dragon",
+    crimson_dragon: "red_dragon",
+    flame_dragon: "red_dragon",
+    sapphire_dragon: "blue_dragon",
+    ice_dragon: "blue_dragon",
+    crystal_dragon: "blue_dragon",
+    frost_dragon: "frostfire_dragon",
+    ancient_star_dragon: "ancient_dragon",
+    elder_star_dragon: "elder_dragon"
+  });
+  function resolveMonsterFrame(slug, frames, fallbackSlug) {
+    if (!slug) {
+      if (fallbackSlug && (!frames || frames[fallbackSlug])) return fallbackSlug;
+      return null;
+    }
+    const tail = slug.includes("/") ? slug.split("/").filter(Boolean).pop() ?? slug : slug;
+    const normalized = tail.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+    if (!normalized) {
+      if (fallbackSlug && (!frames || frames[fallbackSlug])) return fallbackSlug;
+      return null;
+    }
+    const aliased = MONSTER_FRAME_ALIASES[normalized];
+    if (!frames) {
+      return aliased ?? normalized;
+    }
+    if (frames[normalized]) return normalized;
+    if (aliased && frames[aliased]) return aliased;
+    if (normalized.endsWith("_dragon") && frames.ancient_dragon) return "ancient_dragon";
+    if (fallbackSlug && frames[fallbackSlug]) return fallbackSlug;
+    return null;
+  }
+  __name(resolveMonsterFrame, "resolveMonsterFrame");
   function getBackdropFrameForArchetype(archetype) {
     switch (archetype) {
       case "cavern":
@@ -8190,10 +8344,7 @@ void main() {
       const monstersAtlas = secondary?.atlas ?? null;
       const hasMonsterSprite = /* @__PURE__ */ __name((slug) => {
         if (!monstersAtlas || !slug) return null;
-        if (monstersAtlas.manifest.frames[slug]) return slug;
-        const fallback = biome.defaultMonsters[0];
-        if (fallback && monstersAtlas.manifest.frames[fallback]) return fallback;
-        return null;
+        return resolveMonsterFrame(slug, monstersAtlas.manifest.frames, biome.defaultMonsters[0]);
       }, "hasMonsterSprite");
       if (useMultiActor) {
         allies.forEach((ally, idx) => {
@@ -12107,7 +12258,7 @@ void main() {
     });
     mirror.start();
     window.__MWI_PIXEL_WORLD__ = {
-      version: true ? "0.15.1" : "0.15.1",
+      version: true ? "0.15.2" : "0.15.2",
       openWorld: /* @__PURE__ */ __name(() => shell.openWorld(), "openWorld"),
       closeWorld: /* @__PURE__ */ __name(() => shell.close(), "closeWorld"),
       toggleWorld: /* @__PURE__ */ __name(() => shell.toggleWorld(), "toggleWorld"),

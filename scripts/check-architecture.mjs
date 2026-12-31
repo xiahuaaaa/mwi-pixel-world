@@ -70,8 +70,9 @@ export function checkArchitecture() {
       '@grant        GM_getValue',
       '@grant        GM_setValue',
       '@grant        GM_xmlhttpRequest',
-      '@connect      raw.githubusercontent.com',
+      '@connect      fastly.jsdelivr.net',
       '@connect      cdn.jsdelivr.net',
+      '@connect      raw.githubusercontent.com',
       '@run-at       document-idle',
     ];
     for (const meta of requiredMeta) {

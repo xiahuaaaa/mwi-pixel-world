@@ -529,8 +529,17 @@ const CN_MONSTER_SLUGS: Readonly<Record<string, string>> = Object.freeze({
   熔岩魔像: 'lava_golem',
   钢铁魔像: 'iron_golem',
   冰火巨龙: 'frostfire_dragon',
+  霜火巨龙: 'frostfire_dragon',
+  霜火龙: 'frostfire_dragon',
+  常青巨龙: 'green_dragon',
+  常青龙: 'green_dragon',
+  黑曜石巨龙: 'black_dragon',
+  黑曜石龙: 'black_dragon',
+  炼狱巨龙: 'red_dragon',
+  炼狱龙: 'red_dragon',
   远古巨龙: 'ancient_dragon',
   远古星龙: 'ancient_dragon',
+  长老巨龙: 'elder_dragon',
   长老龙: 'elder_dragon',
   红龙: 'red_dragon',
   蓝龙: 'blue_dragon',
@@ -590,6 +599,18 @@ export function normalizeMonsterId(
     return getCombatBiome(fallbackZone).defaultMonsters[0] ?? 'ancient_dragon';
   }
   if (cleaned === 'ancient_star_dragon') return 'ancient_dragon';
+  if (cleaned === 'evergreen_dragon' || cleaned === 'emerald_dragon' || cleaned === 'verdant_dragon') {
+    return 'green_dragon';
+  }
+  if (cleaned === 'obsidian_dragon' || cleaned === 'shadow_dragon') return 'black_dragon';
+  if (cleaned === 'infernal_dragon' || cleaned === 'crimson_dragon' || cleaned === 'flame_dragon') {
+    return 'red_dragon';
+  }
+  if (cleaned === 'sapphire_dragon' || cleaned === 'ice_dragon' || cleaned === 'crystal_dragon') {
+    return 'blue_dragon';
+  }
+  if (cleaned === 'frost_dragon') return 'frostfire_dragon';
+  if (cleaned === 'elder_star_dragon') return 'elder_dragon';
   return cleaned;
 }
 
