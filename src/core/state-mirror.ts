@@ -134,6 +134,7 @@ export interface CombatActor {
   readonly attackAttemptCounter?: number;
   readonly damageSplatCounter?: number;
   readonly criticalDamageSplatCounter?: number;
+  readonly fromStaticCombatUnit?: boolean;
 }
 
 export type CombatActionEventKind =
@@ -1182,7 +1183,11 @@ function numNonNeg(v: unknown, fb: number): number {
   return isFin(v) ? Math.max(0, v) : fb;
 }
 
-function parsePlayerCombatActor(pRec: Record<string, unknown>, idx: number): CombatActor {
+function parsePlayerCombatActor(
+  pRec: Record<string, unknown>,
+  idx: number,
+  fromStaticCombatUnit = false,
+): CombatActor {
   const d = pRec.combatDetails as Record<string, unknown> | undefined;
   const name =
     (typeof d?.name === 'string' && d.name.trim()) ||
@@ -1211,24 +1216,36 @@ function parsePlayerCombatActor(pRec: Record<string, unknown>, idx: number): Com
     castProgress: typeof pRec.castProgress === 'number' ? clampProgress(pRec.castProgress) : 0,
     castSeq: typeof pRec.castSeq === 'number' ? pRec.castSeq : 0,
     ...extras,
+    ...(fromStaticCombatUnit ? { fromStaticCombatUnit: true } : {}),
   };
 }
 
-function extractBattleAllies(obj: Record<string, unknown>): CombatActor[] {
+function isPlainRecord(v: unknown): v is Record<string, unknown> {
+  return Boolean(v && typeof v === 'object' && !Array.isArray(v));
+}
+
+export function extractBattleAllies(obj: Record<string, unknown>): CombatActor[] {
   const list =
     (Array.isArray(obj.labyrinthBattlePlayers) && obj.labyrinthBattlePlayers.length > 0 ? obj.labyrinthBattlePlayers : null) ??
     (Array.isArray(obj.players) && obj.players.length > 0 ? obj.players : null);
   if (list) {
     const out: CombatActor[] = [];
     for (let i = 0; i < Math.min(5, list.length); i++) {
-      if (list[i] && typeof list[i] === 'object') out.push(parsePlayerCombatActor(list[i] as Record<string, unknown>, i));
+      if (isPlainRecord(list[i])) out.push(parsePlayerCombatActor(list[i] as Record<string, unknown>, i));
     }
     return out;
   }
-  const single =
-    (obj.combatPlayer && typeof obj.combatPlayer === 'object' ? obj.combatPlayer : null) ??
-    (obj.combatUnit && typeof obj.combatUnit === 'object' && (obj.combatUnit as Record<string, unknown>).isPlayer === true ? obj.combatUnit : null);
-  return single ? [parsePlayerCombatActor(single as Record<string, unknown>, 0)] : [];
+  const liveSingle =
+    (isPlainRecord(obj.labyrinthBattlePlayer) ? obj.labyrinthBattlePlayer : null) ??
+    (isPlainRecord(obj.combatUnitInBattle) ? obj.combatUnitInBattle : null) ??
+    (isPlainRecord(obj.combatPlayer) ? obj.combatPlayer : null);
+  if (liveSingle) {
+    return [parsePlayerCombatActor(liveSingle, 0)];
+  }
+  if (isPlainRecord(obj.combatUnit) && obj.combatUnit.isPlayer === true) {
+    return [parsePlayerCombatActor(obj.combatUnit, 0, true)];
+  }
+  return [];
 }
 
 function readActorFiberExtras(rec: Record<string, unknown>): Partial<CombatActor> {
@@ -1283,7 +1300,8 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
   // 2. Active monsters[] (multi-actor roster + primary boss summary)
   const monsters =
     (Array.isArray(stateObj.monsters) ? stateObj.monsters : null) ??
-    (Array.isArray(stateObj.combatMonsters) ? stateObj.combatMonsters : null);
+    (Array.isArray(stateObj.combatMonsters) ? stateObj.combatMonsters : null) ??
+    (Array.isArray(stateObj.labyrinthBattleMonsters) ? stateObj.labyrinthBattleMonsters : null);
   if (monsters && monsters.length > 0) {
     const zoneHint = classifyCombatZone(snapshot.actionHrid ?? snapshot.actionName) ?? 'dragon_planet';
     const parsedEnemies: CombatActor[] = [];
@@ -1381,16 +1399,21 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
   return Object.keys(snapshot).length > 0 ? snapshot : null;
 }
 
-function scoreBattleProps(p: unknown): number {
+export function scoreBattleProps(p: unknown): number {
   if (!p || typeof p !== 'object') return -1;
   const r = p as Record<string, unknown>;
+  const rawPlayers = Array.isArray(r.players)
+    ? r.players
+    : Array.isArray(r.labyrinthBattlePlayers)
+      ? r.labyrinthBattlePlayers
+      : null;
   const rawMonsters = Array.isArray(r.monsters)
     ? r.monsters
     : Array.isArray(r.labyrinthBattleMonsters)
       ? r.labyrinthBattleMonsters
       : null;
-  if (!Array.isArray(r.players) || !rawMonsters) return -1;
-  const players = r.players as unknown[];
+  if (!rawPlayers || !rawMonsters) return -1;
+  const players = rawPlayers as unknown[];
   const monsters = rawMonsters as unknown[];
   if (players.length === 0 && monsters.length === 0) return -1;
   let score = players.length + monsters.length;
@@ -2168,6 +2191,7 @@ function readDomCombatActors(
   root: ParentNode,
   stickyStyles?: Map<string, CombatStyle>,
   splatsOut?: Map<string, DomCombatSplat[]>,
+  vitalsParsedOut?: Map<string, { hasHp: boolean; hasMp: boolean }>,
 ): CombatActor[] {
   const area = queryFirst<HTMLElement>(areaSelectors, root);
   if (!area) return [];
@@ -2227,6 +2251,12 @@ function readDomCombatActors(
     const splats = readUnitDomSplats(el);
     if (splatsOut && splats.length > 0) {
       splatsOut.set(actorId, splats);
+    }
+    if (vitalsParsedOut) {
+      vitalsParsedOut.set(actorId, {
+        hasHp: hpPair.current !== null && hpPair.max !== null && hpPair.max > 0,
+        hasMp: mpPair.current !== null && mpPair.max !== null && mpPair.max > 0,
+      });
     }
     actors.push({
       id: actorId,
@@ -3088,10 +3118,22 @@ export class MwiStateMirror {
     let labyrinth: LabyrinthTelemetry = liveLabHit
       ? liveLabHit.data.telemetry
       : (domLab ?? INITIAL_LABYRINTH_TELEMETRY);
-    const fiber: FiberSnapshot | null =
+    const rawFiber: FiberSnapshot | null =
       legacyFiber || liveSkillingSnap || liveBattleSnap
         ? { ...(legacyFiber ?? {}), ...(liveBattleSnap ?? {}), ...(liveSkillingSnap ?? {}) }
         : null;
+    const fiber: FiberSnapshot | null =
+      rawFiber &&
+      liveBattleSnap?.allies?.length &&
+      !liveBattleSnap.allies[0].fromStaticCombatUnit &&
+      (!rawFiber.allies?.length || rawFiber.allies[0].fromStaticCombatUnit)
+        ? {
+            ...rawFiber,
+            allies: liveBattleSnap.allies,
+            playerHp: liveBattleSnap.playerHp,
+            playerMaxHp: liveBattleSnap.playerMaxHp,
+          }
+        : rawFiber;
     this.lastRecentLootCounter =
       typeof fiber?.recentLootCounter === 'number' ? fiber.recentLootCounter : null;
 
@@ -3223,6 +3265,7 @@ export class MwiStateMirror {
     };
 
     const domSplats = new Map<string, DomCombatSplat[]>();
+    const domVitals = new Map<string, { hasHp: boolean; hasMp: boolean }>();
     const domAllies =
       zone === 'combat' || isLabCombat
         ? readDomCombatActors(
@@ -3233,6 +3276,7 @@ export class MwiStateMirror {
             this.root,
             this.stickyActorStyles,
             domSplats,
+            domVitals,
           )
         : [];
     const domEnemies =
@@ -3245,30 +3289,75 @@ export class MwiStateMirror {
             this.root,
             this.stickyActorStyles,
             domSplats,
+            domVitals,
           )
         : [];
+    const findMatchingDomActor = (
+      a: CombatActor,
+      idx: number,
+      domActors: CombatActor[],
+    ): CombatActor | undefined => {
+      const aName = a.name.trim().toLowerCase();
+      if (aName && !/^hero\s+\d+$|^monster\s+\d+$/.test(aName)) {
+        const byName = domActors.find((d) => d.name.trim().toLowerCase() === aName);
+        if (byName) return byName;
+      }
+      return domActors[idx];
+    };
     const mergeDomCastAndSplats = (
       fiberActors: readonly CombatActor[] | undefined,
       domActors: CombatActor[],
     ): CombatActor[] =>
       fiberActors?.length
         ? fiberActors.map((a, idx) => {
-            const d = domActors[idx];
-            if (d) {
-              const ms = domSplats.get(d.id);
-              if (ms) domSplats.set(a.id, ms);
-              if ((!a.castingAbilityName || isAutoAttackLabel(a.castingAbilityName)) && d.castingAbilityName) {
-                return { ...a, castingAbilityName: d.castingAbilityName, castProgress: d.castProgress };
+            const d = findMatchingDomActor(a, idx, domActors);
+            if (!d) return a;
+            const ms = domSplats.get(d.id);
+            if (ms) domSplats.set(a.id, ms);
+            let next: CombatActor = a;
+            const vitals = domVitals.get(d.id);
+            if (vitals?.hasHp && d.maxHp > 0) {
+              const hasLiveBattleCounters =
+                typeof a.attackAttemptCounter === 'number' ||
+                typeof a.damageSplatCounter === 'number' ||
+                typeof a.criticalDamageSplatCounter === 'number';
+              const labStale =
+                isLabCombat && (!hasLiveBattleCounters || (a.hp === a.maxHp && d.hp < d.maxHp));
+              const maxHpChanged = a.maxHp !== d.maxHp;
+              const staticFallbackDiff =
+                Boolean(a.fromStaticCombatUnit) &&
+                (d.hp !== a.hp ||
+                  d.maxHp !== a.maxHp ||
+                  (vitals.hasMp && (d.mp !== a.mp || d.maxMp !== a.maxMp)));
+              if (labStale || maxHpChanged || staticFallbackDiff) {
+                next = {
+                  ...next,
+                  hp: d.hp,
+                  maxHp: d.maxHp,
+                  mp: vitals.hasMp ? d.mp : next.mp,
+                  maxMp: vitals.hasMp ? d.maxMp : next.maxMp,
+                  alive: d.hp > 0,
+                };
               }
             }
-            return a;
+            if ((!next.castingAbilityName || isAutoAttackLabel(next.castingAbilityName)) && d.castingAbilityName) {
+              next = { ...next, castingAbilityName: d.castingAbilityName, castProgress: d.castProgress };
+            }
+            return next;
           })
         : domActors;
     const labBattleAllies = liveLabHit?.data.battleAllies ?? [];
-    const resolvedAllies = mergeDomCastAndSplats(
-      fiber?.allies?.length ? fiber.allies : labBattleAllies,
-      domAllies,
-    );
+    const primaryAllies =
+      isLabCombat && labBattleAllies.length > 0
+        ? labBattleAllies[0].fromStaticCombatUnit &&
+          fiber?.allies?.length &&
+          !fiber.allies[0].fromStaticCombatUnit
+          ? fiber.allies
+          : labBattleAllies
+        : fiber?.allies?.length
+          ? fiber.allies
+          : labBattleAllies;
+    const resolvedAllies = mergeDomCastAndSplats(primaryAllies, domAllies);
     const labBattleEnemies = liveLabHit?.data.battleMonsters ?? [];
     const resolvedEnemies = labBattleEnemies.length
       ? mergeDomCastAndSplats(labBattleEnemies, domEnemies)
@@ -3287,6 +3376,9 @@ export class MwiStateMirror {
             equipment,
           )
         : null;
+    const finalAllies: CombatActor[] = resolvedAllies.length
+      ? resolvedAllies
+      : (fallback?.allies ?? []);
     const finalEnemies: CombatActor[] = resolvedEnemies.length
       ? resolvedEnemies
       : isLabCombat && labyrinth.monsterId
@@ -3347,14 +3439,14 @@ export class MwiStateMirror {
       combat: {
         mode: this.combatMode,
         combatZoneId,
-        allies: resolvedAllies.length ? resolvedAllies : (fallback?.allies ?? []),
+        allies: finalAllies,
         enemies: finalEnemies,
         actionEvents: [],
         events: [],
         swingSeq: this.swingSeq,
         bossSwingSeq: this.bossSwingSeq,
-        playerHp: fiber?.playerHp ?? domPlayerHp.current ?? resolvedAllies[0]?.hp ?? null,
-        playerMaxHp: fiber?.playerMaxHp ?? domPlayerHp.max ?? resolvedAllies[0]?.maxHp ?? null,
+        playerHp: finalAllies[0]?.hp ?? fiber?.playerHp ?? domPlayerHp.current ?? null,
+        playerMaxHp: finalAllies[0]?.maxHp ?? fiber?.playerMaxHp ?? domPlayerHp.max ?? null,
         bossHp: fiber?.bossHp ?? domBossHp.current ?? (resolvedEnemies.find((e) => e.alive) ?? resolvedEnemies[0])?.hp ?? null,
         bossMaxHp: fiber?.bossMaxHp ?? domBossHp.max ?? (resolvedEnemies.find((e) => e.alive) ?? resolvedEnemies[0])?.maxHp ?? null,
         equipment,
