@@ -3,12 +3,34 @@ import { MWI_SELECTORS, queryFirst } from './selectors.ts';
 export interface PersonalBuffEntry {
   readonly typeHrid: string;
   readonly name: string;
+  readonly shortName?: string;
   readonly flatBoost: number;
   readonly ratioBoost: number;
   readonly expireTime: number | null;
   readonly startTime: number | null;
   readonly duration: number | null;
 }
+
+export interface PersonalBuffCatalogItem {
+  readonly shortName: string;
+  readonly name: string;
+  readonly boostPct: number;
+}
+
+export const PERSONAL_BUFF_CATALOG: Readonly<Record<string, PersonalBuffCatalogItem>> = Object.freeze({
+  '/personal_buff_types/action_speed': { shortName: '行动速度', name: '行动速度 / Action Speed', boostPct: 15 },
+  '/personal_buff_types/attack_speed': { shortName: '攻击速度', name: '攻击速度 / Attack Speed', boostPct: 15 },
+  '/personal_buff_types/cast_speed': { shortName: '施法速度', name: '施法速度 / Cast Speed', boostPct: 15 },
+  '/personal_buff_types/combat_drop': { shortName: '战斗掉落', name: '战斗掉落 / Combat Drop', boostPct: 15 },
+  '/personal_buff_types/critical_rate': { shortName: '暴击率', name: '暴击率 / Critical Rate', boostPct: 10 },
+  '/personal_buff_types/damage': { shortName: '伤害', name: '伤害 / Damage', boostPct: 8 },
+  '/personal_buff_types/efficiency': { shortName: '效率', name: '效率 / Efficiency', boostPct: 14 },
+  '/personal_buff_types/gathering': { shortName: '采集数量', name: '采集数量 / Gathering', boostPct: 18 },
+  '/personal_buff_types/gourmet': { shortName: '美食', name: '美食 / Gourmet', boostPct: 10 },
+  '/personal_buff_types/processing': { shortName: '加工', name: '加工 / Processing', boostPct: 16 },
+  '/personal_buff_types/rare_find': { shortName: '稀有发现', name: '稀有发现 / Rare Find', boostPct: 60 },
+  '/personal_buff_types/wisdom': { shortName: '经验', name: '经验 / Wisdom', boostPct: 20 },
+});
 
 export interface PersonalBuffSnapshot {
   readonly buffs: readonly PersonalBuffEntry[];
@@ -38,10 +60,13 @@ const BUFF_LABELS: Readonly<Record<string, string>> = Object.freeze({
   alchemy_success: '炼金成功 / Alchemy Success',
   rare_find: '稀有掉落 / Rare Find',
   essence_find: '精华掉落 / Essence Find',
+  combat_drop: '战斗掉落 / Combat Drop',
   combat_drop_quantity: '战斗掉落 / Combat Drops',
   drop_quantity: '掉落数量 / Drop Quantity',
   combat_drop_rate: '掉落率 / Drop Rate',
   drop_rate: '掉落率 / Drop Rate',
+  critical_rate: '暴击率 / Critical Rate',
+  cast_speed: '施法速度 / Cast Speed',
   gourmet: '双倍产出 / Gourmet',
   processing: '加工转化 / Processing',
   artisan: '节省材料 / Artisan',
@@ -56,6 +81,7 @@ const BUFF_LABELS: Readonly<Record<string, string>> = Object.freeze({
 });
 
 const PERSONAL_BUFF_KEYS = [
+  'characterBuffs',
   'personalBuffs',
   'characterPersonalBuffs',
   'activePersonalBuffByHrid',
@@ -65,10 +91,19 @@ const PERSONAL_BUFF_KEYS = [
   'personalBuffsMap',
 ] as const;
 
+function deriveShortName(name: string, catalogShortName?: string): string {
+  if (catalogShortName && catalogShortName.trim()) return catalogShortName.trim();
+  const slashIdx = name.indexOf('/');
+  const head = (slashIdx > 0 ? name.slice(0, slashIdx) : name).trim();
+  return head || name.trim();
+}
+
 export function formatPersonalBuffName(typeHrid: string, rawName?: string | null): string {
   const cleanRaw = typeof rawName === 'string' ? rawName.trim() : '';
-  const tail = (typeHrid.split('/').filter(Boolean).pop() ?? typeHrid).trim().toLowerCase();
+  const catalog = PERSONAL_BUFF_CATALOG[typeHrid];
   if (cleanRaw && /[\u4e00-\u9fff]/.test(cleanRaw)) return cleanRaw;
+  if (catalog) return catalog.name;
+  const tail = (typeHrid.split('/').filter(Boolean).pop() ?? typeHrid).trim().toLowerCase();
   if (BUFF_LABELS[tail]) return BUFF_LABELS[tail];
   if (cleanRaw) return cleanRaw;
   return tail
@@ -76,15 +111,23 @@ export function formatPersonalBuffName(typeHrid: string, rawName?: string | null
     : '个人增益 / Personal Buff';
 }
 
+function formatPct(val: number): string {
+  const pct = Math.round(val * 1000) / 10;
+  return `${pct > 0 ? '+' : ''}${Number.isInteger(pct) ? pct : pct.toFixed(1)}%`;
+}
+
 export function formatPersonalBuffBoost(e: Pick<PersonalBuffEntry, 'flatBoost' | 'ratioBoost'>): string {
   const parts: string[] = [];
   if (typeof e.ratioBoost === 'number' && Number.isFinite(e.ratioBoost) && e.ratioBoost !== 0) {
-    const pct = Math.round(e.ratioBoost * 1000) / 10;
-    parts.push(`${pct > 0 ? '+' : ''}${Number.isInteger(pct) ? pct : pct.toFixed(1)}%`);
+    parts.push(formatPct(e.ratioBoost));
   }
   if (typeof e.flatBoost === 'number' && Number.isFinite(e.flatBoost) && e.flatBoost !== 0) {
-    const flat = Math.round(e.flatBoost * 100) / 100;
-    parts.push(`${flat > 0 ? '+' : ''}${flat}`);
+    if (Math.abs(e.flatBoost) < 1) {
+      parts.push(formatPct(e.flatBoost));
+    } else {
+      const flat = Math.round(e.flatBoost * 100) / 100;
+      parts.push(`${flat > 0 ? '+' : ''}${flat}`);
+    }
   }
   return parts.join(' / ');
 }
@@ -118,16 +161,59 @@ function strOf(...vals: unknown[]): string {
   return '';
 }
 
-function parseSingleBuff(raw: unknown, fallbackHrid: string | null, now: number): PersonalBuffEntry | null {
+function lookupDictBoost(
+  hrid: string,
+  dict?: Record<string, unknown> | null,
+): { flatBoost: number; ratioBoost: number } | null {
+  if (!dict || typeof dict !== 'object') return null;
+  const tail = (hrid.split('/').filter(Boolean).pop() ?? '').trim().toLowerCase();
+  const check = (item: unknown): { flatBoost: number; ratioBoost: number } | null => {
+    if (!item || typeof item !== 'object') return null;
+    const rec = item as Record<string, unknown>;
+    const inner = rec.buff && typeof rec.buff === 'object' ? (rec.buff as Record<string, unknown>) : rec;
+    const itemHrid = strOf(inner.typeHrid, inner.buffTypeHrid, inner.hrid, rec.typeHrid, rec.hrid);
+    if (!itemHrid) return null;
+    const itemTail = (itemHrid.split('/').filter(Boolean).pop() ?? '').trim().toLowerCase();
+    if (itemHrid !== hrid && (!tail || itemTail !== tail)) return null;
+    const fb = typeof inner.flatBoost === 'number' && Number.isFinite(inner.flatBoost) ? inner.flatBoost : 0;
+    const rb = typeof inner.ratioBoost === 'number' && Number.isFinite(inner.ratioBoost) ? inner.ratioBoost : 0;
+    return fb !== 0 || rb !== 0 ? { flatBoost: fb, ratioBoost: rb } : null;
+  };
+  const values = dict instanceof Map ? Array.from(dict.values()) : Object.values(dict);
+  for (const entry of values) {
+    if (Array.isArray(entry)) {
+      for (const item of entry) {
+        const hit = check(item);
+        if (hit) return hit;
+      }
+    } else if (entry && typeof entry === 'object') {
+      const hit = check(entry);
+      if (hit) return hit;
+      for (const sub of Object.values(entry as Record<string, unknown>)) {
+        const subHit = check(sub);
+        if (subHit) return subHit;
+      }
+    }
+  }
+  return null;
+}
+
+function parseSingleBuff(
+  raw: unknown,
+  fallbackHrid: string | null,
+  now: number,
+  personalActionTypeBuffsDict?: Record<string, unknown> | null,
+): PersonalBuffEntry | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   const n = r.buff && typeof r.buff === 'object' ? (r.buff as Record<string, unknown>) : null;
   const typeHrid = strOf(r.typeHrid, n?.typeHrid, r.buffTypeHrid, n?.buffTypeHrid, r.hrid, n?.hrid, fallbackHrid);
   const rawName = strOf(r.name, n?.name) || null;
+  const rawShortName = strOf(r.shortName, n?.shortName) || undefined;
   const fRaw = r.flatBoost ?? n?.flatBoost ?? 0;
   const rRaw = r.ratioBoost ?? n?.ratioBoost ?? 0;
-  const flatBoost = typeof fRaw === 'number' && Number.isFinite(fRaw) ? fRaw : 0;
-  const ratioBoost = typeof rRaw === 'number' && Number.isFinite(rRaw) ? rRaw : 0;
+  let flatBoost = typeof fRaw === 'number' && Number.isFinite(fRaw) ? fRaw : 0;
+  let ratioBoost = typeof rRaw === 'number' && Number.isFinite(rRaw) ? rRaw : 0;
   const startTime = parseEpochMs(r.startTime ?? n?.startTime ?? r.startedAt ?? n?.startedAt);
   let duration = parseDurationMs(r.duration ?? n?.duration);
   if (duration === null) {
@@ -141,13 +227,33 @@ function parseSingleBuff(raw: unknown, fallbackHrid: string | null, now: number)
   if (!typeHrid && !rawName && flatBoost === 0 && ratioBoost === 0 && expireTime === null) return null;
   if (expireTime !== null && expireTime <= now) return null;
   const hrid = typeHrid || (rawName ? `/buff_types/${rawName.toLowerCase().replace(/\s+/g, '_')}` : '/buff_types/personal_buff');
-  return { typeHrid: hrid, name: formatPersonalBuffName(hrid, rawName), flatBoost, ratioBoost, expireTime, startTime, duration };
+  const catalog = PERSONAL_BUFF_CATALOG[hrid];
+  if (flatBoost === 0 && ratioBoost === 0) {
+    if (catalog) {
+      ratioBoost = catalog.boostPct / 100;
+    } else {
+      const dyn = lookupDictBoost(hrid, personalActionTypeBuffsDict);
+      if (dyn) {
+        flatBoost = dyn.flatBoost;
+        ratioBoost = dyn.ratioBoost;
+      }
+    }
+  }
+  const name = formatPersonalBuffName(hrid, rawName);
+  const shortName = rawShortName || deriveShortName(name, catalog?.shortName);
+  return { typeHrid: hrid, name, shortName, flatBoost, ratioBoost, expireTime, startTime, duration };
 }
 
-function collectBuffs(container: unknown, now: number, out: PersonalBuffEntry[], seen: Set<string>): void {
+function collectBuffs(
+  container: unknown,
+  now: number,
+  out: PersonalBuffEntry[],
+  seen: Set<string>,
+  personalActionTypeBuffsDict?: Record<string, unknown> | null,
+): void {
   if (!container) return;
   const push = (item: unknown, fb: string | null): void => {
-    const p = parseSingleBuff(item, fb, now);
+    const p = parseSingleBuff(item, fb, now, personalActionTypeBuffsDict);
     if (!p) return;
     const key = `${p.typeHrid}|${p.expireTime ?? ''}|${p.ratioBoost}|${p.flatBoost}`;
     if (seen.has(key)) return;
@@ -168,7 +274,12 @@ function collectBuffs(container: unknown, now: number, out: PersonalBuffEntry[],
   }
   if (typeof container === 'object') {
     const rec = container as Record<string, unknown>;
-    if (typeof rec.typeHrid === 'string' || typeof rec.buffTypeHrid === 'string' || (rec.buff && typeof rec.buff === 'object')) {
+    if (
+      typeof rec.typeHrid === 'string' ||
+      typeof rec.buffTypeHrid === 'string' ||
+      typeof rec.hrid === 'string' ||
+      (rec.buff && typeof rec.buff === 'object')
+    ) {
       push(rec, null);
       return;
     }
@@ -186,50 +297,84 @@ function sortByExpire(a: PersonalBuffEntry, b: PersonalBuffEntry): number {
   return a.expireTime - b.expireTime;
 }
 
+function extractBuffsDict(candidate: unknown): Record<string, unknown> | null {
+  if (!candidate || typeof candidate !== 'object') return null;
+  const root = candidate as Record<string, unknown>;
+  if (root.personalActionTypeBuffsDict && typeof root.personalActionTypeBuffsDict === 'object') {
+    return root.personalActionTypeBuffsDict as Record<string, unknown>;
+  }
+  if (root.state && typeof root.state === 'object') {
+    const st = root.state as Record<string, unknown>;
+    if (st.personalActionTypeBuffsDict && typeof st.personalActionTypeBuffsDict === 'object') {
+      return st.personalActionTypeBuffsDict as Record<string, unknown>;
+    }
+  }
+  return null;
+}
+
 export function extractPersonalBuffsFromObject(
   candidate: unknown,
   now = Date.now(),
-  options?: { allowGenericBuffsKey?: boolean },
+  options?: { allowGenericBuffsKey?: boolean; personalActionTypeBuffsDict?: Record<string, unknown> | null },
 ): PersonalBuffEntry[] {
   if (!candidate || typeof candidate !== 'object') return [];
   const root = candidate as Record<string, unknown>;
   const scopes = root.state && typeof root.state === 'object' ? [root, root.state as Record<string, unknown>] : [root];
+  const dict = options?.personalActionTypeBuffsDict ?? extractBuffsDict(root);
   const out: PersonalBuffEntry[] = [];
   const seen = new Set<string>();
   for (const sc of scopes) {
-    for (const k of PERSONAL_BUFF_KEYS) if (sc[k] != null) collectBuffs(sc[k], now, out, seen);
+    for (const k of PERSONAL_BUFF_KEYS) if (sc[k] != null) collectBuffs(sc[k], now, out, seen, dict);
     if (options?.allowGenericBuffsKey) {
-      for (const k of ['buffs', 'activeBuffs'] as const) if (sc[k] != null) collectBuffs(sc[k], now, out, seen);
+      for (const k of ['buffs', 'activeBuffs'] as const) if (sc[k] != null) collectBuffs(sc[k], now, out, seen, dict);
     }
   }
   return out.sort(sortByExpire);
 }
 
-export function readPersonalBuffsFromElement(el: Element | null, now = Date.now()): PersonalBuffEntry[] {
+export function readPersonalBuffsFromElement(
+  el: Element | null,
+  now = Date.now(),
+  personalActionTypeBuffsDict?: Record<string, unknown> | null,
+): PersonalBuffEntry[] {
   if (!el) return [];
   try {
     const rec = el as unknown as Record<string, unknown>;
     const fk = Object.keys(rec).find((k) => /^__react(?:Fiber|Container|Props)\$/.test(k));
     const start = fk ? (rec[fk] as Record<string, unknown> | undefined) : undefined;
     if (!start || typeof start !== 'object') return [];
-    const direct = extractPersonalBuffsFromObject(start.memoizedProps ?? start, now, { allowGenericBuffsKey: true });
+    const direct = extractPersonalBuffsFromObject(start.memoizedProps ?? start, now, {
+      allowGenericBuffsKey: true,
+      personalActionTypeBuffsDict,
+    });
     if (direct.length > 0) return direct;
     const inspect = (node: Record<string, unknown>, generic: boolean): PersonalBuffEntry[] => {
+      const sn = node.stateNode as Record<string, unknown> | undefined;
+      const nodeDict =
+        personalActionTypeBuffsDict ??
+        extractBuffsDict(sn?.gameCore) ??
+        extractBuffsDict(sn?.state) ??
+        extractBuffsDict(node.memoizedProps);
       if (node.memoizedProps && typeof node.memoizedProps === 'object') {
-        const mp = extractPersonalBuffsFromObject(node.memoizedProps, now, { allowGenericBuffsKey: generic });
+        const mp = extractPersonalBuffsFromObject(node.memoizedProps, now, {
+          allowGenericBuffsKey: generic,
+          personalActionTypeBuffsDict: nodeDict,
+        });
         if (mp.length > 0) return mp;
       }
-      const sn = node.stateNode as Record<string, unknown> | undefined;
       if (sn && typeof sn === 'object') {
-        const gc = extractPersonalBuffsFromObject(sn.gameCore, now);
+        const gc = extractPersonalBuffsFromObject(sn.gameCore, now, { personalActionTypeBuffsDict: nodeDict });
         if (gc.length > 0) return gc;
-        const st = extractPersonalBuffsFromObject(sn.state, now, { allowGenericBuffsKey: generic });
+        const st = extractPersonalBuffsFromObject(sn.state, now, {
+          allowGenericBuffsKey: generic,
+          personalActionTypeBuffsDict: nodeDict,
+        });
         if (st.length > 0) return st;
       }
       return [];
     };
     let cur: Record<string, unknown> | undefined = start;
-    for (let i = 0; i < 16 && cur; i++) {
+    for (let i = 0; i < 20 && cur; i++) {
       const found = inspect(cur, i <= 3);
       if (found.length > 0) return found;
       cur = cur.return as Record<string, unknown> | undefined;
@@ -272,12 +417,13 @@ export function readPersonalBuffsSnapshot(
       ? queryFirst<HTMLElement>(MWI_SELECTORS.personalBuffs, root)
       : null;
   const domCount = readPersonalBuffsDomCount(root);
-  const fromEl = readPersonalBuffsFromElement(personalEl, now);
+  const dict = extractBuffsDict(gameCoreOrList);
+  const fromEl = readPersonalBuffsFromElement(personalEl, now, dict);
   if (fromEl.length > 0) return { buffs: fromEl, domCount: Math.max(domCount, fromEl.length), source: 'fiber' };
   if (gameCoreOrList) {
     const fromState = Array.isArray(gameCoreOrList)
-      ? extractPersonalBuffsFromObject({ personalBuffs: gameCoreOrList }, now)
-      : extractPersonalBuffsFromObject(gameCoreOrList, now);
+      ? extractPersonalBuffsFromObject({ characterBuffs: gameCoreOrList }, now, { personalActionTypeBuffsDict: dict })
+      : extractPersonalBuffsFromObject(gameCoreOrList, now, { personalActionTypeBuffsDict: dict });
     if (fromState.length > 0) return { buffs: fromState, domCount: Math.max(domCount, fromState.length), source: 'fiber' };
   }
   return domCount > 0 ? { buffs: [], domCount, source: 'dom' } : EMPTY_PERSONAL_BUFF_SNAPSHOT;
@@ -315,11 +461,15 @@ export function formatPersonalBuffPillLabel(
   if (!snapshot) return null;
   const active = getActivePersonalBuffs(snapshot, now);
   if (active.length > 0) {
-    const soonest = active.find((b) => b.expireTime !== null);
-    if (soonest?.expireTime != null) {
-      return `${active.length > 1 ? `⏫×${active.length}` : '⏫'} ${formatPersonalBuffCountdown(soonest.expireTime - now)}`;
+    const primary = active.find((b) => b.expireTime !== null) ?? active[0];
+    const shortLabel = deriveShortName(primary.name, primary.shortName);
+    const boost = formatPersonalBuffBoost(primary);
+    const head = boost ? `${shortLabel}${boost}` : shortLabel;
+    const extra = active.length > 1 ? ` (+${active.length - 1})` : '';
+    if (primary.expireTime !== null) {
+      return `⏫ ${head} ${formatPersonalBuffCountdown(primary.expireTime - now)}${extra}`;
     }
-    return `⏫ 个人×${active.length}`;
+    return `⏫ ${head}${extra}`;
   }
   return snapshot.source === 'dom' && snapshot.domCount > 0 ? `⏫ 个人×${snapshot.domCount}` : null;
 }
