@@ -1271,10 +1271,14 @@ function isPlainRecord(v: unknown): v is Record<string, unknown> {
   return Boolean(v && typeof v === 'object' && !Array.isArray(v));
 }
 
-export function extractBattleAllies(obj: Record<string, unknown>): CombatActor[] {
-  const list =
-    (Array.isArray(obj.labyrinthBattlePlayers) && obj.labyrinthBattlePlayers.length > 0 ? obj.labyrinthBattlePlayers : null) ??
-    (Array.isArray(obj.players) && obj.players.length > 0 ? obj.players : null);
+export function extractBattleAllies(
+  obj: Record<string, unknown>,
+  preferLabyrinth = false,
+): CombatActor[] {
+  const nonEmpty = (v: unknown): unknown[] | null => (Array.isArray(v) && v.length > 0 ? v : null);
+  const partyList = nonEmpty(obj.players) ?? nonEmpty(obj.battlePlayers) ?? nonEmpty(obj.partyPlayers);
+  const labList = nonEmpty(obj.labyrinthBattlePlayers);
+  const list = preferLabyrinth ? (labList ?? partyList) : (partyList ?? labList);
   if (list) {
     const out: CombatActor[] = [];
     for (let i = 0; i < Math.min(5, list.length); i++) {
@@ -1282,10 +1286,10 @@ export function extractBattleAllies(obj: Record<string, unknown>): CombatActor[]
     }
     return out;
   }
-  const liveSingle =
-    (isPlainRecord(obj.labyrinthBattlePlayer) ? obj.labyrinthBattlePlayer : null) ??
-    (isPlainRecord(obj.combatUnitInBattle) ? obj.combatUnitInBattle : null) ??
-    (isPlainRecord(obj.combatPlayer) ? obj.combatPlayer : null);
+  const rec = (v: unknown): Record<string, unknown> | null => (isPlainRecord(v) ? v : null);
+  const liveSingle = preferLabyrinth
+    ? (rec(obj.labyrinthBattlePlayer) ?? rec(obj.combatUnitInBattle) ?? rec(obj.combatPlayer))
+    : (rec(obj.combatUnitInBattle) ?? rec(obj.combatPlayer) ?? rec(obj.labyrinthBattlePlayer));
   if (liveSingle) {
     return [parsePlayerCombatActor(liveSingle, 0)];
   }
@@ -1902,7 +1906,7 @@ export function extractLabyrinthState(candidate: unknown): ExtractedLabyrinthDat
   const monsterLevel = isFin(rawLevel) && rawLevel > 0 ? Math.round(rawLevel) : null;
 
   const battleMonsters = parseLabyrinthBattleMonsters(lbm, monsterId, monsterLevel);
-  const battleAllies = extractBattleAllies(obj);
+  const battleAllies = extractBattleAllies(obj, true);
   const monsterName =
     battleMonsters[0]?.name ??
     nonEmptyStr(firstMonsterRec?.name) ??
@@ -2135,13 +2139,10 @@ export function detectActionCompletion(
   return false;
 }
 
-export function readDomHeaderAvatar(
-  root: ParentNode | null = typeof document !== 'undefined' ? document : null,
-): { avatarHrid: string | null; avatarOutfitHrid: string | null } {
+function readSvgAvatarHrids(scope: ParentNode): { avatarHrid: string | null; avatarOutfitHrid: string | null } {
   let avatarHrid: string | null = null;
   let avatarOutfitHrid: string | null = null;
-  if (!root || typeof root.querySelectorAll !== 'function') return { avatarHrid, avatarOutfitHrid };
-  const scope: ParentNode = queryFirst<HTMLElement>(MWI_SELECTORS.header, root) ?? root;
+  if (typeof scope.querySelectorAll !== 'function') return { avatarHrid, avatarOutfitHrid };
   for (const el of scope.querySelectorAll('svg use')) {
     const href = getSvgUseHref(el);
     const hashIdx = href.indexOf('#');
@@ -2153,6 +2154,13 @@ export function readDomHeaderAvatar(
     if (avatarHrid && avatarOutfitHrid) break;
   }
   return { avatarHrid, avatarOutfitHrid };
+}
+
+export function readDomHeaderAvatar(
+  root: ParentNode | null = typeof document !== 'undefined' ? document : null,
+): { avatarHrid: string | null; avatarOutfitHrid: string | null } {
+  if (!root || typeof root.querySelectorAll !== 'function') return { avatarHrid: null, avatarOutfitHrid: null };
+  return readSvgAvatarHrids(queryFirst<HTMLElement>(MWI_SELECTORS.header, root) ?? root);
 }
 
 function readLootDeltas(root: ParentNode): LootDelta[] {
@@ -2260,7 +2268,7 @@ export function readUnitDomSplats(unitEl: Element): DomCombatSplat[] {
   return results;
 }
 
-function readDomCombatActors(
+export function readDomCombatActors(
   areaSelectors: readonly string[],
   isAlly: boolean,
   combatZoneId: CombatZoneId,
@@ -2335,6 +2343,7 @@ function readDomCombatActors(
         hasMp: mpPair.current !== null && mpPair.max !== null && mpPair.max > 0,
       });
     }
+    const domAv = isAlly ? readSvgAvatarHrids(el) : null;
     actors.push({
       id: actorId,
       name: name || (isAlly ? `Hero ${i + 1}` : `Monster ${i + 1}`),
@@ -2350,6 +2359,8 @@ function readDomCombatActors(
       castingAbilityName: castName,
       castProgress: parseProgressFromElement(progEl),
       castSeq: Number.parseInt(el.getAttribute('data-mwi-cast-seq') ?? '0', 10) || 0,
+      ...(domAv?.avatarHrid ? { avatarHrid: domAv.avatarHrid } : {}),
+      ...(domAv?.avatarOutfitHrid ? { avatarOutfitHrid: domAv.avatarOutfitHrid } : {}),
     });
   }
   return actors;
@@ -3388,60 +3399,76 @@ export class MwiStateMirror {
             domVitals,
           )
         : [];
-    const findMatchingDomActor = (
+    const findMatchingDomIndex = (
       a: CombatActor,
       idx: number,
       domActors: CombatActor[],
-    ): CombatActor | undefined => {
+      used: Set<number>,
+    ): number => {
       const aName = a.name.trim().toLowerCase();
       if (aName && !/^hero\s+\d+$|^monster\s+\d+$/.test(aName)) {
-        const byName = domActors.find((d) => d.name.trim().toLowerCase() === aName);
-        if (byName) return byName;
+        const byName = domActors.findIndex(
+          (d, i) => !used.has(i) && d.name.trim().toLowerCase() === aName,
+        );
+        if (byName >= 0) return byName;
       }
-      return domActors[idx];
+      return idx < domActors.length && !used.has(idx) ? idx : -1;
     };
     const mergeDomCastAndSplats = (
       fiberActors: readonly CombatActor[] | undefined,
       domActors: CombatActor[],
-    ): CombatActor[] =>
-      fiberActors?.length
-        ? fiberActors.map((a, idx) => {
-            const d = findMatchingDomActor(a, idx, domActors);
-            if (!d) return a;
-            const ms = domSplats.get(d.id);
-            if (ms) domSplats.set(a.id, ms);
-            let next: CombatActor = a;
-            const vitals = domVitals.get(d.id);
-            if (vitals?.hasHp && d.maxHp > 0) {
-              const hasLiveBattleCounters =
-                typeof a.attackAttemptCounter === 'number' ||
-                typeof a.damageSplatCounter === 'number' ||
-                typeof a.criticalDamageSplatCounter === 'number';
-              const labStale =
-                isLabCombat && (!hasLiveBattleCounters || (a.hp === a.maxHp && d.hp < d.maxHp));
-              const maxHpChanged = a.maxHp !== d.maxHp;
-              const staticFallbackDiff =
-                Boolean(a.fromStaticCombatUnit) &&
-                (d.hp !== a.hp ||
-                  d.maxHp !== a.maxHp ||
-                  (vitals.hasMp && (d.mp !== a.mp || d.maxMp !== a.maxMp)));
-              if (labStale || maxHpChanged || staticFallbackDiff) {
-                next = {
-                  ...next,
-                  hp: d.hp,
-                  maxHp: d.maxHp,
-                  mp: vitals.hasMp ? d.mp : next.mp,
-                  maxMp: vitals.hasMp ? d.maxMp : next.maxMp,
-                  alive: d.hp > 0,
-                };
-              }
-            }
-            if ((!next.castingAbilityName || isAutoAttackLabel(next.castingAbilityName)) && d.castingAbilityName) {
-              next = { ...next, castingAbilityName: d.castingAbilityName, castProgress: d.castProgress };
-            }
-            return next;
-          })
-        : domActors;
+    ): CombatActor[] => {
+      if (!fiberActors?.length) return domActors;
+      const matchedDomIndices = new Set<number>();
+      const merged = fiberActors.map((a, idx) => {
+        const dIdx = findMatchingDomIndex(a, idx, domActors, matchedDomIndices);
+        if (dIdx < 0) return a;
+        matchedDomIndices.add(dIdx);
+        const d = domActors[dIdx];
+        const ms = domSplats.get(d.id);
+        if (ms) domSplats.set(a.id, ms);
+        let next: CombatActor = a;
+        const vitals = domVitals.get(d.id);
+        if (vitals?.hasHp && d.maxHp > 0) {
+          const hasLiveBattleCounters =
+            typeof a.attackAttemptCounter === 'number' ||
+            typeof a.damageSplatCounter === 'number' ||
+            typeof a.criticalDamageSplatCounter === 'number';
+          const labStale =
+            isLabCombat && (!hasLiveBattleCounters || (a.hp === a.maxHp && d.hp < d.maxHp));
+          const maxHpChanged = a.maxHp !== d.maxHp;
+          const staticFallbackDiff =
+            Boolean(a.fromStaticCombatUnit) &&
+            (d.hp !== a.hp ||
+              d.maxHp !== a.maxHp ||
+              (vitals.hasMp && (d.mp !== a.mp || d.maxMp !== a.maxMp)));
+          if (labStale || maxHpChanged || staticFallbackDiff) {
+            next = {
+              ...next,
+              hp: d.hp,
+              maxHp: d.maxHp,
+              mp: vitals.hasMp ? d.mp : next.mp,
+              maxMp: vitals.hasMp ? d.maxMp : next.maxMp,
+              alive: d.hp > 0,
+            };
+          }
+        }
+        if ((!next.castingAbilityName || isAutoAttackLabel(next.castingAbilityName)) && d.castingAbilityName) {
+          next = { ...next, castingAbilityName: d.castingAbilityName, castProgress: d.castProgress };
+        }
+        if (!next.avatarHrid && d.avatarHrid) next = { ...next, avatarHrid: d.avatarHrid };
+        if (!next.avatarOutfitHrid && d.avatarOutfitHrid) {
+          next = { ...next, avatarOutfitHrid: d.avatarOutfitHrid };
+        }
+        return next;
+      });
+      if (!isLabCombat && domActors.length > fiberActors.length) {
+        for (let i = 0; i < domActors.length && merged.length < 5; i++) {
+          if (!matchedDomIndices.has(i)) merged.push(domActors[i]);
+        }
+      }
+      return merged;
+    };
     const labBattleAllies = liveLabHit?.data.battleAllies ?? [];
     const primaryAllies =
       isLabCombat && labBattleAllies.length > 0

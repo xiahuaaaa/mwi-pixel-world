@@ -1149,15 +1149,18 @@ test('Hotfix v0.13.3 Gate 1: extractBattleAllies prefers live in-battle player s
     },
   });
 
-  // 1. labyrinthBattlePlayers beats everything else including players & static combatUnit
-  const fromLabList = extractBattleAllies({
-    labyrinthBattlePlayers: [mkPlayer('adiudiu', 1856, 2781)],
-    players: [mkPlayer('adiudiu', 2500, 2781)],
-    labyrinthBattlePlayer: mkPlayer('adiudiu', 2400, 2781),
-    combatUnitInBattle: mkPlayer('adiudiu', 2300, 2781),
-    combatPlayer: mkPlayer('adiudiu', 2200, 2781),
-    combatUnit: mkPlayer('adiudiu', 2781, 2781),
-  });
+  // 1. labyrinthBattlePlayers beats everything else when preferLabyrinth=true
+  const fromLabList = extractBattleAllies(
+    {
+      labyrinthBattlePlayers: [mkPlayer('adiudiu', 1856, 2781)],
+      players: [mkPlayer('adiudiu', 2500, 2781)],
+      labyrinthBattlePlayer: mkPlayer('adiudiu', 2400, 2781),
+      combatUnitInBattle: mkPlayer('adiudiu', 2300, 2781),
+      combatPlayer: mkPlayer('adiudiu', 2200, 2781),
+      combatUnit: mkPlayer('adiudiu', 2781, 2781),
+    },
+    true,
+  );
   assert.equal(fromLabList.length, 1);
   assert.equal(fromLabList[0].hp, 1856);
   assert.equal(fromLabList[0].maxHp, 2781);
@@ -1173,12 +1176,15 @@ test('Hotfix v0.13.3 Gate 1: extractBattleAllies prefers live in-battle player s
   assert.equal(fromPlayers[0].hp, 2100);
   assert.equal(fromPlayers[0].fromStaticCombatUnit, undefined);
 
-  // 3. labyrinthBattlePlayer beats combatUnitInBattle & static combatUnit
-  const fromLabSingle = extractBattleAllies({
-    labyrinthBattlePlayer: mkPlayer('adiudiu', 1920, 2781),
-    combatUnitInBattle: mkPlayer('adiudiu', 2300, 2781),
-    combatUnit: mkPlayer('adiudiu', 2781, 2781),
-  });
+  // 3. labyrinthBattlePlayer beats combatUnitInBattle & static combatUnit when preferLabyrinth=true
+  const fromLabSingle = extractBattleAllies(
+    {
+      labyrinthBattlePlayer: mkPlayer('adiudiu', 1920, 2781),
+      combatUnitInBattle: mkPlayer('adiudiu', 2300, 2781),
+      combatUnit: mkPlayer('adiudiu', 2781, 2781),
+    },
+    true,
+  );
   assert.equal(fromLabSingle[0].hp, 1920);
   assert.equal(fromLabSingle[0].fromStaticCombatUnit, undefined);
 
