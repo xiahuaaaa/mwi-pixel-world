@@ -21,23 +21,23 @@ import {
 } from '../src/scenes/ability-vfx.ts';
 import { SceneManager } from '../src/scenes/scene-manager.ts';
 
-test('Phase 4 Gate 1: All 56 flipbook archetypes (12 core + 7 auto-attacks + 13 melee + 8 ranged + 16 magic & healing abilities) exist in vfx-flipbooks.json v5 and vfx-flipbooks.webp <= 150 KB', () => {
+test('Phase 4 Gate 1: All 78 flipbook archetypes (12 core + 7 auto-attacks + 59 unique abilities) exist in vfx-flipbooks.json v6 and vfx-flipbooks.webp <= 220 KB', () => {
   const webpPath = resolve(process.cwd(), 'assets/atlases/vfx-flipbooks.webp');
   const jsonPath = resolve(process.cwd(), 'assets/atlases/vfx-flipbooks.json');
 
   const webpBytes = statSync(webpPath).size;
   assert.ok(
-    webpBytes > 1024 && webpBytes <= 150 * 1024,
-    `Expected vfx-flipbooks.webp <= 150 KB, got ${(webpBytes / 1024).toFixed(1)} KB`,
+    webpBytes > 1024 && webpBytes <= 220 * 1024,
+    `Expected vfx-flipbooks.webp <= 220 KB, got ${(webpBytes / 1024).toFixed(1)} KB`,
   );
 
   const manifest = JSON.parse(readFileSync(jsonPath, 'utf8'));
   assert.equal(manifest.id, 'vfx-flipbooks');
-  assert.equal(manifest.version, 5);
+  assert.equal(manifest.version, 6);
   assert.equal(manifest.logicalWidth, 480);
   assert.equal(manifest.logicalHeight, 270);
-  assert.equal(ALL_VFX_FLIPBOOKS.length, 56);
-  assert.equal(ATLAS_SCHEMA_VERSIONS['vfx-flipbooks'], 5);
+  assert.equal(ALL_VFX_FLIPBOOKS.length, 78);
+  assert.equal(ATLAS_SCHEMA_VERSIONS['vfx-flipbooks'], 6);
   assert.ok(ATLAS_REQUIRED_FRAMES['vfx-flipbooks']?.length >= 12);
   assert.equal(isManifestCompatible('vfx-flipbooks', manifest), true);
 
@@ -63,13 +63,13 @@ test('Phase 4 Gate 2: Canonical MWI abilities (EN & CN) map to exact flipbook ar
     ['毒粉', 'vfx_toxic_bloom', 2],
     ['mend', 'vfx_heal_pillar', 2],
     ['快速治疗术', 'vfx_heal_pillar', 2],
-    ['speed_aura', 'vfx_heal_pillar', 2],
+    ['aura', 'vfx_heal_pillar', 2],
     ['速度光环', 'vfx_heal_pillar', 2],
     ['whirlwind', 'vfx_crescent_slash', 2],
-    ['taunt', 'vfx_crescent_slash', 2],
-    ['meteor_shower', 'vfx_meteor_impact', 3],
+    ['revenge', 'vfx_crescent_slash', 2],
+    ['meteor', 'vfx_meteor_impact', 3],
     ['earthquake', 'vfx_meteor_impact', 3],
-    ['dragonbreath', 'vfx_dragon_beam', 3],
+    ['龙息', 'vfx_dragon_beam', 3],
     ['flame', 'vfx_fire_blast', 2],
     ['火焰风暴', 'vfx_fire_blast', 3],
     ['frost_nova', 'vfx_frost_nova', 2],

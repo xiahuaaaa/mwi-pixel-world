@@ -192,13 +192,13 @@ export function checkArchitecture() {
     }
   }
 
-  // 10b. Phase 4 vfx-flipbooks.webp must stay compact (<= 150 KB)
+  // 10b. v0.15.0 vfx-flipbooks.webp (v6, 78 archetypes / 59/59 abilities) must stay compact (<= 220 KB)
   const vfxWebpPath = resolve(rootDir, 'assets/atlases/vfx-flipbooks.webp');
   if (existsSync(vfxWebpPath)) {
     const vfxBytes = statSync(vfxWebpPath).size;
-    if (vfxBytes > 150 * 1024) {
+    if (vfxBytes > 220 * 1024) {
       errors.push(
-        `vfx-flipbooks.webp size ${(vfxBytes / 1024).toFixed(1)}KB exceeds 150KB Phase 4 budget`,
+        `vfx-flipbooks.webp size ${(vfxBytes / 1024).toFixed(1)}KB exceeds 220KB v0.15.0 budget`,
       );
     }
   }

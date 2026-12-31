@@ -105,7 +105,29 @@ export type VfxFlipbookArchetype =
   | 'vfx_ab_minor_heal'
   | 'vfx_ab_heal'
   | 'vfx_ab_quick_aid'
-  | 'vfx_ab_rejuvenate';
+  | 'vfx_ab_rejuvenate'
+  | 'vfx_ab_taunt'
+  | 'vfx_ab_provoke'
+  | 'vfx_ab_toughness'
+  | 'vfx_ab_elusiveness'
+  | 'vfx_ab_precision'
+  | 'vfx_ab_berserk'
+  | 'vfx_ab_frenzy'
+  | 'vfx_ab_elemental_affinity'
+  | 'vfx_ab_spike_shell'
+  | 'vfx_ab_retribution'
+  | 'vfx_ab_vampirism'
+  | 'vfx_ab_revive'
+  | 'vfx_ab_insanity'
+  | 'vfx_ab_invincible'
+  | 'vfx_ab_fierce_aura'
+  | 'vfx_ab_aqua_aura'
+  | 'vfx_ab_sylvan_aura'
+  | 'vfx_ab_flame_aura'
+  | 'vfx_ab_speed_aura'
+  | 'vfx_ab_critical_aura'
+  | 'vfx_ab_dragonbreath'
+  | 'vfx_ab_meteor_shower';
 
 export const ALL_AUTO_ATTACK_FLIPBOOKS: readonly VfxFlipbookArchetype[] = Object.freeze([
   'vfx_auto_stab',
@@ -163,6 +185,31 @@ export const ALL_MAGIC_HEAL_ABILITY_FLIPBOOKS: readonly VfxFlipbookArchetype[] =
   'vfx_ab_rejuvenate',
 ]);
 
+export const ALL_BUFF_AURA_SPECIAL_ABILITY_FLIPBOOKS: readonly VfxFlipbookArchetype[] = Object.freeze([
+  'vfx_ab_taunt',
+  'vfx_ab_provoke',
+  'vfx_ab_toughness',
+  'vfx_ab_elusiveness',
+  'vfx_ab_precision',
+  'vfx_ab_berserk',
+  'vfx_ab_frenzy',
+  'vfx_ab_elemental_affinity',
+  'vfx_ab_spike_shell',
+  'vfx_ab_retribution',
+  'vfx_ab_vampirism',
+  'vfx_ab_revive',
+  'vfx_ab_insanity',
+  'vfx_ab_invincible',
+  'vfx_ab_fierce_aura',
+  'vfx_ab_aqua_aura',
+  'vfx_ab_sylvan_aura',
+  'vfx_ab_flame_aura',
+  'vfx_ab_speed_aura',
+  'vfx_ab_critical_aura',
+  'vfx_ab_dragonbreath',
+  'vfx_ab_meteor_shower',
+]);
+
 const AUTO_ATTACK_FLIPBOOKS = new Set<VfxFlipbookArchetype>(ALL_AUTO_ATTACK_FLIPBOOKS);
 const MELEE_ABILITY_FLIPBOOKS = new Set<VfxFlipbookArchetype>(ALL_MELEE_ABILITY_FLIPBOOKS);
 const RANGED_ABILITY_FLIPBOOKS = new Set<VfxFlipbookArchetype>(ALL_RANGED_ABILITY_FLIPBOOKS);
@@ -190,6 +237,7 @@ export const ALL_VFX_FLIPBOOKS: readonly VfxFlipbookArchetype[] = Object.freeze(
   ...ALL_MELEE_ABILITY_FLIPBOOKS,
   ...ALL_RANGED_ABILITY_FLIPBOOKS,
   ...ALL_MAGIC_HEAL_ABILITY_FLIPBOOKS,
+  ...ALL_BUFF_AURA_SPECIAL_ABILITY_FLIPBOOKS,
 ]);
 
 export type VfxTier = 1 | 2 | 3;
@@ -259,6 +307,28 @@ export const VFX_FLIPBOOK_META: Readonly<
   vfx_ab_heal: { frameCount: 8, fps: 14 },
   vfx_ab_quick_aid: { frameCount: 8, fps: 14 },
   vfx_ab_rejuvenate: { frameCount: 8, fps: 14 },
+  vfx_ab_taunt: { frameCount: 8, fps: 14 },
+  vfx_ab_provoke: { frameCount: 8, fps: 14 },
+  vfx_ab_toughness: { frameCount: 8, fps: 14 },
+  vfx_ab_elusiveness: { frameCount: 8, fps: 14 },
+  vfx_ab_precision: { frameCount: 8, fps: 14 },
+  vfx_ab_berserk: { frameCount: 8, fps: 14 },
+  vfx_ab_frenzy: { frameCount: 8, fps: 14 },
+  vfx_ab_elemental_affinity: { frameCount: 8, fps: 14 },
+  vfx_ab_spike_shell: { frameCount: 8, fps: 14 },
+  vfx_ab_retribution: { frameCount: 8, fps: 14 },
+  vfx_ab_vampirism: { frameCount: 8, fps: 14 },
+  vfx_ab_revive: { frameCount: 8, fps: 14 },
+  vfx_ab_insanity: { frameCount: 8, fps: 14 },
+  vfx_ab_invincible: { frameCount: 8, fps: 14 },
+  vfx_ab_fierce_aura: { frameCount: 8, fps: 14 },
+  vfx_ab_aqua_aura: { frameCount: 8, fps: 14 },
+  vfx_ab_sylvan_aura: { frameCount: 8, fps: 14 },
+  vfx_ab_flame_aura: { frameCount: 8, fps: 14 },
+  vfx_ab_speed_aura: { frameCount: 8, fps: 14 },
+  vfx_ab_critical_aura: { frameCount: 8, fps: 14 },
+  vfx_ab_dragonbreath: { frameCount: 8, fps: 14 },
+  vfx_ab_meteor_shower: { frameCount: 8, fps: 14 },
 });
 
 export function getAutoAttackFlipbookForStyle(
@@ -301,6 +371,14 @@ const BOLD_AOE_FLIPBOOKS = new Set<VfxFlipbookArchetype>([
   'vfx_ab_flame_blast',
   'vfx_ab_firestorm',
   'vfx_ab_rejuvenate',
+  'vfx_ab_provoke',
+  'vfx_ab_fierce_aura',
+  'vfx_ab_aqua_aura',
+  'vfx_ab_sylvan_aura',
+  'vfx_ab_flame_aura',
+  'vfx_ab_speed_aura',
+  'vfx_ab_critical_aura',
+  'vfx_ab_meteor_shower',
 ]);
 
 /**
@@ -416,8 +494,8 @@ export function normalizeAbilityHridKey(abilityNameOrHrid: string): string {
 }
 
 /**
- * 1:1 Data-Driven Ability HRID -> Unique Flipbook Spec registry
- * (Batch 1: 13 Melee, Batch 2: 8 Ranged, Batch 3: 16 Magic & Healing Abilities).
+ * 1:1 Data-Driven Ability HRID -> Unique Flipbook Spec registry (59/59 Complete Catalog:
+ * Batch 1: 13 Melee, Batch 2: 8 Ranged, Batch 3: 16 Magic & Healing, Batch 4: 22 Buffs, Auras & Specials).
  */
 export const ABILITY_HRID_VFX_MAP: Readonly<Record<string, AbilityVfxSpec>> = Object.freeze({
   // Stab (4)
@@ -465,6 +543,31 @@ export const ABILITY_HRID_VFX_MAP: Readonly<Record<string, AbilityVfxSpec>> = Ob
   heal: makeSpec('heal_aura', 'vfx_ab_heal', 2, [0.43, 0.91, 0.72], [0.98, 0.80, 0.08], 0.94, true, false),
   quick_aid: makeSpec('heal_aura', 'vfx_ab_quick_aid', 2, [0.13, 0.83, 0.93], [0.99, 0.88, 0.28], 0.88, true, false),
   rejuvenate: makeSpec('heal_aura', 'vfx_ab_rejuvenate', 2, [0.29, 0.87, 0.50], [0.99, 0.88, 0.28], 0.98, true, true),
+  // Self Buffs (11)
+  taunt: makeSpec('heal_aura', 'vfx_ab_taunt', 2, [0.94, 0.27, 0.27], [0.98, 0.80, 0.08], 0.90, true, false),
+  provoke: makeSpec('shockwave_aoe', 'vfx_ab_provoke', 2, [0.98, 0.45, 0.09], [0.99, 0.88, 0.28], 0.94, true, true),
+  toughness: makeSpec('heal_aura', 'vfx_ab_toughness', 2, [0.38, 0.65, 0.98], [0.99, 0.88, 0.28], 0.92, true, false),
+  elusiveness: makeSpec('heal_aura', 'vfx_ab_elusiveness', 2, [0.20, 0.83, 0.60], [0.65, 0.95, 0.82], 0.90, true, false),
+  precision: makeSpec('heal_aura', 'vfx_ab_precision', 2, [0.98, 0.80, 0.08], [1.0, 0.94, 0.54], 0.90, true, false),
+  berserk: makeSpec('heal_aura', 'vfx_ab_berserk', 2, [0.94, 0.27, 0.27], [0.98, 0.57, 0.24], 0.94, true, false),
+  frenzy: makeSpec('heal_aura', 'vfx_ab_frenzy', 2, [0.96, 0.62, 0.04], [1.0, 0.94, 0.54], 0.92, true, false),
+  elemental_affinity: makeSpec('heal_aura', 'vfx_ab_elemental_affinity', 2, [0.13, 0.77, 0.37], [0.98, 0.45, 0.09], 0.94, true, false),
+  spike_shell: makeSpec('heal_aura', 'vfx_ab_spike_shell', 2, [0.96, 0.62, 0.04], [0.99, 0.88, 0.28], 0.92, true, false),
+  retribution: makeSpec('heal_aura', 'vfx_ab_retribution', 2, [0.75, 0.52, 0.99], [0.98, 0.80, 0.08], 0.92, true, false),
+  vampirism: makeSpec('curse_mark', 'vfx_ab_vampirism', 2, [0.88, 0.11, 0.28], [0.98, 0.44, 0.52], 0.94, true, false),
+  // Special & Group Auras (9)
+  revive: makeSpec('heal_aura', 'vfx_ab_revive', 2, [0.22, 0.74, 0.97], [0.99, 0.88, 0.28], 1.02, true, false),
+  insanity: makeSpec('curse_mark', 'vfx_ab_insanity', 2, [0.22, 0.74, 0.97], [0.91, 0.47, 0.98], 0.96, true, false),
+  invincible: makeSpec('heal_aura', 'vfx_ab_invincible', 2, [0.38, 0.65, 0.98], [0.98, 0.80, 0.08], 0.98, true, false),
+  fierce_aura: makeSpec('heal_aura', 'vfx_ab_fierce_aura', 2, [0.98, 0.45, 0.09], [0.98, 0.80, 0.08], 0.96, true, true),
+  aqua_aura: makeSpec('heal_aura', 'vfx_ab_aqua_aura', 2, [0.22, 0.74, 0.97], [0.65, 0.95, 0.99], 0.96, true, true),
+  sylvan_aura: makeSpec('heal_aura', 'vfx_ab_sylvan_aura', 2, [0.13, 0.77, 0.37], [0.64, 0.90, 0.21], 0.96, true, true),
+  flame_aura: makeSpec('heal_aura', 'vfx_ab_flame_aura', 2, [0.98, 0.45, 0.09], [0.99, 0.88, 0.28], 0.96, true, true),
+  speed_aura: makeSpec('heal_aura', 'vfx_ab_speed_aura', 2, [0.13, 0.83, 0.93], [0.99, 0.88, 0.28], 0.96, true, true),
+  critical_aura: makeSpec('heal_aura', 'vfx_ab_critical_aura', 2, [0.98, 0.80, 0.08], [1.0, 0.94, 0.54], 0.96, true, true),
+  // Special Ultimates (2)
+  dragonbreath: makeSpec('breath_beam', 'vfx_ab_dragonbreath', 3, [0.98, 0.45, 0.09], [1.0, 0.94, 0.54], 1.04, false, false),
+  meteor_shower: makeSpec('sky_fall', 'vfx_ab_meteor_shower', 3, [0.98, 0.45, 0.09], [0.99, 0.88, 0.28], 1.08, false, true),
 });
 
 const ABILITY_VFX_RULES: readonly AbilityVfxRule[] = [
@@ -1009,6 +1112,7 @@ export class AbilityVfxEngine {
           MELEE_ABILITY_FLIPBOOKS.has(fx.spec.flipbook) ||
           RANGED_ABILITY_FLIPBOOKS.has(fx.spec.flipbook) ||
           DIRECTIONAL_MAGIC_ABILITY_FLIPBOOKS.has(fx.spec.flipbook) ||
+          fx.spec.flipbook === 'vfx_ab_dragonbreath' ||
           fx.spec.flipbook === 'vfx_crescent_slash' ||
           fx.spec.flipbook === 'vfx_arrow_barrage');
       const scale = getFlipbookRenderScale(
