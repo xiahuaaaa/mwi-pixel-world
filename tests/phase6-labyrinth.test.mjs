@@ -15,8 +15,10 @@ import {
   LABYRINTH_MONSTER_STYLES,
   MwiStateMirror,
   classifyLabyrinthSkillZone,
+  extractBattleAllies,
   extractLabyrinthState,
   findLiveLabyrinthFiberState,
+  scoreBattleProps,
 } from '../src/core/state-mirror.ts';
 import { ALL_COMBAT_ZONES, COMBAT_BIOMES } from '../src/scenes/combat-biomes.ts';
 import { SceneManager } from '../src/scenes/scene-manager.ts';
@@ -1129,6 +1131,298 @@ test('Hotfix v0.9.3 Gate 1: pathData[0] -> roomData[y][x] resolves Skilling, Com
     assert.equal(enhSnap.labyrinth.skillZone, 'enhancing');
     assert.ok(Math.abs(enhSnap.labyrinth.roomProgress - 0.5) < 0.001);
     assert.equal(resolveEffectiveSceneZone(enhSnap), 'enhancing');
+  } finally {
+    globalThis.document = prevDoc;
+  }
+});
+
+test('Hotfix v0.13.3 Gate 1: extractBattleAllies prefers live in-battle player sources (labyrinthBattlePlayers > players > labyrinthBattlePlayer > combatUnitInBattle > combatPlayer) over static full-HP combatUnit', () => {
+  const mkPlayer = (name, hp, maxHp, mp = 2029, maxMp = 2029) => ({
+    isPlayer: true,
+    name,
+    combatDetails: {
+      name,
+      currentHitpoints: hp,
+      maxHitpoints: maxHp,
+      currentManapoints: mp,
+      maxManapoints: maxMp,
+    },
+  });
+
+  // 1. labyrinthBattlePlayers beats everything else including players & static combatUnit
+  const fromLabList = extractBattleAllies({
+    labyrinthBattlePlayers: [mkPlayer('adiudiu', 1856, 2781)],
+    players: [mkPlayer('adiudiu', 2500, 2781)],
+    labyrinthBattlePlayer: mkPlayer('adiudiu', 2400, 2781),
+    combatUnitInBattle: mkPlayer('adiudiu', 2300, 2781),
+    combatPlayer: mkPlayer('adiudiu', 2200, 2781),
+    combatUnit: mkPlayer('adiudiu', 2781, 2781),
+  });
+  assert.equal(fromLabList.length, 1);
+  assert.equal(fromLabList[0].hp, 1856);
+  assert.equal(fromLabList[0].maxHp, 2781);
+  assert.equal(fromLabList[0].fromStaticCombatUnit, undefined);
+
+  // 2. players beats labyrinthBattlePlayer / combatUnitInBattle / static combatUnit
+  const fromPlayers = extractBattleAllies({
+    players: [mkPlayer('adiudiu', 2100, 2781)],
+    labyrinthBattlePlayer: mkPlayer('adiudiu', 2400, 2781),
+    combatUnitInBattle: mkPlayer('adiudiu', 2300, 2781),
+    combatUnit: mkPlayer('adiudiu', 2781, 2781),
+  });
+  assert.equal(fromPlayers[0].hp, 2100);
+  assert.equal(fromPlayers[0].fromStaticCombatUnit, undefined);
+
+  // 3. labyrinthBattlePlayer beats combatUnitInBattle & static combatUnit
+  const fromLabSingle = extractBattleAllies({
+    labyrinthBattlePlayer: mkPlayer('adiudiu', 1920, 2781),
+    combatUnitInBattle: mkPlayer('adiudiu', 2300, 2781),
+    combatUnit: mkPlayer('adiudiu', 2781, 2781),
+  });
+  assert.equal(fromLabSingle[0].hp, 1920);
+  assert.equal(fromLabSingle[0].fromStaticCombatUnit, undefined);
+
+  // 4. combatUnitInBattle beats combatPlayer & static full-HP combatUnit
+  const fromInBattle = extractBattleAllies({
+    combatUnitInBattle: mkPlayer('adiudiu', 1856, 2781, 1800, 2029),
+    combatPlayer: mkPlayer('adiudiu', 2200, 2781),
+    combatUnit: mkPlayer('adiudiu', 2781, 2781, 2029, 2029),
+  });
+  assert.equal(fromInBattle[0].hp, 1856);
+  assert.equal(fromInBattle[0].mp, 1800);
+  assert.equal(fromInBattle[0].fromStaticCombatUnit, undefined);
+
+  // 5. combatPlayer beats static combatUnit
+  const fromCombatPlayer = extractBattleAllies({
+    combatPlayer: mkPlayer('adiudiu', 2050, 2781),
+    combatUnit: mkPlayer('adiudiu', 2781, 2781),
+  });
+  assert.equal(fromCombatPlayer[0].hp, 2050);
+  assert.equal(fromCombatPlayer[0].fromStaticCombatUnit, undefined);
+
+  // 6. Static combatUnit fallback is flagged with fromStaticCombatUnit: true
+  const fromStatic = extractBattleAllies({
+    combatUnit: mkPlayer('adiudiu', 2781, 2781),
+  });
+  assert.equal(fromStatic[0].hp, 2781);
+  assert.equal(fromStatic[0].fromStaticCombatUnit, true);
+});
+
+test('Hotfix v0.13.3 Gate 2: scoreBattleProps accepts labyrinthBattlePlayers + labyrinthBattleMonsters', () => {
+  const score = scoreBattleProps({
+    labyrinthBattlePlayers: [
+      {
+        name: 'adiudiu',
+        attackAttemptCounter: 7,
+        damageSplatCounter: 3,
+      },
+    ],
+    labyrinthBattleMonsters: [
+      {
+        hrid: '/monsters/dryad',
+        name: '树精',
+        attackAttemptCounter: 5,
+        damageSplatCounter: 6,
+        criticalDamageSplatCounter: 1,
+      },
+    ],
+  });
+  assert.equal(score, 2 + 7 + 3 + 5 + 6 + 1);
+  assert.equal(scoreBattleProps({ labyrinthBattlePlayers: [], labyrinthBattleMonsters: [] }), -1);
+  assert.equal(scoreBattleProps({ labyrinthBattleMonsters: [{ name: '树精' }] }), -1);
+});
+
+test('Hotfix v0.13.3 Gate 3: poll() in Labyrinth combat prioritizes labBattleAllies over static fiber.allies and merges live DOM CombatUnit HP/MP', () => {
+  const prevDoc = globalThis.document;
+  try {
+    const makeFakeEl = ({ attrs = {}, text = '', selectors = {} } = {}) => ({
+      textContent: text,
+      offsetParent: {},
+      getAttribute(k) {
+        return k in attrs ? attrs[k] : null;
+      },
+      querySelector(sel) {
+        return selectors[sel] ?? null;
+      },
+      querySelectorAll(sel) {
+        const hit = selectors[sel];
+        return Array.isArray(hit) ? hit : hit ? [hit] : [];
+      },
+    });
+
+    // Case A: gameCore.state has static full-HP combatUnit (2781/2781), while Labyrinth fiber has live combatUnitInBattle (1856/2781)
+    const rootCaseA = {
+      _reactRootContainer: {
+        current: {
+          stateNode: {
+            state: {
+              characterActions: [{ actionHrid: '/actions/labyrinth/explore' }],
+              combatUnit: {
+                isPlayer: true,
+                name: 'adiudiu',
+                combatDetails: {
+                  name: 'adiudiu',
+                  currentHitpoints: 2781,
+                  maxHitpoints: 2781,
+                  currentManapoints: 2029,
+                  maxManapoints: 2029,
+                },
+              },
+            },
+          },
+          child: {
+            memoizedProps: {
+              characterLabyrinth: {
+                currentFloor: 10,
+                roomData: {
+                  roomType: '/labyrinth_room_types/combat',
+                  monsterHrid: '/monsters/dryad',
+                  targetLevel: 322,
+                },
+              },
+              combatUnitInBattle: {
+                isPlayer: true,
+                name: 'adiudiu',
+                combatDetails: {
+                  name: 'adiudiu',
+                  currentHitpoints: 1856,
+                  maxHitpoints: 2781,
+                  currentManapoints: 1900,
+                  maxManapoints: 2029,
+                },
+                attackAttemptCounter: 4,
+              },
+              labyrinthBattleMonsters: [
+                {
+                  hrid: '/monsters/dryad',
+                  name: '树精',
+                  level: 322,
+                  combatDetails: { currentHitpoints: 759, maxHitpoints: 13280 },
+                },
+              ],
+            },
+            sibling: null,
+            child: null,
+          },
+          sibling: null,
+        },
+      },
+    };
+
+    globalThis.document = {
+      title: 'Milky Way Idle',
+      hidden: false,
+      getElementById(id) {
+        return id === 'root' ? rootCaseA : null;
+      },
+      querySelector(sel) {
+        return sel === '#root' ? rootCaseA : null;
+      },
+      querySelectorAll() {
+        return [];
+      },
+    };
+
+    const snapA = new MwiStateMirror({ root: globalThis.document }).pollOnce();
+    assert.equal(snapA.labyrinth.active, true);
+    assert.equal(snapA.labyrinth.roomType, 'combat');
+    assert.equal(snapA.combat.allies.length, 1);
+    assert.equal(snapA.combat.allies[0].hp, 1856);
+    assert.equal(snapA.combat.allies[0].maxHp, 2781);
+    assert.equal(snapA.combat.allies[0].mp, 1900);
+    assert.equal(snapA.combat.allies[0].maxMp, 2029);
+    assert.equal(snapA.combat.playerHp, 1856);
+    assert.equal(snapA.combat.playerMaxHp, 2781);
+    assert.equal(snapA.combat.enemies[0].hp, 759);
+    assert.equal(snapA.combat.enemies[0].maxHp, 13280);
+
+    // Case B: Fiber ONLY exposes static full-HP combatUnit (2781/2781), while visible DOM CombatUnit shows live 1856/2781 HP & 2029/2029 MP
+    const rootCaseB = {
+      _reactRootContainer: {
+        current: {
+          stateNode: {
+            state: {
+              characterActions: [{ actionHrid: '/actions/labyrinth/explore' }],
+              combatUnit: {
+                isPlayer: true,
+                name: 'adiudiu',
+                combatDetails: {
+                  name: 'adiudiu',
+                  currentHitpoints: 2781,
+                  maxHitpoints: 2781,
+                  currentManapoints: 2029,
+                  maxManapoints: 2029,
+                },
+              },
+            },
+          },
+          child: {
+            memoizedProps: {
+              characterLabyrinth: {
+                currentFloor: 10,
+                roomData: {
+                  roomType: '/labyrinth_room_types/combat',
+                  monsterHrid: '/monsters/dryad',
+                  targetLevel: 322,
+                },
+              },
+              labyrinthBattleMonsters: [
+                {
+                  hrid: '/monsters/dryad',
+                  name: '树精',
+                  level: 322,
+                  combatDetails: { currentHitpoints: 759, maxHitpoints: 13280 },
+                },
+              ],
+            },
+            sibling: null,
+            child: null,
+          },
+          sibling: null,
+        },
+      },
+    };
+
+    const domPlayerUnit = makeFakeEl({
+      selectors: {
+        '[class*="CombatUnit_name"]': makeFakeEl({ text: 'adiudiu' }),
+        '[class*="CombatUnit_hp"]': makeFakeEl({ text: '1856 / 2781' }),
+        '[class*="CombatUnit_mp"]': makeFakeEl({ text: '2029 / 2029' }),
+      },
+    });
+    const domPlayersArea = makeFakeEl({
+      selectors: {
+        '[class*="CombatUnit_combatUnit"]': [domPlayerUnit],
+      },
+    });
+
+    globalThis.document = {
+      title: 'Milky Way Idle',
+      hidden: false,
+      getElementById(id) {
+        return id === 'root' ? rootCaseB : null;
+      },
+      querySelector(sel) {
+        if (sel === '#root') return rootCaseB;
+        if (sel === '[class*="BattlePanel_playersArea"]') return domPlayersArea;
+        return null;
+      },
+      querySelectorAll() {
+        return [];
+      },
+    };
+
+    const snapB = new MwiStateMirror({ root: globalThis.document }).pollOnce();
+    assert.equal(snapB.labyrinth.active, true);
+    assert.equal(snapB.labyrinth.roomType, 'combat');
+    assert.equal(snapB.combat.allies.length, 1);
+    assert.equal(snapB.combat.allies[0].hp, 1856);
+    assert.equal(snapB.combat.allies[0].maxHp, 2781);
+    assert.equal(snapB.combat.allies[0].mp, 2029);
+    assert.equal(snapB.combat.allies[0].maxMp, 2029);
+    assert.equal(snapB.combat.allies[0].alive, true);
+    assert.equal(snapB.combat.playerHp, 1856);
+    assert.equal(snapB.combat.playerMaxHp, 2781);
   } finally {
     globalThis.document = prevDoc;
   }

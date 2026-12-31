@@ -2,7 +2,7 @@
 // @name         MWI · Bifrost
 // @name:zh-CN   MWI · Bifrost（彩虹桥 · 像素世界）
 // @namespace    https://milkywayidle.com/mwi-bifrost
-// @version      0.13.2
+// @version      0.13.3
 // @description  Hi-Bit WebGL2 live pixel world for Milky Way Idle — 1:1 real-time mirror of all 13 skills, combat, labyrinth & 8-layer paper-doll gear. Zero UI skinning, strictly read-only (0 ws.send).
 // @description:zh-CN 银河奶牛放置（Milky Way Idle）高精像素世界插件（MWI · Hugunn 姐妹套件）——WebGL2 原生渲染，1:1 实时同步全部 13 项技能、战斗、迷宫与 8 层纸娃娃装备，零侵入原生 UI，严格只读安全（0 ws.send）。
 // @author       adudu
@@ -1292,7 +1292,7 @@
     return isFin(v) ? Math.max(0, v) : fb;
   }
   __name(numNonNeg, "numNonNeg");
-  function parsePlayerCombatActor(pRec, idx) {
+  function parsePlayerCombatActor(pRec, idx, fromStaticCombatUnit = false) {
     const d = pRec.combatDetails;
     const name = typeof d?.name === "string" && d.name.trim() || typeof pRec.name === "string" && pRec.name.trim() || `Hero ${idx + 1}`;
     const maxHp = numPos(d?.maxHitpoints ?? pRec.maxHitpoints, 1e3);
@@ -1317,21 +1317,32 @@
       castingAbilityName: castName,
       castProgress: typeof pRec.castProgress === "number" ? clampProgress(pRec.castProgress) : 0,
       castSeq: typeof pRec.castSeq === "number" ? pRec.castSeq : 0,
-      ...extras
+      ...extras,
+      ...fromStaticCombatUnit ? { fromStaticCombatUnit: true } : {}
     };
   }
   __name(parsePlayerCombatActor, "parsePlayerCombatActor");
+  function isPlainRecord(v) {
+    return Boolean(v && typeof v === "object" && !Array.isArray(v));
+  }
+  __name(isPlainRecord, "isPlainRecord");
   function extractBattleAllies(obj) {
     const list = (Array.isArray(obj.labyrinthBattlePlayers) && obj.labyrinthBattlePlayers.length > 0 ? obj.labyrinthBattlePlayers : null) ?? (Array.isArray(obj.players) && obj.players.length > 0 ? obj.players : null);
     if (list) {
       const out = [];
       for (let i = 0; i < Math.min(5, list.length); i++) {
-        if (list[i] && typeof list[i] === "object") out.push(parsePlayerCombatActor(list[i], i));
+        if (isPlainRecord(list[i])) out.push(parsePlayerCombatActor(list[i], i));
       }
       return out;
     }
-    const single = (obj.combatPlayer && typeof obj.combatPlayer === "object" ? obj.combatPlayer : null) ?? (obj.combatUnit && typeof obj.combatUnit === "object" && obj.combatUnit.isPlayer === true ? obj.combatUnit : null);
-    return single ? [parsePlayerCombatActor(single, 0)] : [];
+    const liveSingle = (isPlainRecord(obj.labyrinthBattlePlayer) ? obj.labyrinthBattlePlayer : null) ?? (isPlainRecord(obj.combatUnitInBattle) ? obj.combatUnitInBattle : null) ?? (isPlainRecord(obj.combatPlayer) ? obj.combatPlayer : null);
+    if (liveSingle) {
+      return [parsePlayerCombatActor(liveSingle, 0)];
+    }
+    if (isPlainRecord(obj.combatUnit) && obj.combatUnit.isPlayer === true) {
+      return [parsePlayerCombatActor(obj.combatUnit, 0, true)];
+    }
+    return [];
   }
   __name(extractBattleAllies, "extractBattleAllies");
   function readActorFiberExtras(rec) {
@@ -1371,7 +1382,7 @@
     }
     if (isFin(stateObj.recentLootCounter)) snapshot.recentLootCounter = stateObj.recentLootCounter;
     if (Array.isArray(stateObj.recentLootItems)) snapshot.recentLootItems = stateObj.recentLootItems;
-    const monsters = (Array.isArray(stateObj.monsters) ? stateObj.monsters : null) ?? (Array.isArray(stateObj.combatMonsters) ? stateObj.combatMonsters : null);
+    const monsters = (Array.isArray(stateObj.monsters) ? stateObj.monsters : null) ?? (Array.isArray(stateObj.combatMonsters) ? stateObj.combatMonsters : null) ?? (Array.isArray(stateObj.labyrinthBattleMonsters) ? stateObj.labyrinthBattleMonsters : null);
     if (monsters && monsters.length > 0) {
       const zoneHint = classifyCombatZone(snapshot.actionHrid ?? snapshot.actionName) ?? "dragon_planet";
       const parsedEnemies = [];
@@ -1457,9 +1468,10 @@
   function scoreBattleProps(p) {
     if (!p || typeof p !== "object") return -1;
     const r = p;
+    const rawPlayers = Array.isArray(r.players) ? r.players : Array.isArray(r.labyrinthBattlePlayers) ? r.labyrinthBattlePlayers : null;
     const rawMonsters = Array.isArray(r.monsters) ? r.monsters : Array.isArray(r.labyrinthBattleMonsters) ? r.labyrinthBattleMonsters : null;
-    if (!Array.isArray(r.players) || !rawMonsters) return -1;
-    const players = r.players;
+    if (!rawPlayers || !rawMonsters) return -1;
+    const players = rawPlayers;
     const monsters = rawMonsters;
     if (players.length === 0 && monsters.length === 0) return -1;
     let score = players.length + monsters.length;
@@ -2081,7 +2093,7 @@
     return results;
   }
   __name(readUnitDomSplats, "readUnitDomSplats");
-  function readDomCombatActors(areaSelectors, isAlly, combatZoneId, defaultWeaponTier, root, stickyStyles, splatsOut) {
+  function readDomCombatActors(areaSelectors, isAlly, combatZoneId, defaultWeaponTier, root, stickyStyles, splatsOut, vitalsParsedOut) {
     const area = queryFirst(areaSelectors, root);
     if (!area) return [];
     const units = [];
@@ -2132,6 +2144,12 @@
       const splats = readUnitDomSplats(el);
       if (splatsOut && splats.length > 0) {
         splatsOut.set(actorId, splats);
+      }
+      if (vitalsParsedOut) {
+        vitalsParsedOut.set(actorId, {
+          hasHp: hpPair.current !== null && hpPair.max !== null && hpPair.max > 0,
+          hasMp: mpPair.current !== null && mpPair.max !== null && mpPair.max > 0
+        });
       }
       actors.push({
         id: actorId,
@@ -2766,7 +2784,13 @@
       this.lastLabyrinthIsDouble = liveLabHit ? liveLabHit.data.isDoubleProgress : false;
       const domLab = !liveLabHit ? readDomLabyrinthFallback(this.root) : null;
       let labyrinth = liveLabHit ? liveLabHit.data.telemetry : domLab ?? INITIAL_LABYRINTH_TELEMETRY;
-      const fiber = legacyFiber || liveSkillingSnap || liveBattleSnap ? { ...legacyFiber ?? {}, ...liveBattleSnap ?? {}, ...liveSkillingSnap ?? {} } : null;
+      const rawFiber = legacyFiber || liveSkillingSnap || liveBattleSnap ? { ...legacyFiber ?? {}, ...liveBattleSnap ?? {}, ...liveSkillingSnap ?? {} } : null;
+      const fiber = rawFiber && liveBattleSnap?.allies?.length && !liveBattleSnap.allies[0].fromStaticCombatUnit && (!rawFiber.allies?.length || rawFiber.allies[0].fromStaticCombatUnit) ? {
+        ...rawFiber,
+        allies: liveBattleSnap.allies,
+        playerHp: liveBattleSnap.playerHp,
+        playerMaxHp: liveBattleSnap.playerMaxHp
+      } : rawFiber;
       this.lastRecentLootCounter = typeof fiber?.recentLootCounter === "number" ? fiber.recentLootCounter : null;
       const domActionHrid = actionNameEl?.getAttribute("data-action-hrid") ?? headerActionEl?.getAttribute("data-action-hrid") ?? null;
       const actionHrid = fiber?.actionHrid ?? domActionHrid;
@@ -2846,6 +2870,7 @@
         armorHrid
       };
       const domSplats = /* @__PURE__ */ new Map();
+      const domVitals = /* @__PURE__ */ new Map();
       const domAllies = zone === "combat" || isLabCombat ? readDomCombatActors(
         MWI_SELECTORS.battlePlayersArea,
         true,
@@ -2853,7 +2878,8 @@
         equipment.weaponTier,
         this.root,
         this.stickyActorStyles,
-        domSplats
+        domSplats,
+        domVitals
       ) : [];
       const domEnemies = zone === "combat" || isLabCombat ? readDomCombatActors(
         MWI_SELECTORS.battleMonstersArea,
@@ -2862,24 +2888,48 @@
         "novice",
         this.root,
         this.stickyActorStyles,
-        domSplats
+        domSplats,
+        domVitals
       ) : [];
+      const findMatchingDomActor = /* @__PURE__ */ __name((a, idx, domActors) => {
+        const aName = a.name.trim().toLowerCase();
+        if (aName && !/^hero\s+\d+$|^monster\s+\d+$/.test(aName)) {
+          const byName = domActors.find((d) => d.name.trim().toLowerCase() === aName);
+          if (byName) return byName;
+        }
+        return domActors[idx];
+      }, "findMatchingDomActor");
       const mergeDomCastAndSplats = /* @__PURE__ */ __name((fiberActors, domActors) => fiberActors?.length ? fiberActors.map((a, idx) => {
-        const d = domActors[idx];
-        if (d) {
-          const ms = domSplats.get(d.id);
-          if (ms) domSplats.set(a.id, ms);
-          if ((!a.castingAbilityName || isAutoAttackLabel(a.castingAbilityName)) && d.castingAbilityName) {
-            return { ...a, castingAbilityName: d.castingAbilityName, castProgress: d.castProgress };
+        const d = findMatchingDomActor(a, idx, domActors);
+        if (!d) return a;
+        const ms = domSplats.get(d.id);
+        if (ms) domSplats.set(a.id, ms);
+        let next = a;
+        const vitals = domVitals.get(d.id);
+        if (vitals?.hasHp && d.maxHp > 0) {
+          const hasLiveBattleCounters = typeof a.attackAttemptCounter === "number" || typeof a.damageSplatCounter === "number" || typeof a.criticalDamageSplatCounter === "number";
+          const labStale = isLabCombat && (!hasLiveBattleCounters || a.hp === a.maxHp && d.hp < d.maxHp);
+          const maxHpChanged = a.maxHp !== d.maxHp;
+          const staticFallbackDiff = Boolean(a.fromStaticCombatUnit) && (d.hp !== a.hp || d.maxHp !== a.maxHp || vitals.hasMp && (d.mp !== a.mp || d.maxMp !== a.maxMp));
+          if (labStale || maxHpChanged || staticFallbackDiff) {
+            next = {
+              ...next,
+              hp: d.hp,
+              maxHp: d.maxHp,
+              mp: vitals.hasMp ? d.mp : next.mp,
+              maxMp: vitals.hasMp ? d.maxMp : next.maxMp,
+              alive: d.hp > 0
+            };
           }
         }
-        return a;
+        if ((!next.castingAbilityName || isAutoAttackLabel(next.castingAbilityName)) && d.castingAbilityName) {
+          next = { ...next, castingAbilityName: d.castingAbilityName, castProgress: d.castProgress };
+        }
+        return next;
       }) : domActors, "mergeDomCastAndSplats");
       const labBattleAllies = liveLabHit?.data.battleAllies ?? [];
-      const resolvedAllies = mergeDomCastAndSplats(
-        fiber?.allies?.length ? fiber.allies : labBattleAllies,
-        domAllies
-      );
+      const primaryAllies = isLabCombat && labBattleAllies.length > 0 ? labBattleAllies[0].fromStaticCombatUnit && fiber?.allies?.length && !fiber.allies[0].fromStaticCombatUnit ? fiber.allies : labBattleAllies : fiber?.allies?.length ? fiber.allies : labBattleAllies;
+      const resolvedAllies = mergeDomCastAndSplats(primaryAllies, domAllies);
       const labBattleEnemies = liveLabHit?.data.battleMonsters ?? [];
       const resolvedEnemies = labBattleEnemies.length ? mergeDomCastAndSplats(labBattleEnemies, domEnemies) : mergeDomCastAndSplats(fiber?.enemies, domEnemies);
       this.pendingDomSplats = domSplats;
@@ -2893,6 +2943,7 @@
         fiber?.bossMaxHp ?? domBossHp.max,
         equipment
       ) : null;
+      const finalAllies = resolvedAllies.length ? resolvedAllies : fallback?.allies ?? [];
       const finalEnemies = resolvedEnemies.length ? resolvedEnemies : isLabCombat && labyrinth.monsterId ? [
         {
           id: `labyrinth_enemy_0_${labyrinth.monsterId}`,
@@ -2940,14 +2991,14 @@
         combat: {
           mode: this.combatMode,
           combatZoneId,
-          allies: resolvedAllies.length ? resolvedAllies : fallback?.allies ?? [],
+          allies: finalAllies,
           enemies: finalEnemies,
           actionEvents: [],
           events: [],
           swingSeq: this.swingSeq,
           bossSwingSeq: this.bossSwingSeq,
-          playerHp: fiber?.playerHp ?? domPlayerHp.current ?? resolvedAllies[0]?.hp ?? null,
-          playerMaxHp: fiber?.playerMaxHp ?? domPlayerHp.max ?? resolvedAllies[0]?.maxHp ?? null,
+          playerHp: finalAllies[0]?.hp ?? fiber?.playerHp ?? domPlayerHp.current ?? null,
+          playerMaxHp: finalAllies[0]?.maxHp ?? fiber?.playerMaxHp ?? domPlayerHp.max ?? null,
           bossHp: fiber?.bossHp ?? domBossHp.current ?? (resolvedEnemies.find((e) => e.alive) ?? resolvedEnemies[0])?.hp ?? null,
           bossMaxHp: fiber?.bossMaxHp ?? domBossHp.max ?? (resolvedEnemies.find((e) => e.alive) ?? resolvedEnemies[0])?.maxHp ?? null,
           equipment,
@@ -11681,7 +11732,7 @@ void main() {
     });
     mirror.start();
     window.__MWI_PIXEL_WORLD__ = {
-      version: true ? "0.13.2" : "0.13.2",
+      version: true ? "0.13.3" : "0.13.3",
       openWorld: /* @__PURE__ */ __name(() => shell.openWorld(), "openWorld"),
       closeWorld: /* @__PURE__ */ __name(() => shell.close(), "closeWorld"),
       toggleWorld: /* @__PURE__ */ __name(() => shell.toggleWorld(), "toggleWorld"),
