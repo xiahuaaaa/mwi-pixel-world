@@ -4,7 +4,32 @@
 >
 > **Hi-Bit WebGL2 live pixel world for Milky Way Idle — sister suite to `MWI · Hugunn`.**
 
-[中文介绍](#中文介绍) · [English](#english) · [安装 / Install](#安装与使用) · [安全与性能](#架构性能与只读安全保证)
+[场景效果预览 / Screenshots](#场景效果预览) · [中文介绍](#中文介绍) · [English](#english) · [安装 / Install](#安装与使用) · [安全与性能](#架构性能与只读安全保证)
+
+---
+
+## 场景效果预览
+
+### 1. 顶栏半透明融合横幅（默认模式 · 零侵入原生 UI）
+![顶栏半透明融合模式](https://raw.githubusercontent.com/xiahuaaaa/mwi-pixel-world/main/assets/screenshots/01-header-backdrop.png)
+
+### 2. Boss 战阵 & 全 59 技能独立像素特效 + 7 职业独立平 A
+![Boss 战阵 · 巨龙星球](https://raw.githubusercontent.com/xiahuaaaa/mwi-pixel-world/main/assets/screenshots/02-boss-arena.png)
+
+### 3. 强化祭坛（奥术神殿 · 实时强化流光特效）
+![强化祭坛 · 奥术神殿](https://raw.githubusercontent.com/xiahuaaaa/mwi-pixel-world/main/assets/screenshots/03-enhancement-altar.png)
+
+### 4. 幽影迷宫（Labyrinth 实时房间与传送门）
+![迷宫石门 · 幽影迷宫](https://raw.githubusercontent.com/xiahuaaaa/mwi-pixel-world/main/assets/screenshots/04-labyrinth-portal.png)
+
+### 5. 室内工坊生活动作（冲泡 / 裁缝 / 锻造 / 烹饪 · 48×64 装备纸娃娃同步）
+![室内工坊 · 冲泡茶炉](https://raw.githubusercontent.com/xiahuaaaa/mwi-pixel-world/main/assets/screenshots/05-indoor-workshop.png)
+
+### 6. 神圣牧场与户外采集（挤奶 / 采摘 / 伐木）
+![神圣牧场 · 户外采集](https://raw.githubusercontent.com/xiahuaaaa/mwi-pixel-world/main/assets/screenshots/06-sacred-pasture.png)
+
+### 7. 银河像素界 · 迷你大地图（全 13 项技能 + 迷宫一键切换预览）
+![银河像素界 · 迷你大地图](https://raw.githubusercontent.com/xiahuaaaa/mwi-pixel-world/main/assets/screenshots/07-mini-overworld.png)
 
 ---
 
@@ -18,15 +43,18 @@
 
 - **100% 零侵入原生 UI**
   - 不修改、不覆盖任何 Milky Way Idle 原生样式与布局。
-  - 仅在顶栏挂载精致的胶囊控制组，支持**顶部氛围横幅（Ambient Banner）**、**半屏 / 全屏舞台**（双击横幅空白区域即可快速展开）、透明度循环切换与紧凑 HUD。
+  - 仅在顶栏挂载精致的胶囊控制组（`[ ✦ Buff ×N ] [ ⤢ ]`），支持**顶部氛围横幅（Ambient Banner）**、**半屏 / 全屏舞台**（双击横幅空白区域即可快速展开）、透明度循环切换与紧凑 HUD。
+- **全 59 技能 1:1 独立像素特效 + 7 职业独立平 A（`v0.15.0`）**
+  - 刺击 / 斩击 / 钝击 / 远程 / 火法 / 水法 / 自然法 7 大战斗流派拥有各自独立的 36×36 像素平 A 动画；
+  - 游戏内全部 **59 个技能**（近战 13 + 远程 8 + 魔法与治疗 16 + Buff / 群体光环 / 龙息 / 流星雨 22）1:1 独立定制 48×48 硬边 Hi-Bit 像素帧动画，暴击搭配清爽亮黄 `CRIT` 飘字，不遮挡角色与怪物。
 - **全 13 项技能 + 迷宫 + 空闲 1:1 实时同步**
   - 告别低像素拥挤小岛，采用**按技能切换的独立高精全屏场景 + 迷你大地图（Mini-Overworld）**架构：
     - **采集与生产**：挤奶（神圣牧场）、采摘（星光花圃）、伐木（远古林地）、奶酪锻造、制作、裁缝、烹饪、冲泡、炼金、强化——配备精细工坊设施与 5 套专属技能动作编排。
-    - **战斗与探索**：Boss 战阵（支持实时角色/怪物血条、蓝条与施法条、暴击顿帧 Hitstop、粒子特效与 115 种怪物图集）、迷宫探索（Labyrinth 实时房间与状态）、银河交易所与空闲广场。
+    - **战斗与探索**：Boss 战阵（角色/怪物脚下实时血条、蓝条与施法条、暴击顿帧 Hitstop、115 种怪物图集）、迷宫探索（Labyrinth 实时房间与血量同步）、银河交易所与空闲广场。
     - **迷你大地图**：随时一键预览或固定切换任意场景，亦可一键切回跟随实时角色状态。
 - **Hi-Bit 48×64 预烘焙纸娃娃 & 8 层装备同步**
   - 预烘焙 48×64 像素勇者图集 + 3 阶色阶着色（3-Stop Color-Ramp）。
-  - 运行时自动将游戏内 SVG 装备图标像素化，通过 8 层纸娃娃实时映射你的主手武器、护甲与外观配装。
+  - 运行时自动将游戏内 1,031+ 官方 SVG 物品/装备图标像素化，通过 8 层纸娃娃实时映射你的主手武器、护甲与外观配装。
 
 ### 安装与使用
 
@@ -63,13 +91,16 @@ Both userscripts are fully decoupled: install **MWI · Bifrost** standalone or r
 
 - **100% Untouched Native MWI UI**
   - Zero invasive CSS skinning or DOM restyling.
-  - Mounts a compact unified capsule group in the header with **Ambient Banner**, **Halfscreen / Fullscreen Stage** (double-click empty banner stage to expand), opacity presets, and compact HUD toggles.
+  - Mounts a compact unified capsule group (`[ ✦ Buff ×N ] [ ⤢ ]`) in the header with **Ambient Banner**, **Halfscreen / Fullscreen Stage** (double-click empty banner stage to expand), opacity presets, and compact HUD toggles.
+- **59/59 Unique Per-Ability Pixel VFX + 7 Per-Class Auto-Attacks (`v0.15.0`)**
+  - Dedicated 36×36 6-frame auto-attacks for all 7 combat styles (`stab`, `slash`, `smash`, `ranged`, `magic_fire`, `magic_water`, `magic_nature`).
+  - Every single one of the **59 MWI abilities** (13 Melee, 8 Ranged, 16 Magic & Healing, 22 Buffs / Group Auras / Ultimates) has its own 48×48 hard-edge Hi-Bit pixel flipbook, paired with crisp yellow `CRIT` floating badges.
 - **1:1 Live Sync Across All 13 Skills, Labyrinth & Idle**
   - Per-skill full-screen Hi-Bit dioramas paired with a **Mini-Overworld** quick navigator:
     - **Gathering & Production**: Milking, Foraging, Woodcutting, Cheesesmithing, Crafting, Tailoring, Cooking, Brewing, Alchemy, and Enhancing—complete with detailed workshop stations and 5 skill choreographies.
-    - **Combat & Exploration**: Boss Arena (live HP/MP/cast bars below actor feet, crit hitstop, flipbook VFX, and 115-monster atlas), Labyrinth telemetry, Marketplace, and Idle plaza.
+    - **Combat & Exploration**: Boss Arena (live HP/MP/cast bars below actor feet, crit hitstop, 59-ability flipbook VFX, and 115-monster atlas), Labyrinth telemetry, Marketplace, and Idle plaza.
 - **Hi-Bit 48×64 Pre-Baked Paper-Doll & 8-Layer Gear Sync**
-  - Pre-baked 48×64 hero sprites with 3-stop color-ramp equipment shading and runtime SVG-to-pixel item atlas rendering reflecting your real equipped weapon and armor.
+  - Pre-baked 48×64 hero sprites with 3-stop color-ramp equipment shading and runtime SVG-to-pixel item atlas rendering (1,031+ official items) reflecting your real equipped weapon and armor.
 
 ### Installation
 
