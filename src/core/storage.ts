@@ -1,9 +1,9 @@
 export type WorldMode = 'fullscreen' | 'halfscreen';
 export type PresentationMode = 'banner' | 'fullscreen' | 'off';
 export type AppearanceMode = 'equipment' | 'cosmetic';
-export type BuffLayoutMode = 'docked' | 'collapsed' | 'native';
+export type BuffLayoutMode = 'collapsed' | 'docked' | 'native';
 
-export const BUFF_LAYOUT_MODES: readonly BuffLayoutMode[] = ['docked', 'collapsed', 'native'] as const;
+export const BUFF_LAYOUT_MODES: readonly BuffLayoutMode[] = ['collapsed', 'docked', 'native'] as const;
 export const BANNER_OPACITY_STEPS = [0.7, 0.45, 1, 0] as const;
 
 export interface UserPreferences {
@@ -42,7 +42,7 @@ export const DEFAULT_PREFERENCES: Readonly<UserPreferences> = Object.freeze({
   mode: 'banner',
   bannerOpacity: 0.7,
   compactHud: true,
-  buffMode: 'docked',
+  buffMode: 'collapsed',
   worldMode: 'fullscreen',
   appearanceMode: 'equipment',
   fps: 60,
@@ -95,7 +95,7 @@ export function normalizePreferences(
       ? raw.buffMode
       : typeof raw?.compactHud === 'boolean'
         ? raw.compactHud
-          ? 'docked'
+          ? 'collapsed'
           : 'native'
         : DEFAULT_PREFERENCES.buffMode;
 
@@ -229,7 +229,7 @@ export function savePreferences(
   if (prefs.buffMode === undefined && typeof prefs.compactHud === 'boolean') {
     nextRaw.buffMode = prefs.compactHud
       ? current.buffMode === 'native'
-        ? 'docked'
+        ? 'collapsed'
         : current.buffMode
       : 'native';
   }

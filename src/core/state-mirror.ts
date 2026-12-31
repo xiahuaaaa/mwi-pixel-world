@@ -1,8 +1,15 @@
 import { getSvgUseHref } from '../assets/item-pixel-atlas.ts';
+import {
+  EMPTY_PERSONAL_BUFF_SNAPSHOT,
+  extractPersonalBuffsFromObject,
+  readPersonalBuffsSnapshot,
+  type PersonalBuffEntry,
+  type PersonalBuffSnapshot,
+} from './personal-buffs.ts';
 import { MWI_SELECTORS, queryFirst } from './selectors.ts';
 import { getCombatBiome, type CombatZoneId } from '../scenes/combat-biomes.ts';
 
-export type { CombatZoneId };
+export type { CombatZoneId, PersonalBuffEntry, PersonalBuffSnapshot };
 
 export type IslandZone =
   | 'milking'
@@ -302,6 +309,7 @@ export interface MirrorState {
   readonly combat: CombatTelemetry;
   readonly skilling: SkillingTelemetry;
   readonly labyrinth: LabyrinthTelemetry;
+  readonly personalBuffs?: PersonalBuffSnapshot;
   readonly updatedAt: number;
   readonly source: 'dom' | 'fiber' | 'override' | 'idle';
 }
@@ -325,6 +333,7 @@ export const INITIAL_MIRROR_STATE: Readonly<MirrorState> = Object.freeze({
   combat: INITIAL_COMBAT_TELEMETRY,
   skilling: INITIAL_SKILLING_TELEMETRY,
   labyrinth: INITIAL_LABYRINTH_TELEMETRY,
+  personalBuffs: EMPTY_PERSONAL_BUFF_SNAPSHOT,
   updatedAt: 0,
   source: 'idle',
 });
@@ -959,6 +968,7 @@ export interface FiberSnapshot {
   actionDetailMap?: Record<string, unknown> | null;
   allies?: CombatActor[];
   enemies?: CombatActor[];
+  personalBuffs?: PersonalBuffEntry[];
 }
 
 const KNOWN_EQUIPMENT_SLOTS = new Set<string>([
@@ -1435,6 +1445,12 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
     if (avatarHrid) snapshot.avatarHrid = avatarHrid;
     const avatarOutfitHrid = nonEmptyStr(charRec.avatarOutfitHrid);
     if (avatarOutfitHrid) snapshot.avatarOutfitHrid = avatarOutfitHrid;
+  }
+
+  // 4. Active Personal Buffs (Labyrinth Scrolls)
+  const personalBuffs = extractPersonalBuffsFromObject(stateObj);
+  if (personalBuffs.length > 0) {
+    snapshot.personalBuffs = personalBuffs;
   }
 
   return Object.keys(snapshot).length > 0 ? snapshot : null;
@@ -3127,6 +3143,9 @@ export class MwiStateMirror {
           recentYieldLabel: ovSk?.recentYieldLabel ?? null,
         },
         labyrinth,
+        personalBuffs:
+          this.overrideState.personalBuffs ??
+          readPersonalBuffsSnapshot(this.root, undefined, now),
         updatedAt: now,
         source: 'override',
       };
@@ -3547,6 +3566,7 @@ export class MwiStateMirror {
         recentYieldLabel: lootYield,
       },
       labyrinth,
+      personalBuffs: readPersonalBuffsSnapshot(this.root, fiber?.personalBuffs, now),
       updatedAt: now,
       source: fiber || liveLabHit ? 'fiber' : domActionText || hasVisibleBattlePanel || domLab ? 'dom' : 'idle',
     };

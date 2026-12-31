@@ -1,3 +1,12 @@
+import {
+  EMPTY_PERSONAL_BUFF_SNAPSHOT,
+  formatPersonalBuffBoost,
+  formatPersonalBuffDetailedCountdown,
+  formatPersonalBuffPillLabel,
+  getActivePersonalBuffs,
+  readPersonalBuffsSnapshot,
+  type PersonalBuffSnapshot,
+} from '../core/personal-buffs.ts';
 import { MWI_SELECTORS, queryFirst } from '../core/selectors.ts';
 import type { IslandZone, LabyrinthTelemetry, MirrorState } from '../core/state-mirror.ts';
 import {
@@ -64,6 +73,10 @@ const SHELL_STYLE_ID = 'mwi-pw-shell-style';
 const TOP_CONTROLS_ID = 'mwi-pw-top-controls';
 const TOGGLE_BTN_ID = 'mwi-pw-toggle-btn';
 const BUFF_PILL_ID = 'mwi-pw-buff-pill';
+const PERSONAL_BUFF_PILL_ID = 'mwi-pw-personal-buff-pill';
+const PERSONAL_BUFF_TOOLTIP_ID = 'mwi-pw-personal-buff-tooltip';
+const PERSONAL_BUFF_VISIBLE_CLASS = 'mwi-pw-personal-buff-visible';
+const PERSONAL_BUFF_TOOLTIP_OPEN_CLASS = 'mwi-pw-personal-buff-tooltip-open';
 const OVERLAY_ID = 'mwi-pw-overlay';
 const BANNER_UNDERLAY_ID = 'mwi-pw-banner-underlay';
 const COMPACT_HUD_CLASS = 'mwi-pw-compact-hud';
@@ -251,6 +264,120 @@ export const SHELL_CSS = /* css */ `
   outline: none;
 }
 
+#${PERSONAL_BUFF_PILL_ID} {
+  order: -1;
+  height: 24px;
+  padding: 0 9px;
+  display: none;
+  align-items: center;
+  gap: 4px;
+  font-family: "Microsoft YaHei", "PingFang SC", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #dff1ff;
+  background: rgba(14, 34, 72, 0.78);
+  border: 1px solid rgba(96, 185, 255, 0.62);
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), 0 0 8px rgba(72, 168, 255, 0.22);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  pointer-events: auto;
+  transition: background 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.mwi-pw-header-host #${PERSONAL_BUFF_PILL_ID}.${PERSONAL_BUFF_VISIBLE_CLASS} {
+  display: inline-flex;
+}
+
+#${PERSONAL_BUFF_PILL_ID}:hover,
+#${PERSONAL_BUFF_PILL_ID}:focus-visible {
+  background: rgba(22, 52, 108, 0.92);
+  border-color: rgba(148, 218, 255, 0.92);
+  box-shadow: 0 0 12px rgba(96, 185, 255, 0.52);
+  outline: none;
+}
+
+#${PERSONAL_BUFF_TOOLTIP_ID} {
+  position: absolute;
+  top: 30px;
+  left: 0;
+  min-width: 224px;
+  max-width: min(340px, 86vw);
+  z-index: 7;
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(8, 18, 42, 0.94);
+  border: 1px solid rgba(96, 185, 255, 0.52);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
+  color: #e6f2ff;
+  font-family: "Microsoft YaHei", "PingFang SC", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  line-height: 1.35;
+  pointer-events: none;
+  text-align: left;
+}
+
+#${PERSONAL_BUFF_TOOLTIP_ID}.${PERSONAL_BUFF_TOOLTIP_OPEN_CLASS} {
+  display: flex;
+}
+
+.mwi-pw-pb-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #8fd4ff;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(96, 185, 255, 0.24);
+  white-space: nowrap;
+}
+
+.mwi-pw-pb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.mwi-pw-pb-name {
+  color: #e6f2ff;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mwi-pw-pb-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.mwi-pw-pb-boost {
+  color: #7ee8ff;
+  font-weight: 700;
+}
+
+.mwi-pw-pb-time {
+  color: #ffd98a;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.mwi-pw-pb-hint {
+  color: #a9c6ec;
+  font-size: 10px;
+}
+
 @media (min-width: 820px) {
   .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_leftHeader"] {
     justify-content: flex-start !important;
@@ -401,7 +528,8 @@ export const SHELL_CSS = /* css */ `
     right: auto;
   }
 
-  #${BUFF_PILL_ID} {
+  #${BUFF_PILL_ID},
+  #${PERSONAL_BUFF_PILL_ID} {
     height: 22px;
     padding: 0 7px;
     font-size: 10px;
@@ -1014,6 +1142,11 @@ export class PanoramicWorldShell {
   private topControlsEl: HTMLDivElement | null = null;
   private toggleBtn: HTMLButtonElement | null = null;
   private buffPillEl: HTMLButtonElement | null = null;
+  private personalBuffPillEl: HTMLButtonElement | null = null;
+  private personalBuffTooltipEl: HTMLDivElement | null = null;
+  private personalBuffSnapshot: PersonalBuffSnapshot = EMPTY_PERSONAL_BUFF_SNAPSHOT;
+  private personalBuffHovered = false;
+  private personalBuffTimer: ReturnType<typeof setInterval> | null = null;
   private boundBuffsEl: HTMLElement | null = null;
   private boundMyActionsEl: HTMLElement | null = null;
   private overlayEl: HTMLDivElement | null = null;
@@ -1051,7 +1184,12 @@ export class PanoramicWorldShell {
   private readonly handleDocumentClick = (event: MouseEvent): void => {
     if (!this.buffsPinned) return;
     const target = event.target as Node | null;
-    if (target && (this.buffPillEl?.contains(target) || this.boundBuffsEl?.contains(target))) {
+    if (
+      target &&
+      (this.buffPillEl?.contains(target) ||
+        this.personalBuffPillEl?.contains(target) ||
+        this.boundBuffsEl?.contains(target))
+    ) {
       return;
     }
     this.setBuffsExpanded(false);
@@ -1114,7 +1252,7 @@ export class PanoramicWorldShell {
         ? options.buffMode
         : typeof options?.compactHud === 'boolean'
           ? options.compactHud
-            ? 'docked'
+            ? 'collapsed'
             : 'native'
           : DEFAULT_PREFERENCES.buffMode;
     this.compactHud = this.buffMode !== 'native';
@@ -1130,6 +1268,7 @@ export class PanoramicWorldShell {
     this.ensureHeaderBanner();
     this.ensureBuffPill();
     this.ensureToggleButton();
+    this.ensurePersonalBuffPill();
     this.applyPresentationMode(this.presentationMode, false);
     this.syncHudControls();
 
@@ -1153,11 +1292,17 @@ export class PanoramicWorldShell {
               this.syncEnginePlayback();
             }
           }
-          if (!document.getElementById(TOP_CONTROLS_ID) || !document.getElementById(TOGGLE_BTN_ID)) {
+          if (
+            !document.getElementById(TOP_CONTROLS_ID) ||
+            !document.getElementById(TOGGLE_BTN_ID) ||
+            !document.getElementById(PERSONAL_BUFF_PILL_ID)
+          ) {
             this.ensureBuffPill();
             this.ensureToggleButton();
+            this.ensurePersonalBuffPill();
           } else {
             this.ensureBuffPill();
+            this.ensurePersonalBuffPill();
           }
           this.syncCompactHudState();
         });
@@ -1227,7 +1372,7 @@ export class PanoramicWorldShell {
     const nextCompact = Boolean(enabled);
     const nextBuffMode: BuffLayoutMode = nextCompact
       ? this.buffMode === 'native'
-        ? 'docked'
+        ? 'collapsed'
         : this.buffMode
       : 'native';
     this.setBuffMode(nextBuffMode);
@@ -1409,6 +1554,7 @@ export class PanoramicWorldShell {
 
     this.applyBannerOpacityStyle();
     this.syncCompactHudState();
+    this.syncPersonalBuffPill();
     this.attachCanvasToActiveHost();
     this.syncToggleButtonAppearance();
     this.syncHudControls();
@@ -1590,8 +1736,16 @@ export class PanoramicWorldShell {
   public updateState(state: MirrorState): void {
     this.lastMirrorZone = state.zone;
     this.lastState = state;
+    if (state.personalBuffs) {
+      this.updatePersonalBuffs(state.personalBuffs, state.updatedAt > 0 ? state.updatedAt : Date.now());
+    }
     this.engine.setState(state);
     this.renderHud(state);
+  }
+
+  public updatePersonalBuffs(snapshot: PersonalBuffSnapshot, now = Date.now()): void {
+    this.personalBuffSnapshot = snapshot;
+    this.syncPersonalBuffPill(now);
   }
 
   public refreshHud(): void {
@@ -1773,6 +1927,8 @@ export class PanoramicWorldShell {
       clearTimeout(this.buffHoverTimer);
       this.buffHoverTimer = null;
     }
+    this.stopPersonalBuffTimer();
+    this.personalBuffHovered = false;
     this.setHudOverlap(false);
     this.unbindBuffContainer();
     this.unbindMyActions();
@@ -1822,6 +1978,8 @@ export class PanoramicWorldShell {
     this.topControlsEl?.remove();
     this.toggleBtn?.remove();
     this.buffPillEl?.remove();
+    this.personalBuffPillEl?.remove();
+    this.personalBuffTooltipEl?.remove();
     this.overlayEl?.remove();
     this.headerHostEl = null;
     this.bannerUnderlayEl = null;
@@ -1829,6 +1987,8 @@ export class PanoramicWorldShell {
     this.topControlsEl = null;
     this.toggleBtn = null;
     this.buffPillEl = null;
+    this.personalBuffPillEl = null;
+    this.personalBuffTooltipEl = null;
     this.overlayEl = null;
     this.stageEl = null;
     this.canvasEl = null;
@@ -1935,6 +2095,7 @@ export class PanoramicWorldShell {
     }
     this.syncBuffDisclosureClass();
     this.ensureBuffPill();
+    this.ensurePersonalBuffPill();
     this.ensureMyActionsBinding();
     if ((prevCompact !== active || prevDocked !== docked) && this.presentationMode === 'banner') {
       this.scheduleBannerFraming();
@@ -1979,6 +2140,191 @@ export class PanoramicWorldShell {
       header.appendChild(controls);
     }
     return controls;
+  }
+
+  private stopPersonalBuffTimer(): void {
+    if (this.personalBuffTimer !== null) {
+      clearInterval(this.personalBuffTimer);
+      this.personalBuffTimer = null;
+    }
+  }
+
+  private ensurePersonalBuffTimer(): void {
+    if (this.personalBuffTimer !== null) return;
+    this.personalBuffTimer = setInterval(() => {
+      this.syncPersonalBuffPill(Date.now());
+    }, 1000);
+  }
+
+  private renderPersonalBuffTooltip(now = Date.now()): void {
+    const tip = this.personalBuffTooltipEl;
+    if (!tip) return;
+    const active = getActivePersonalBuffs(this.personalBuffSnapshot, now);
+    const show =
+      this.personalBuffHovered &&
+      this.presentationMode === 'banner' &&
+      (active.length > 0 || (this.personalBuffSnapshot.source === 'dom' && this.personalBuffSnapshot.domCount > 0));
+    tip.classList.toggle(PERSONAL_BUFF_TOOLTIP_OPEN_CLASS, show);
+    if (!show) {
+      return;
+    }
+
+    tip.textContent = '';
+    const title = document.createElement('div');
+    title.className = 'mwi-pw-pb-title';
+    const count = active.length > 0 ? active.length : this.personalBuffSnapshot.domCount;
+    title.textContent = `⏫ 个人增益 / Personal Buffs (×${count})`;
+    tip.appendChild(title);
+
+    if (active.length > 0) {
+      for (const buff of active) {
+        const row = document.createElement('div');
+        row.className = 'mwi-pw-pb-row';
+
+        const nameEl = document.createElement('span');
+        nameEl.className = 'mwi-pw-pb-name';
+        nameEl.textContent = buff.name;
+
+        const metaEl = document.createElement('span');
+        metaEl.className = 'mwi-pw-pb-meta';
+
+        const boostStr = formatPersonalBuffBoost(buff);
+        if (boostStr) {
+          const boostEl = document.createElement('span');
+          boostEl.className = 'mwi-pw-pb-boost';
+          boostEl.textContent = boostStr;
+          metaEl.appendChild(boostEl);
+        }
+
+        if (buff.expireTime !== null) {
+          const timeEl = document.createElement('span');
+          timeEl.className = 'mwi-pw-pb-time';
+          timeEl.textContent = formatPersonalBuffDetailedCountdown(buff.expireTime - now);
+          metaEl.appendChild(timeEl);
+        }
+
+        row.append(nameEl, metaEl);
+        tip.appendChild(row);
+      }
+    } else {
+      const hint = document.createElement('div');
+      hint.className = 'mwi-pw-pb-hint';
+      hint.textContent = `已激活 ${this.personalBuffSnapshot.domCount} 个个人增益 · 点击展开详情`;
+      tip.appendChild(hint);
+    }
+  }
+
+  private syncPersonalBuffPill(now = Date.now()): void {
+    const pill = this.personalBuffPillEl;
+    if (!pill) return;
+    if (this.presentationMode !== 'banner') {
+      pill.classList.remove(PERSONAL_BUFF_VISIBLE_CLASS);
+      pill.style.display = 'none';
+      this.personalBuffTooltipEl?.classList.remove(PERSONAL_BUFF_TOOLTIP_OPEN_CLASS);
+      this.stopPersonalBuffTimer();
+      return;
+    }
+
+    const label = formatPersonalBuffPillLabel(this.personalBuffSnapshot, now);
+    if (!label) {
+      pill.classList.remove(PERSONAL_BUFF_VISIBLE_CLASS);
+      pill.style.display = 'none';
+      this.personalBuffTooltipEl?.classList.remove(PERSONAL_BUFF_TOOLTIP_OPEN_CLASS);
+      this.stopPersonalBuffTimer();
+      return;
+    }
+
+    pill.textContent = label;
+    pill.style.display = '';
+    pill.classList.add(PERSONAL_BUFF_VISIBLE_CLASS);
+
+    const active = getActivePersonalBuffs(this.personalBuffSnapshot, now);
+    const hasTimedBuff = active.some((b) => b.expireTime !== null);
+    if (hasTimedBuff) {
+      this.ensurePersonalBuffTimer();
+    } else {
+      this.stopPersonalBuffTimer();
+    }
+
+    if (this.personalBuffHovered) {
+      this.renderPersonalBuffTooltip(now);
+    }
+  }
+
+  private ensurePersonalBuffPill(): void {
+    const header = this.headerHostEl?.isConnected
+      ? this.headerHostEl
+      : queryFirst<HTMLElement>(MWI_SELECTORS.header);
+    if (!header) return;
+
+    const controls = this.ensureTopControls(header);
+
+    let pill = document.getElementById(PERSONAL_BUFF_PILL_ID) as HTMLButtonElement | null;
+    if (!pill) {
+      pill = document.createElement('button');
+      pill.id = PERSONAL_BUFF_PILL_ID;
+      pill.type = 'button';
+      pill.style.display = 'none';
+      pill.setAttribute('aria-label', '个人增益倒计时 / Personal Buff Countdown');
+      pill.title = '迷宫卷轴个人增益 / Personal Buffs';
+      pill.addEventListener('click', (event) => {
+        event.stopPropagation();
+        if (this.isCompactHudActive() && this.buffMode === 'collapsed') {
+          this.toggleBuffsExpanded();
+        }
+      });
+      pill.addEventListener('mouseenter', () => {
+        this.personalBuffHovered = true;
+        if (
+          this.personalBuffSnapshot.source === 'dom' &&
+          this.isCompactHudActive() &&
+          this.buffMode === 'collapsed'
+        ) {
+          this.handleBuffMouseEnter();
+        }
+        this.renderPersonalBuffTooltip(Date.now());
+      });
+      pill.addEventListener('mouseleave', () => {
+        this.personalBuffHovered = false;
+        this.personalBuffTooltipEl?.classList.remove(PERSONAL_BUFF_TOOLTIP_OPEN_CLASS);
+        if (this.personalBuffSnapshot.source === 'dom') {
+          this.handleBuffMouseLeave();
+        }
+      });
+      pill.addEventListener('focus', () => {
+        this.personalBuffHovered = true;
+        this.renderPersonalBuffTooltip(Date.now());
+      });
+      pill.addEventListener('blur', () => {
+        this.personalBuffHovered = false;
+        this.personalBuffTooltipEl?.classList.remove(PERSONAL_BUFF_TOOLTIP_OPEN_CLASS);
+      });
+    }
+    this.personalBuffPillEl = pill;
+
+    let tooltip = document.getElementById(PERSONAL_BUFF_TOOLTIP_ID) as HTMLDivElement | null;
+    if (!tooltip) {
+      tooltip = document.createElement('div');
+      tooltip.id = PERSONAL_BUFF_TOOLTIP_ID;
+      tooltip.setAttribute('role', 'tooltip');
+    }
+    this.personalBuffTooltipEl = tooltip;
+
+    if (pill.parentElement !== controls) {
+      controls.appendChild(pill);
+    }
+    if (tooltip.parentElement !== controls) {
+      controls.appendChild(tooltip);
+    }
+
+    // If no live Fiber snapshot was pushed yet, perform a lightweight read-only check on the header DOM
+    if (this.personalBuffSnapshot.source === 'none') {
+      const detected = readPersonalBuffsSnapshot(header, undefined, Date.now());
+      if (detected.source !== 'none') {
+        this.personalBuffSnapshot = detected;
+      }
+    }
+    this.syncPersonalBuffPill(Date.now());
   }
 
   private ensureBuffPill(): void {

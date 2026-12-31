@@ -1117,6 +1117,8 @@
     headerActionInfo: ['[class*="Header_actionInfo"]'],
     headerMyActions: ['[class*="Header_myActions"]'],
     headerCommunityBuffs: ['[class*="Header_communityBuffs"]'],
+    personalBuffs: ['[class*="PersonalBuffs_personalBuffs"]'],
+    personalBuffsCount: ['[class*="PersonalBuffs_count"]'],
     headerRightHeader: ['[class*="Header_rightHeader"]'],
     questModalContainer: ['[class*="QuestModal_questModalContainer"]'],
     headerAction: [
@@ -1245,6 +1247,289 @@
     return null;
   }
   __name(queryFirst, "queryFirst");
+
+  // src/core/personal-buffs.ts
+  var EMPTY_PERSONAL_BUFF_SNAPSHOT = Object.freeze({
+    buffs: Object.freeze([]),
+    domCount: 0,
+    source: "none"
+  });
+  var BUFF_LABELS = Object.freeze({
+    experience: "经验 / Experience",
+    wisdom: "智慧经验 / Wisdom",
+    labyrinth_experience: "迷宫经验 / Labyrinth XP",
+    efficiency: "效率 / Efficiency",
+    labyrinth_efficiency: "迷宫效率 / Labyrinth Efficiency",
+    production_efficiency: "生产效率 / Production Efficiency",
+    gathering: "采集数量 / Gathering",
+    gathering_quantity: "采集数量 / Gathering",
+    action_speed: "行动速度 / Action Speed",
+    skilling_speed: "生活速度 / Skilling Speed",
+    enhancing_success: "强化成功 / Enhancing Success",
+    enhancing_speed: "强化速度 / Enhancing Speed",
+    alchemy_success: "炼金成功 / Alchemy Success",
+    rare_find: "稀有掉落 / Rare Find",
+    essence_find: "精华掉落 / Essence Find",
+    combat_drop_quantity: "战斗掉落 / Combat Drops",
+    drop_quantity: "掉落数量 / Drop Quantity",
+    combat_drop_rate: "掉落率 / Drop Rate",
+    drop_rate: "掉落率 / Drop Rate",
+    gourmet: "双倍产出 / Gourmet",
+    processing: "加工转化 / Processing",
+    artisan: "节省材料 / Artisan",
+    attack_speed: "攻击速度 / Attack Speed",
+    damage: "伤害 / Damage",
+    combat_damage: "战斗伤害 / Combat Damage",
+    armor: "护甲 / Armor",
+    defense: "防御 / Defense",
+    labyrinth_torch: "迷宫火把 / Labyrinth Torch",
+    labyrinth_shroud: "迷宫帷幕 / Labyrinth Shroud",
+    labyrinth_scroll: "迷宫卷轴 / Labyrinth Scroll"
+  });
+  var PERSONAL_BUFF_KEYS = [
+    "personalBuffs",
+    "characterPersonalBuffs",
+    "activePersonalBuffByHrid",
+    "personalBuffByHrid",
+    "activePersonalBuffs",
+    "personalBuffList",
+    "personalBuffsMap"
+  ];
+  function formatPersonalBuffName(typeHrid, rawName) {
+    const cleanRaw = typeof rawName === "string" ? rawName.trim() : "";
+    const tail = (typeHrid.split("/").filter(Boolean).pop() ?? typeHrid).trim().toLowerCase();
+    if (cleanRaw && /[\u4e00-\u9fff]/.test(cleanRaw)) return cleanRaw;
+    if (BUFF_LABELS[tail]) return BUFF_LABELS[tail];
+    if (cleanRaw) return cleanRaw;
+    return tail ? tail.split("_").filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ") : "个人增益 / Personal Buff";
+  }
+  __name(formatPersonalBuffName, "formatPersonalBuffName");
+  function formatPersonalBuffBoost(e) {
+    const parts = [];
+    if (typeof e.ratioBoost === "number" && Number.isFinite(e.ratioBoost) && e.ratioBoost !== 0) {
+      const pct = Math.round(e.ratioBoost * 1e3) / 10;
+      parts.push(`${pct > 0 ? "+" : ""}${Number.isInteger(pct) ? pct : pct.toFixed(1)}%`);
+    }
+    if (typeof e.flatBoost === "number" && Number.isFinite(e.flatBoost) && e.flatBoost !== 0) {
+      const flat = Math.round(e.flatBoost * 100) / 100;
+      parts.push(`${flat > 0 ? "+" : ""}${flat}`);
+    }
+    return parts.join(" / ");
+  }
+  __name(formatPersonalBuffBoost, "formatPersonalBuffBoost");
+  function parseEpochMs(v) {
+    if (v instanceof Date) return Number.isFinite(v.getTime()) ? v.getTime() : null;
+    if (typeof v === "string") {
+      const s = v.trim();
+      if (!s) return null;
+      if (/^\d+(?:\.\d+)?$/.test(s)) return parseEpochMs(Number(s));
+      const t = Date.parse(s);
+      return Number.isFinite(t) ? t : null;
+    }
+    if (typeof v === "number" && Number.isFinite(v) && v > 0) {
+      if (v > 1e14) return Math.round(v / 1e6);
+      if (v > 1e11) return Math.round(v);
+      if (v > 1e8) return Math.round(v * 1e3);
+    }
+    return null;
+  }
+  __name(parseEpochMs, "parseEpochMs");
+  function parseDurationMs(v) {
+    if (typeof v !== "number" || !Number.isFinite(v) || v <= 0) return null;
+    return v >= 1e10 ? Math.round(v / 1e6) : Math.round(v);
+  }
+  __name(parseDurationMs, "parseDurationMs");
+  function strOf(...vals) {
+    for (const v of vals) {
+      if (typeof v === "string" && v.trim()) return v.trim();
+    }
+    return "";
+  }
+  __name(strOf, "strOf");
+  function parseSingleBuff(raw, fallbackHrid, now) {
+    if (!raw || typeof raw !== "object") return null;
+    const r = raw;
+    const n = r.buff && typeof r.buff === "object" ? r.buff : null;
+    const typeHrid = strOf(r.typeHrid, n?.typeHrid, r.buffTypeHrid, n?.buffTypeHrid, r.hrid, n?.hrid, fallbackHrid);
+    const rawName = strOf(r.name, n?.name) || null;
+    const fRaw = r.flatBoost ?? n?.flatBoost ?? 0;
+    const rRaw = r.ratioBoost ?? n?.ratioBoost ?? 0;
+    const flatBoost = typeof fRaw === "number" && Number.isFinite(fRaw) ? fRaw : 0;
+    const ratioBoost = typeof rRaw === "number" && Number.isFinite(rRaw) ? rRaw : 0;
+    const startTime = parseEpochMs(r.startTime ?? n?.startTime ?? r.startedAt ?? n?.startedAt);
+    let duration = parseDurationMs(r.duration ?? n?.duration);
+    if (duration === null) {
+      const sec = r.durationSec ?? n?.durationSec ?? r.durationSeconds ?? n?.durationSeconds;
+      if (typeof sec === "number" && Number.isFinite(sec) && sec > 0) duration = Math.round(sec * 1e3);
+    }
+    let expireTime = parseEpochMs(
+      r.expireTime ?? n?.expireTime ?? r.expirationTime ?? n?.expirationTime ?? r.endTime ?? n?.endTime ?? r.expiresAt ?? n?.expiresAt
+    );
+    if (expireTime === null && startTime !== null && duration !== null) expireTime = startTime + duration;
+    if (!typeHrid && !rawName && flatBoost === 0 && ratioBoost === 0 && expireTime === null) return null;
+    if (expireTime !== null && expireTime <= now) return null;
+    const hrid = typeHrid || (rawName ? `/buff_types/${rawName.toLowerCase().replace(/\s+/g, "_")}` : "/buff_types/personal_buff");
+    return { typeHrid: hrid, name: formatPersonalBuffName(hrid, rawName), flatBoost, ratioBoost, expireTime, startTime, duration };
+  }
+  __name(parseSingleBuff, "parseSingleBuff");
+  function collectBuffs(container, now, out, seen) {
+    if (!container) return;
+    const push = /* @__PURE__ */ __name((item, fb) => {
+      const p = parseSingleBuff(item, fb, now);
+      if (!p) return;
+      const key = `${p.typeHrid}|${p.expireTime ?? ""}|${p.ratioBoost}|${p.flatBoost}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push(p);
+    }, "push");
+    if (Array.isArray(container)) {
+      for (const item of container) push(item, null);
+      return;
+    }
+    if (container instanceof Map) {
+      for (const [k, v] of container.entries()) {
+        const fb = typeof k === "string" ? k : null;
+        if (Array.isArray(v)) for (const s of v) push(s, fb);
+        else push(v, fb);
+      }
+      return;
+    }
+    if (typeof container === "object") {
+      const rec = container;
+      if (typeof rec.typeHrid === "string" || typeof rec.buffTypeHrid === "string" || rec.buff && typeof rec.buff === "object") {
+        push(rec, null);
+        return;
+      }
+      for (const [k, v] of Object.entries(rec)) {
+        if (Array.isArray(v)) for (const s of v) push(s, k);
+        else if (v && typeof v === "object") push(v, k);
+      }
+    }
+  }
+  __name(collectBuffs, "collectBuffs");
+  function sortByExpire(a, b) {
+    if (a.expireTime === null && b.expireTime === null) return a.name.localeCompare(b.name);
+    if (a.expireTime === null) return 1;
+    if (b.expireTime === null) return -1;
+    return a.expireTime - b.expireTime;
+  }
+  __name(sortByExpire, "sortByExpire");
+  function extractPersonalBuffsFromObject(candidate, now = Date.now(), options) {
+    if (!candidate || typeof candidate !== "object") return [];
+    const root = candidate;
+    const scopes = root.state && typeof root.state === "object" ? [root, root.state] : [root];
+    const out = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const sc of scopes) {
+      for (const k of PERSONAL_BUFF_KEYS) if (sc[k] != null) collectBuffs(sc[k], now, out, seen);
+      if (options?.allowGenericBuffsKey) {
+        for (const k of ["buffs", "activeBuffs"]) if (sc[k] != null) collectBuffs(sc[k], now, out, seen);
+      }
+    }
+    return out.sort(sortByExpire);
+  }
+  __name(extractPersonalBuffsFromObject, "extractPersonalBuffsFromObject");
+  function readPersonalBuffsFromElement(el, now = Date.now()) {
+    if (!el) return [];
+    try {
+      const rec = el;
+      const fk = Object.keys(rec).find((k) => /^__react(?:Fiber|Container|Props)\$/.test(k));
+      const start = fk ? rec[fk] : void 0;
+      if (!start || typeof start !== "object") return [];
+      const direct = extractPersonalBuffsFromObject(start.memoizedProps ?? start, now, { allowGenericBuffsKey: true });
+      if (direct.length > 0) return direct;
+      const inspect = /* @__PURE__ */ __name((node, generic) => {
+        if (node.memoizedProps && typeof node.memoizedProps === "object") {
+          const mp = extractPersonalBuffsFromObject(node.memoizedProps, now, { allowGenericBuffsKey: generic });
+          if (mp.length > 0) return mp;
+        }
+        const sn = node.stateNode;
+        if (sn && typeof sn === "object") {
+          const gc = extractPersonalBuffsFromObject(sn.gameCore, now);
+          if (gc.length > 0) return gc;
+          const st = extractPersonalBuffsFromObject(sn.state, now, { allowGenericBuffsKey: generic });
+          if (st.length > 0) return st;
+        }
+        return [];
+      }, "inspect");
+      let cur = start;
+      for (let i = 0; i < 16 && cur; i++) {
+        const found = inspect(cur, i <= 3);
+        if (found.length > 0) return found;
+        cur = cur.return;
+      }
+      cur = start.child;
+      for (let i = 0; i < 8 && cur; i++) {
+        const found = inspect(cur, true);
+        if (found.length > 0) return found;
+        cur = cur.child;
+      }
+    } catch {
+    }
+    return [];
+  }
+  __name(readPersonalBuffsFromElement, "readPersonalBuffsFromElement");
+  function readPersonalBuffsDomCount(root = typeof document !== "undefined" ? document : null) {
+    if (!root || typeof root.querySelector !== "function") return 0;
+    const personalEl = queryFirst(MWI_SELECTORS.personalBuffs, root);
+    if (!personalEl) return 0;
+    const countEl = queryFirst(MWI_SELECTORS.personalBuffsCount, personalEl);
+    const text = (countEl?.textContent ?? personalEl.textContent ?? "").trim();
+    const m = text.match(/(\d+)/);
+    if (m) {
+      const n = Number.parseInt(m[1], 10);
+      return Number.isFinite(n) && n >= 0 ? n : 0;
+    }
+    return 1;
+  }
+  __name(readPersonalBuffsDomCount, "readPersonalBuffsDomCount");
+  function readPersonalBuffsSnapshot(root = typeof document !== "undefined" ? document : null, gameCoreOrList, now = Date.now()) {
+    const personalEl = root && typeof root.querySelector === "function" ? queryFirst(MWI_SELECTORS.personalBuffs, root) : null;
+    const domCount = readPersonalBuffsDomCount(root);
+    const fromEl = readPersonalBuffsFromElement(personalEl, now);
+    if (fromEl.length > 0) return { buffs: fromEl, domCount: Math.max(domCount, fromEl.length), source: "fiber" };
+    if (gameCoreOrList) {
+      const fromState = Array.isArray(gameCoreOrList) ? extractPersonalBuffsFromObject({ personalBuffs: gameCoreOrList }, now) : extractPersonalBuffsFromObject(gameCoreOrList, now);
+      if (fromState.length > 0) return { buffs: fromState, domCount: Math.max(domCount, fromState.length), source: "fiber" };
+    }
+    return domCount > 0 ? { buffs: [], domCount, source: "dom" } : EMPTY_PERSONAL_BUFF_SNAPSHOT;
+  }
+  __name(readPersonalBuffsSnapshot, "readPersonalBuffsSnapshot");
+  function formatPersonalBuffCountdown(remainingMs) {
+    const sec = Math.max(0, Math.floor(remainingMs / 1e3));
+    if (sec >= 3600) return `${Math.floor(sec / 3600)}h${String(Math.floor(sec % 3600 / 60)).padStart(2, "0")}m`;
+    if (sec >= 60) return `${Math.floor(sec / 60)}m${String(sec % 60).padStart(2, "0")}s`;
+    return `${sec}s`;
+  }
+  __name(formatPersonalBuffCountdown, "formatPersonalBuffCountdown");
+  function formatPersonalBuffDetailedCountdown(remainingMs) {
+    const sec = Math.max(0, Math.floor(remainingMs / 1e3));
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor(sec % 3600 / 60);
+    const s = sec % 60;
+    if (h > 0) return `${h}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`;
+    if (m > 0) return `${m}m ${String(s).padStart(2, "0")}s`;
+    return `${s}s`;
+  }
+  __name(formatPersonalBuffDetailedCountdown, "formatPersonalBuffDetailedCountdown");
+  function getActivePersonalBuffs(snapshot, now = Date.now()) {
+    if (!snapshot?.buffs.length) return [];
+    return snapshot.buffs.filter((b) => b.expireTime === null || b.expireTime > now).sort(sortByExpire);
+  }
+  __name(getActivePersonalBuffs, "getActivePersonalBuffs");
+  function formatPersonalBuffPillLabel(snapshot, now = Date.now()) {
+    if (!snapshot) return null;
+    const active = getActivePersonalBuffs(snapshot, now);
+    if (active.length > 0) {
+      const soonest = active.find((b) => b.expireTime !== null);
+      if (soonest?.expireTime != null) {
+        return `${active.length > 1 ? `⏫×${active.length}` : "⏫"} ${formatPersonalBuffCountdown(soonest.expireTime - now)}`;
+      }
+      return `⏫ 个人×${active.length}`;
+    }
+    return snapshot.source === "dom" && snapshot.domCount > 0 ? `⏫ 个人×${snapshot.domCount}` : null;
+  }
+  __name(formatPersonalBuffPillLabel, "formatPersonalBuffPillLabel");
 
   // src/scenes/combat-biomes.ts
   var ALL_COMBAT_ZONES = Object.freeze([
@@ -1658,6 +1943,7 @@
     combat: INITIAL_COMBAT_TELEMETRY,
     skilling: INITIAL_SKILLING_TELEMETRY,
     labyrinth: INITIAL_LABYRINTH_TELEMETRY,
+    personalBuffs: EMPTY_PERSONAL_BUFF_SNAPSHOT,
     updatedAt: 0,
     source: "idle"
   });
@@ -2568,6 +2854,10 @@
       if (avatarHrid) snapshot.avatarHrid = avatarHrid;
       const avatarOutfitHrid = nonEmptyStr(charRec.avatarOutfitHrid);
       if (avatarOutfitHrid) snapshot.avatarOutfitHrid = avatarOutfitHrid;
+    }
+    const personalBuffs = extractPersonalBuffsFromObject(stateObj);
+    if (personalBuffs.length > 0) {
+      snapshot.personalBuffs = personalBuffs;
     }
     return Object.keys(snapshot).length > 0 ? snapshot : null;
   }
@@ -3854,6 +4144,7 @@
             recentYieldLabel: ovSk?.recentYieldLabel ?? null
           },
           labyrinth: labyrinth2,
+          personalBuffs: this.overrideState.personalBuffs ?? readPersonalBuffsSnapshot(this.root, void 0, now),
           updatedAt: now,
           source: "override"
         };
@@ -4152,6 +4443,7 @@
           recentYieldLabel: lootYield
         },
         labyrinth,
+        personalBuffs: readPersonalBuffsSnapshot(this.root, fiber?.personalBuffs, now),
         updatedAt: now,
         source: fiber || liveLabHit ? "fiber" : domActionText || hasVisibleBattlePanel || domLab ? "dom" : "idle"
       };
@@ -4159,7 +4451,7 @@
   };
 
   // src/core/storage.ts
-  var BUFF_LAYOUT_MODES = ["docked", "collapsed", "native"];
+  var BUFF_LAYOUT_MODES = ["collapsed", "docked", "native"];
   var BANNER_OPACITY_STEPS = [0.7, 0.45, 1, 0];
   var STORAGE_KEY = "mwi_pixel_world_prefs_v1";
   var MAX_GM_STORAGE_BYTES = 28 * 1024;
@@ -4174,7 +4466,7 @@
     mode: "banner",
     bannerOpacity: 0.7,
     compactHud: true,
-    buffMode: "docked",
+    buffMode: "collapsed",
     worldMode: "fullscreen",
     appearanceMode: "equipment",
     fps: 60
@@ -4210,7 +4502,7 @@
   function normalizePreferences(raw) {
     const mode = raw?.mode === "banner" || raw?.mode === "fullscreen" || raw?.mode === "off" ? raw.mode : DEFAULT_PREFERENCES.mode;
     const bannerOpacity = normalizeBannerOpacity(raw?.bannerOpacity);
-    const buffMode = raw?.buffMode === "docked" || raw?.buffMode === "collapsed" || raw?.buffMode === "native" ? raw.buffMode : typeof raw?.compactHud === "boolean" ? raw.compactHud ? "docked" : "native" : DEFAULT_PREFERENCES.buffMode;
+    const buffMode = raw?.buffMode === "docked" || raw?.buffMode === "collapsed" || raw?.buffMode === "native" ? raw.buffMode : typeof raw?.compactHud === "boolean" ? raw.compactHud ? "collapsed" : "native" : DEFAULT_PREFERENCES.buffMode;
     const compactHud = buffMode !== "native";
     const worldMode = raw?.worldMode === "halfscreen" || raw?.worldMode === "fullscreen" ? raw.worldMode : DEFAULT_PREFERENCES.worldMode;
     const appearanceMode = raw?.appearanceMode === "cosmetic" || raw?.appearanceMode === "equipment" ? raw.appearanceMode : DEFAULT_PREFERENCES.appearanceMode;
@@ -4300,7 +4592,7 @@
     const current = loadPreferences(backend);
     const nextRaw = { ...current, ...prefs };
     if (prefs.buffMode === void 0 && typeof prefs.compactHud === "boolean") {
-      nextRaw.buffMode = prefs.compactHud ? current.buffMode === "native" ? "docked" : current.buffMode : "native";
+      nextRaw.buffMode = prefs.compactHud ? current.buffMode === "native" ? "collapsed" : current.buffMode : "native";
     }
     const merged = normalizePreferences(nextRaw);
     try {
@@ -10649,6 +10941,10 @@ void main() {
   var TOP_CONTROLS_ID = "mwi-pw-top-controls";
   var TOGGLE_BTN_ID = "mwi-pw-toggle-btn";
   var BUFF_PILL_ID = "mwi-pw-buff-pill";
+  var PERSONAL_BUFF_PILL_ID = "mwi-pw-personal-buff-pill";
+  var PERSONAL_BUFF_TOOLTIP_ID = "mwi-pw-personal-buff-tooltip";
+  var PERSONAL_BUFF_VISIBLE_CLASS = "mwi-pw-personal-buff-visible";
+  var PERSONAL_BUFF_TOOLTIP_OPEN_CLASS = "mwi-pw-personal-buff-tooltip-open";
   var OVERLAY_ID = "mwi-pw-overlay";
   var BANNER_UNDERLAY_ID = "mwi-pw-banner-underlay";
   var COMPACT_HUD_CLASS = "mwi-pw-compact-hud";
@@ -10802,6 +11098,120 @@ void main() {
   outline: none;
 }
 
+#${PERSONAL_BUFF_PILL_ID} {
+  order: -1;
+  height: 24px;
+  padding: 0 9px;
+  display: none;
+  align-items: center;
+  gap: 4px;
+  font-family: "Microsoft YaHei", "PingFang SC", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #dff1ff;
+  background: rgba(14, 34, 72, 0.78);
+  border: 1px solid rgba(96, 185, 255, 0.62);
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), 0 0 8px rgba(72, 168, 255, 0.22);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  pointer-events: auto;
+  transition: background 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.mwi-pw-header-host #${PERSONAL_BUFF_PILL_ID}.${PERSONAL_BUFF_VISIBLE_CLASS} {
+  display: inline-flex;
+}
+
+#${PERSONAL_BUFF_PILL_ID}:hover,
+#${PERSONAL_BUFF_PILL_ID}:focus-visible {
+  background: rgba(22, 52, 108, 0.92);
+  border-color: rgba(148, 218, 255, 0.92);
+  box-shadow: 0 0 12px rgba(96, 185, 255, 0.52);
+  outline: none;
+}
+
+#${PERSONAL_BUFF_TOOLTIP_ID} {
+  position: absolute;
+  top: 30px;
+  left: 0;
+  min-width: 224px;
+  max-width: min(340px, 86vw);
+  z-index: 7;
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(8, 18, 42, 0.94);
+  border: 1px solid rgba(96, 185, 255, 0.52);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
+  color: #e6f2ff;
+  font-family: "Microsoft YaHei", "PingFang SC", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  line-height: 1.35;
+  pointer-events: none;
+  text-align: left;
+}
+
+#${PERSONAL_BUFF_TOOLTIP_ID}.${PERSONAL_BUFF_TOOLTIP_OPEN_CLASS} {
+  display: flex;
+}
+
+.mwi-pw-pb-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #8fd4ff;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(96, 185, 255, 0.24);
+  white-space: nowrap;
+}
+
+.mwi-pw-pb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.mwi-pw-pb-name {
+  color: #e6f2ff;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mwi-pw-pb-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.mwi-pw-pb-boost {
+  color: #7ee8ff;
+  font-weight: 700;
+}
+
+.mwi-pw-pb-time {
+  color: #ffd98a;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.mwi-pw-pb-hint {
+  color: #a9c6ec;
+  font-size: 10px;
+}
+
 @media (min-width: 820px) {
   .mwi-pw-header-host.${COMPACT_HUD_CLASS} [class*="Header_leftHeader"] {
     justify-content: flex-start !important;
@@ -10952,7 +11362,8 @@ void main() {
     right: auto;
   }
 
-  #${BUFF_PILL_ID} {
+  #${BUFF_PILL_ID},
+  #${PERSONAL_BUFF_PILL_ID} {
     height: 22px;
     padding: 0 7px;
     font-size: 10px;
@@ -11547,6 +11958,11 @@ void main() {
     topControlsEl = null;
     toggleBtn = null;
     buffPillEl = null;
+    personalBuffPillEl = null;
+    personalBuffTooltipEl = null;
+    personalBuffSnapshot = EMPTY_PERSONAL_BUFF_SNAPSHOT;
+    personalBuffHovered = false;
+    personalBuffTimer = null;
     boundBuffsEl = null;
     boundMyActionsEl = null;
     overlayEl = null;
@@ -11582,7 +11998,7 @@ void main() {
     handleDocumentClick = /* @__PURE__ */ __name((event) => {
       if (!this.buffsPinned) return;
       const target = event.target;
-      if (target && (this.buffPillEl?.contains(target) || this.boundBuffsEl?.contains(target))) {
+      if (target && (this.buffPillEl?.contains(target) || this.personalBuffPillEl?.contains(target) || this.boundBuffsEl?.contains(target))) {
         return;
       }
       this.setBuffsExpanded(false);
@@ -11628,7 +12044,7 @@ void main() {
       this.bannerOpacity = normalizeBannerOpacity(
         options?.bannerOpacity ?? DEFAULT_PREFERENCES.bannerOpacity
       );
-      this.buffMode = options?.buffMode === "docked" || options?.buffMode === "collapsed" || options?.buffMode === "native" ? options.buffMode : typeof options?.compactHud === "boolean" ? options.compactHud ? "docked" : "native" : DEFAULT_PREFERENCES.buffMode;
+      this.buffMode = options?.buffMode === "docked" || options?.buffMode === "collapsed" || options?.buffMode === "native" ? options.buffMode : typeof options?.compactHud === "boolean" ? options.compactHud ? "collapsed" : "native" : DEFAULT_PREFERENCES.buffMode;
       this.compactHud = this.buffMode !== "native";
       this.appearanceMode = options?.appearanceMode === "cosmetic" ? "cosmetic" : DEFAULT_PREFERENCES.appearanceMode;
       this.engine.setAppearanceMode?.(this.appearanceMode);
@@ -11640,6 +12056,7 @@ void main() {
       this.ensureHeaderBanner();
       this.ensureBuffPill();
       this.ensureToggleButton();
+      this.ensurePersonalBuffPill();
       this.applyPresentationMode(this.presentationMode, false);
       this.syncHudControls();
       document.addEventListener("keydown", this.handleKeyDown);
@@ -11657,11 +12074,13 @@ void main() {
                 this.syncEnginePlayback();
               }
             }
-            if (!document.getElementById(TOP_CONTROLS_ID) || !document.getElementById(TOGGLE_BTN_ID)) {
+            if (!document.getElementById(TOP_CONTROLS_ID) || !document.getElementById(TOGGLE_BTN_ID) || !document.getElementById(PERSONAL_BUFF_PILL_ID)) {
               this.ensureBuffPill();
               this.ensureToggleButton();
+              this.ensurePersonalBuffPill();
             } else {
               this.ensureBuffPill();
+              this.ensurePersonalBuffPill();
             }
             this.syncCompactHudState();
           });
@@ -11717,7 +12136,7 @@ void main() {
     }
     setCompactHud(enabled) {
       const nextCompact = Boolean(enabled);
-      const nextBuffMode = nextCompact ? this.buffMode === "native" ? "docked" : this.buffMode : "native";
+      const nextBuffMode = nextCompact ? this.buffMode === "native" ? "collapsed" : this.buffMode : "native";
       this.setBuffMode(nextBuffMode);
     }
     toggleCompactHud() {
@@ -11869,6 +12288,7 @@ void main() {
       }
       this.applyBannerOpacityStyle();
       this.syncCompactHudState();
+      this.syncPersonalBuffPill();
       this.attachCanvasToActiveHost();
       this.syncToggleButtonAppearance();
       this.syncHudControls();
@@ -12029,8 +12449,15 @@ void main() {
     updateState(state) {
       this.lastMirrorZone = state.zone;
       this.lastState = state;
+      if (state.personalBuffs) {
+        this.updatePersonalBuffs(state.personalBuffs, state.updatedAt > 0 ? state.updatedAt : Date.now());
+      }
       this.engine.setState(state);
       this.renderHud(state);
+    }
+    updatePersonalBuffs(snapshot, now = Date.now()) {
+      this.personalBuffSnapshot = snapshot;
+      this.syncPersonalBuffPill(now);
     }
     refreshHud() {
       if (this.lastState) {
@@ -12163,6 +12590,8 @@ void main() {
         clearTimeout(this.buffHoverTimer);
         this.buffHoverTimer = null;
       }
+      this.stopPersonalBuffTimer();
+      this.personalBuffHovered = false;
       this.setHudOverlap(false);
       this.unbindBuffContainer();
       this.unbindMyActions();
@@ -12212,6 +12641,8 @@ void main() {
       this.topControlsEl?.remove();
       this.toggleBtn?.remove();
       this.buffPillEl?.remove();
+      this.personalBuffPillEl?.remove();
+      this.personalBuffTooltipEl?.remove();
       this.overlayEl?.remove();
       this.headerHostEl = null;
       this.bannerUnderlayEl = null;
@@ -12219,6 +12650,8 @@ void main() {
       this.topControlsEl = null;
       this.toggleBtn = null;
       this.buffPillEl = null;
+      this.personalBuffPillEl = null;
+      this.personalBuffTooltipEl = null;
       this.overlayEl = null;
       this.stageEl = null;
       this.canvasEl = null;
@@ -12307,6 +12740,7 @@ void main() {
       }
       this.syncBuffDisclosureClass();
       this.ensureBuffPill();
+      this.ensurePersonalBuffPill();
       this.ensureMyActionsBinding();
       if ((prevCompact !== active || prevDocked !== docked) && this.presentationMode === "banner") {
         this.scheduleBannerFraming();
@@ -12342,6 +12776,160 @@ void main() {
         header.appendChild(controls);
       }
       return controls;
+    }
+    stopPersonalBuffTimer() {
+      if (this.personalBuffTimer !== null) {
+        clearInterval(this.personalBuffTimer);
+        this.personalBuffTimer = null;
+      }
+    }
+    ensurePersonalBuffTimer() {
+      if (this.personalBuffTimer !== null) return;
+      this.personalBuffTimer = setInterval(() => {
+        this.syncPersonalBuffPill(Date.now());
+      }, 1e3);
+    }
+    renderPersonalBuffTooltip(now = Date.now()) {
+      const tip = this.personalBuffTooltipEl;
+      if (!tip) return;
+      const active = getActivePersonalBuffs(this.personalBuffSnapshot, now);
+      const show = this.personalBuffHovered && this.presentationMode === "banner" && (active.length > 0 || this.personalBuffSnapshot.source === "dom" && this.personalBuffSnapshot.domCount > 0);
+      tip.classList.toggle(PERSONAL_BUFF_TOOLTIP_OPEN_CLASS, show);
+      if (!show) {
+        return;
+      }
+      tip.textContent = "";
+      const title = document.createElement("div");
+      title.className = "mwi-pw-pb-title";
+      const count = active.length > 0 ? active.length : this.personalBuffSnapshot.domCount;
+      title.textContent = `⏫ 个人增益 / Personal Buffs (×${count})`;
+      tip.appendChild(title);
+      if (active.length > 0) {
+        for (const buff of active) {
+          const row = document.createElement("div");
+          row.className = "mwi-pw-pb-row";
+          const nameEl = document.createElement("span");
+          nameEl.className = "mwi-pw-pb-name";
+          nameEl.textContent = buff.name;
+          const metaEl = document.createElement("span");
+          metaEl.className = "mwi-pw-pb-meta";
+          const boostStr = formatPersonalBuffBoost(buff);
+          if (boostStr) {
+            const boostEl = document.createElement("span");
+            boostEl.className = "mwi-pw-pb-boost";
+            boostEl.textContent = boostStr;
+            metaEl.appendChild(boostEl);
+          }
+          if (buff.expireTime !== null) {
+            const timeEl = document.createElement("span");
+            timeEl.className = "mwi-pw-pb-time";
+            timeEl.textContent = formatPersonalBuffDetailedCountdown(buff.expireTime - now);
+            metaEl.appendChild(timeEl);
+          }
+          row.append(nameEl, metaEl);
+          tip.appendChild(row);
+        }
+      } else {
+        const hint = document.createElement("div");
+        hint.className = "mwi-pw-pb-hint";
+        hint.textContent = `已激活 ${this.personalBuffSnapshot.domCount} 个个人增益 · 点击展开详情`;
+        tip.appendChild(hint);
+      }
+    }
+    syncPersonalBuffPill(now = Date.now()) {
+      const pill = this.personalBuffPillEl;
+      if (!pill) return;
+      if (this.presentationMode !== "banner") {
+        pill.classList.remove(PERSONAL_BUFF_VISIBLE_CLASS);
+        pill.style.display = "none";
+        this.personalBuffTooltipEl?.classList.remove(PERSONAL_BUFF_TOOLTIP_OPEN_CLASS);
+        this.stopPersonalBuffTimer();
+        return;
+      }
+      const label = formatPersonalBuffPillLabel(this.personalBuffSnapshot, now);
+      if (!label) {
+        pill.classList.remove(PERSONAL_BUFF_VISIBLE_CLASS);
+        pill.style.display = "none";
+        this.personalBuffTooltipEl?.classList.remove(PERSONAL_BUFF_TOOLTIP_OPEN_CLASS);
+        this.stopPersonalBuffTimer();
+        return;
+      }
+      pill.textContent = label;
+      pill.style.display = "";
+      pill.classList.add(PERSONAL_BUFF_VISIBLE_CLASS);
+      const active = getActivePersonalBuffs(this.personalBuffSnapshot, now);
+      const hasTimedBuff = active.some((b) => b.expireTime !== null);
+      if (hasTimedBuff) {
+        this.ensurePersonalBuffTimer();
+      } else {
+        this.stopPersonalBuffTimer();
+      }
+      if (this.personalBuffHovered) {
+        this.renderPersonalBuffTooltip(now);
+      }
+    }
+    ensurePersonalBuffPill() {
+      const header = this.headerHostEl?.isConnected ? this.headerHostEl : queryFirst(MWI_SELECTORS.header);
+      if (!header) return;
+      const controls = this.ensureTopControls(header);
+      let pill = document.getElementById(PERSONAL_BUFF_PILL_ID);
+      if (!pill) {
+        pill = document.createElement("button");
+        pill.id = PERSONAL_BUFF_PILL_ID;
+        pill.type = "button";
+        pill.style.display = "none";
+        pill.setAttribute("aria-label", "个人增益倒计时 / Personal Buff Countdown");
+        pill.title = "迷宫卷轴个人增益 / Personal Buffs";
+        pill.addEventListener("click", (event) => {
+          event.stopPropagation();
+          if (this.isCompactHudActive() && this.buffMode === "collapsed") {
+            this.toggleBuffsExpanded();
+          }
+        });
+        pill.addEventListener("mouseenter", () => {
+          this.personalBuffHovered = true;
+          if (this.personalBuffSnapshot.source === "dom" && this.isCompactHudActive() && this.buffMode === "collapsed") {
+            this.handleBuffMouseEnter();
+          }
+          this.renderPersonalBuffTooltip(Date.now());
+        });
+        pill.addEventListener("mouseleave", () => {
+          this.personalBuffHovered = false;
+          this.personalBuffTooltipEl?.classList.remove(PERSONAL_BUFF_TOOLTIP_OPEN_CLASS);
+          if (this.personalBuffSnapshot.source === "dom") {
+            this.handleBuffMouseLeave();
+          }
+        });
+        pill.addEventListener("focus", () => {
+          this.personalBuffHovered = true;
+          this.renderPersonalBuffTooltip(Date.now());
+        });
+        pill.addEventListener("blur", () => {
+          this.personalBuffHovered = false;
+          this.personalBuffTooltipEl?.classList.remove(PERSONAL_BUFF_TOOLTIP_OPEN_CLASS);
+        });
+      }
+      this.personalBuffPillEl = pill;
+      let tooltip = document.getElementById(PERSONAL_BUFF_TOOLTIP_ID);
+      if (!tooltip) {
+        tooltip = document.createElement("div");
+        tooltip.id = PERSONAL_BUFF_TOOLTIP_ID;
+        tooltip.setAttribute("role", "tooltip");
+      }
+      this.personalBuffTooltipEl = tooltip;
+      if (pill.parentElement !== controls) {
+        controls.appendChild(pill);
+      }
+      if (tooltip.parentElement !== controls) {
+        controls.appendChild(tooltip);
+      }
+      if (this.personalBuffSnapshot.source === "none") {
+        const detected = readPersonalBuffsSnapshot(header, void 0, Date.now());
+        if (detected.source !== "none") {
+          this.personalBuffSnapshot = detected;
+        }
+      }
+      this.syncPersonalBuffPill(Date.now());
     }
     ensureBuffPill() {
       const header = this.headerHostEl?.isConnected ? this.headerHostEl : queryFirst(MWI_SELECTORS.header);

@@ -170,14 +170,14 @@ function createMockElement(tagName, attrs = {}) {
 }
 
 test('v0.16.1 Gate 1: tri-state buffMode normalization, legacy compactHud migration, GM persistence & cycling', () => {
-  assert.deepEqual(BUFF_LAYOUT_MODES, ['docked', 'collapsed', 'native']);
-  assert.equal(DEFAULT_PREFERENCES.buffMode, 'docked');
+  assert.deepEqual(BUFF_LAYOUT_MODES, ['collapsed', 'docked', 'native']);
+  assert.equal(DEFAULT_PREFERENCES.buffMode, 'collapsed');
   assert.equal(DEFAULT_PREFERENCES.compactHud, true);
 
-  // Cycling: docked -> collapsed -> native -> docked
-  assert.equal(cycleBuffLayoutMode('docked'), 'collapsed');
-  assert.equal(cycleBuffLayoutMode('collapsed'), 'native');
-  assert.equal(cycleBuffLayoutMode('native'), 'docked');
+  // Cycling: collapsed -> docked -> native -> collapsed
+  assert.equal(cycleBuffLayoutMode('collapsed'), 'docked');
+  assert.equal(cycleBuffLayoutMode('docked'), 'native');
+  assert.equal(cycleBuffLayoutMode('native'), 'collapsed');
 
   // Legacy migration when buffMode is absent
   const legacyFalse = normalizePreferences({ compactHud: false });
@@ -185,7 +185,7 @@ test('v0.16.1 Gate 1: tri-state buffMode normalization, legacy compactHud migrat
   assert.equal(legacyFalse.compactHud, false);
 
   const legacyTrue = normalizePreferences({ compactHud: true });
-  assert.equal(legacyTrue.buffMode, 'docked');
+  assert.equal(legacyTrue.buffMode, 'collapsed');
   assert.equal(legacyTrue.compactHud, true);
 
   // Explicit buffMode always keeps compactHud synchronized (buffMode !== 'native')
@@ -203,17 +203,17 @@ test('v0.16.1 Gate 1: tri-state buffMode normalization, legacy compactHud migrat
     localStorage: null,
   });
 
-  assert.equal(loadPreferences(adapter).buffMode, 'docked');
-  savePreferences({ buffMode: 'collapsed' }, adapter);
   assert.equal(loadPreferences(adapter).buffMode, 'collapsed');
+  savePreferences({ buffMode: 'docked' }, adapter);
+  assert.equal(loadPreferences(adapter).buffMode, 'docked');
   assert.equal(loadPreferences(adapter).compactHud, true);
 
   savePreferences({ buffMode: 'native' }, adapter);
   assert.equal(loadPreferences(adapter).buffMode, 'native');
   assert.equal(loadPreferences(adapter).compactHud, false);
 
-  savePreferences({ buffMode: 'docked' }, adapter);
-  assert.equal(loadPreferences(adapter).buffMode, 'docked');
+  savePreferences({ buffMode: 'collapsed' }, adapter);
+  assert.equal(loadPreferences(adapter).buffMode, 'collapsed');
   assert.equal(loadPreferences(adapter).compactHud, true);
   assert.ok(gmStore.has(STORAGE_KEY));
 });
@@ -355,28 +355,7 @@ test('v0.16.1 Gate 3: shell docked mode, zero DOM reparenting, pill visibility, 
     assert.ok(pill);
     assert.ok(toolbarBtn);
 
-    // 1. Default mode is 'docked': class present, pill hidden, zero DOM reparenting
-    assert.equal(shell.getBuffMode(), 'docked');
-    assert.equal(shell.getCompactHud(), true);
-    assert.equal(header.classList.contains('mwi-pw-compact-hud'), true);
-    assert.equal(header.classList.contains('mwi-pw-buff-docked'), true);
-    assert.equal(pill.classList.contains('mwi-pw-buff-pill-visible'), false);
-    assert.equal(communityBuffs.parentElement, actionInfo);
-    assert.equal(toolbarBtn.textContent, 'Buff: 挪位');
-    assert.match(toolbarBtn.title, /Buffs Docked Below Action Bar/);
-
-    // 2. Dynamic CSS dock variables & clearZone coupling account for docked buffs right edge (520 + 12 = 532)
-    assert.equal(header.style.getPropertyValue('--mwi-pw-buff-dock-left'), '120px');
-    assert.equal(header.style.getPropertyValue('--mwi-pw-buff-dock-top'), '64px');
-    const dockedFraming = shell.getLastBannerFraming();
-    assert.ok(dockedFraming);
-    assert.equal(dockedFraming.clearZoneApplied, true);
-    // clearZone = [532, 1332] -> center = 932 -> viewportLeft = 932 - 240 = 692 >= 532
-    assert.ok(dockedFraming.viewportLeft >= 532, `Expected viewportLeft >= 532, got ${dockedFraming.viewportLeft}`);
-    assert.ok(dockedFraming.viewportLeft + dockedFraming.viewportWidth <= 1332);
-
-    // 3. Click toolbar button -> 'collapsed': docked class removed, pill shown, clearZone shrinks back to myActions (460 + 8 = 468)
-    toolbarBtn.click();
+    // 1. Default mode is 'collapsed': compact class present, docked class absent, pill visible, zero DOM reparenting
     assert.equal(shell.getBuffMode(), 'collapsed');
     assert.equal(shell.getCompactHud(), true);
     assert.equal(header.classList.contains('mwi-pw-compact-hud'), true);
@@ -388,10 +367,28 @@ test('v0.16.1 Gate 3: shell docked mode, zero DOM reparenting, pill visibility, 
     const collapsedFraming = shell.getLastBannerFraming();
     assert.ok(collapsedFraming);
     assert.equal(collapsedFraming.clearZoneApplied, true);
-    // clearZone = [468, 1332] -> center = 900 -> viewportLeft = 900 - 240 = 660 < docked viewportLeft (692)
+
+    // 2. Click toolbar button -> 'docked': docked class added, pill hidden, clearZone accounts for docked buffs right edge (520 + 12 = 532)
+    toolbarBtn.click();
+    assert.equal(shell.getBuffMode(), 'docked');
+    assert.equal(shell.getCompactHud(), true);
+    assert.equal(header.classList.contains('mwi-pw-compact-hud'), true);
+    assert.equal(header.classList.contains('mwi-pw-buff-docked'), true);
+    assert.equal(pill.classList.contains('mwi-pw-buff-pill-visible'), false);
+    assert.equal(communityBuffs.parentElement, actionInfo);
+    assert.equal(toolbarBtn.textContent, 'Buff: 挪位');
+    assert.match(toolbarBtn.title, /Buffs Docked Below Action Bar/);
+    assert.equal(header.style.getPropertyValue('--mwi-pw-buff-dock-left'), '120px');
+    assert.equal(header.style.getPropertyValue('--mwi-pw-buff-dock-top'), '64px');
+    const dockedFraming = shell.getLastBannerFraming();
+    assert.ok(dockedFraming);
+    assert.equal(dockedFraming.clearZoneApplied, true);
+    // clearZone = [532, 1332] -> center = 932 -> viewportLeft = 932 - 240 = 692 >= 532
+    assert.ok(dockedFraming.viewportLeft >= 532, `Expected viewportLeft >= 532, got ${dockedFraming.viewportLeft}`);
+    assert.ok(dockedFraming.viewportLeft + dockedFraming.viewportWidth <= 1332);
     assert.ok(collapsedFraming.viewportLeft < dockedFraming.viewportLeft);
 
-    // 4. Click toolbar button -> 'native': both compact & docked removed, pill hidden
+    // 3. Click toolbar button -> 'native': both compact & docked removed, pill hidden
     toolbarBtn.click();
     assert.equal(shell.getBuffMode(), 'native');
     assert.equal(shell.getCompactHud(), false);
@@ -403,15 +400,17 @@ test('v0.16.1 Gate 3: shell docked mode, zero DOM reparenting, pill visibility, 
     assert.match(toolbarBtn.title, /Native Header Layout/);
     assert.equal(shell.getLastBannerFraming()?.clearZoneApplied, false);
 
-    // 5. Click toolbar button -> wraps back to 'docked'
+    // 4. Click toolbar button -> wraps back to 'collapsed'
     toolbarBtn.click();
-    assert.equal(shell.getBuffMode(), 'docked');
+    assert.equal(shell.getBuffMode(), 'collapsed');
     assert.equal(shell.getCompactHud(), true);
-    assert.equal(header.classList.contains('mwi-pw-buff-docked'), true);
-    assert.equal(pill.classList.contains('mwi-pw-buff-pill-visible'), false);
-    assert.deepEqual(buffModeLog, ['collapsed', 'native', 'docked']);
+    assert.equal(header.classList.contains('mwi-pw-buff-docked'), false);
+    assert.equal(pill.classList.contains('mwi-pw-buff-pill-visible'), true);
+    assert.deepEqual(buffModeLog, ['docked', 'native', 'collapsed']);
 
-    // 6. Fullscreen & destroy cleanly remove mwi-pw-buff-docked and CSS vars
+    // 5. Docked mode fullscreen & destroy cleanly remove mwi-pw-buff-docked and CSS vars
+    shell.setBuffMode('docked');
+    assert.equal(header.classList.contains('mwi-pw-buff-docked'), true);
     shell.openWorld();
     assert.equal(header.classList.contains('mwi-pw-buff-docked'), false);
     assert.equal(header.style.getPropertyValue('--mwi-pw-buff-dock-left'), '');
