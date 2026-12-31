@@ -598,14 +598,17 @@ export function classifyCombatStyle(
 ): CombatStyle {
   if (!weaponOrAbility) return 'slash';
   const s = weaponOrAbility.toLowerCase();
-  if (/(?:nature[_ ]?staff|entangle|vine|thorn|heal|缠绕|自然|治疗|荆棘)/.test(s)) {
+  if (/(?:nature[_ ]?(?:staff|wand)|verdant|druid|entangle|vine|thorn|heal|缠绕|自然|治疗|荆棘)/.test(s)) {
     return 'magic_nature';
   }
-  if (/(?:water[_ ]?staff|frost|ice|aqua|水杖|冰杖|水击|冰箭)/.test(s)) {
+  if (/(?:water[_ ]?(?:staff|wand)|frost|glacial|ice|aqua|水杖|冰杖|水击|冰箭)/.test(s)) {
     return 'magic_water';
   }
-  if (/(?:fire[_ ]?staff|flame|pyro|fireball|meteor|火杖|火球|烈焰|流星)/.test(s)) {
+  if (/(?:fire[_ ]?(?:staff|wand)|blazing|infernal|flame|pyro|fireball|meteor|火杖|火球|烈焰|流星)/.test(s)) {
     return 'magic_fire';
+  }
+  if (/(?:staff|wand|scepter|法杖|魔杖)/.test(s)) {
+    return 'magic_nature';
   }
   if (/(?:bow|crossbow|arrow|bolt|ranged|shot|弓|弩|箭|远程)/.test(s)) {
     return 'ranged';

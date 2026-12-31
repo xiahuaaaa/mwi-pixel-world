@@ -13,13 +13,14 @@
  */
 
 import type { LoadedAtlas } from '../assets/atlas-cache.ts';
-import type {
-  CombatActionEvent,
-  CombatActor,
-  CombatEvent,
-  CombatStyle,
-  MirrorState,
-  WeaponTier,
+import {
+  classifyCombatStyle,
+  type CombatActionEvent,
+  type CombatActor,
+  type CombatEvent,
+  type CombatStyle,
+  type MirrorState,
+  type WeaponTier,
 } from '../core/state-mirror.ts';
 import {
   LOGICAL_HEIGHT,
@@ -45,6 +46,11 @@ export interface SparkParticle {
   frame: 'spark_gold' | 'spark_cyan' | 'spark_crimson';
 }
 
+/** Bright yellow `#facc15` for crisp pixel `CRIT` badge glyphs (with 1px dark outline baked in glyph atlas). */
+export const CRIT_BADGE_COLOR: readonly [number, number, number] = Object.freeze([0.98, 0.80, 0.08]);
+/** Warm-white damage digits paired with yellow `CRIT` badge. */
+export const CRIT_DIGITS_COLOR: readonly [number, number, number] = Object.freeze([1.0, 0.98, 0.92]);
+
 export interface FloatingDamageNumber {
   text: string;
   x: number;
@@ -56,6 +62,8 @@ export interface FloatingDamageNumber {
   g: number;
   b: number;
   scale: number;
+  isCrit?: boolean;
+  badgeColor?: readonly [number, number, number];
 }
 
 export interface AutoProjectile {
@@ -421,6 +429,7 @@ export class BossArenaScene implements SceneInstance {
   private readonly actorAnims = new Map<string, ActorAnimState>();
   private readonly abilityVfx = new AbilityVfxEngine();
   private lastExclusionBoxes: UiExclusionBox[] = [];
+  private lastPlayerStyle: CombatStyle = 'slash';
 
   private readonly arenaCenterX = 240;
   private readonly arenaCenterY = 178;
@@ -516,6 +525,8 @@ export class BossArenaScene implements SceneInstance {
 
     const allies = combat.allies;
     const enemies = combat.enemies;
+    this.lastPlayerStyle =
+      allies[0]?.combatStyle ?? classifyCombatStyle(combat.equipment.weaponHrid);
     const allySlots = computeFormationSlots(Math.max(1, allies.length), 'ally');
     const enemySlots = computeFormationSlots(Math.max(1, enemies.length), 'enemy');
     this.lastExclusionBoxes =
@@ -648,7 +659,14 @@ export class BossArenaScene implements SceneInstance {
           combatStyle: ev.combatStyle,
         });
       } else {
-        this.spawnStyleAutoVisual(ev.combatStyle, fromSlot, toSlot);
+        this.spawnStyleAutoVisual(
+          ev.combatStyle,
+          fromSlot,
+          toSlot,
+          ev.isAlly,
+          targetId,
+          Boolean(ev.isCrit),
+        );
       }
     }
 
@@ -660,25 +678,25 @@ export class BossArenaScene implements SceneInstance {
         targetAnim.recoilTimer = 0.04;
       }
       const isHeavyHit = Boolean(ev.isCrit || ev.amount >= HEAVY_CRIT_DAMAGE_THRESHOLD);
-      this.abilityVfx.spawnHitSpark(toSlot.x, toSlot.y - 22, ev.isAlly, isHeavyHit);
+      if (isAutoAttackName(ev.abilityName)) {
+        this.abilityVfx.spawnAutoAttack({
+          combatStyle: ev.combatStyle,
+          fromX: fromSlot.x,
+          fromY: fromSlot.y,
+          toX: toSlot.x,
+          toY: toSlot.y - 22,
+          isAlly: ev.isAlly,
+          targetId,
+          isCrit: Boolean(ev.isCrit),
+        });
+      } else {
+        this.abilityVfx.spawnHitSpark(toSlot.x, toSlot.y - 22, ev.isAlly, isHeavyHit);
+      }
       if (isHeavyHit) {
-        if (kind === 'damage' || kind === 'crit') {
-          this.abilityVfx.spawnCritFollowUp({
-            fromX: fromSlot.x,
-            fromY: fromSlot.y,
-            toX: toSlot.x,
-            toY: toSlot.y,
-            isAlly: ev.isAlly,
-            targetId,
-            combatStyle: ev.combatStyle,
-          });
-        } else {
-          this.abilityVfx.tryTriggerDomainDim(3, true);
-        }
         this.hitstopFrames = Math.max(this.hitstopFrames, 2);
-        this.shakeTimer = Math.max(this.shakeTimer, 0.18);
+        this.shakeTimer = Math.max(this.shakeTimer, 0.16);
         this.shakeIntensity = Math.max(this.shakeIntensity, 2);
-        this.hitFlash = Math.max(this.hitFlash, 0.85);
+        this.hitFlash = Math.max(this.hitFlash, 0.72);
         this.spawnSparks(toSlot.x, toSlot.y - 24, 10, 'spark_gold');
       } else if (kind === 'damage') {
         this.shakeTimer = Math.max(this.shakeTimer, 0.08);
@@ -688,15 +706,18 @@ export class BossArenaScene implements SceneInstance {
     }
 
     if (ev.amount > 0) {
+      const isCrit = Boolean(ev.isCrit);
       this.pushFloatingDamage({
-        text: ev.isCrit ? `CRIT ${Math.round(ev.amount)}!` : `-${Math.round(ev.amount)}`,
+        text: isCrit ? `CRIT ${Math.round(ev.amount)}!` : `-${Math.round(ev.amount)}`,
         preferX: 238,
         preferY: 88,
-        r: ev.isCrit ? 1.0 : ev.isAlly ? 0.96 : 1.0,
-        g: ev.isCrit ? 0.86 : ev.isAlly ? 0.98 : 0.42,
-        b: ev.isCrit ? 0.32 : ev.isAlly ? 0.92 : 0.48,
-        scale: 1,
-        maxLife: 1.0,
+        r: isCrit ? CRIT_DIGITS_COLOR[0] : ev.isAlly ? 0.96 : 1.0,
+        g: isCrit ? CRIT_DIGITS_COLOR[1] : ev.isAlly ? 0.98 : 0.42,
+        b: isCrit ? CRIT_DIGITS_COLOR[2] : ev.isAlly ? 0.92 : 0.48,
+        scale: isCrit ? 1.25 : 1,
+        maxLife: isCrit ? 1.08 : 1.0,
+        isCrit,
+        badgeColor: isCrit ? CRIT_BADGE_COLOR : undefined,
       });
     }
   }
@@ -710,6 +731,8 @@ export class BossArenaScene implements SceneInstance {
     readonly b: number;
     readonly scale: number;
     readonly maxLife: number;
+    readonly isCrit?: boolean;
+    readonly badgeColor?: readonly [number, number, number];
   }): void {
     const pos = resolveFloatingTextPosition({
       text: opts.text,
@@ -723,13 +746,15 @@ export class BossArenaScene implements SceneInstance {
       text: opts.text,
       x: pos.x,
       y: pos.y,
-      vy: -14,
+      vy: opts.isCrit ? -17 : -14,
       life: 0,
       maxLife: opts.maxLife,
       r: opts.r,
       g: opts.g,
       b: opts.b,
       scale: opts.scale,
+      isCrit: opts.isCrit,
+      badgeColor: opts.badgeColor,
     });
     if (this.floatingNumbers.length > 16) {
       this.floatingNumbers.splice(0, this.floatingNumbers.length - 16);
@@ -754,7 +779,7 @@ export class BossArenaScene implements SceneInstance {
         combatStyle: actor.combatStyle,
       });
     } else {
-      this.spawnStyleAutoVisual(actor.combatStyle, from, to);
+      this.spawnStyleAutoVisual(actor.combatStyle, from, to, actor.isAlly, targetId);
     }
   }
 
@@ -762,7 +787,21 @@ export class BossArenaScene implements SceneInstance {
     style: CombatStyle,
     from: FormationSlot,
     to: FormationSlot,
+    isAlly = true,
+    targetId?: string,
+    isCrit = false,
   ): void {
+    this.abilityVfx.spawnAutoAttack({
+      combatStyle: style,
+      fromX: from.x,
+      fromY: from.y,
+      toX: to.x,
+      toY: to.y - 22,
+      isAlly,
+      targetId,
+      isCrit,
+    });
+
     if (
       style === 'ranged' ||
       style === 'magic_fire' ||
@@ -789,13 +828,10 @@ export class BossArenaScene implements SceneInstance {
       this.shakeTimer = Math.max(this.shakeTimer, 0.14);
       this.shakeIntensity = Math.max(this.shakeIntensity, 2);
       this.spawnSparks(to.x - 8, to.y - 12, 8, 'spark_gold');
-      this.abilityVfx.spawnHitSpark(to.x - 6, to.y - 18, true);
     } else if (style === 'stab') {
       this.spawnSparks(to.x - 10, to.y - 22, 6, 'spark_cyan');
-      this.abilityVfx.spawnHitSpark(to.x - 8, to.y - 22, true);
     } else {
       this.spawnSparks(to.x - 10, to.y - 22, 7, 'spark_gold');
-      this.abilityVfx.spawnHitSpark(to.x - 8, to.y - 22, true);
     }
   }
 
@@ -811,23 +847,20 @@ export class BossArenaScene implements SceneInstance {
         this.hitstopFrames = 3;
         this.shakeTimer = 0.22;
         this.shakeIntensity = 3;
-        this.hitFlash = 1.0;
-        this.abilityVfx.spawn({
-          abilityName: ev.isCrit ? 'cleave' : 'smite',
-          fromX: this.playerBaseX,
-          fromY: this.playerBaseY,
-          toX: this.bossBaseX - 10,
-          toY: this.bossBaseY - 12,
-          isAlly: true,
-          isCrit: ev.isCrit,
-          amount: ev.amount,
-          combatStyle: 'slash',
-        });
+        this.hitFlash = 0.85;
       } else {
         this.shakeTimer = 0.1;
         this.shakeIntensity = 1;
-        this.abilityVfx.spawnHitSpark(this.bossBaseX - 14, this.bossBaseY - 28, true);
       }
+      this.abilityVfx.spawnAutoAttack({
+        combatStyle: this.lastPlayerStyle,
+        fromX: this.playerBaseX,
+        fromY: this.playerBaseY,
+        toX: this.bossBaseX - 14,
+        toY: this.bossBaseY - 26,
+        isAlly: true,
+        isCrit: ev.isCrit,
+      });
 
       this.spawnSparks(
         this.bossBaseX - 18,
@@ -839,11 +872,13 @@ export class BossArenaScene implements SceneInstance {
         text,
         preferX: this.lastExclusionBoxes.length > 0 ? 238 : this.bossBaseX - 18,
         preferY: this.lastExclusionBoxes.length > 0 ? 74 : this.bossBaseY - 78,
-        r: ev.isCrit ? 1.0 : 0.96,
-        g: ev.isCrit ? 0.86 : 0.96,
-        b: ev.isCrit ? 0.32 : 1.0,
-        scale: 1,
-        maxLife: 1.05,
+        r: ev.isCrit ? CRIT_DIGITS_COLOR[0] : 0.96,
+        g: ev.isCrit ? CRIT_DIGITS_COLOR[1] : 0.96,
+        b: ev.isCrit ? CRIT_DIGITS_COLOR[2] : 1.0,
+        scale: ev.isCrit ? 1.25 : 1,
+        maxLife: ev.isCrit ? 1.1 : 1.05,
+        isCrit: ev.isCrit,
+        badgeColor: ev.isCrit ? CRIT_BADGE_COLOR : undefined,
       });
     } else {
       this.bossRoarTimer = 0.6;
@@ -962,7 +997,6 @@ export class BossArenaScene implements SceneInstance {
       p.life += dt;
       if (p.life >= p.maxLife) {
         this.spawnSparks(p.toX, p.toY, 5, 'spark_cyan');
-        this.abilityVfx.spawnHitSpark(p.toX, p.toY, true);
         this.projectiles.splice(i, 1);
       }
     }
@@ -1484,10 +1518,11 @@ export class BossArenaScene implements SceneInstance {
     batcher.flushAdditive();
 
     // 6b. Stage 2 Dual-Pass Hi-Bit Pixel Flipbook VFX (`vfx-flipbooks` tertiary atlas)
+    const bannerMode = Boolean(options?.bannerMode);
     const vfxBinding = extras?.get('vfx-flipbooks') ?? null;
     if (vfxBinding && this.abilityVfx.getActiveCount() > 0) {
       batcher.bindAtlas(vfxBinding.atlas, vfxBinding.texture);
-      this.abilityVfx.renderFlipbooks(batcher, vfxBinding.atlas, shakeX, shakeY);
+      this.abilityVfx.renderFlipbooks(batcher, vfxBinding.atlas, shakeX, shakeY, bannerMode);
       // Pass 1: Alpha-blended dark-outlined flipbooks
       batcher.flushAlpha();
       // Pass 2: Additive luminous core echo
@@ -1497,14 +1532,12 @@ export class BossArenaScene implements SceneInstance {
       }
     }
 
-    // 7. Floating Damage Glyphs + Additive Melee Slash Arcs & Sparks (on primary atlas)
+    // 7. Floating Damage Glyphs + Fallback Melee Slash Arc & Sparks (on primary atlas)
     this.drawFloatingDamageNumbers(batcher, shakeX, shakeY);
     batcher.flushAlpha();
 
     const primaryStyle = allies[0]?.combatStyle ?? 'slash';
-    const isPrimaryMelee =
-      primaryStyle === 'slash' || primaryStyle === 'smash' || primaryStyle === 'stab';
-    if (this.playerAttackTimer > 0.08 && isPrimaryMelee) {
+    if (!vfxBinding && this.playerAttackTimer > 0.08 && primaryStyle === 'slash') {
       batcher.drawSprite({
         frame: this.playerAttackTimer > 0.22 ? 'slash_arc_0' : 'slash_arc_1',
         x: primaryAllyPos.x + 36 + shakeX,
@@ -1923,25 +1956,32 @@ export class BossArenaScene implements SceneInstance {
   ): void {
     for (const f of this.floatingNumbers) {
       const alpha = Math.min(1, Math.max(0, 1 - Math.pow(f.life / f.maxLife, 2)));
-      const step = 6 * f.scale;
+      const drawScale =
+        f.isCrit && f.life < 0.14
+          ? Number((f.scale * (1.18 - (f.life / 0.14) * 0.18)).toFixed(3))
+          : f.scale;
+      const step = 6 * drawScale;
       let cursorX = Math.round(f.x - (f.text.length * step) / 2) + shakeX;
       const py = Math.round(f.y) + shakeY;
+      const badgeCol = f.badgeColor ?? CRIT_BADGE_COLOR;
 
       for (let i = 0; i < f.text.length; i++) {
         const ch = f.text[i];
         if (ch === ' ') {
-          cursorX += 4 * f.scale;
+          cursorX += 4 * drawScale;
           continue;
         }
+        const isCritBadgeGlyph =
+          Boolean(f.isCrit) && (ch === 'C' || ch === 'R' || ch === 'I' || ch === 'T' || ch === '!');
         batcher.drawSprite({
           frame: `glyph_${ch}`,
-          x: cursorX,
+          x: Math.round(cursorX),
           y: py,
-          scaleX: f.scale,
-          scaleY: f.scale,
-          r: f.r,
-          g: f.g,
-          b: f.b,
+          scaleX: drawScale,
+          scaleY: drawScale,
+          r: isCritBadgeGlyph ? badgeCol[0] : f.r,
+          g: isCritBadgeGlyph ? badgeCol[1] : f.g,
+          b: isCritBadgeGlyph ? badgeCol[2] : f.b,
           a: alpha,
         });
         cursorX += step;
