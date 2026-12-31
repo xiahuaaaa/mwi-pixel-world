@@ -1,21 +1,9 @@
-/**
- * Phase A (v0.12.0): Runtime SVG-to-Pixel Item Rasterizer & Dynamic 512x512 LRU WebGL2 Atlas.
- *
- * - Dynamically discovers same-origin `items_sprite.<hash>.svg` from DOM `<svg><use>` (NEVER hardcodes hash).
- * - Indexes `<symbol id="<slug>">` viewBox + innerHTML on first demand (non-blocking).
- * - Rasterizes any requested item into a 24x24 RGBA buffer with deterministic 3-step Hi-Bit post-processing:
- *     1. Hard alpha threshold (alpha >= 110 ? 255 : 0)
- *     2. Hi-Bit color quantization + 2x2 Bayer ordered dithering
- *     3. 1px dark pixel outline (#101322) via 4-neighbor silhouette check
- * - Auto-extracts dominant primary / highlight / shadow RGB palette directly from quantized pixels.
- * - Manages ONE fixed 512x512 RGBA WebGL2 texture (24x24 cells -> 21x21 = 441 LRU slots) updated via
- *   `gl.texSubImage2D` (zero per-item `gl.createTexture`), plus matching 512x512 Canvas2D backing surface.
- * - Persists rasterized 24x24 RGBA buffers + palette metadata in IndexedDB (`item_pixels` store, NEVER GM_setValue).
- */
+// Runtime SVG-to-Pixel Item Rasterizer & Dynamic 512x512 LRU WebGL2 Atlas (v0.12.0).
 
 import {
   ITEM_PIXELS_STORE,
-  openAtlasDb,
+  idbGet,
+  idbPut,
   type GpuTextureDeletable,
 } from './atlas-cache.ts';
 
@@ -54,10 +42,10 @@ export interface ItemAtlasSlot {
   readonly palette: ItemPalette;
 }
 
-interface StoredItemPixelRecord {
+export interface StoredItemPixelRecord {
   slug: string;
   rgba: Uint8Array;
-  palette: ItemPalette;
+  palette?: ItemPalette;
   cachedAt: number;
 }
 
@@ -71,7 +59,7 @@ export interface ItemPixelAtlasDiagnostics {
   readonly hasGpuTexture: boolean;
 }
 
-const DEFAULT_ITEM_PALETTE: ItemPalette = Object.freeze({
+export const DEFAULT_ITEM_PALETTE: ItemPalette = Object.freeze({
   primary: Object.freeze([0.52, 0.58, 0.74] as const),
   highlight: Object.freeze([0.78, 0.84, 0.96] as const),
   shadow: Object.freeze([0.26, 0.30, 0.42] as const),
@@ -92,27 +80,36 @@ export function normalizeItemSlug(itemHridOrSlug: string | null | undefined): st
   return cleaned ? cleaned.toLowerCase() : null;
 }
 
-/**
- * Dynamically discovers the same-origin `items_sprite.<hash>.svg` URL from DOM `<svg><use>` elements.
- * Never hardcodes any build hash.
- */
+export function getSvgUseHref(el: Element): string {
+  return (
+    el.getAttribute('href') ??
+    el.getAttribute('xlink:href') ??
+    (el as unknown as { href?: { baseVal?: string } }).href?.baseVal ??
+    ''
+  );
+}
+
 export function discoverItemsSpriteUrl(
   root: ParentNode | null = typeof document !== 'undefined' ? document : null,
 ): string | null {
   if (!root || typeof root.querySelectorAll !== 'function') return null;
-  const uses = root.querySelectorAll('svg use');
-  for (let i = 0; i < uses.length; i++) {
-    const el = uses[i];
-    const href =
-      el.getAttribute('href') ??
-      el.getAttribute('xlink:href') ??
-      (el as unknown as { href?: { baseVal?: string } }).href?.baseVal ??
-      '';
+  for (const el of root.querySelectorAll('svg use')) {
+    const href = getSvgUseHref(el);
     if (!href || !href.includes('items_sprite')) continue;
     const base = href.split('#')[0]?.trim();
     if (base) return base;
   }
   return null;
+}
+
+export async function fetchSvgSymbols(url: string): Promise<Map<string, SvgSymbolDef> | null> {
+  if (!url || typeof fetch !== 'function') return null;
+  try {
+    const resp = await fetch(url, { credentials: 'same-origin' });
+    return resp.ok ? extractSvgSymbols(await resp.text()) : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -137,13 +134,6 @@ export function extractSvgSymbols(svgText: string): Map<string, SvgSymbolDef> {
   return map;
 }
 
-/**
- * Deterministic 3-step Hi-Bit pixelization post-processing on an RGBA buffer:
- *  1. Hard alpha threshold (`alpha >= 110 ? 255 : 0`)
- *  2. Hi-Bit color quantization (step 24) + 2x2 Bayer ordered dithering
- *  3. 1px dark pixel outline (`#101322`) around opaque silhouette (4-neighbor check)
- * Returns a new `Uint8ClampedArray` of the same length.
- */
 export function pixelizeRgbaBuffer(
   src: Uint8ClampedArray | Uint8Array,
   width = ITEM_CELL_SIZE,
@@ -193,10 +183,6 @@ export function pixelizeRgbaBuffer(
   return out;
 }
 
-/**
- * Computes dominant primary, highlight, and shadow normalized RGB `[0..1]` colors
- * directly from a quantized RGBA buffer histogram (excluding transparent & `#101322` outline pixels).
- */
 export function extractDominantPalette(
   rgba: Uint8ClampedArray | Uint8Array,
   width = ITEM_CELL_SIZE,
@@ -271,26 +257,26 @@ function clamp01(v: number): number {
   return Math.max(0, Math.min(1, Number(v.toFixed(4))));
 }
 
-/**
- * Fixed-capacity 512x512 (24x24 cells = 441 slots) LRU allocator & UV calculator.
- */
 export class ItemAtlasLru {
   public readonly atlasSize: number;
   public readonly cellSize: number;
+  public readonly cellHeight: number;
   public readonly cols: number;
+  public readonly rows: number;
   public readonly capacity: number;
 
-  // JS Map preserves insertion order: oldest entry is first, most-recently-used is last.
   private readonly entries = new Map<string, ItemAtlasSlot>();
   private readonly freeSlots: number[] = [];
   private nextFreshSlot = 0;
   private evictions = 0;
 
-  constructor(atlasSize = ITEM_ATLAS_SIZE, cellSize = ITEM_CELL_SIZE) {
+  constructor(atlasSize = ITEM_ATLAS_SIZE, cellW = ITEM_CELL_SIZE, cellH = cellW) {
     this.atlasSize = atlasSize;
-    this.cellSize = cellSize;
-    this.cols = Math.max(1, Math.floor(atlasSize / cellSize));
-    this.capacity = this.cols * this.cols;
+    this.cellSize = cellW;
+    this.cellHeight = cellH;
+    this.cols = Math.max(1, Math.floor(atlasSize / cellW));
+    this.rows = Math.max(1, Math.floor(atlasSize / cellH));
+    this.capacity = this.cols * this.rows;
   }
 
   public get size(): number {
@@ -345,7 +331,7 @@ export class ItemAtlasLru {
     const col = slotIndex % this.cols;
     const row = Math.floor(slotIndex / this.cols);
     const x = col * this.cellSize;
-    const y = row * this.cellSize;
+    const y = row * this.cellHeight;
     const inv = 1 / this.atlasSize;
     const slot: ItemAtlasSlot = Object.freeze({
       slug,
@@ -353,11 +339,11 @@ export class ItemAtlasLru {
       x,
       y,
       w: this.cellSize,
-      h: this.cellSize,
+      h: this.cellHeight,
       u0: x * inv,
       v0: y * inv,
       u1: (x + this.cellSize) * inv,
-      v1: (y + this.cellSize) * inv,
+      v1: (y + this.cellHeight) * inv,
       palette,
     });
     this.entries.set(slug, slot);
@@ -371,61 +357,13 @@ export class ItemAtlasLru {
   }
 }
 
-async function readItemPixelIdb(slug: string): Promise<StoredItemPixelRecord | null> {
-  const db = await openAtlasDb();
-  if (!db) return null;
-  return new Promise((resolve) => {
-    try {
-      if (!db.objectStoreNames.contains(ITEM_PIXELS_STORE)) {
-        db.close();
-        resolve(null);
-        return;
-      }
-      const tx = db.transaction(ITEM_PIXELS_STORE, 'readonly');
-      const req = tx.objectStore(ITEM_PIXELS_STORE).get(slug);
-      req.onsuccess = () => {
-        db.close();
-        resolve((req.result as StoredItemPixelRecord | undefined) ?? null);
-      };
-      req.onerror = () => {
-        db.close();
-        resolve(null);
-      };
-    } catch {
-      db.close();
-      resolve(null);
-    }
-  });
-}
+export const readItemPixelIdb = (slug: string): Promise<StoredItemPixelRecord | null> =>
+  idbGet<StoredItemPixelRecord>(ITEM_PIXELS_STORE, slug);
 
-async function writeItemPixelIdb(record: StoredItemPixelRecord): Promise<void> {
-  const db = await openAtlasDb();
-  if (!db) return;
-  return new Promise((resolve) => {
-    try {
-      if (!db.objectStoreNames.contains(ITEM_PIXELS_STORE)) {
-        db.close();
-        resolve();
-        return;
-      }
-      const tx = db.transaction(ITEM_PIXELS_STORE, 'readwrite');
-      tx.objectStore(ITEM_PIXELS_STORE).put(record);
-      tx.oncomplete = () => {
-        db.close();
-        resolve();
-      };
-      tx.onerror = () => {
-        db.close();
-        resolve();
-      };
-    } catch {
-      db.close();
-      resolve();
-    }
-  });
-}
+export const writeItemPixelIdb = (record: StoredItemPixelRecord): Promise<void> =>
+  idbPut(ITEM_PIXELS_STORE, record);
 
-function createWorkCanvas(w: number, h: number): OffscreenCanvas | HTMLCanvasElement | null {
+export function createWorkCanvas(w: number, h: number): OffscreenCanvas | HTMLCanvasElement | null {
   if (typeof OffscreenCanvas !== 'undefined') {
     try {
       return new OffscreenCanvas(w, h);
@@ -442,6 +380,37 @@ function createWorkCanvas(w: number, h: number): OffscreenCanvas | HTMLCanvasEle
   return null;
 }
 
+export async function loadSvgSymbolImage(
+  symbol: SvgSymbolDef,
+  width: number,
+  height: number,
+): Promise<CanvasImageSource | null> {
+  if (typeof Blob === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+    return null;
+  }
+  const svgDoc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${symbol.viewBox}" width="${width}" height="${height}">${symbol.innerHTML}</svg>`;
+  const blob = new Blob([svgDoc], { type: 'image/svg+xml;charset=utf-8' });
+  const blobUrl = URL.createObjectURL(blob);
+  try {
+    if (typeof Image !== 'undefined') {
+      return await new Promise<HTMLImageElement>((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = (err) => reject(err);
+        img.src = blobUrl;
+      });
+    }
+    if (typeof createImageBitmap === 'function') {
+      return await createImageBitmap(blob);
+    }
+    return null;
+  } catch {
+    return null;
+  } finally {
+    URL.revokeObjectURL(blobUrl);
+  }
+}
+
 /**
  * Rasterizes an SVG `<symbol>` into a 24x24 pixelized RGBA buffer + extracted palette.
  */
@@ -449,28 +418,10 @@ export async function rasterizeSvgSymbolToPixels(
   symbol: SvgSymbolDef,
   size = ITEM_CELL_SIZE,
 ): Promise<{ rgba: Uint8ClampedArray; palette: ItemPalette } | null> {
-  if (typeof Blob === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
-    return null;
-  }
   const innerSize = size - 2; // Leave 1px border margin for the dark pixel outline
-  const svgDoc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${symbol.viewBox}" width="${innerSize}" height="${innerSize}">${symbol.innerHTML}</svg>`;
-  const blob = new Blob([svgDoc], { type: 'image/svg+xml;charset=utf-8' });
-  const blobUrl = URL.createObjectURL(blob);
-
+  const sourceImg = await loadSvgSymbolImage(symbol, innerSize, innerSize);
+  if (!sourceImg) return null;
   try {
-    let sourceImg: CanvasImageSource | null = null;
-    if (typeof Image !== 'undefined') {
-      sourceImg = await new Promise<HTMLImageElement>((resolve, reject) => {
-        const img = new Image();
-        img.onload = () => resolve(img);
-        img.onerror = (err) => reject(err);
-        img.src = blobUrl;
-      });
-    } else if (typeof createImageBitmap === 'function') {
-      sourceImg = await createImageBitmap(blob);
-    }
-    if (!sourceImg) return null;
-
     const canvas = createWorkCanvas(size, size);
     if (!canvas) return null;
     const ctx = canvas.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
@@ -484,26 +435,96 @@ export async function rasterizeSvgSymbolToPixels(
     return { rgba: pixelized, palette };
   } catch {
     return null;
-  } finally {
-    URL.revokeObjectURL(blobUrl);
   }
 }
 
-export class ItemPixelAtlas {
-  private readonly lru = new ItemAtlasLru(ITEM_ATLAS_SIZE, ITEM_CELL_SIZE);
-  private readonly pixelsBySlug = new Map<string, Uint8ClampedArray>();
-  private readonly pendingSlugs = new Set<string>();
-  private readonly failedSlugs = new Set<string>();
-  private readonly dirtyUploadSlugs = new Set<string>();
+export class DynamicCellAtlasBase {
+  protected readonly lru: ItemAtlasLru;
+  protected readonly pixelsByKey = new Map<string, Uint8ClampedArray>();
+  protected readonly pendingKeys = new Set<string>();
+  protected readonly failedKeys = new Set<string>();
+  protected readonly dirtyUploadKeys = new Set<string>();
+  protected gpuTexture: WebGLTexture | null = null;
+  protected gpuGl: WebGL2RenderingContext | null = null;
+  protected backingCanvas: OffscreenCanvas | HTMLCanvasElement | null = null;
+  protected deletedTextureCount = 0;
 
+  constructor(atlasSize: number, cellW: number, cellH = cellW) {
+    this.lru = new ItemAtlasLru(atlasSize, cellW, cellH);
+  }
+
+  protected putCell(key: string, rgba: Uint8ClampedArray, palette: ItemPalette): ItemAtlasSlot {
+    const { slot, evictedSlug } = this.lru.allocate(key, palette);
+    if (evictedSlug) {
+      this.pixelsByKey.delete(evictedSlug);
+      this.dirtyUploadKeys.delete(evictedSlug);
+    }
+    this.pixelsByKey.set(key, rgba);
+    this.dirtyUploadKeys.add(key);
+    this.backingCanvas = this.backingCanvas ?? createWorkCanvas(this.lru.atlasSize, this.lru.atlasSize);
+    const ctx = this.backingCanvas?.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
+    if (ctx && typeof ImageData !== 'undefined') {
+      ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), slot.w, slot.h), slot.x, slot.y);
+    }
+    return slot;
+  }
+
+  public getBackingCanvas(): OffscreenCanvas | HTMLCanvasElement | null {
+    return this.backingCanvas;
+  }
+
+  public syncWebGLTexture(gl: WebGL2RenderingContext): WebGLTexture | null {
+    if (this.gpuGl !== gl) {
+      this.gpuTexture = null;
+      this.gpuGl = gl;
+      for (const k of this.pixelsByKey.keys()) this.dirtyUploadKeys.add(k);
+    }
+    if (!this.gpuTexture) {
+      const tex = gl.createTexture();
+      if (!tex) return null;
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, this.lru.atlasSize, this.lru.atlasSize, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      this.gpuTexture = tex;
+    }
+    if (this.dirtyUploadKeys.size > 0) {
+      gl.bindTexture(gl.TEXTURE_2D, this.gpuTexture);
+      for (const k of this.dirtyUploadKeys) {
+        const slot = this.lru.peek(k);
+        const rgba = this.pixelsByKey.get(k);
+        if (slot && rgba) gl.texSubImage2D(gl.TEXTURE_2D, 0, slot.x, slot.y, slot.w, slot.h, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+      }
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      this.dirtyUploadKeys.clear();
+    }
+    return this.gpuTexture;
+  }
+
+  public dispose(gl: GpuTextureDeletable | null): void {
+    if (this.gpuTexture) {
+      gl?.deleteTexture(this.gpuTexture);
+      this.gpuTexture = null;
+      this.deletedTextureCount += 1;
+    }
+    this.gpuGl = null;
+    this.dirtyUploadKeys.clear();
+    this.pixelsByKey.clear();
+    this.lru.clear();
+    this.backingCanvas = null;
+  }
+}
+
+export class ItemPixelAtlas extends DynamicCellAtlasBase {
   private spriteUrl: string | null = null;
   private symbols = new Map<string, SvgSymbolDef>();
   private spriteFetchPromise: Promise<void> | null = null;
 
-  private gpuTexture: WebGLTexture | null = null;
-  private gpuGl: WebGL2RenderingContext | null = null;
-  private backingCanvas: OffscreenCanvas | HTMLCanvasElement | null = null;
-  private deletedTextureCount = 0;
+  constructor() {
+    super(ITEM_ATLAS_SIZE, ITEM_CELL_SIZE, ITEM_CELL_SIZE);
+  }
 
   public getKnownSymbolSlugs(): ReadonlySet<string> {
     return new Set(this.symbols.keys());
@@ -525,41 +546,23 @@ export class ItemPixelAtlas {
     });
   }
 
-  /**
-   * Lazily discovers and fetches the same-origin `items_sprite.<hash>.svg` sheet once.
-   */
   public ensureSpriteSheetLoaded(explicitUrl?: string | null): Promise<void> {
     if (this.symbols.size > 0) return Promise.resolve();
     if (this.spriteFetchPromise) return this.spriteFetchPromise;
-
     const url = explicitUrl ?? this.spriteUrl ?? discoverItemsSpriteUrl();
-    if (!url || typeof fetch !== 'function') {
-      return Promise.resolve();
-    }
+    if (!url) return Promise.resolve();
     this.spriteUrl = url;
-    this.spriteFetchPromise = (async () => {
-      try {
-        const resp = await fetch(url, { credentials: 'same-origin' });
-        if (!resp.ok) return;
-        const text = await resp.text();
-        this.symbols = extractSvgSymbols(text);
-        // Retry any slugs that were requested before sprite sheet finished loading
-        this.failedSlugs.clear();
-      } catch {
-        // Graceful offline / preview fallback
-      } finally {
-        if (this.symbols.size === 0) {
-          this.spriteFetchPromise = null;
-        }
+    this.spriteFetchPromise = fetchSvgSymbols(url).then((parsed) => {
+      if (parsed && parsed.size > 0) {
+        this.symbols = parsed;
+        this.failedKeys.clear();
+      } else {
+        this.spriteFetchPromise = null;
       }
-    })();
+    });
     return this.spriteFetchPromise;
   }
 
-  /**
-   * Directly ingests a pre-rasterized 24x24 RGBA pixel buffer into the LRU atlas
-   * (used by IndexedDB hydration, SVG rasterizer, and deterministic unit tests).
-   */
   public putPixelizedItem(
     itemHridOrSlug: string,
     rgba: Uint8ClampedArray,
@@ -567,71 +570,40 @@ export class ItemPixelAtlas {
   ): ItemAtlasSlot | null {
     const slug = normalizeItemSlug(itemHridOrSlug);
     if (!slug) return null;
-    const resolvedPalette = palette ?? extractDominantPalette(rgba, ITEM_CELL_SIZE, ITEM_CELL_SIZE);
-    const { slot, evictedSlug } = this.lru.allocate(slug, resolvedPalette);
-    if (evictedSlug) {
-      this.pixelsBySlug.delete(evictedSlug);
-      this.dirtyUploadSlugs.delete(evictedSlug);
-    }
-    this.pixelsBySlug.set(slug, rgba);
-    this.dirtyUploadSlugs.add(slug);
-    this.blitToBackingCanvas(slot, rgba);
-    return slot;
+    return this.putCell(slug, rgba, palette ?? extractDominantPalette(rgba, ITEM_CELL_SIZE, ITEM_CELL_SIZE));
   }
 
-  /**
-   * Non-blocking synchronous lookup. Returns the atlas slot if already rasterized,
-   * otherwise triggers async IDB/SVG rasterization in the background and returns null.
-   */
   public requestItem(itemHridOrSlug: string | null | undefined): ItemAtlasSlot | null {
     const slug = normalizeItemSlug(itemHridOrSlug);
     if (!slug) return null;
     const existing = this.lru.get(slug);
     if (existing) return existing;
-
-    if (!this.pendingSlugs.has(slug) && !this.failedSlugs.has(slug)) {
-      this.pendingSlugs.add(slug);
+    if (!this.pendingKeys.has(slug) && !this.failedKeys.has(slug)) {
+      this.pendingKeys.add(slug);
       void this.hydrateOrRasterize(slug);
     }
     return null;
   }
 
-  /**
-   * Returns the auto-extracted palette for an item if already rasterized,
-   * kicking off background rasterization if not yet loaded.
-   */
   public getItemPalette(itemHridOrSlug: string | null | undefined): ItemPalette | null {
-    const slot = this.requestItem(itemHridOrSlug);
-    return slot?.palette ?? null;
+    return this.requestItem(itemHridOrSlug)?.palette ?? null;
   }
 
   private async hydrateOrRasterize(slug: string): Promise<void> {
     try {
-      // 1. Check IndexedDB cache first
       const cached = await readItemPixelIdb(slug);
       if (cached && cached.rgba && cached.rgba.length === ITEM_CELL_SIZE * ITEM_CELL_SIZE * 4) {
-        const clamped = new Uint8ClampedArray(cached.rgba.buffer, cached.rgba.byteOffset, cached.rgba.byteLength);
-        this.putPixelizedItem(slug, clamped, cached.palette);
+        this.putPixelizedItem(slug, new Uint8ClampedArray(cached.rgba.buffer, cached.rgba.byteOffset, cached.rgba.byteLength), cached.palette);
         return;
       }
-
-      // 2. Ensure same-origin items_sprite.*.svg is loaded
       await this.ensureSpriteSheetLoaded();
       const sym = this.symbols.get(slug);
-      if (!sym) {
-        this.failedSlugs.add(slug);
-        return;
-      }
-
-      // 3. Rasterize & Hi-Bit pixelize into 24x24 RGBA + dominant palette
-      const result = await rasterizeSvgSymbolToPixels(sym, ITEM_CELL_SIZE);
+      const result = sym ? await rasterizeSvgSymbolToPixels(sym, ITEM_CELL_SIZE) : null;
       if (!result) {
-        this.failedSlugs.add(slug);
+        this.failedKeys.add(slug);
         return;
       }
       this.putPixelizedItem(slug, result.rgba, result.palette);
-
-      // 4. Persist to IndexedDB asynchronously
       void writeItemPixelIdb({
         slug,
         rgba: new Uint8Array(result.rgba.buffer, result.rgba.byteOffset, result.rgba.byteLength),
@@ -639,101 +611,7 @@ export class ItemPixelAtlas {
         cachedAt: Date.now(),
       });
     } finally {
-      this.pendingSlugs.delete(slug);
+      this.pendingKeys.delete(slug);
     }
-  }
-
-  private blitToBackingCanvas(slot: ItemAtlasSlot, rgba: Uint8ClampedArray): void {
-    if (!this.backingCanvas) {
-      this.backingCanvas = createWorkCanvas(ITEM_ATLAS_SIZE, ITEM_ATLAS_SIZE);
-    }
-    if (!this.backingCanvas) return;
-    const ctx = this.backingCanvas.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
-    if (!ctx || typeof ImageData === 'undefined') return;
-    const imgData = new ImageData(new Uint8ClampedArray(rgba), ITEM_CELL_SIZE, ITEM_CELL_SIZE);
-    ctx.putImageData(imgData, slot.x, slot.y);
-  }
-
-  public getBackingCanvas(): OffscreenCanvas | HTMLCanvasElement | null {
-    return this.backingCanvas;
-  }
-
-  /**
-   * Allocates ONE fixed 512x512 RGBA WebGL2 texture on first use and uploads any newly
-   * rasterized cells via `gl.texSubImage2D` (NEVER `gl.createTexture` per item).
-   */
-  public syncWebGLTexture(gl: WebGL2RenderingContext): WebGLTexture | null {
-    if (this.gpuGl !== gl) {
-      this.gpuTexture = null;
-      this.gpuGl = gl;
-      // Re-mark all cached items dirty for the new GL context
-      for (const slug of this.pixelsBySlug.keys()) {
-        this.dirtyUploadSlugs.add(slug);
-      }
-    }
-
-    if (!this.gpuTexture) {
-      const tex = gl.createTexture();
-      if (!tex) return null;
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texImage2D(
-        gl.TEXTURE_2D,
-        0,
-        gl.RGBA,
-        ITEM_ATLAS_SIZE,
-        ITEM_ATLAS_SIZE,
-        0,
-        gl.RGBA,
-        gl.UNSIGNED_BYTE,
-        null,
-      );
-      this.gpuTexture = tex;
-    }
-
-    if (this.dirtyUploadSlugs.size > 0) {
-      gl.bindTexture(gl.TEXTURE_2D, this.gpuTexture);
-      for (const slug of this.dirtyUploadSlugs) {
-        const slot = this.lru.peek(slug);
-        const rgba = this.pixelsBySlug.get(slug);
-        if (!slot || !rgba) continue;
-        gl.texSubImage2D(
-          gl.TEXTURE_2D,
-          0,
-          slot.x,
-          slot.y,
-          ITEM_CELL_SIZE,
-          ITEM_CELL_SIZE,
-          gl.RGBA,
-          gl.UNSIGNED_BYTE,
-          rgba,
-        );
-      }
-      gl.bindTexture(gl.TEXTURE_2D, null);
-      this.dirtyUploadSlugs.clear();
-    }
-
-    return this.gpuTexture;
-  }
-
-  /**
-   * Releases the dynamic 512x512 WebGL2 texture via `gl.deleteTexture` on destroy / context teardown.
-   */
-  public dispose(gl: GpuTextureDeletable | null): void {
-    if (this.gpuTexture) {
-      if (gl) {
-        gl.deleteTexture(this.gpuTexture);
-      }
-      this.gpuTexture = null;
-      this.deletedTextureCount += 1;
-    }
-    this.gpuGl = null;
-    this.dirtyUploadSlugs.clear();
-    this.pixelsBySlug.clear();
-    this.lru.clear();
-    this.backingCanvas = null;
   }
 }

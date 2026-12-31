@@ -7,8 +7,10 @@
  */
 
 import type { LoadedAtlas } from '../assets/atlas-cache.ts';
+import type { AvatarPixelAtlas } from '../assets/avatar-pixel-atlas.ts';
 import type { ItemPixelAtlas } from '../assets/item-pixel-atlas.ts';
 import type { IslandZone, MirrorState } from '../core/state-mirror.ts';
+import type { AppearanceMode } from '../core/storage.ts';
 import type { WebGL2SpriteBatcher } from '../render/webgl2-batcher.ts';
 import { ArcaneSanctuaryScene } from './arcane-sanctuary.ts';
 import { BossArenaScene } from './boss-arena.ts';
@@ -27,6 +29,10 @@ export interface SceneRenderOptions {
   readonly itemAtlas?: ItemPixelAtlas | null;
   /** Shared pre-baked 48x64 Hi-Bit multi-layer Paper-Doll hero atlas (v0.13.0). */
   readonly paperDollAtlas?: SecondaryAtlasBinding | null;
+  /** Shared dynamic 512x512 dual-layer SVG-to-Pixel avatar+outfit atlas (v0.16.0). */
+  readonly avatarAtlas?: AvatarPixelAtlas | null;
+  /** Cosmetic override mode ('equipment' | 'cosmetic'). */
+  readonly appearanceMode?: AppearanceMode;
 }
 
 export interface SceneInstance {

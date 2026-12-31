@@ -5,7 +5,7 @@ import {
   loadPreferences,
   savePreferences,
 } from './core/storage.ts';
-import type { PresentationMode, WorldMode } from './core/storage.ts';
+import type { AppearanceMode, PresentationMode, WorldMode } from './core/storage.ts';
 import { SceneManager, type EngineDiagnostics } from './scenes/scene-manager.ts';
 import { PanoramicWorldShell } from './world/shell.ts';
 
@@ -24,6 +24,9 @@ export interface PixelWorldRuntimeApi {
   setCompactHud: (enabled: boolean) => void;
   getCompactHud: () => boolean;
   toggleCompactHud: () => boolean;
+  setAppearanceMode: (mode: AppearanceMode) => void;
+  getAppearanceMode: () => AppearanceMode;
+  toggleAppearanceMode: () => AppearanceMode;
   openOverworld: () => void;
   closeOverworld: () => void;
   toggleOverworld: () => boolean;
@@ -73,11 +76,15 @@ function bootstrap(): void {
       onCompactHudChange(compactHud) {
         savePreferences({ compactHud }, storage);
       },
+      onAppearanceModeChange(appearanceMode) {
+        savePreferences({ appearanceMode }, storage);
+      },
     },
     {
       presentationMode: prefs.mode,
       bannerOpacity: prefs.bannerOpacity,
       compactHud: prefs.compactHud,
+      appearanceMode: prefs.appearanceMode,
     },
   );
 
@@ -88,7 +95,7 @@ function bootstrap(): void {
   mirror.start();
 
   window.__MWI_PIXEL_WORLD__ = {
-    version: typeof __MWI_PW_VERSION__ === 'string' ? __MWI_PW_VERSION__ : '0.15.2',
+    version: typeof __MWI_PW_VERSION__ === 'string' ? __MWI_PW_VERSION__ : '0.16.0',
     openWorld: () => shell.openWorld(),
     closeWorld: () => shell.close(),
     toggleWorld: () => shell.toggleWorld(),
@@ -100,6 +107,9 @@ function bootstrap(): void {
     setCompactHud: (enabled) => shell.setCompactHud(enabled),
     getCompactHud: () => shell.getCompactHud(),
     toggleCompactHud: () => shell.toggleCompactHud(),
+    setAppearanceMode: (mode) => shell.setAppearanceMode(mode),
+    getAppearanceMode: () => shell.getAppearanceMode(),
+    toggleAppearanceMode: () => shell.toggleAppearanceMode(),
     openOverworld: () => shell.openOverworld(),
     closeOverworld: () => shell.closeOverworld(),
     toggleOverworld: () => shell.toggleOverworld(),

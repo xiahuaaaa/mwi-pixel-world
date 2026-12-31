@@ -1287,14 +1287,18 @@ export class BossArenaScene implements SceneInstance {
             const isAtk = ally.alive && atkT > 0;
             const prefix = getHeroSpritePrefixForStyle(ally.combatStyle);
             const drewPaperDoll =
-              idx === 0 &&
+              (idx === 0 || (options?.appearanceMode === 'cosmetic' && Boolean(ally.avatarHrid))) &&
               renderPaperDollHero(b, {
                 x: px,
                 y: py,
                 elapsed: t,
-                equipment: state.equipment,
+                equipment: idx === 0 ? state.equipment : null,
                 itemAtlas,
                 paperDollAtlas: options?.paperDollAtlas ?? null,
+                appearanceMode: options?.appearanceMode,
+                avatarAtlas: options?.avatarAtlas ?? null,
+                avatarHrid: idx === 0 ? (ally.avatarHrid ?? state.avatarHrid) : ally.avatarHrid,
+                avatarOutfitHrid: idx === 0 ? (ally.avatarOutfitHrid ?? state.avatarOutfitHrid) : ally.avatarOutfitHrid,
                 choreography: 'strike_forge',
                 swingPhase: isAtk ? Math.min(1, atkT / 0.36) : 0,
                 isActing: isAtk,
@@ -1477,6 +1481,10 @@ export class BossArenaScene implements SceneInstance {
               equipment: state.equipment,
               itemAtlas,
               paperDollAtlas: options?.paperDollAtlas ?? null,
+              appearanceMode: options?.appearanceMode,
+              avatarAtlas: options?.avatarAtlas ?? null,
+              avatarHrid: state.avatarHrid,
+              avatarOutfitHrid: state.avatarOutfitHrid,
               choreography: 'strike_forge',
               swingPhase: isAtk ? Math.min(1, this.playerAttackTimer / 0.36) : 0,
               isActing: isAtk,
