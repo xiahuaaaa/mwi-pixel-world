@@ -2,7 +2,7 @@
 // @name         MWI · Bifrost
 // @name:zh-CN   MWI · Bifrost（彩虹桥 · 像素世界）
 // @namespace    https://milkywayidle.com/mwi-bifrost
-// @version      0.14.3
+// @version      0.15.0
 // @description  Hi-Bit WebGL2 live pixel world for Milky Way Idle — 1:1 real-time mirror of all 13 skills, combat, labyrinth & 8-layer paper-doll gear. Zero UI skinning, strictly read-only (0 ws.send).
 // @description:zh-CN 银河奶牛放置（Milky Way Idle）高精像素世界插件（MWI · Hugunn 姐妹套件）——WebGL2 原生渲染，1:1 实时同步全部 13 项技能、战斗、迷宫与 8 层纸娃娃装备，零侵入原生 UI，严格只读安全（0 ws.send）。
 // @author       adudu
@@ -3173,7 +3173,7 @@
   var ATLAS_SCHEMA_VERSIONS = Object.freeze({
     "boss-arena": 2,
     monsters: 2,
-    "vfx-flipbooks": 5,
+    "vfx-flipbooks": 6,
     "hero-paperdoll": 1,
     "arcane-sanctuary": 3,
     "indoor-workshop": 4,
@@ -3231,7 +3231,29 @@
       "vfx_ab_minor_heal_0",
       "vfx_ab_heal_0",
       "vfx_ab_quick_aid_0",
-      "vfx_ab_rejuvenate_0"
+      "vfx_ab_rejuvenate_0",
+      "vfx_ab_taunt_0",
+      "vfx_ab_provoke_0",
+      "vfx_ab_toughness_0",
+      "vfx_ab_elusiveness_0",
+      "vfx_ab_precision_0",
+      "vfx_ab_berserk_0",
+      "vfx_ab_frenzy_0",
+      "vfx_ab_elemental_affinity_0",
+      "vfx_ab_spike_shell_0",
+      "vfx_ab_retribution_0",
+      "vfx_ab_vampirism_0",
+      "vfx_ab_revive_0",
+      "vfx_ab_insanity_0",
+      "vfx_ab_invincible_0",
+      "vfx_ab_fierce_aura_0",
+      "vfx_ab_aqua_aura_0",
+      "vfx_ab_sylvan_aura_0",
+      "vfx_ab_flame_aura_0",
+      "vfx_ab_speed_aura_0",
+      "vfx_ab_critical_aura_0",
+      "vfx_ab_dragonbreath_0",
+      "vfx_ab_meteor_shower_0"
     ]),
     "hero-paperdoll": Object.freeze([
       "hero_base_f0",
@@ -6452,6 +6474,30 @@ void main() {
     "vfx_ab_quick_aid",
     "vfx_ab_rejuvenate"
   ]);
+  var ALL_BUFF_AURA_SPECIAL_ABILITY_FLIPBOOKS = Object.freeze([
+    "vfx_ab_taunt",
+    "vfx_ab_provoke",
+    "vfx_ab_toughness",
+    "vfx_ab_elusiveness",
+    "vfx_ab_precision",
+    "vfx_ab_berserk",
+    "vfx_ab_frenzy",
+    "vfx_ab_elemental_affinity",
+    "vfx_ab_spike_shell",
+    "vfx_ab_retribution",
+    "vfx_ab_vampirism",
+    "vfx_ab_revive",
+    "vfx_ab_insanity",
+    "vfx_ab_invincible",
+    "vfx_ab_fierce_aura",
+    "vfx_ab_aqua_aura",
+    "vfx_ab_sylvan_aura",
+    "vfx_ab_flame_aura",
+    "vfx_ab_speed_aura",
+    "vfx_ab_critical_aura",
+    "vfx_ab_dragonbreath",
+    "vfx_ab_meteor_shower"
+  ]);
   var AUTO_ATTACK_FLIPBOOKS = new Set(ALL_AUTO_ATTACK_FLIPBOOKS);
   var MELEE_ABILITY_FLIPBOOKS = new Set(ALL_MELEE_ABILITY_FLIPBOOKS);
   var RANGED_ABILITY_FLIPBOOKS = new Set(ALL_RANGED_ABILITY_FLIPBOOKS);
@@ -6477,7 +6523,8 @@ void main() {
     ...ALL_AUTO_ATTACK_FLIPBOOKS,
     ...ALL_MELEE_ABILITY_FLIPBOOKS,
     ...ALL_RANGED_ABILITY_FLIPBOOKS,
-    ...ALL_MAGIC_HEAL_ABILITY_FLIPBOOKS
+    ...ALL_MAGIC_HEAL_ABILITY_FLIPBOOKS,
+    ...ALL_BUFF_AURA_SPECIAL_ABILITY_FLIPBOOKS
   ]);
   var DOMAIN_DIM_COOLDOWN_SEC = 3;
   var DOMAIN_DIM_DURATION_SEC = 0.12;
@@ -6540,7 +6587,29 @@ void main() {
     vfx_ab_minor_heal: { frameCount: 8, fps: 14 },
     vfx_ab_heal: { frameCount: 8, fps: 14 },
     vfx_ab_quick_aid: { frameCount: 8, fps: 14 },
-    vfx_ab_rejuvenate: { frameCount: 8, fps: 14 }
+    vfx_ab_rejuvenate: { frameCount: 8, fps: 14 },
+    vfx_ab_taunt: { frameCount: 8, fps: 14 },
+    vfx_ab_provoke: { frameCount: 8, fps: 14 },
+    vfx_ab_toughness: { frameCount: 8, fps: 14 },
+    vfx_ab_elusiveness: { frameCount: 8, fps: 14 },
+    vfx_ab_precision: { frameCount: 8, fps: 14 },
+    vfx_ab_berserk: { frameCount: 8, fps: 14 },
+    vfx_ab_frenzy: { frameCount: 8, fps: 14 },
+    vfx_ab_elemental_affinity: { frameCount: 8, fps: 14 },
+    vfx_ab_spike_shell: { frameCount: 8, fps: 14 },
+    vfx_ab_retribution: { frameCount: 8, fps: 14 },
+    vfx_ab_vampirism: { frameCount: 8, fps: 14 },
+    vfx_ab_revive: { frameCount: 8, fps: 14 },
+    vfx_ab_insanity: { frameCount: 8, fps: 14 },
+    vfx_ab_invincible: { frameCount: 8, fps: 14 },
+    vfx_ab_fierce_aura: { frameCount: 8, fps: 14 },
+    vfx_ab_aqua_aura: { frameCount: 8, fps: 14 },
+    vfx_ab_sylvan_aura: { frameCount: 8, fps: 14 },
+    vfx_ab_flame_aura: { frameCount: 8, fps: 14 },
+    vfx_ab_speed_aura: { frameCount: 8, fps: 14 },
+    vfx_ab_critical_aura: { frameCount: 8, fps: 14 },
+    vfx_ab_dragonbreath: { frameCount: 8, fps: 14 },
+    vfx_ab_meteor_shower: { frameCount: 8, fps: 14 }
   });
   function getAutoAttackFlipbookForStyle(style) {
     switch (style) {
@@ -6579,7 +6648,15 @@ void main() {
     "vfx_ab_natures_veil",
     "vfx_ab_flame_blast",
     "vfx_ab_firestorm",
-    "vfx_ab_rejuvenate"
+    "vfx_ab_rejuvenate",
+    "vfx_ab_provoke",
+    "vfx_ab_fierce_aura",
+    "vfx_ab_aqua_aura",
+    "vfx_ab_sylvan_aura",
+    "vfx_ab_flame_aura",
+    "vfx_ab_speed_aura",
+    "vfx_ab_critical_aura",
+    "vfx_ab_meteor_shower"
   ]);
   function getFlipbookRenderScale(flipbook, tier, isCrit = false, bannerMode = false) {
     let base;
@@ -6683,7 +6760,32 @@ void main() {
     minor_heal: makeSpec("heal_aura", "vfx_ab_minor_heal", 2, [0.2, 0.83, 0.6], [1, 0.94, 0.54], 0.9, true, false),
     heal: makeSpec("heal_aura", "vfx_ab_heal", 2, [0.43, 0.91, 0.72], [0.98, 0.8, 0.08], 0.94, true, false),
     quick_aid: makeSpec("heal_aura", "vfx_ab_quick_aid", 2, [0.13, 0.83, 0.93], [0.99, 0.88, 0.28], 0.88, true, false),
-    rejuvenate: makeSpec("heal_aura", "vfx_ab_rejuvenate", 2, [0.29, 0.87, 0.5], [0.99, 0.88, 0.28], 0.98, true, true)
+    rejuvenate: makeSpec("heal_aura", "vfx_ab_rejuvenate", 2, [0.29, 0.87, 0.5], [0.99, 0.88, 0.28], 0.98, true, true),
+    // Self Buffs (11)
+    taunt: makeSpec("heal_aura", "vfx_ab_taunt", 2, [0.94, 0.27, 0.27], [0.98, 0.8, 0.08], 0.9, true, false),
+    provoke: makeSpec("shockwave_aoe", "vfx_ab_provoke", 2, [0.98, 0.45, 0.09], [0.99, 0.88, 0.28], 0.94, true, true),
+    toughness: makeSpec("heal_aura", "vfx_ab_toughness", 2, [0.38, 0.65, 0.98], [0.99, 0.88, 0.28], 0.92, true, false),
+    elusiveness: makeSpec("heal_aura", "vfx_ab_elusiveness", 2, [0.2, 0.83, 0.6], [0.65, 0.95, 0.82], 0.9, true, false),
+    precision: makeSpec("heal_aura", "vfx_ab_precision", 2, [0.98, 0.8, 0.08], [1, 0.94, 0.54], 0.9, true, false),
+    berserk: makeSpec("heal_aura", "vfx_ab_berserk", 2, [0.94, 0.27, 0.27], [0.98, 0.57, 0.24], 0.94, true, false),
+    frenzy: makeSpec("heal_aura", "vfx_ab_frenzy", 2, [0.96, 0.62, 0.04], [1, 0.94, 0.54], 0.92, true, false),
+    elemental_affinity: makeSpec("heal_aura", "vfx_ab_elemental_affinity", 2, [0.13, 0.77, 0.37], [0.98, 0.45, 0.09], 0.94, true, false),
+    spike_shell: makeSpec("heal_aura", "vfx_ab_spike_shell", 2, [0.96, 0.62, 0.04], [0.99, 0.88, 0.28], 0.92, true, false),
+    retribution: makeSpec("heal_aura", "vfx_ab_retribution", 2, [0.75, 0.52, 0.99], [0.98, 0.8, 0.08], 0.92, true, false),
+    vampirism: makeSpec("curse_mark", "vfx_ab_vampirism", 2, [0.88, 0.11, 0.28], [0.98, 0.44, 0.52], 0.94, true, false),
+    // Special & Group Auras (9)
+    revive: makeSpec("heal_aura", "vfx_ab_revive", 2, [0.22, 0.74, 0.97], [0.99, 0.88, 0.28], 1.02, true, false),
+    insanity: makeSpec("curse_mark", "vfx_ab_insanity", 2, [0.22, 0.74, 0.97], [0.91, 0.47, 0.98], 0.96, true, false),
+    invincible: makeSpec("heal_aura", "vfx_ab_invincible", 2, [0.38, 0.65, 0.98], [0.98, 0.8, 0.08], 0.98, true, false),
+    fierce_aura: makeSpec("heal_aura", "vfx_ab_fierce_aura", 2, [0.98, 0.45, 0.09], [0.98, 0.8, 0.08], 0.96, true, true),
+    aqua_aura: makeSpec("heal_aura", "vfx_ab_aqua_aura", 2, [0.22, 0.74, 0.97], [0.65, 0.95, 0.99], 0.96, true, true),
+    sylvan_aura: makeSpec("heal_aura", "vfx_ab_sylvan_aura", 2, [0.13, 0.77, 0.37], [0.64, 0.9, 0.21], 0.96, true, true),
+    flame_aura: makeSpec("heal_aura", "vfx_ab_flame_aura", 2, [0.98, 0.45, 0.09], [0.99, 0.88, 0.28], 0.96, true, true),
+    speed_aura: makeSpec("heal_aura", "vfx_ab_speed_aura", 2, [0.13, 0.83, 0.93], [0.99, 0.88, 0.28], 0.96, true, true),
+    critical_aura: makeSpec("heal_aura", "vfx_ab_critical_aura", 2, [0.98, 0.8, 0.08], [1, 0.94, 0.54], 0.96, true, true),
+    // Special Ultimates (2)
+    dragonbreath: makeSpec("breath_beam", "vfx_ab_dragonbreath", 3, [0.98, 0.45, 0.09], [1, 0.94, 0.54], 1.04, false, false),
+    meteor_shower: makeSpec("sky_fall", "vfx_ab_meteor_shower", 3, [0.98, 0.45, 0.09], [0.99, 0.88, 0.28], 1.08, false, true)
   });
   var ABILITY_VFX_RULES = [
     // 1. vfx_vine_eruption (Nature Entangle / Nature's Veil / Thorns)
@@ -7112,7 +7214,7 @@ void main() {
         const isBeam = fx.spec.flipbook === "vfx_dragon_beam";
         const drawX = Math.round((isBeam ? fx.fromX + (fx.toX >= fx.fromX ? 12 : -12) : fx.toX) + shakeX);
         const drawY = Math.round((isBeam ? fx.fromY - 24 : fx.toY) + shakeY);
-        const flipX = fx.toX < fx.fromX && (isBeam || isAuto || MELEE_ABILITY_FLIPBOOKS.has(fx.spec.flipbook) || RANGED_ABILITY_FLIPBOOKS.has(fx.spec.flipbook) || DIRECTIONAL_MAGIC_ABILITY_FLIPBOOKS.has(fx.spec.flipbook) || fx.spec.flipbook === "vfx_crescent_slash" || fx.spec.flipbook === "vfx_arrow_barrage");
+        const flipX = fx.toX < fx.fromX && (isBeam || isAuto || MELEE_ABILITY_FLIPBOOKS.has(fx.spec.flipbook) || RANGED_ABILITY_FLIPBOOKS.has(fx.spec.flipbook) || DIRECTIONAL_MAGIC_ABILITY_FLIPBOOKS.has(fx.spec.flipbook) || fx.spec.flipbook === "vfx_ab_dragonbreath" || fx.spec.flipbook === "vfx_crescent_slash" || fx.spec.flipbook === "vfx_arrow_barrage");
         const scale = getFlipbookRenderScale(
           fx.spec.flipbook,
           fx.spec.tier,
@@ -12005,7 +12107,7 @@ void main() {
     });
     mirror.start();
     window.__MWI_PIXEL_WORLD__ = {
-      version: true ? "0.14.3" : "0.14.3",
+      version: true ? "0.15.0" : "0.15.0",
       openWorld: /* @__PURE__ */ __name(() => shell.openWorld(), "openWorld"),
       closeWorld: /* @__PURE__ */ __name(() => shell.close(), "closeWorld"),
       toggleWorld: /* @__PURE__ */ __name(() => shell.toggleWorld(), "toggleWorld"),
