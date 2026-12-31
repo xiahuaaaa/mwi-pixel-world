@@ -35,8 +35,8 @@ test('v0.14.2 Batch 2 Gate 1: All 8 ranged vfx_ab_* flipbooks exist in vfx-flipb
   const manifest = JSON.parse(readFileSync(jsonPath, 'utf8'));
   const webpBytes = statSync(webpPath).size;
 
-  assert.equal(manifest.version, 4, 'vfx-flipbooks.json manifest version must be 4');
-  assert.equal(ATLAS_SCHEMA_VERSIONS['vfx-flipbooks'], 4, 'ATLAS_SCHEMA_VERSIONS["vfx-flipbooks"] must be 4');
+  assert.ok(manifest.version >= 4, 'vfx-flipbooks.json manifest version must be >= 4');
+  assert.ok(ATLAS_SCHEMA_VERSIONS['vfx-flipbooks'] >= 4, 'ATLAS_SCHEMA_VERSIONS["vfx-flipbooks"] must be >= 4');
   assert.ok(
     webpBytes <= 150 * 1024,
     `vfx-flipbooks.webp (${(webpBytes / 1024).toFixed(1)} KB) exceeds 150 KB lossless budget`,

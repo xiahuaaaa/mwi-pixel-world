@@ -89,7 +89,23 @@ export type VfxFlipbookArchetype =
   | 'vfx_ab_silencing_shot'
   | 'vfx_ab_steady_shot'
   | 'vfx_ab_pestilent_shot'
-  | 'vfx_ab_penetrating_shot';
+  | 'vfx_ab_penetrating_shot'
+  | 'vfx_ab_water_strike'
+  | 'vfx_ab_ice_spear'
+  | 'vfx_ab_frost_surge'
+  | 'vfx_ab_mana_spring'
+  | 'vfx_ab_entangle'
+  | 'vfx_ab_toxic_pollen'
+  | 'vfx_ab_natures_veil'
+  | 'vfx_ab_life_drain'
+  | 'vfx_ab_fireball'
+  | 'vfx_ab_flame_blast'
+  | 'vfx_ab_firestorm'
+  | 'vfx_ab_smoke_burst'
+  | 'vfx_ab_minor_heal'
+  | 'vfx_ab_heal'
+  | 'vfx_ab_quick_aid'
+  | 'vfx_ab_rejuvenate';
 
 export const ALL_AUTO_ATTACK_FLIPBOOKS: readonly VfxFlipbookArchetype[] = Object.freeze([
   'vfx_auto_stab',
@@ -128,9 +144,34 @@ export const ALL_RANGED_ABILITY_FLIPBOOKS: readonly VfxFlipbookArchetype[] = Obj
   'vfx_ab_penetrating_shot',
 ]);
 
+export const ALL_MAGIC_HEAL_ABILITY_FLIPBOOKS: readonly VfxFlipbookArchetype[] = Object.freeze([
+  'vfx_ab_water_strike',
+  'vfx_ab_ice_spear',
+  'vfx_ab_frost_surge',
+  'vfx_ab_mana_spring',
+  'vfx_ab_entangle',
+  'vfx_ab_toxic_pollen',
+  'vfx_ab_natures_veil',
+  'vfx_ab_life_drain',
+  'vfx_ab_fireball',
+  'vfx_ab_flame_blast',
+  'vfx_ab_firestorm',
+  'vfx_ab_smoke_burst',
+  'vfx_ab_minor_heal',
+  'vfx_ab_heal',
+  'vfx_ab_quick_aid',
+  'vfx_ab_rejuvenate',
+]);
+
 const AUTO_ATTACK_FLIPBOOKS = new Set<VfxFlipbookArchetype>(ALL_AUTO_ATTACK_FLIPBOOKS);
 const MELEE_ABILITY_FLIPBOOKS = new Set<VfxFlipbookArchetype>(ALL_MELEE_ABILITY_FLIPBOOKS);
 const RANGED_ABILITY_FLIPBOOKS = new Set<VfxFlipbookArchetype>(ALL_RANGED_ABILITY_FLIPBOOKS);
+const DIRECTIONAL_MAGIC_ABILITY_FLIPBOOKS = new Set<VfxFlipbookArchetype>([
+  'vfx_ab_water_strike',
+  'vfx_ab_ice_spear',
+  'vfx_ab_fireball',
+  'vfx_ab_life_drain',
+]);
 
 export const ALL_VFX_FLIPBOOKS: readonly VfxFlipbookArchetype[] = Object.freeze([
   'vfx_vine_eruption',
@@ -148,6 +189,7 @@ export const ALL_VFX_FLIPBOOKS: readonly VfxFlipbookArchetype[] = Object.freeze(
   ...ALL_AUTO_ATTACK_FLIPBOOKS,
   ...ALL_MELEE_ABILITY_FLIPBOOKS,
   ...ALL_RANGED_ABILITY_FLIPBOOKS,
+  ...ALL_MAGIC_HEAL_ABILITY_FLIPBOOKS,
 ]);
 
 export type VfxTier = 1 | 2 | 3;
@@ -201,6 +243,22 @@ export const VFX_FLIPBOOK_META: Readonly<
   vfx_ab_steady_shot: { frameCount: 8, fps: 14 },
   vfx_ab_pestilent_shot: { frameCount: 8, fps: 14 },
   vfx_ab_penetrating_shot: { frameCount: 8, fps: 14 },
+  vfx_ab_water_strike: { frameCount: 8, fps: 14 },
+  vfx_ab_ice_spear: { frameCount: 8, fps: 14 },
+  vfx_ab_frost_surge: { frameCount: 8, fps: 14 },
+  vfx_ab_mana_spring: { frameCount: 8, fps: 14 },
+  vfx_ab_entangle: { frameCount: 8, fps: 14 },
+  vfx_ab_toxic_pollen: { frameCount: 8, fps: 14 },
+  vfx_ab_natures_veil: { frameCount: 8, fps: 14 },
+  vfx_ab_life_drain: { frameCount: 8, fps: 14 },
+  vfx_ab_fireball: { frameCount: 8, fps: 14 },
+  vfx_ab_flame_blast: { frameCount: 8, fps: 14 },
+  vfx_ab_firestorm: { frameCount: 8, fps: 14 },
+  vfx_ab_smoke_burst: { frameCount: 8, fps: 14 },
+  vfx_ab_minor_heal: { frameCount: 8, fps: 14 },
+  vfx_ab_heal: { frameCount: 8, fps: 14 },
+  vfx_ab_quick_aid: { frameCount: 8, fps: 14 },
+  vfx_ab_rejuvenate: { frameCount: 8, fps: 14 },
 });
 
 export function getAutoAttackFlipbookForStyle(
@@ -236,6 +294,13 @@ const BOLD_AOE_FLIPBOOKS = new Set<VfxFlipbookArchetype>([
   'vfx_ab_sweep',
   'vfx_ab_fracturing_impact',
   'vfx_ab_rain_of_arrows',
+  'vfx_ab_frost_surge',
+  'vfx_ab_mana_spring',
+  'vfx_ab_toxic_pollen',
+  'vfx_ab_natures_veil',
+  'vfx_ab_flame_blast',
+  'vfx_ab_firestorm',
+  'vfx_ab_rejuvenate',
 ]);
 
 /**
@@ -352,7 +417,7 @@ export function normalizeAbilityHridKey(abilityNameOrHrid: string): string {
 
 /**
  * 1:1 Data-Driven Ability HRID -> Unique Flipbook Spec registry
- * (Batch 1: 13 Melee Abilities, Batch 2: 8 Ranged Abilities).
+ * (Batch 1: 13 Melee, Batch 2: 8 Ranged, Batch 3: 16 Magic & Healing Abilities).
  */
 export const ABILITY_HRID_VFX_MAP: Readonly<Record<string, AbilityVfxSpec>> = Object.freeze({
   // Stab (4)
@@ -380,6 +445,26 @@ export const ABILITY_HRID_VFX_MAP: Readonly<Record<string, AbilityVfxSpec>> = Ob
   steady_shot: makeSpec('projectile_volley', 'vfx_ab_steady_shot', 2, [0.20, 0.83, 0.60], [0.98, 0.80, 0.08], 0.92),
   pestilent_shot: makeSpec('curse_mark', 'vfx_ab_pestilent_shot', 2, [0.52, 0.80, 0.09], [0.85, 0.98, 0.62], 0.94),
   penetrating_shot: makeSpec('breath_beam', 'vfx_ab_penetrating_shot', 2, [0.18, 0.83, 0.75], [1.0, 0.94, 0.54], 0.94),
+  // Water Magic (4)
+  water_strike: makeSpec('projectile_volley', 'vfx_ab_water_strike', 2, [0.22, 0.74, 0.97], [0.65, 0.95, 0.99], 0.90),
+  ice_spear: makeSpec('projectile_volley', 'vfx_ab_ice_spear', 2, [0.49, 0.83, 0.99], [0.88, 0.95, 1.0], 0.90),
+  frost_surge: makeSpec('shockwave_aoe', 'vfx_ab_frost_surge', 2, [0.40, 0.91, 0.98], [0.81, 0.98, 1.0], 0.96, false, true),
+  mana_spring: makeSpec('shockwave_aoe', 'vfx_ab_mana_spring', 2, [0.22, 0.74, 0.97], [0.40, 0.91, 0.98], 0.96, false, true),
+  // Nature Magic (4)
+  entangle: makeSpec('vine_snare', 'vfx_ab_entangle', 2, [0.13, 0.77, 0.37], [0.64, 0.90, 0.21], 0.94),
+  toxic_pollen: makeSpec('curse_mark', 'vfx_ab_toxic_pollen', 2, [0.66, 0.33, 0.97], [0.64, 0.90, 0.21], 0.96, false, true),
+  natures_veil: makeSpec('vine_snare', 'vfx_ab_natures_veil', 2, [0.20, 0.83, 0.60], [0.99, 0.88, 0.28], 0.96, false, true),
+  life_drain: makeSpec('curse_mark', 'vfx_ab_life_drain', 2, [0.96, 0.25, 0.37], [0.29, 0.87, 0.50], 0.94),
+  // Fire Magic (4)
+  fireball: makeSpec('projectile_volley', 'vfx_ab_fireball', 2, [0.98, 0.45, 0.09], [0.99, 0.88, 0.28], 0.90),
+  flame_blast: makeSpec('shockwave_aoe', 'vfx_ab_flame_blast', 2, [0.92, 0.35, 0.05], [0.98, 0.80, 0.08], 0.96, false, true),
+  firestorm: makeSpec('sky_fall', 'vfx_ab_firestorm', 2, [0.98, 0.45, 0.09], [1.0, 0.94, 0.54], 0.98, false, true),
+  smoke_burst: makeSpec('curse_mark', 'vfx_ab_smoke_burst', 2, [0.58, 0.64, 0.72], [0.98, 0.45, 0.09], 0.92),
+  // Healing Magic (4)
+  minor_heal: makeSpec('heal_aura', 'vfx_ab_minor_heal', 2, [0.20, 0.83, 0.60], [1.0, 0.94, 0.54], 0.90, true, false),
+  heal: makeSpec('heal_aura', 'vfx_ab_heal', 2, [0.43, 0.91, 0.72], [0.98, 0.80, 0.08], 0.94, true, false),
+  quick_aid: makeSpec('heal_aura', 'vfx_ab_quick_aid', 2, [0.13, 0.83, 0.93], [0.99, 0.88, 0.28], 0.88, true, false),
+  rejuvenate: makeSpec('heal_aura', 'vfx_ab_rejuvenate', 2, [0.29, 0.87, 0.50], [0.99, 0.88, 0.28], 0.98, true, true),
 });
 
 const ABILITY_VFX_RULES: readonly AbilityVfxRule[] = [
@@ -923,6 +1008,7 @@ export class AbilityVfxEngine {
           isAuto ||
           MELEE_ABILITY_FLIPBOOKS.has(fx.spec.flipbook) ||
           RANGED_ABILITY_FLIPBOOKS.has(fx.spec.flipbook) ||
+          DIRECTIONAL_MAGIC_ABILITY_FLIPBOOKS.has(fx.spec.flipbook) ||
           fx.spec.flipbook === 'vfx_crescent_slash' ||
           fx.spec.flipbook === 'vfx_arrow_barrage');
       const scale = getFlipbookRenderScale(
