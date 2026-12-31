@@ -21,7 +21,7 @@ import {
 } from '../src/scenes/ability-vfx.ts';
 import { SceneManager } from '../src/scenes/scene-manager.ts';
 
-test('Phase 4 Gate 1: All 12 flipbook archetypes & frames exist in vfx-flipbooks.json and vfx-flipbooks.webp <= 150 KB', () => {
+test('Phase 4 Gate 1: All 19 flipbook archetypes (12 abilities + 7 auto-attacks) exist in vfx-flipbooks.json v2 and vfx-flipbooks.webp <= 150 KB', () => {
   const webpPath = resolve(process.cwd(), 'assets/atlases/vfx-flipbooks.webp');
   const jsonPath = resolve(process.cwd(), 'assets/atlases/vfx-flipbooks.json');
 
@@ -33,12 +33,12 @@ test('Phase 4 Gate 1: All 12 flipbook archetypes & frames exist in vfx-flipbooks
 
   const manifest = JSON.parse(readFileSync(jsonPath, 'utf8'));
   assert.equal(manifest.id, 'vfx-flipbooks');
-  assert.equal(manifest.version, 1);
+  assert.equal(manifest.version, 2);
   assert.equal(manifest.logicalWidth, 480);
   assert.equal(manifest.logicalHeight, 270);
-  assert.equal(ALL_VFX_FLIPBOOKS.length, 12);
-  assert.equal(ATLAS_SCHEMA_VERSIONS['vfx-flipbooks'], 1);
-  assert.ok(ATLAS_REQUIRED_FRAMES['vfx-flipbooks']?.length >= 5);
+  assert.equal(ALL_VFX_FLIPBOOKS.length, 19);
+  assert.equal(ATLAS_SCHEMA_VERSIONS['vfx-flipbooks'], 2);
+  assert.ok(ATLAS_REQUIRED_FRAMES['vfx-flipbooks']?.length >= 12);
   assert.equal(isManifestCompatible('vfx-flipbooks', manifest), true);
 
   for (const archetype of ALL_VFX_FLIPBOOKS) {
@@ -48,7 +48,7 @@ test('Phase 4 Gate 1: All 12 flipbook archetypes & frames exist in vfx-flipbooks
       const frameKey = `${archetype}_${i}`;
       const frame = manifest.frames[frameKey];
       assert.ok(frame, `Missing flipbook frame "${frameKey}" in vfx-flipbooks.json`);
-      assert.ok(frame.w >= 40 && frame.h >= 40, `Frame "${frameKey}" too small: ${frame.w}x${frame.h}`);
+      assert.ok(frame.w >= 36 && frame.h >= 36, `Frame "${frameKey}" too small: ${frame.w}x${frame.h}`);
     }
   }
 });
@@ -203,7 +203,7 @@ test('Phase 4 Gate 6: Caster-to-target travel beam palettes & heavy crit (isCrit
   assert.equal(engine.getActiveCount(), 1);
   assert.equal(engine.getDomainDimAlpha(), 0);
 
-  // Heavy crit (>= 800 dmg) layers a secondary vfx_lightning_rift + triggers Domain Dimming
+  // Heavy crit (>= 800 dmg) MUST NOT spawn oversized secondary vfx_lightning_rift / vfx_crescent_slash (Batch 0 v0.14.0)
   engine.spawn({
     abilityName: '缠绕',
     fromX: 150,
@@ -215,12 +215,19 @@ test('Phase 4 Gate 6: Caster-to-target travel beam palettes & heavy crit (isCrit
     isCrit: true,
     combatStyle: 'magic_nature',
   });
-  assert.equal(engine.getActiveCount(), 3, 'Expected primary vine + secondary lightning rift layered');
-  const secondary = engine.getActive().find((fx) => fx.isSecondary);
-  assert.ok(secondary, 'Expected secondary crit follow-up VFX');
-  assert.equal(secondary.spec.flipbook, 'vfx_lightning_rift');
-  assert.ok(engine.getDomainDimAlpha() > 0.30, 'Expected Domain Dimming on heavy crit');
-  assert.ok(engine.getDomainDimCooldown() >= DOMAIN_DIM_COOLDOWN_SEC);
+  assert.equal(engine.getActiveCount(), 2, 'Expected only primary vine flipbook (zero oversized secondary crit burst)');
+  assert.equal(
+    engine.getActive().some((fx) => fx.isSecondary),
+    false,
+    'Critical hits must NOT spawn secondary rift/slash overlays',
+  );
+  assert.equal(
+    engine.getActive().some(
+      (fx) => fx.spec.flipbook === 'vfx_lightning_rift' || fx.spec.flipbook === 'vfx_crescent_slash',
+    ),
+    false,
+    'Critical hits must NOT spawn vfx_lightning_rift or vfx_crescent_slash',
+  );
 
   // Verify travel beam & staff burst draw rects during first 35% of spell
   const rects = [];

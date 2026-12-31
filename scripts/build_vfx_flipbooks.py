@@ -129,6 +129,56 @@ PALETTES: Dict[str, Palette] = {
         hex_rgba("#fef9c3"),
         hex_rgba("#ffffff"),
     ),
+    # Batch 0 (v0.14.0): 7 Per-Class Auto-Attack Flipbooks (36x36, 6 frames each)
+    "vfx_auto_stab": (
+        hex_rgba("#091529"),
+        hex_rgba("#1e4e8c"),
+        hex_rgba("#38bdf8"),
+        hex_rgba("#bae6fd"),
+        hex_rgba("#ffffff"),
+    ),
+    "vfx_auto_slash": (
+        hex_rgba("#241206"),
+        hex_rgba("#b45309"),
+        hex_rgba("#facc15"),
+        hex_rgba("#fef08a"),
+        hex_rgba("#ffffff"),
+    ),
+    "vfx_auto_smash": (
+        hex_rgba("#260c07"),
+        hex_rgba("#b91c1c"),
+        hex_rgba("#f97316"),
+        hex_rgba("#fed7aa"),
+        hex_rgba("#fff7ed"),
+    ),
+    "vfx_auto_ranged": (
+        hex_rgba("#072116"),
+        hex_rgba("#15803d"),
+        hex_rgba("#4ade80"),
+        hex_rgba("#fde047"),
+        hex_rgba("#ffffff"),
+    ),
+    "vfx_auto_magic_fire": (
+        hex_rgba("#260707"),
+        hex_rgba("#dc2626"),
+        hex_rgba("#f97316"),
+        hex_rgba("#fde047"),
+        hex_rgba("#fffbeb"),
+    ),
+    "vfx_auto_magic_water": (
+        hex_rgba("#06162e"),
+        hex_rgba("#1d4ed8"),
+        hex_rgba("#38bdf8"),
+        hex_rgba("#a5f3fc"),
+        hex_rgba("#ffffff"),
+    ),
+    "vfx_auto_magic_nature": (
+        hex_rgba("#062012"),
+        hex_rgba("#15803d"),
+        hex_rgba("#22c55e"),
+        hex_rgba("#a3e635"),
+        hex_rgba("#f7fee7"),
+    ),
 }
 
 
@@ -941,6 +991,370 @@ def gen_hit_spark(f: int, n: int) -> PixelCanvas:
     return c
 
 
+# ============================================================================
+# Batch 0 (v0.14.0): 7 Per-Class Compact Auto-Attack Flipbooks (36x36, 6 frames)
+# ============================================================================
+
+
+def gen_auto_stab(f: int, n: int) -> PixelCanvas:
+    """36x36, 6 frames: silver-cyan needle-sharp horizontal spear smear + 4-pt glint + piercing ring."""
+    c = PixelCanvas(36, 36)
+    t = f / (n - 1)
+    cy = 18
+    erode = 0.0 if f < 4 else (0.42 if f == 4 else 0.78)
+
+    # Needle-sharp horizontal thrust smear advancing left -> right
+    prog = min(1.0, t * 1.65 + 0.15)
+    tip_x = 12 + prog * 21
+    tail_x = max(2.0, tip_x - (24.0 * (1.0 - max(0.0, t - 0.5) * 0.7)))
+
+    if f <= 4:
+        # Outer thrust smear + razor-bright white core
+        c.draw_line(tail_x, cy, tip_x, cy, 2.2 * (1.0 - t * 0.35), 1)
+        c.draw_line(tail_x + 2, cy, tip_x, cy, 1.5 * (1.0 - t * 0.25), 2)
+        c.draw_line(tail_x + 5, cy, tip_x, cy, 0.9, 3)
+        c.draw_line(tail_x + 8, cy, tip_x, cy, 0.5, 4)
+        # Sharp tapered needle tip
+        tx = int(round(tip_x))
+        c.set_max(tx + 1, cy, 4)
+        c.set_max(tx, cy - 1, 3)
+        c.set_max(tx, cy + 1, 3)
+        # Parallel speed lines above & below shaft
+        c.draw_line(tail_x + 3, cy - 4, tip_x - 6, cy - 4, 0.5, 2)
+        c.draw_line(tail_x + 5, cy + 4, tip_x - 5, cy + 4, 0.5, 2)
+
+    # Piercing vertical shock ring around impact point (F2-F5)
+    if f >= 1:
+        ru = min(1.0, (f - 0.5) / 4.0)
+        rx = 2.6 + ru * 3.2
+        ry = 5.5 + ru * 7.5
+        c.draw_ring_ellipse(23, cy, rx, ry, 1.6, 2 if f >= 3 else 3)
+        if f in (1, 2):
+            c.draw_ring_ellipse(23, cy, rx - 0.8, ry - 1.2, 0.9, 4)
+
+    # Crisp 4-point star glint at piercing impact point
+    if 1 <= f <= 4:
+        arm = 9 if f == 2 else (7 if f in (1, 3) else 4)
+        c.draw_cross(26, cy, arm, 3)
+        c.draw_cross(26, cy, max(2, arm - 2), 4)
+        c.fill_disc(26, cy, 2.2 if f == 2 else 1.5, 4)
+
+    if erode > 0:
+        c.erode(erode, seed=1301 + f * 29)
+    return c
+
+
+def gen_auto_slash(f: int, n: int) -> PixelCanvas:
+    """36x36, 6 frames: bright gold-white compact diagonal crescent smear arc + sharp impact glint."""
+    c = PixelCanvas(36, 36)
+    t = f / (n - 1)
+    cx, cy = 17, 19
+    erode = 0.0 if f < 4 else (0.42 if f == 4 else 0.78)
+
+    head_ang = -2.2 + min(1.0, t * 1.55 + 0.12) * 3.35
+    arc_span = 2.05 * (1.0 - max(0.0, t - 0.55) * 0.65)
+    tail_ang = head_ang - arc_span
+    r_outer = 15.0 + t * 1.5
+    r_inner = 6.0 + t * 3.0
+
+    for y in range(c.h):
+        dy = (y - cy) * 1.08
+        for x in range(c.w):
+            dx = x - cx
+            dist = math.hypot(dx, dy)
+            if dist < r_inner or dist > r_outer:
+                continue
+            ang = math.atan2(dy, dx)
+            rel = ang - tail_ang
+            while rel < -math.pi:
+                rel += math.pi * 2
+            while rel > math.pi:
+                rel -= math.pi * 2
+            if 0.0 <= rel <= arc_span:
+                u = rel / max(0.01, arc_span)
+                taper = math.sin(u * math.pi) ** 0.5
+                local_in = r_outer - (r_outer - r_inner) * taper
+                if dist >= local_in:
+                    ru = (dist - local_in) / max(1.0, r_outer - local_in)
+                    if ru > 0.66 and u > 0.30:
+                        c.set_max(x, y, 4)
+                    elif ru > 0.38 and u > 0.16:
+                        c.set_max(x, y, 3)
+                    elif u > 0.08:
+                        c.set_max(x, y, 2)
+                    else:
+                        c.set_max(x, y, 1)
+
+    # Sharp impact glint at arc leading edge
+    tip_x = cx + math.cos(head_ang) * (r_outer - 2.0)
+    tip_y = cy + math.sin(head_ang) * (r_outer - 2.0) / 1.08
+    if f <= 3:
+        c.draw_cross(int(round(tip_x)), int(round(tip_y)), 5 if f in (1, 2) else 3, 4)
+        c.fill_disc(tip_x, tip_y, 2.0, 4)
+
+    # Crisp golden slash sparks
+    for k in range(5):
+        a = head_ang - k * 0.35
+        sx = int(round(cx + math.cos(a) * (r_outer + 1.2)))
+        sy = int(round(cy + math.sin(a) * (r_outer + 1.2) / 1.08))
+        c.set_max(sx, sy, 4 if k < 2 else 3)
+
+    if erode > 0:
+        c.erode(erode, seed=1401 + f * 31)
+    return c
+
+
+def gen_auto_smash(f: int, n: int) -> PixelCanvas:
+    """36x36, 6 frames: fiery orange-amber overhead hammer swing + ground shockwave + stone debris."""
+    c = PixelCanvas(36, 36)
+    t = f / (n - 1)
+    cx, gy = 18, 27
+    erode = 0.0 if f < 4 else (0.40 if f == 4 else 0.78)
+
+    # Overhead diagonal heavy hammer swing arc (F1-F3)
+    if f <= 3:
+        prog = min(1.0, (f + 0.5) / 2.6)
+        head_ang = -2.45 + prog * 2.15
+        tail_ang = head_ang - 1.45
+        for y in range(2, 29):
+            dy = y - 22
+            for x in range(2, 34):
+                dx = x - 16
+                dist = math.hypot(dx, dy)
+                if dist < 8.0 or dist > 16.5:
+                    continue
+                ang = math.atan2(dy, dx)
+                rel = ang - tail_ang
+                while rel < -math.pi:
+                    rel += math.pi * 2
+                while rel > math.pi:
+                    rel -= math.pi * 2
+                if 0.0 <= rel <= 1.45:
+                    u = rel / 1.45
+                    c.set_max(x, y, 4 if u > 0.78 else (3 if u > 0.5 else (2 if u > 0.22 else 1)))
+
+    # Ground shockwave ellipse + central impact crunch (F2-F6)
+    if f >= 1:
+        iu = min(1.0, (f - 0.5) / 4.2)
+        rx = 7.0 + iu * 9.5
+        ry = 3.0 + iu * 3.5
+        c.draw_ring_ellipse(cx, gy, rx, ry, 2.5 * (1.0 - iu * 0.35), 1)
+        c.draw_ring_ellipse(cx, gy, rx - 0.8, ry - 0.4, 1.5, 2)
+        if f <= 3:
+            c.draw_ring_ellipse(cx, gy, rx * 0.65, ry * 0.65, 1.1, 3)
+            c.fill_disc(cx, gy - 2, 4.5 if f == 2 else 3.2, 4)
+
+        # Flying stone debris chunks arcing outward
+        debris = [(-1.0, 12), (-0.55, 17), (0.55, 16), (1.0, 11)]
+        for di, (dx_dir, peak_h) in enumerate(debris):
+            rx_p = int(round(cx + dx_dir * (5.0 + iu * 11.0)))
+            ry_p = int(round(gy - math.sin(min(1.0, iu * 1.15) * math.pi) * peak_h - 2))
+            c.fill_rect(rx_p - 1, ry_p - 1, 3 if di % 2 == 0 else 2, 2, 2 if di % 2 == 0 else 3)
+            if f <= 3:
+                c.set_max(rx_p, ry_p - 1, 4)
+
+    if erode > 0:
+        c.erode(erode, seed=1501 + f * 37)
+    return c
+
+
+def gen_auto_ranged(f: int, n: int) -> PixelCanvas:
+    """36x36, 6 frames: emerald-gold high-speed fletched arrow + spiral wind trail + pinpoint flash & ring."""
+    c = PixelCanvas(36, 36)
+    t = f / (n - 1)
+    cy = 18
+    erode = 0.0 if f < 4 else (0.42 if f == 4 else 0.78)
+
+    # High-speed fletched arrow streaking left -> right into impact point (F1-F3)
+    if f <= 3:
+        prog = min(1.0, f / 2.2)
+        hx = int(round(13 + prog * 15))
+        tx = max(2, hx - 16)
+        # Arrow shaft
+        c.draw_line(tx, cy, hx, cy, 0.9, 2)
+        c.draw_line(tx + 3, cy, hx, cy, 0.5, 3)
+        # Golden-white arrowhead
+        c.set_max(hx + 1, cy, 4)
+        c.set_max(hx, cy, 4)
+        c.set_max(hx - 1, cy - 1, 3)
+        c.set_max(hx - 1, cy + 1, 3)
+        c.set_max(hx - 2, cy - 2, 2)
+        c.set_max(hx - 2, cy + 2, 2)
+        # Fletching feathers at tail
+        c.draw_line(tx, cy, tx - 2, cy - 3, 0.5, 3)
+        c.draw_line(tx, cy, tx - 2, cy + 3, 0.5, 3)
+        # Spiral wind trail behind shaft
+        for s in range(14):
+            u = s / 13.0
+            wx = int(round(tx + (hx - tx - 2) * u))
+            wy = int(round(cy + math.sin(u * 9.0 - f * 2.4) * 3.2))
+            c.set_max(wx, wy, 2 if s % 2 == 0 else 1)
+
+    # Pinpoint hit flash & emerald-gold wind ring (F2-F6)
+    if f >= 1:
+        iu = min(1.0, (f - 0.5) / 4.2)
+        ix = 26
+        c.draw_ring_ellipse(ix, cy, 3.0 + iu * 4.5, 5.5 + iu * 8.0, 1.5, 2)
+        if f <= 3:
+            c.draw_ring_ellipse(ix, cy, 2.2 + iu * 3.0, 4.0 + iu * 5.5, 0.9, 3)
+            c.draw_cross(ix, cy, 7 if f == 2 else 5, 4)
+            c.fill_disc(ix, cy, 2.2 if f == 2 else 1.5, 4)
+
+    if erode > 0:
+        c.erode(erode, seed=1601 + f * 41)
+    return c
+
+
+def gen_auto_magic_fire(f: int, n: int) -> PixelCanvas:
+    """36x36, 6 frames: blazing red-orange compact fireball with ember tail + tight burst + rising sparks."""
+    c = PixelCanvas(36, 36)
+    t = f / (n - 1)
+    cx, cy = 19, 19
+    erode = 0.0 if f < 4 else (0.42 if f == 4 else 0.78)
+
+    if f <= 1:
+        # Compact blazing fireball arriving with curved ember tail
+        bx = 13 + f * 6
+        by = 20 - f * 1
+        c.draw_line(bx - 11, by + 3, bx, by, 2.6, 1)
+        c.draw_line(bx - 8, by + 2, bx, by, 1.8, 2)
+        c.fill_disc(bx, by, 5.5, 1)
+        c.fill_disc(bx, by, 4.2, 2)
+        c.fill_disc(bx + 0.5, by - 0.5, 2.8, 3)
+        c.fill_disc(bx + 0.5, by - 0.5, 1.5, 4)
+    else:
+        # Tight fiery burst + flame tongues
+        iu = (f - 1.5) / 4.0
+        base_r = 10.5 * math.sin(min(1.0, iu * 1.15 + 0.2) * math.pi)
+        if base_r > 1.5:
+            c.fill_disc(cx, cy, base_r, 1)
+            c.fill_disc(cx, cy, base_r * 0.78, 2)
+            for p_i in range(7):
+                ang = p_i * (math.pi * 2 / 7) + t * 1.8
+                slen = min(14.5, base_r * 1.35)
+                tx = cx + math.cos(ang) * slen
+                ty = cy + math.sin(ang) * slen - 1.5
+                c.draw_line(cx, cy, tx, ty, 1.8, 2)
+                c.draw_line(cx, cy, cx + (tx - cx) * 0.7, cy + (ty - cy) * 0.7, 1.2, 3)
+            if f <= 3:
+                c.fill_disc(cx, cy, base_r * 0.45, 3)
+                c.fill_disc(cx, cy, base_r * 0.26, 4)
+
+    # Rising pixel embers / sparks
+    for k in range(7):
+        ex = int(round(cx + math.sin(k * 2.1 + f * 0.9) * (6 + (k % 3) * 3.5)))
+        ey = int(round(cy + 8 - t * 20 - (k % 3) * 3))
+        c.fill_rect(ex, ey, 2, 2, 4 if k % 2 == 0 else 3)
+
+    if erode > 0:
+        c.erode(erode, seed=1701 + f * 43)
+    return c
+
+
+def gen_auto_magic_water(f: int, n: int) -> PixelCanvas:
+    """36x36, 6 frames: crystal blue frost lance + 6-point snowflake crystal shatter + water droplets."""
+    c = PixelCanvas(36, 36)
+    t = f / (n - 1)
+    cx, cy = 19, 18
+    erode = 0.0 if f < 4 else (0.42 if f == 4 else 0.78)
+
+    # Frost lance darting in on F1-F2
+    if f <= 2:
+        prog = f / 2.0
+        tip_x = 16 + prog * 11
+        tail_x = max(3.0, tip_x - 14.0)
+        c.draw_line(tail_x, cy, tip_x, cy, 2.2, 1)
+        c.draw_line(tail_x + 2, cy, tip_x, cy, 1.4, 2)
+        c.draw_line(tail_x + 4, cy, tip_x, cy, 0.8, 4)
+        # Ice barb fins
+        c.draw_line(tip_x - 5, cy, tip_x - 8, cy - 4, 0.8, 3)
+        c.draw_line(tip_x - 5, cy, tip_x - 8, cy + 4, 0.8, 3)
+
+    # 6-point snowflake crystal shatter (F2-F6)
+    if f >= 1:
+        iu = min(1.0, (f - 0.5) / 4.2)
+        arm = 6.5 + iu * 7.0
+        for k in range(6):
+            ang = k * (math.pi / 3.0) + 0.15
+            ex = cx + math.cos(ang) * arm
+            ey = cy + math.sin(ang) * arm
+            c.draw_line(cx, cy, ex, ey, 1.4 * (1.0 - iu * 0.3), 1)
+            c.draw_line(cx, cy, ex, ey, 0.8, 3 if f >= 3 else 4)
+            # Snowflake side barbs
+            mx = cx + math.cos(ang) * (arm * 0.6)
+            my = cy + math.sin(ang) * (arm * 0.6)
+            for sgn in (-1, 1):
+                ba = ang + sgn * 0.7
+                c.draw_line(mx, my, mx + math.cos(ba) * 3.2, my + math.sin(ba) * 3.2, 0.5, 3)
+        if f <= 3:
+            c.fill_disc(cx, cy, 3.0 if f == 2 else 2.2, 4)
+
+        # Scattering crystal water droplets
+        for k in range(6):
+            ang = k * (math.pi / 3.0) + 0.55
+            d = 7.5 + iu * 8.0
+            dx = int(round(cx + math.cos(ang) * d))
+            dy = int(round(cy + math.sin(ang) * d + iu * 3.0))
+            c.fill_rect(dx, dy, 2, 2, 3 if k % 2 == 0 else 2)
+
+    if erode > 0:
+        c.erode(erode, seed=1801 + f * 47)
+    return c
+
+
+def gen_auto_magic_nature(f: int, n: int) -> PixelCanvas:
+    """36x36, 6 frames: emerald-lime twin spinning razor leaf-blades + 5-petal burst + scattering leaves."""
+    c = PixelCanvas(36, 36)
+    t = f / (n - 1)
+    cx, cy = 18, 18
+    erode = 0.0 if f < 4 else (0.42 if f == 4 else 0.78)
+
+    # Twin spinning razor leaf-blades (F1-F3)
+    if f <= 3:
+        spin = f * 1.15
+        for side in (0, 1):
+            ang = spin + side * math.pi
+            r = 7.5 + f * 1.2
+            lx = cx + math.cos(ang) * r
+            ly = cy + math.sin(ang) * r
+            # Curved crescent leaf silhouette
+            tx = lx + math.cos(ang + 1.2) * 5.0
+            ty = ly + math.sin(ang + 1.2) * 5.0
+            bx = lx - math.cos(ang + 1.2) * 4.5
+            by = ly - math.sin(ang + 1.2) * 4.5
+            c.draw_line(bx, by, tx, ty, 2.0, 1)
+            c.draw_line(bx, by, tx, ty, 1.3, 2)
+            c.draw_line(lx, ly, tx, ty, 0.8, 3)
+            c.set_max(int(round(tx)), int(round(ty)), 4)
+
+    # 5-petal emerald burst at center (F2-F5)
+    if f >= 1:
+        iu = min(1.0, (f - 0.5) / 4.2)
+        petal_r = 5.5 + iu * 6.5
+        for k in range(5):
+            ang = k * (math.pi * 2 / 5.0) - math.pi / 2 + iu * 0.6
+            px = cx + math.cos(ang) * petal_r
+            py = cy + math.sin(ang) * petal_r
+            c.draw_line(cx, cy, px, py, 2.0 * (1.0 - iu * 0.3), 2)
+            c.draw_line(cx, cy, px, py, 1.1, 3)
+            c.set_max(int(round(px)), int(round(py)), 4 if f <= 3 else 3)
+        if f <= 3:
+            c.fill_disc(cx, cy, 2.8 if f == 2 else 2.0, 4)
+
+        # Scattering pixel leaves
+        for k in range(6):
+            ang = k * (math.pi / 3.0) + 0.3 + iu * 0.8
+            d = 8.0 + iu * 7.5
+            sx = int(round(cx + math.cos(ang) * d))
+            sy = int(round(cy + math.sin(ang) * d))
+            c.fill_rect(sx, sy, 2, 2, 3 if k % 2 == 0 else 2)
+            c.set_max(sx + 1, sy, 4 if k % 3 == 0 else 3)
+
+    if erode > 0:
+        c.erode(erode, seed=1901 + f * 53)
+    return c
+
+
 # Archetype specs: (name, frame_count, w, h, anchor_x, anchor_y, generator)
 ARCHETYPE_SPECS: List[Tuple[str, int, int, int, float, float, Callable[[int, int], PixelCanvas]]] = [
     ("vfx_vine_eruption", 8, 72, 80, 0.5, 0.88, gen_vine_eruption),
@@ -955,6 +1369,14 @@ ARCHETYPE_SPECS: List[Tuple[str, int, int, int, float, float, Callable[[int, int
     ("vfx_dragon_beam", 8, 96, 48, 0.12, 0.50, gen_dragon_beam),
     ("vfx_arrow_barrage", 8, 80, 80, 0.5, 0.80, gen_arrow_barrage),
     ("vfx_hit_spark", 6, 40, 40, 0.5, 0.50, gen_hit_spark),
+    # Batch 0 (v0.14.0): 7 Per-Class Auto-Attack Flipbooks (36x36, 6 frames each)
+    ("vfx_auto_stab", 6, 36, 36, 0.5, 0.50, gen_auto_stab),
+    ("vfx_auto_slash", 6, 36, 36, 0.5, 0.50, gen_auto_slash),
+    ("vfx_auto_smash", 6, 36, 36, 0.5, 0.62, gen_auto_smash),
+    ("vfx_auto_ranged", 6, 36, 36, 0.5, 0.50, gen_auto_ranged),
+    ("vfx_auto_magic_fire", 6, 36, 36, 0.5, 0.50, gen_auto_magic_fire),
+    ("vfx_auto_magic_water", 6, 36, 36, 0.5, 0.50, gen_auto_magic_water),
+    ("vfx_auto_magic_nature", 6, 36, 36, 0.5, 0.50, gen_auto_magic_nature),
 ]
 
 
@@ -1029,7 +1451,7 @@ def build_vfx_flipbooks() -> None:
 
     manifest = {
         "id": "vfx-flipbooks",
-        "version": 1,
+        "version": 2,
         "image": "vfx-flipbooks.webp",
         "width": atlas_w,
         "height": atlas_h,

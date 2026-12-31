@@ -61,7 +61,26 @@ export type VfxFlipbookArchetype =
   | 'vfx_meteor_impact'
   | 'vfx_dragon_beam'
   | 'vfx_arrow_barrage'
-  | 'vfx_hit_spark';
+  | 'vfx_hit_spark'
+  | 'vfx_auto_stab'
+  | 'vfx_auto_slash'
+  | 'vfx_auto_smash'
+  | 'vfx_auto_ranged'
+  | 'vfx_auto_magic_fire'
+  | 'vfx_auto_magic_water'
+  | 'vfx_auto_magic_nature';
+
+export const ALL_AUTO_ATTACK_FLIPBOOKS: readonly VfxFlipbookArchetype[] = Object.freeze([
+  'vfx_auto_stab',
+  'vfx_auto_slash',
+  'vfx_auto_smash',
+  'vfx_auto_ranged',
+  'vfx_auto_magic_fire',
+  'vfx_auto_magic_water',
+  'vfx_auto_magic_nature',
+]);
+
+const AUTO_ATTACK_FLIPBOOKS = new Set<VfxFlipbookArchetype>(ALL_AUTO_ATTACK_FLIPBOOKS);
 
 export const ALL_VFX_FLIPBOOKS: readonly VfxFlipbookArchetype[] = Object.freeze([
   'vfx_vine_eruption',
@@ -76,6 +95,7 @@ export const ALL_VFX_FLIPBOOKS: readonly VfxFlipbookArchetype[] = Object.freeze(
   'vfx_dragon_beam',
   'vfx_arrow_barrage',
   'vfx_hit_spark',
+  ...ALL_AUTO_ATTACK_FLIPBOOKS,
 ]);
 
 export type VfxTier = 1 | 2 | 3;
@@ -84,6 +104,7 @@ export const DOMAIN_DIM_COOLDOWN_SEC = 3.0;
 export const DOMAIN_DIM_DURATION_SEC = 0.12;
 export const IMPACT_FLASH_DURATION_SEC = 0.03;
 export const HEAVY_CRIT_DAMAGE_THRESHOLD = 800;
+export const BANNER_VFX_SCALE_MULTIPLIER = 0.65;
 
 export const VFX_FLIPBOOK_META: Readonly<
   Record<VfxFlipbookArchetype, { readonly frameCount: number; readonly fps: number }>
@@ -100,7 +121,37 @@ export const VFX_FLIPBOOK_META: Readonly<
   vfx_dragon_beam: { frameCount: 8, fps: 14 },
   vfx_arrow_barrage: { frameCount: 8, fps: 14 },
   vfx_hit_spark: { frameCount: 6, fps: 16 },
+  vfx_auto_stab: { frameCount: 6, fps: 16 },
+  vfx_auto_slash: { frameCount: 6, fps: 16 },
+  vfx_auto_smash: { frameCount: 6, fps: 16 },
+  vfx_auto_ranged: { frameCount: 6, fps: 16 },
+  vfx_auto_magic_fire: { frameCount: 6, fps: 16 },
+  vfx_auto_magic_water: { frameCount: 6, fps: 16 },
+  vfx_auto_magic_nature: { frameCount: 6, fps: 16 },
 });
+
+export function getAutoAttackFlipbookForStyle(
+  style?: CombatStyle | null,
+): VfxFlipbookArchetype {
+  switch (style) {
+    case 'stab':
+      return 'vfx_auto_stab';
+    case 'slash':
+      return 'vfx_auto_slash';
+    case 'smash':
+      return 'vfx_auto_smash';
+    case 'ranged':
+      return 'vfx_auto_ranged';
+    case 'magic_fire':
+      return 'vfx_auto_magic_fire';
+    case 'magic_water':
+      return 'vfx_auto_magic_water';
+    case 'magic_nature':
+      return 'vfx_auto_magic_nature';
+    default:
+      return 'vfx_auto_slash';
+  }
+}
 
 const BOLD_AOE_FLIPBOOKS = new Set<VfxFlipbookArchetype>([
   'vfx_crescent_slash',
@@ -111,25 +162,34 @@ const BOLD_AOE_FLIPBOOKS = new Set<VfxFlipbookArchetype>([
 
 /**
  * Computes crisp GL_NEAREST visual scale for each flipbook archetype:
- * - Tier 1 (vfx_hit_spark): 1.25x (1.5x on crit)
+ * - Tier 1 (vfx_hit_spark / vfx_auto_*): 1.25x (1.35x-1.5x on crit)
  * - Tier 2 core skills (entangle, toxic_pollen, quick_aid, etc.): 1.5x (1.65x on crit)
- * - Tier 3 AOE/ultimates & heavy rift/slash archetypes: 1.8x–2.0x
+ * - Tier 3 AOE/ultimates & heavy rift/slash archetypes: 1.8x-2.0x
+ * - Banner mode (~130px header backdrop): scaled by ~0.65x and clamped <= 1.25x
+ *   so effects stay punchy and readable without clipping or overflowing the header bar.
  */
 export function getFlipbookRenderScale(
   flipbook: VfxFlipbookArchetype,
   tier: VfxTier,
   isCrit = false,
+  bannerMode = false,
 ): number {
-  if (flipbook === 'vfx_hit_spark') {
-    return isCrit ? 1.5 : 1.25;
+  let base: number;
+  if (AUTO_ATTACK_FLIPBOOKS.has(flipbook)) {
+    base = isCrit ? 1.35 : 1.25;
+  } else if (flipbook === 'vfx_hit_spark') {
+    base = isCrit ? 1.5 : 1.25;
+  } else if (tier >= 3) {
+    base = isCrit ? 2.0 : 1.85;
+  } else if (BOLD_AOE_FLIPBOOKS.has(flipbook)) {
+    base = isCrit ? 1.95 : 1.8;
+  } else {
+    base = isCrit ? 1.65 : 1.5;
   }
-  if (tier >= 3) {
-    return isCrit ? 2.0 : 1.85;
+  if (!bannerMode) {
+    return base;
   }
-  if (BOLD_AOE_FLIPBOOKS.has(flipbook)) {
-    return isCrit ? 1.95 : 1.8;
-  }
-  return isCrit ? 1.65 : 1.5;
+  return Math.min(1.25, Number((base * BANNER_VFX_SCALE_MULTIPLIER).toFixed(3)));
 }
 
 export function getTravelBeamPalette(
@@ -415,60 +475,38 @@ export class AbilityVfxEngine {
     if (this.active.length > 28) {
       this.active.splice(0, this.active.length - 28);
     }
-    if (spec.tier === 3 || isHeavyCrit) {
-      this.tryTriggerDomainDim(spec.tier, isHeavyCrit);
-    }
-    if (
-      isHeavyCrit &&
-      !opts.isSecondary &&
-      !spec.selfTarget &&
-      spec.flipbook !== 'vfx_hit_spark'
-    ) {
-      const preferSlash =
-        spec.flipbook === 'vfx_lightning_rift' ||
-        opts.combatStyle === 'slash' ||
-        opts.combatStyle === 'smash' ||
-        opts.combatStyle === 'stab';
-      this.spawnCritFollowUp({
-        fromX: opts.fromX,
-        fromY: opts.fromY,
-        toX: targetX,
-        toY: targetY,
-        isAlly: opts.isAlly,
-        targetId: opts.targetId,
-        combatStyle: opts.combatStyle,
-        preferSlash,
-      });
+    if (spec.tier === 3) {
+      this.tryTriggerDomainDim(spec.tier, false);
     }
     return inst;
   }
 
   /**
-   * Layers a bold Tier 3 secondary burst (`vfx_lightning_rift` or `vfx_crescent_slash`)
-   * + cooldown-gated Domain Dimming whenever a heavy crit (isCrit or damage >= 800) lands.
+   * Spawns a compact 36x36 per-class auto-attack flipbook routed strictly by CombatStyle
+   * (stab, slash, smash, ranged, magic_fire, magic_water, magic_nature).
    */
-  public spawnCritFollowUp(opts: {
+  public spawnAutoAttack(opts: {
+    combatStyle?: CombatStyle | null;
     fromX: number;
     fromY: number;
     toX: number;
     toY: number;
     isAlly: boolean;
     targetId?: string;
-    combatStyle?: CombatStyle;
-    preferSlash?: boolean;
+    isCrit?: boolean;
   }): ActiveAbilityVfx {
-    const useSlash =
-      opts.preferSlash ??
-      (opts.combatStyle === 'slash' || opts.combatStyle === 'smash' || opts.combatStyle === 'stab');
-    const flipbook: VfxFlipbookArchetype = useSlash ? 'vfx_crescent_slash' : 'vfx_lightning_rift';
-    const spec = makeSpec(
-      useSlash ? 'slash_flurry' : 'sky_fall',
-      flipbook,
-      3,
-      useSlash ? [0.22, 0.76, 1.0] : [0.28, 0.80, 1.0],
-      [0.96, 0.99, 1.0],
-      0.92,
-    );
+    const flipbook = getAutoAttackFlipbookForStyle(opts.combatStyle);
+    const paletteByFlipbook: Record<string, readonly [readonly [number, number, number], readonly [number, number, number]]> = {
+      vfx_auto_stab: [[0.22, 0.74, 0.97], [0.73, 0.90, 0.99]],
+      vfx_auto_slash: [[0.98, 0.80, 0.08], [1.0, 0.94, 0.54]],
+      vfx_auto_smash: [[0.98, 0.45, 0.09], [1.0, 0.84, 0.67]],
+      vfx_auto_ranged: [[0.29, 0.87, 0.50], [0.99, 0.88, 0.28]],
+      vfx_auto_magic_fire: [[0.98, 0.45, 0.09], [0.99, 0.88, 0.28]],
+      vfx_auto_magic_water: [[0.22, 0.74, 0.97], [0.65, 0.95, 0.99]],
+      vfx_auto_magic_nature: [[0.13, 0.77, 0.37], [0.64, 0.90, 0.21]],
+    };
+    const [primary, secondary] = paletteByFlipbook[flipbook] ?? paletteByFlipbook.vfx_auto_slash;
+    const spec = makeSpec('slash_flurry', flipbook, 1, primary, secondary, 0.42);
     const inst: ActiveAbilityVfx = {
       id: this.nextId++,
       spec,
@@ -478,9 +516,8 @@ export class AbilityVfxEngine {
       toY: Math.round(opts.toY),
       isAlly: opts.isAlly,
       targetId: opts.targetId,
-      isCrit: true,
-      combatStyle: opts.combatStyle,
-      isSecondary: true,
+      isCrit: Boolean(opts.isCrit),
+      combatStyle: opts.combatStyle ?? 'slash',
       life: 0,
       impactFired: true,
     };
@@ -488,7 +525,6 @@ export class AbilityVfxEngine {
     if (this.active.length > 28) {
       this.active.splice(0, this.active.length - 28);
     }
-    this.tryTriggerDomainDim(3, true);
     return inst;
   }
 
@@ -595,7 +631,13 @@ export class AbilityVfxEngine {
     shakeY: number,
   ): void {
     for (const fx of this.active) {
-      if (fx.spec.flipbook === 'vfx_hit_spark' || fx.isSecondary) continue;
+      if (
+        fx.spec.flipbook === 'vfx_hit_spark' ||
+        AUTO_ATTACK_FLIPBOOKS.has(fx.spec.flipbook) ||
+        fx.isSecondary
+      ) {
+        continue;
+      }
       const p = Math.min(1, Math.max(0, fx.life / fx.spec.duration));
       const [pr, pg, pb] = fx.spec.primary;
       const [sr, sg, sb] = fx.spec.secondary;
@@ -713,15 +755,18 @@ export class AbilityVfxEngine {
     vfxAtlas: LoadedAtlas,
     shakeX: number,
     shakeY: number,
+    bannerMode = false,
   ): void {
     const frames = vfxAtlas.manifest.frames;
     for (const fx of this.active) {
       const p = Math.min(1, Math.max(0, fx.life / fx.spec.duration));
       const isSpark = fx.spec.flipbook === 'vfx_hit_spark';
+      const isAuto = AUTO_ATTACK_FLIPBOOKS.has(fx.spec.flipbook);
+      const isCompact = isSpark || isAuto;
 
-      // Stage 2 window: 12%–95% for full abilities, 0%–100% for hit sparks / secondary crit bursts
-      const startP = isSpark || fx.isSecondary ? 0.0 : 0.12;
-      const endP = isSpark ? 1.0 : 0.95;
+      // Stage 2 window: 12%-95% for full abilities, 0%-100% for hit sparks & auto-attacks
+      const startP = isCompact || fx.isSecondary ? 0.0 : 0.12;
+      const endP = isCompact ? 1.0 : 0.95;
       if (p < startP || p > endP) continue;
 
       const localP = (p - startP) / (endP - startP);
@@ -742,8 +787,16 @@ export class AbilityVfxEngine {
       const drawY = Math.round((isBeam ? fx.fromY - 24 : fx.toY) + shakeY);
       const flipX =
         fx.toX < fx.fromX &&
-        (isBeam || fx.spec.flipbook === 'vfx_crescent_slash' || fx.spec.flipbook === 'vfx_arrow_barrage');
-      const scale = getFlipbookRenderScale(fx.spec.flipbook, fx.spec.tier, Boolean(fx.isCrit));
+        (isBeam ||
+          isAuto ||
+          fx.spec.flipbook === 'vfx_crescent_slash' ||
+          fx.spec.flipbook === 'vfx_arrow_barrage');
+      const scale = getFlipbookRenderScale(
+        fx.spec.flipbook,
+        fx.spec.tier,
+        Boolean(fx.isCrit),
+        bannerMode,
+      );
 
       // Pass 1: Alpha-blended dark-outlined flipbook sprite (crisp GL_NEAREST silhouette on all backgrounds)
       batcher.drawSprite({
@@ -772,7 +825,7 @@ export class AbilityVfxEngine {
         r: 0.68 + pr * 0.32,
         g: 0.68 + pg * 0.32,
         b: 0.68 + pb * 0.32,
-        a: isSpark ? 0.52 : fx.isCrit ? 0.45 : 0.38,
+        a: isCompact ? 0.48 : fx.isCrit ? 0.45 : 0.38,
         additive: true,
       });
     }

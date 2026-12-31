@@ -1,12 +1,12 @@
 {
   "id": "vfx-flipbooks",
-  "version": 1,
+  "version": 2,
   "image": "vfx-flipbooks.webp",
   "width": 1024,
-  "height": 768,
+  "height": 832,
   "logicalWidth": 480,
   "logicalHeight": 270,
-  "archetypeCount": 12,
+  "archetypeCount": 19,
   "archetypes": {
     "vfx_vine_eruption": {
       "frames": 8,
@@ -89,6 +89,55 @@
       "frames": 6,
       "w": 40,
       "h": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_stab": {
+      "frames": 6,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_slash": {
+      "frames": 6,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_smash": {
+      "frames": 6,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_auto_ranged": {
+      "frames": 6,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_magic_fire": {
+      "frames": 6,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_magic_water": {
+      "frames": 6,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_magic_nature": {
+      "frames": 6,
+      "w": 36,
+      "h": 36,
       "anchorX": 0.5,
       "anchorY": 0.5
     }
@@ -862,9 +911,345 @@
       "anchorX": 0.5,
       "anchorY": 0.5
     },
+    "vfx_auto_stab_0": {
+      "x": 86,
+      "y": 698,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_stab_1": {
+      "x": 124,
+      "y": 698,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_stab_2": {
+      "x": 162,
+      "y": 698,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_stab_3": {
+      "x": 200,
+      "y": 698,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_stab_4": {
+      "x": 238,
+      "y": 698,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_stab_5": {
+      "x": 276,
+      "y": 698,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_slash_0": {
+      "x": 314,
+      "y": 698,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_slash_1": {
+      "x": 352,
+      "y": 698,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_slash_2": {
+      "x": 390,
+      "y": 698,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_slash_3": {
+      "x": 428,
+      "y": 698,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_slash_4": {
+      "x": 466,
+      "y": 698,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_slash_5": {
+      "x": 504,
+      "y": 698,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_smash_0": {
+      "x": 542,
+      "y": 698,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_auto_smash_1": {
+      "x": 580,
+      "y": 698,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_auto_smash_2": {
+      "x": 618,
+      "y": 698,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_auto_smash_3": {
+      "x": 656,
+      "y": 698,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_auto_smash_4": {
+      "x": 694,
+      "y": 698,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_auto_smash_5": {
+      "x": 732,
+      "y": 698,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.62
+    },
+    "vfx_auto_ranged_0": {
+      "x": 770,
+      "y": 698,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_ranged_1": {
+      "x": 808,
+      "y": 698,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_ranged_2": {
+      "x": 846,
+      "y": 698,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_ranged_3": {
+      "x": 884,
+      "y": 698,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_ranged_4": {
+      "x": 922,
+      "y": 698,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_ranged_5": {
+      "x": 960,
+      "y": 698,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_magic_fire_0": {
+      "x": 2,
+      "y": 740,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_magic_fire_1": {
+      "x": 40,
+      "y": 740,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_magic_fire_2": {
+      "x": 78,
+      "y": 740,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_magic_fire_3": {
+      "x": 116,
+      "y": 740,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_magic_fire_4": {
+      "x": 154,
+      "y": 740,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_magic_fire_5": {
+      "x": 192,
+      "y": 740,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_magic_water_0": {
+      "x": 230,
+      "y": 740,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_magic_water_1": {
+      "x": 268,
+      "y": 740,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_magic_water_2": {
+      "x": 306,
+      "y": 740,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_magic_water_3": {
+      "x": 344,
+      "y": 740,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_magic_water_4": {
+      "x": 382,
+      "y": 740,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_magic_water_5": {
+      "x": 420,
+      "y": 740,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_magic_nature_0": {
+      "x": 458,
+      "y": 740,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_magic_nature_1": {
+      "x": 496,
+      "y": 740,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_magic_nature_2": {
+      "x": 534,
+      "y": 740,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_magic_nature_3": {
+      "x": 572,
+      "y": 740,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_magic_nature_4": {
+      "x": 610,
+      "y": 740,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_auto_magic_nature_5": {
+      "x": 648,
+      "y": 740,
+      "w": 36,
+      "h": 36,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
     "white_px": {
       "x": 1016,
-      "y": 760,
+      "y": 824,
       "w": 4,
       "h": 4,
       "anchorX": 0.0,

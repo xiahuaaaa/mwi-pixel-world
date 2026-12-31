@@ -2,7 +2,7 @@
 // @name         MWI · Bifrost
 // @name:zh-CN   MWI · Bifrost（彩虹桥 · 像素世界）
 // @namespace    https://milkywayidle.com/mwi-bifrost
-// @version      0.13.3
+// @version      0.14.0
 // @description  Hi-Bit WebGL2 live pixel world for Milky Way Idle — 1:1 real-time mirror of all 13 skills, combat, labyrinth & 8-layer paper-doll gear. Zero UI skinning, strictly read-only (0 ws.send).
 // @description:zh-CN 银河奶牛放置（Milky Way Idle）高精像素世界插件（MWI · Hugunn 姐妹套件）——WebGL2 原生渲染，1:1 实时同步全部 13 项技能、战斗、迷宫与 8 层纸娃娃装备，零侵入原生 UI，严格只读安全（0 ws.send）。
 // @author       adudu
@@ -828,14 +828,17 @@
   function classifyCombatStyle(weaponOrAbility) {
     if (!weaponOrAbility) return "slash";
     const s = weaponOrAbility.toLowerCase();
-    if (/(?:nature[_ ]?staff|entangle|vine|thorn|heal|缠绕|自然|治疗|荆棘)/.test(s)) {
+    if (/(?:nature[_ ]?(?:staff|wand)|verdant|druid|entangle|vine|thorn|heal|缠绕|自然|治疗|荆棘)/.test(s)) {
       return "magic_nature";
     }
-    if (/(?:water[_ ]?staff|frost|ice|aqua|水杖|冰杖|水击|冰箭)/.test(s)) {
+    if (/(?:water[_ ]?(?:staff|wand)|frost|glacial|ice|aqua|水杖|冰杖|水击|冰箭)/.test(s)) {
       return "magic_water";
     }
-    if (/(?:fire[_ ]?staff|flame|pyro|fireball|meteor|火杖|火球|烈焰|流星)/.test(s)) {
+    if (/(?:fire[_ ]?(?:staff|wand)|blazing|infernal|flame|pyro|fireball|meteor|火杖|火球|烈焰|流星)/.test(s)) {
       return "magic_fire";
+    }
+    if (/(?:staff|wand|scepter|法杖|魔杖)/.test(s)) {
+      return "magic_nature";
     }
     if (/(?:bow|crossbow|arrow|bolt|ranged|shot|弓|弩|箭|远程)/.test(s)) {
       return "ranged";
@@ -3170,7 +3173,7 @@
   var ATLAS_SCHEMA_VERSIONS = Object.freeze({
     "boss-arena": 2,
     monsters: 2,
-    "vfx-flipbooks": 1,
+    "vfx-flipbooks": 2,
     "hero-paperdoll": 1,
     "arcane-sanctuary": 3,
     "indoor-workshop": 4,
@@ -3184,7 +3187,14 @@
       "vfx_toxic_bloom_0",
       "vfx_crescent_slash_0",
       "vfx_heal_pillar_0",
-      "vfx_hit_spark_0"
+      "vfx_hit_spark_0",
+      "vfx_auto_stab_0",
+      "vfx_auto_slash_0",
+      "vfx_auto_smash_0",
+      "vfx_auto_ranged_0",
+      "vfx_auto_magic_fire_0",
+      "vfx_auto_magic_water_0",
+      "vfx_auto_magic_nature_0"
     ]),
     "hero-paperdoll": Object.freeze([
       "hero_base_f0",
@@ -6353,6 +6363,16 @@ void main() {
     "heal_aura",
     "curse_mark"
   ]);
+  var ALL_AUTO_ATTACK_FLIPBOOKS = Object.freeze([
+    "vfx_auto_stab",
+    "vfx_auto_slash",
+    "vfx_auto_smash",
+    "vfx_auto_ranged",
+    "vfx_auto_magic_fire",
+    "vfx_auto_magic_water",
+    "vfx_auto_magic_nature"
+  ]);
+  var AUTO_ATTACK_FLIPBOOKS = new Set(ALL_AUTO_ATTACK_FLIPBOOKS);
   var ALL_VFX_FLIPBOOKS = Object.freeze([
     "vfx_vine_eruption",
     "vfx_toxic_bloom",
@@ -6365,12 +6385,14 @@ void main() {
     "vfx_meteor_impact",
     "vfx_dragon_beam",
     "vfx_arrow_barrage",
-    "vfx_hit_spark"
+    "vfx_hit_spark",
+    ...ALL_AUTO_ATTACK_FLIPBOOKS
   ]);
   var DOMAIN_DIM_COOLDOWN_SEC = 3;
   var DOMAIN_DIM_DURATION_SEC = 0.12;
   var IMPACT_FLASH_DURATION_SEC = 0.03;
   var HEAVY_CRIT_DAMAGE_THRESHOLD = 800;
+  var BANNER_VFX_SCALE_MULTIPLIER = 0.65;
   var VFX_FLIPBOOK_META = Object.freeze({
     vfx_vine_eruption: { frameCount: 8, fps: 12 },
     vfx_toxic_bloom: { frameCount: 8, fps: 12 },
@@ -6383,25 +6405,59 @@ void main() {
     vfx_meteor_impact: { frameCount: 8, fps: 12 },
     vfx_dragon_beam: { frameCount: 8, fps: 14 },
     vfx_arrow_barrage: { frameCount: 8, fps: 14 },
-    vfx_hit_spark: { frameCount: 6, fps: 16 }
+    vfx_hit_spark: { frameCount: 6, fps: 16 },
+    vfx_auto_stab: { frameCount: 6, fps: 16 },
+    vfx_auto_slash: { frameCount: 6, fps: 16 },
+    vfx_auto_smash: { frameCount: 6, fps: 16 },
+    vfx_auto_ranged: { frameCount: 6, fps: 16 },
+    vfx_auto_magic_fire: { frameCount: 6, fps: 16 },
+    vfx_auto_magic_water: { frameCount: 6, fps: 16 },
+    vfx_auto_magic_nature: { frameCount: 6, fps: 16 }
   });
+  function getAutoAttackFlipbookForStyle(style) {
+    switch (style) {
+      case "stab":
+        return "vfx_auto_stab";
+      case "slash":
+        return "vfx_auto_slash";
+      case "smash":
+        return "vfx_auto_smash";
+      case "ranged":
+        return "vfx_auto_ranged";
+      case "magic_fire":
+        return "vfx_auto_magic_fire";
+      case "magic_water":
+        return "vfx_auto_magic_water";
+      case "magic_nature":
+        return "vfx_auto_magic_nature";
+      default:
+        return "vfx_auto_slash";
+    }
+  }
+  __name(getAutoAttackFlipbookForStyle, "getAutoAttackFlipbookForStyle");
   var BOLD_AOE_FLIPBOOKS = /* @__PURE__ */ new Set([
     "vfx_crescent_slash",
     "vfx_void_vortex",
     "vfx_meteor_impact",
     "vfx_lightning_rift"
   ]);
-  function getFlipbookRenderScale(flipbook, tier, isCrit = false) {
-    if (flipbook === "vfx_hit_spark") {
-      return isCrit ? 1.5 : 1.25;
+  function getFlipbookRenderScale(flipbook, tier, isCrit = false, bannerMode = false) {
+    let base;
+    if (AUTO_ATTACK_FLIPBOOKS.has(flipbook)) {
+      base = isCrit ? 1.35 : 1.25;
+    } else if (flipbook === "vfx_hit_spark") {
+      base = isCrit ? 1.5 : 1.25;
+    } else if (tier >= 3) {
+      base = isCrit ? 2 : 1.85;
+    } else if (BOLD_AOE_FLIPBOOKS.has(flipbook)) {
+      base = isCrit ? 1.95 : 1.8;
+    } else {
+      base = isCrit ? 1.65 : 1.5;
     }
-    if (tier >= 3) {
-      return isCrit ? 2 : 1.85;
+    if (!bannerMode) {
+      return base;
     }
-    if (BOLD_AOE_FLIPBOOKS.has(flipbook)) {
-      return isCrit ? 1.95 : 1.8;
-    }
-    return isCrit ? 1.65 : 1.5;
+    return Math.min(1.25, Number((base * BANNER_VFX_SCALE_MULTIPLIER).toFixed(3)));
   }
   __name(getFlipbookRenderScale, "getFlipbookRenderScale");
   function getTravelBeamPalette(combatStyle, fallbackSpec) {
@@ -6611,39 +6667,28 @@ void main() {
       if (this.active.length > 28) {
         this.active.splice(0, this.active.length - 28);
       }
-      if (spec.tier === 3 || isHeavyCrit) {
-        this.tryTriggerDomainDim(spec.tier, isHeavyCrit);
-      }
-      if (isHeavyCrit && !opts.isSecondary && !spec.selfTarget && spec.flipbook !== "vfx_hit_spark") {
-        const preferSlash = spec.flipbook === "vfx_lightning_rift" || opts.combatStyle === "slash" || opts.combatStyle === "smash" || opts.combatStyle === "stab";
-        this.spawnCritFollowUp({
-          fromX: opts.fromX,
-          fromY: opts.fromY,
-          toX: targetX,
-          toY: targetY,
-          isAlly: opts.isAlly,
-          targetId: opts.targetId,
-          combatStyle: opts.combatStyle,
-          preferSlash
-        });
+      if (spec.tier === 3) {
+        this.tryTriggerDomainDim(spec.tier, false);
       }
       return inst;
     }
     /**
-     * Layers a bold Tier 3 secondary burst (`vfx_lightning_rift` or `vfx_crescent_slash`)
-     * + cooldown-gated Domain Dimming whenever a heavy crit (isCrit or damage >= 800) lands.
+     * Spawns a compact 36x36 per-class auto-attack flipbook routed strictly by CombatStyle
+     * (stab, slash, smash, ranged, magic_fire, magic_water, magic_nature).
      */
-    spawnCritFollowUp(opts) {
-      const useSlash = opts.preferSlash ?? (opts.combatStyle === "slash" || opts.combatStyle === "smash" || opts.combatStyle === "stab");
-      const flipbook = useSlash ? "vfx_crescent_slash" : "vfx_lightning_rift";
-      const spec = makeSpec(
-        useSlash ? "slash_flurry" : "sky_fall",
-        flipbook,
-        3,
-        useSlash ? [0.22, 0.76, 1] : [0.28, 0.8, 1],
-        [0.96, 0.99, 1],
-        0.92
-      );
+    spawnAutoAttack(opts) {
+      const flipbook = getAutoAttackFlipbookForStyle(opts.combatStyle);
+      const paletteByFlipbook = {
+        vfx_auto_stab: [[0.22, 0.74, 0.97], [0.73, 0.9, 0.99]],
+        vfx_auto_slash: [[0.98, 0.8, 0.08], [1, 0.94, 0.54]],
+        vfx_auto_smash: [[0.98, 0.45, 0.09], [1, 0.84, 0.67]],
+        vfx_auto_ranged: [[0.29, 0.87, 0.5], [0.99, 0.88, 0.28]],
+        vfx_auto_magic_fire: [[0.98, 0.45, 0.09], [0.99, 0.88, 0.28]],
+        vfx_auto_magic_water: [[0.22, 0.74, 0.97], [0.65, 0.95, 0.99]],
+        vfx_auto_magic_nature: [[0.13, 0.77, 0.37], [0.64, 0.9, 0.21]]
+      };
+      const [primary, secondary] = paletteByFlipbook[flipbook] ?? paletteByFlipbook.vfx_auto_slash;
+      const spec = makeSpec("slash_flurry", flipbook, 1, primary, secondary, 0.42);
       const inst = {
         id: this.nextId++,
         spec,
@@ -6653,9 +6698,8 @@ void main() {
         toY: Math.round(opts.toY),
         isAlly: opts.isAlly,
         targetId: opts.targetId,
-        isCrit: true,
-        combatStyle: opts.combatStyle,
-        isSecondary: true,
+        isCrit: Boolean(opts.isCrit),
+        combatStyle: opts.combatStyle ?? "slash",
         life: 0,
         impactFired: true
       };
@@ -6663,7 +6707,6 @@ void main() {
       if (this.active.length > 28) {
         this.active.splice(0, this.active.length - 28);
       }
-      this.tryTriggerDomainDim(3, true);
       return inst;
     }
     spawnHitSpark(x, y, isAlly = true, isCrit = false) {
@@ -6756,7 +6799,9 @@ void main() {
      */
     renderStageChargeAndAftermath(batcher, shakeX, shakeY) {
       for (const fx of this.active) {
-        if (fx.spec.flipbook === "vfx_hit_spark" || fx.isSecondary) continue;
+        if (fx.spec.flipbook === "vfx_hit_spark" || AUTO_ATTACK_FLIPBOOKS.has(fx.spec.flipbook) || fx.isSecondary) {
+          continue;
+        }
         const p = Math.min(1, Math.max(0, fx.life / fx.spec.duration));
         const [pr, pg, pb] = fx.spec.primary;
         const [sr, sg, sb] = fx.spec.secondary;
@@ -6849,13 +6894,15 @@ void main() {
      *   - Pass 2 (Additive blend): luminous core echo for punch
      * Must be called while the `vfx-flipbooks` atlas is bound on `batcher`.
      */
-    renderFlipbooks(batcher, vfxAtlas, shakeX, shakeY) {
+    renderFlipbooks(batcher, vfxAtlas, shakeX, shakeY, bannerMode = false) {
       const frames = vfxAtlas.manifest.frames;
       for (const fx of this.active) {
         const p = Math.min(1, Math.max(0, fx.life / fx.spec.duration));
         const isSpark = fx.spec.flipbook === "vfx_hit_spark";
-        const startP = isSpark || fx.isSecondary ? 0 : 0.12;
-        const endP = isSpark ? 1 : 0.95;
+        const isAuto = AUTO_ATTACK_FLIPBOOKS.has(fx.spec.flipbook);
+        const isCompact = isSpark || isAuto;
+        const startP = isCompact || fx.isSecondary ? 0 : 0.12;
+        const endP = isCompact ? 1 : 0.95;
         if (p < startP || p > endP) continue;
         const localP = (p - startP) / (endP - startP);
         const curvedP = localP < 0.65 ? Math.pow(localP / 0.65, 0.85) * 0.62 : 0.62 + (localP - 0.65) / 0.35 * 0.38;
@@ -6868,8 +6915,13 @@ void main() {
         const isBeam = fx.spec.flipbook === "vfx_dragon_beam";
         const drawX = Math.round((isBeam ? fx.fromX + (fx.toX >= fx.fromX ? 12 : -12) : fx.toX) + shakeX);
         const drawY = Math.round((isBeam ? fx.fromY - 24 : fx.toY) + shakeY);
-        const flipX = fx.toX < fx.fromX && (isBeam || fx.spec.flipbook === "vfx_crescent_slash" || fx.spec.flipbook === "vfx_arrow_barrage");
-        const scale = getFlipbookRenderScale(fx.spec.flipbook, fx.spec.tier, Boolean(fx.isCrit));
+        const flipX = fx.toX < fx.fromX && (isBeam || isAuto || fx.spec.flipbook === "vfx_crescent_slash" || fx.spec.flipbook === "vfx_arrow_barrage");
+        const scale = getFlipbookRenderScale(
+          fx.spec.flipbook,
+          fx.spec.tier,
+          Boolean(fx.isCrit),
+          bannerMode
+        );
         batcher.drawSprite({
           frame: frameName,
           x: drawX,
@@ -6894,7 +6946,7 @@ void main() {
           r: 0.68 + pr * 0.32,
           g: 0.68 + pg * 0.32,
           b: 0.68 + pb * 0.32,
-          a: isSpark ? 0.52 : fx.isCrit ? 0.45 : 0.38,
+          a: isCompact ? 0.48 : fx.isCrit ? 0.45 : 0.38,
           additive: true
         });
       }
@@ -6908,6 +6960,8 @@ void main() {
   };
 
   // src/scenes/boss-arena.ts
+  var CRIT_BADGE_COLOR = Object.freeze([0.98, 0.8, 0.08]);
+  var CRIT_DIGITS_COLOR = Object.freeze([1, 0.98, 0.92]);
   function getHeroSpritePrefixForStyle(style) {
     switch (style) {
       case "magic_fire":
@@ -7180,6 +7234,7 @@ void main() {
     actorAnims = /* @__PURE__ */ new Map();
     abilityVfx = new AbilityVfxEngine();
     lastExclusionBoxes = [];
+    lastPlayerStyle = "slash";
     arenaCenterX = 240;
     arenaCenterY = 178;
     playerBaseX = 154;
@@ -7261,6 +7316,7 @@ void main() {
       }
       const allies = combat.allies;
       const enemies = combat.enemies;
+      this.lastPlayerStyle = allies[0]?.combatStyle ?? classifyCombatStyle(combat.equipment.weaponHrid);
       const allySlots = computeFormationSlots(Math.max(1, allies.length), "ally");
       const enemySlots = computeFormationSlots(Math.max(1, enemies.length), "enemy");
       this.lastExclusionBoxes = allies.length > 0 || enemies.length > 0 ? buildActorUiExclusionBoxes(
@@ -7361,7 +7417,14 @@ void main() {
             combatStyle: ev.combatStyle
           });
         } else {
-          this.spawnStyleAutoVisual(ev.combatStyle, fromSlot, toSlot);
+          this.spawnStyleAutoVisual(
+            ev.combatStyle,
+            fromSlot,
+            toSlot,
+            ev.isAlly,
+            targetId,
+            Boolean(ev.isCrit)
+          );
         }
       }
       if (kind === "damage" || kind === "crit" || kind === void 0) {
@@ -7372,25 +7435,25 @@ void main() {
           targetAnim.recoilTimer = 0.04;
         }
         const isHeavyHit = Boolean(ev.isCrit || ev.amount >= HEAVY_CRIT_DAMAGE_THRESHOLD);
-        this.abilityVfx.spawnHitSpark(toSlot.x, toSlot.y - 22, ev.isAlly, isHeavyHit);
+        if (isAutoAttackName(ev.abilityName)) {
+          this.abilityVfx.spawnAutoAttack({
+            combatStyle: ev.combatStyle,
+            fromX: fromSlot.x,
+            fromY: fromSlot.y,
+            toX: toSlot.x,
+            toY: toSlot.y - 22,
+            isAlly: ev.isAlly,
+            targetId,
+            isCrit: Boolean(ev.isCrit)
+          });
+        } else {
+          this.abilityVfx.spawnHitSpark(toSlot.x, toSlot.y - 22, ev.isAlly, isHeavyHit);
+        }
         if (isHeavyHit) {
-          if (kind === "damage" || kind === "crit") {
-            this.abilityVfx.spawnCritFollowUp({
-              fromX: fromSlot.x,
-              fromY: fromSlot.y,
-              toX: toSlot.x,
-              toY: toSlot.y,
-              isAlly: ev.isAlly,
-              targetId,
-              combatStyle: ev.combatStyle
-            });
-          } else {
-            this.abilityVfx.tryTriggerDomainDim(3, true);
-          }
           this.hitstopFrames = Math.max(this.hitstopFrames, 2);
-          this.shakeTimer = Math.max(this.shakeTimer, 0.18);
+          this.shakeTimer = Math.max(this.shakeTimer, 0.16);
           this.shakeIntensity = Math.max(this.shakeIntensity, 2);
-          this.hitFlash = Math.max(this.hitFlash, 0.85);
+          this.hitFlash = Math.max(this.hitFlash, 0.72);
           this.spawnSparks(toSlot.x, toSlot.y - 24, 10, "spark_gold");
         } else if (kind === "damage") {
           this.shakeTimer = Math.max(this.shakeTimer, 0.08);
@@ -7399,15 +7462,18 @@ void main() {
         }
       }
       if (ev.amount > 0) {
+        const isCrit = Boolean(ev.isCrit);
         this.pushFloatingDamage({
-          text: ev.isCrit ? `CRIT ${Math.round(ev.amount)}!` : `-${Math.round(ev.amount)}`,
+          text: isCrit ? `CRIT ${Math.round(ev.amount)}!` : `-${Math.round(ev.amount)}`,
           preferX: 238,
           preferY: 88,
-          r: ev.isCrit ? 1 : ev.isAlly ? 0.96 : 1,
-          g: ev.isCrit ? 0.86 : ev.isAlly ? 0.98 : 0.42,
-          b: ev.isCrit ? 0.32 : ev.isAlly ? 0.92 : 0.48,
-          scale: 1,
-          maxLife: 1
+          r: isCrit ? CRIT_DIGITS_COLOR[0] : ev.isAlly ? 0.96 : 1,
+          g: isCrit ? CRIT_DIGITS_COLOR[1] : ev.isAlly ? 0.98 : 0.42,
+          b: isCrit ? CRIT_DIGITS_COLOR[2] : ev.isAlly ? 0.92 : 0.48,
+          scale: isCrit ? 1.25 : 1,
+          maxLife: isCrit ? 1.08 : 1,
+          isCrit,
+          badgeColor: isCrit ? CRIT_BADGE_COLOR : void 0
         });
       }
     }
@@ -7424,13 +7490,15 @@ void main() {
         text: opts.text,
         x: pos.x,
         y: pos.y,
-        vy: -14,
+        vy: opts.isCrit ? -17 : -14,
         life: 0,
         maxLife: opts.maxLife,
         r: opts.r,
         g: opts.g,
         b: opts.b,
-        scale: opts.scale
+        scale: opts.scale,
+        isCrit: opts.isCrit,
+        badgeColor: opts.badgeColor
       });
       if (this.floatingNumbers.length > 16) {
         this.floatingNumbers.splice(0, this.floatingNumbers.length - 16);
@@ -7449,10 +7517,20 @@ void main() {
           combatStyle: actor.combatStyle
         });
       } else {
-        this.spawnStyleAutoVisual(actor.combatStyle, from, to);
+        this.spawnStyleAutoVisual(actor.combatStyle, from, to, actor.isAlly, targetId);
       }
     }
-    spawnStyleAutoVisual(style, from, to) {
+    spawnStyleAutoVisual(style, from, to, isAlly = true, targetId, isCrit = false) {
+      this.abilityVfx.spawnAutoAttack({
+        combatStyle: style,
+        fromX: from.x,
+        fromY: from.y,
+        toX: to.x,
+        toY: to.y - 22,
+        isAlly,
+        targetId,
+        isCrit
+      });
       if (style === "ranged" || style === "magic_fire" || style === "magic_water" || style === "magic_nature") {
         const [r, g, b] = getStyleProjectileColor(style);
         this.projectiles.push({
@@ -7474,13 +7552,10 @@ void main() {
         this.shakeTimer = Math.max(this.shakeTimer, 0.14);
         this.shakeIntensity = Math.max(this.shakeIntensity, 2);
         this.spawnSparks(to.x - 8, to.y - 12, 8, "spark_gold");
-        this.abilityVfx.spawnHitSpark(to.x - 6, to.y - 18, true);
       } else if (style === "stab") {
         this.spawnSparks(to.x - 10, to.y - 22, 6, "spark_cyan");
-        this.abilityVfx.spawnHitSpark(to.x - 8, to.y - 22, true);
       } else {
         this.spawnSparks(to.x - 10, to.y - 22, 7, "spark_gold");
-        this.abilityVfx.spawnHitSpark(to.x - 8, to.y - 22, true);
       }
     }
     applyCombatEvent(ev) {
@@ -7495,23 +7570,20 @@ void main() {
           this.hitstopFrames = 3;
           this.shakeTimer = 0.22;
           this.shakeIntensity = 3;
-          this.hitFlash = 1;
-          this.abilityVfx.spawn({
-            abilityName: ev.isCrit ? "cleave" : "smite",
-            fromX: this.playerBaseX,
-            fromY: this.playerBaseY,
-            toX: this.bossBaseX - 10,
-            toY: this.bossBaseY - 12,
-            isAlly: true,
-            isCrit: ev.isCrit,
-            amount: ev.amount,
-            combatStyle: "slash"
-          });
+          this.hitFlash = 0.85;
         } else {
           this.shakeTimer = 0.1;
           this.shakeIntensity = 1;
-          this.abilityVfx.spawnHitSpark(this.bossBaseX - 14, this.bossBaseY - 28, true);
         }
+        this.abilityVfx.spawnAutoAttack({
+          combatStyle: this.lastPlayerStyle,
+          fromX: this.playerBaseX,
+          fromY: this.playerBaseY,
+          toX: this.bossBaseX - 14,
+          toY: this.bossBaseY - 26,
+          isAlly: true,
+          isCrit: ev.isCrit
+        });
         this.spawnSparks(
           this.bossBaseX - 18,
           this.bossBaseY - 32,
@@ -7522,11 +7594,13 @@ void main() {
           text,
           preferX: this.lastExclusionBoxes.length > 0 ? 238 : this.bossBaseX - 18,
           preferY: this.lastExclusionBoxes.length > 0 ? 74 : this.bossBaseY - 78,
-          r: ev.isCrit ? 1 : 0.96,
-          g: ev.isCrit ? 0.86 : 0.96,
-          b: ev.isCrit ? 0.32 : 1,
-          scale: 1,
-          maxLife: 1.05
+          r: ev.isCrit ? CRIT_DIGITS_COLOR[0] : 0.96,
+          g: ev.isCrit ? CRIT_DIGITS_COLOR[1] : 0.96,
+          b: ev.isCrit ? CRIT_DIGITS_COLOR[2] : 1,
+          scale: ev.isCrit ? 1.25 : 1,
+          maxLife: ev.isCrit ? 1.1 : 1.05,
+          isCrit: ev.isCrit,
+          badgeColor: ev.isCrit ? CRIT_BADGE_COLOR : void 0
         });
       } else {
         this.bossRoarTimer = 0.6;
@@ -7633,7 +7707,6 @@ void main() {
         p.life += dt;
         if (p.life >= p.maxLife) {
           this.spawnSparks(p.toX, p.toY, 5, "spark_cyan");
-          this.abilityVfx.spawnHitSpark(p.toX, p.toY, true);
           this.projectiles.splice(i, 1);
         }
       }
@@ -8078,10 +8151,11 @@ void main() {
       this.drawAmbientParticles(batcher, biome, t, shakeX, shakeY);
       batcher.flushAlpha();
       batcher.flushAdditive();
+      const bannerMode = Boolean(options?.bannerMode);
       const vfxBinding = extras?.get("vfx-flipbooks") ?? null;
       if (vfxBinding && this.abilityVfx.getActiveCount() > 0) {
         batcher.bindAtlas(vfxBinding.atlas, vfxBinding.texture);
-        this.abilityVfx.renderFlipbooks(batcher, vfxBinding.atlas, shakeX, shakeY);
+        this.abilityVfx.renderFlipbooks(batcher, vfxBinding.atlas, shakeX, shakeY, bannerMode);
         batcher.flushAlpha();
         batcher.flushAdditive();
         if (primaryAtlas) {
@@ -8091,8 +8165,7 @@ void main() {
       this.drawFloatingDamageNumbers(batcher, shakeX, shakeY);
       batcher.flushAlpha();
       const primaryStyle = allies[0]?.combatStyle ?? "slash";
-      const isPrimaryMelee = primaryStyle === "slash" || primaryStyle === "smash" || primaryStyle === "stab";
-      if (this.playerAttackTimer > 0.08 && isPrimaryMelee) {
+      if (!vfxBinding && this.playerAttackTimer > 0.08 && primaryStyle === "slash") {
         batcher.drawSprite({
           frame: this.playerAttackTimer > 0.22 ? "slash_arc_0" : "slash_arc_1",
           x: primaryAllyPos.x + 36 + shakeX,
@@ -8414,24 +8487,27 @@ void main() {
     drawFloatingDamageNumbers(batcher, shakeX, shakeY) {
       for (const f of this.floatingNumbers) {
         const alpha = Math.min(1, Math.max(0, 1 - Math.pow(f.life / f.maxLife, 2)));
-        const step = 6 * f.scale;
+        const drawScale = f.isCrit && f.life < 0.14 ? Number((f.scale * (1.18 - f.life / 0.14 * 0.18)).toFixed(3)) : f.scale;
+        const step = 6 * drawScale;
         let cursorX = Math.round(f.x - f.text.length * step / 2) + shakeX;
         const py = Math.round(f.y) + shakeY;
+        const badgeCol = f.badgeColor ?? CRIT_BADGE_COLOR;
         for (let i = 0; i < f.text.length; i++) {
           const ch = f.text[i];
           if (ch === " ") {
-            cursorX += 4 * f.scale;
+            cursorX += 4 * drawScale;
             continue;
           }
+          const isCritBadgeGlyph = Boolean(f.isCrit) && (ch === "C" || ch === "R" || ch === "I" || ch === "T" || ch === "!");
           batcher.drawSprite({
             frame: `glyph_${ch}`,
-            x: cursorX,
+            x: Math.round(cursorX),
             y: py,
-            scaleX: f.scale,
-            scaleY: f.scale,
-            r: f.r,
-            g: f.g,
-            b: f.b,
+            scaleX: drawScale,
+            scaleY: drawScale,
+            r: isCritBadgeGlyph ? badgeCol[0] : f.r,
+            g: isCritBadgeGlyph ? badgeCol[1] : f.g,
+            b: isCritBadgeGlyph ? badgeCol[2] : f.b,
             a: alpha
           });
           cursorX += step;
@@ -11732,7 +11808,7 @@ void main() {
     });
     mirror.start();
     window.__MWI_PIXEL_WORLD__ = {
-      version: true ? "0.13.3" : "0.13.3",
+      version: true ? "0.14.0" : "0.14.0",
       openWorld: /* @__PURE__ */ __name(() => shell.openWorld(), "openWorld"),
       closeWorld: /* @__PURE__ */ __name(() => shell.close(), "closeWorld"),
       toggleWorld: /* @__PURE__ */ __name(() => shell.toggleWorld(), "toggleWorld"),
