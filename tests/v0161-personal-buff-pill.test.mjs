@@ -304,7 +304,7 @@ test('v0.16.1 Personal Buff Pill Gate 2: countdown formatting (3h35m, 42m15s, <1
       },
     ],
   };
-  assert.equal(formatPersonalBuffPillLabel(singleSnap, now), '⏫ 3h35m');
+  assert.equal(formatPersonalBuffPillLabel(singleSnap, now), '⏫ 迷宫经验+15% 3h35m');
 
   // Multiple buffs -> shows count ×2 and soonest-expiring buff time (42m15s < 3h35m)
   const multiSnap = {
@@ -323,7 +323,7 @@ test('v0.16.1 Personal Buff Pill Gate 2: countdown formatting (3h35m, 42m15s, <1
       },
     ],
   };
-  assert.equal(formatPersonalBuffPillLabel(multiSnap, now), '⏫×2 42m15s');
+  assert.equal(formatPersonalBuffPillLabel(multiSnap, now), '⏫ 效率+10% 42m15s (+1)');
 
   // 0 active buffs -> null (hidden)
   assert.equal(formatPersonalBuffPillLabel(EMPTY_PERSONAL_BUFF_SNAPSHOT, now), null);
@@ -485,7 +485,7 @@ test('v0.16.1 Personal Buff Pill Gate 3: pill auto-hide when 0, visible when >=1
 
     assert.equal(personalPill.classList.contains('mwi-pw-personal-buff-visible'), true);
     assert.equal(personalPill.style.display, '');
-    assert.equal(personalPill.textContent, '⏫×2 42m15s');
+    assert.equal(personalPill.textContent, '⏫ 效率+10% 42m15s (+1)');
     assert.equal(header.classList.contains('mwi-pw-buffs-expanded'), false);
     assert.equal(personalBuffsDom.parentElement, communityBuffs, 'Must NEVER reparent PersonalBuffs_personalBuffs');
 

@@ -3545,6 +3545,16 @@ export class MwiStateMirror {
         ? `+${Math.max(1, Math.round(firstLootItem.count))}`
         : null;
 
+    const primaryPersonalBuffs = readPersonalBuffsSnapshot(
+      this.root,
+      liveSkillingHit?.state ?? fiber?.personalBuffs,
+      now,
+    );
+    const personalBuffs =
+      primaryPersonalBuffs.source === 'fiber' || !fiber?.personalBuffs?.length
+        ? primaryPersonalBuffs
+        : readPersonalBuffsSnapshot(this.root, fiber.personalBuffs, now);
+
     return {
       zone,
       actionName,
@@ -3593,7 +3603,7 @@ export class MwiStateMirror {
         recentYieldLabel: lootYield,
       },
       labyrinth,
-      personalBuffs: readPersonalBuffsSnapshot(this.root, fiber?.personalBuffs, now),
+      personalBuffs,
       updatedAt: now,
       source: fiber || liveLabHit ? 'fiber' : domActionText || hasVisibleBattlePanel || domLab ? 'dom' : 'idle',
     };

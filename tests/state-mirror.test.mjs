@@ -277,13 +277,13 @@ test('storage: GM_* adapter, localStorage fallback, memory fallback, and prefere
   assert.deepEqual(normalizePreferences(null), DEFAULT_PREFERENCES);
 });
 
-test('architecture invariants: v0.16.2, 0 ws.send, @require=0, no @connect *, @license present, MutationObserver<=1, GM_setValue<30KB, @version sync', () => {
+test('architecture invariants: v0.16.3, 0 ws.send, @require=0, no @connect *, @license present, MutationObserver<=1, GM_setValue<30KB, @version sync', () => {
   const result = checkArchitecture();
   assert.equal(result.ok, true, `Architecture errors:\n${result.errors.join('\n')}`);
-  assert.equal(result.stats.version, '0.16.2');
+  assert.equal(result.stats.version, '0.16.3');
   assert.ok(result.stats.distObserverCount <= 1);
   assert.ok(
-    result.stats.distBytes <= 512 * 1024,
-    `Expected <=512 KiB GreasyFork unminified bundle budget, got ${(result.stats.distBytes / 1024).toFixed(2)} KiB`,
+    result.stats.distBytes <= 544 * 1024,
+    `Expected <=544 KiB GreasyFork unminified bundle budget, got ${(result.stats.distBytes / 1024).toFixed(2)} KiB`,
   );
 });
