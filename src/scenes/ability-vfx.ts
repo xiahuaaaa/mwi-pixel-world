@@ -68,7 +68,20 @@ export type VfxFlipbookArchetype =
   | 'vfx_auto_ranged'
   | 'vfx_auto_magic_fire'
   | 'vfx_auto_magic_water'
-  | 'vfx_auto_magic_nature';
+  | 'vfx_auto_magic_nature'
+  | 'vfx_ab_poke'
+  | 'vfx_ab_impale'
+  | 'vfx_ab_puncture'
+  | 'vfx_ab_penetrating_strike'
+  | 'vfx_ab_scratch'
+  | 'vfx_ab_cleave'
+  | 'vfx_ab_maim'
+  | 'vfx_ab_crippling_slash'
+  | 'vfx_ab_smack'
+  | 'vfx_ab_sweep'
+  | 'vfx_ab_stunning_blow'
+  | 'vfx_ab_fracturing_impact'
+  | 'vfx_ab_shield_bash';
 
 export const ALL_AUTO_ATTACK_FLIPBOOKS: readonly VfxFlipbookArchetype[] = Object.freeze([
   'vfx_auto_stab',
@@ -80,7 +93,24 @@ export const ALL_AUTO_ATTACK_FLIPBOOKS: readonly VfxFlipbookArchetype[] = Object
   'vfx_auto_magic_nature',
 ]);
 
+export const ALL_MELEE_ABILITY_FLIPBOOKS: readonly VfxFlipbookArchetype[] = Object.freeze([
+  'vfx_ab_poke',
+  'vfx_ab_impale',
+  'vfx_ab_puncture',
+  'vfx_ab_penetrating_strike',
+  'vfx_ab_scratch',
+  'vfx_ab_cleave',
+  'vfx_ab_maim',
+  'vfx_ab_crippling_slash',
+  'vfx_ab_smack',
+  'vfx_ab_sweep',
+  'vfx_ab_stunning_blow',
+  'vfx_ab_fracturing_impact',
+  'vfx_ab_shield_bash',
+]);
+
 const AUTO_ATTACK_FLIPBOOKS = new Set<VfxFlipbookArchetype>(ALL_AUTO_ATTACK_FLIPBOOKS);
+const MELEE_ABILITY_FLIPBOOKS = new Set<VfxFlipbookArchetype>(ALL_MELEE_ABILITY_FLIPBOOKS);
 
 export const ALL_VFX_FLIPBOOKS: readonly VfxFlipbookArchetype[] = Object.freeze([
   'vfx_vine_eruption',
@@ -96,6 +126,7 @@ export const ALL_VFX_FLIPBOOKS: readonly VfxFlipbookArchetype[] = Object.freeze(
   'vfx_arrow_barrage',
   'vfx_hit_spark',
   ...ALL_AUTO_ATTACK_FLIPBOOKS,
+  ...ALL_MELEE_ABILITY_FLIPBOOKS,
 ]);
 
 export type VfxTier = 1 | 2 | 3;
@@ -128,6 +159,19 @@ export const VFX_FLIPBOOK_META: Readonly<
   vfx_auto_magic_fire: { frameCount: 6, fps: 16 },
   vfx_auto_magic_water: { frameCount: 6, fps: 16 },
   vfx_auto_magic_nature: { frameCount: 6, fps: 16 },
+  vfx_ab_poke: { frameCount: 8, fps: 14 },
+  vfx_ab_impale: { frameCount: 8, fps: 14 },
+  vfx_ab_puncture: { frameCount: 8, fps: 14 },
+  vfx_ab_penetrating_strike: { frameCount: 8, fps: 14 },
+  vfx_ab_scratch: { frameCount: 8, fps: 14 },
+  vfx_ab_cleave: { frameCount: 8, fps: 14 },
+  vfx_ab_maim: { frameCount: 8, fps: 14 },
+  vfx_ab_crippling_slash: { frameCount: 8, fps: 14 },
+  vfx_ab_smack: { frameCount: 8, fps: 14 },
+  vfx_ab_sweep: { frameCount: 8, fps: 14 },
+  vfx_ab_stunning_blow: { frameCount: 8, fps: 14 },
+  vfx_ab_fracturing_impact: { frameCount: 8, fps: 14 },
+  vfx_ab_shield_bash: { frameCount: 8, fps: 14 },
 });
 
 export function getAutoAttackFlipbookForStyle(
@@ -158,6 +202,10 @@ const BOLD_AOE_FLIPBOOKS = new Set<VfxFlipbookArchetype>([
   'vfx_void_vortex',
   'vfx_meteor_impact',
   'vfx_lightning_rift',
+  'vfx_ab_cleave',
+  'vfx_ab_crippling_slash',
+  'vfx_ab_sweep',
+  'vfx_ab_fracturing_impact',
 ]);
 
 /**
@@ -223,6 +271,7 @@ export interface AbilityVfxSpec {
   readonly fps: number;
   readonly tier: VfxTier;
   readonly selfTarget?: boolean;
+  readonly isAoE?: boolean;
   readonly primary: readonly [number, number, number];
   readonly secondary: readonly [number, number, number];
   readonly duration: number;
@@ -241,6 +290,7 @@ function makeSpec(
   secondary: readonly [number, number, number],
   duration: number,
   selfTarget = false,
+  isAoE = false,
 ): AbilityVfxSpec {
   const meta = VFX_FLIPBOOK_META[flipbook];
   return {
@@ -250,11 +300,47 @@ function makeSpec(
     fps: meta.fps,
     tier,
     selfTarget,
+    isAoE,
     primary,
     secondary,
     duration,
   };
 }
+
+/**
+ * Normalizes an ability HRID or display name (e.g. `/abilities/shield_bash`,
+ * `Shield Bash`, `shield-bash`, `poke`) into a canonical snake_case key.
+ */
+export function normalizeAbilityHridKey(abilityNameOrHrid: string): string {
+  return abilityNameOrHrid
+    .trim()
+    .toLowerCase()
+    .replace(/^\/?abilities\//, '')
+    .replace(/['’]/g, '')
+    .replace(/[\s-]+/g, '_');
+}
+
+/**
+ * 1:1 Data-Driven Ability HRID -> Unique Flipbook Spec registry (Batch 1: 13 Melee Abilities).
+ */
+export const ABILITY_HRID_VFX_MAP: Readonly<Record<string, AbilityVfxSpec>> = Object.freeze({
+  // Stab (4)
+  poke: makeSpec('slash_flurry', 'vfx_ab_poke', 2, [0.22, 0.74, 0.97], [0.73, 0.90, 0.99], 0.86),
+  impale: makeSpec('slash_flurry', 'vfx_ab_impale', 2, [0.96, 0.25, 0.37], [0.99, 0.64, 0.69], 0.90),
+  puncture: makeSpec('slash_flurry', 'vfx_ab_puncture', 2, [0.66, 0.33, 0.97], [0.99, 0.88, 0.28], 0.90),
+  penetrating_strike: makeSpec('breath_beam', 'vfx_ab_penetrating_strike', 2, [0.98, 0.80, 0.08], [1.0, 0.94, 0.54], 0.94),
+  // Slash (4)
+  scratch: makeSpec('slash_flurry', 'vfx_ab_scratch', 2, [0.94, 0.27, 0.27], [0.99, 0.65, 0.65], 0.86),
+  cleave: makeSpec('shockwave_aoe', 'vfx_ab_cleave', 2, [0.98, 0.45, 0.09], [0.99, 0.88, 0.28], 0.92, false, true),
+  maim: makeSpec('slash_flurry', 'vfx_ab_maim', 2, [0.88, 0.11, 0.28], [0.98, 0.44, 0.52], 0.90),
+  crippling_slash: makeSpec('shockwave_aoe', 'vfx_ab_crippling_slash', 2, [0.85, 0.27, 0.94], [0.96, 0.82, 1.0], 0.94, false, true),
+  // Smash (5)
+  smack: makeSpec('slash_flurry', 'vfx_ab_smack', 2, [0.96, 0.62, 0.04], [1.0, 0.94, 0.54], 0.86),
+  sweep: makeSpec('shockwave_aoe', 'vfx_ab_sweep', 2, [0.98, 0.57, 0.24], [1.0, 0.84, 0.67], 0.92, false, true),
+  stunning_blow: makeSpec('shockwave_aoe', 'vfx_ab_stunning_blow', 2, [0.98, 0.80, 0.08], [1.0, 0.98, 0.76], 0.94),
+  fracturing_impact: makeSpec('shockwave_aoe', 'vfx_ab_fracturing_impact', 2, [0.92, 0.35, 0.05], [0.98, 0.75, 0.14], 0.96, false, true),
+  shield_bash: makeSpec('slash_flurry', 'vfx_ab_shield_bash', 2, [0.38, 0.65, 0.98], [0.99, 0.88, 0.28], 0.90),
+});
 
 const ABILITY_VFX_RULES: readonly AbilityVfxRule[] = [
   // 1. vfx_vine_eruption (Nature Entangle / Nature's Veil / Thorns)
@@ -351,6 +437,12 @@ export function classifyAbilityVfx(abilityNameOrHrid: string | null | undefined)
   const raw = (abilityNameOrHrid ?? '').trim();
   if (!raw) {
     return makeSpec('slash_flurry', 'vfx_crescent_slash', 2, [0.22, 0.76, 1.0], [0.92, 0.98, 1.0], 0.88);
+  }
+
+  const normalizedKey = normalizeAbilityHridKey(raw);
+  const direct = ABILITY_HRID_VFX_MAP[normalizedKey];
+  if (direct) {
+    return direct;
   }
 
   for (const rule of ABILITY_VFX_RULES) {
@@ -789,6 +881,7 @@ export class AbilityVfxEngine {
         fx.toX < fx.fromX &&
         (isBeam ||
           isAuto ||
+          MELEE_ABILITY_FLIPBOOKS.has(fx.spec.flipbook) ||
           fx.spec.flipbook === 'vfx_crescent_slash' ||
           fx.spec.flipbook === 'vfx_arrow_barrage');
       const scale = getFlipbookRenderScale(

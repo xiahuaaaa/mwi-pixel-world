@@ -33,8 +33,8 @@ test('v0.14.0 Batch 0 Gate 1: vfx-flipbooks.json v2 contains all 7 vfx_auto_* fl
   const manifest = JSON.parse(readFileSync(jsonPath, 'utf8'));
   const webpBytes = statSync(webpPath).size;
 
-  assert.equal(manifest.version, 2, 'vfx-flipbooks manifest version must be bumped to 2');
-  assert.equal(ATLAS_SCHEMA_VERSIONS['vfx-flipbooks'], 2, 'IndexedDB cache schema version must be bumped to 2');
+  assert.ok(manifest.version >= 2, 'vfx-flipbooks manifest version must be >= 2');
+  assert.ok(ATLAS_SCHEMA_VERSIONS['vfx-flipbooks'] >= 2, 'IndexedDB cache schema version must be >= 2');
   assert.ok(webpBytes <= 150 * 1024, `vfx-flipbooks.webp (${(webpBytes / 1024).toFixed(1)} KB) exceeds 150 KB budget`);
 
   // Stale v1 manifest must be rejected by isManifestCompatible so returning users auto-fetch v2

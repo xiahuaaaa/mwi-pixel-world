@@ -179,6 +179,101 @@ PALETTES: Dict[str, Palette] = {
         hex_rgba("#a3e635"),
         hex_rgba("#f7fee7"),
     ),
+    # Batch 1 (v0.14.1): All 13 Melee Ability Unique Flipbooks (48x48, 8 frames each)
+    # Stab (4)
+    "vfx_ab_poke": (
+        hex_rgba("#09162b"),
+        hex_rgba("#1d4ed8"),
+        hex_rgba("#38bdf8"),
+        hex_rgba("#bae6fd"),
+        hex_rgba("#ffffff"),
+    ),
+    "vfx_ab_impale": (
+        hex_rgba("#24070e"),
+        hex_rgba("#9f1239"),
+        hex_rgba("#f43f5e"),
+        hex_rgba("#fda4af"),
+        hex_rgba("#fff1f2"),
+    ),
+    "vfx_ab_puncture": (
+        hex_rgba("#1a1026"),
+        hex_rgba("#6d28d9"),
+        hex_rgba("#a855f7"),
+        hex_rgba("#fde047"),
+        hex_rgba("#ffffff"),
+    ),
+    "vfx_ab_penetrating_strike": (
+        hex_rgba("#261205"),
+        hex_rgba("#d97706"),
+        hex_rgba("#facc15"),
+        hex_rgba("#fef08a"),
+        hex_rgba("#ffffff"),
+    ),
+    # Slash (4)
+    "vfx_ab_scratch": (
+        hex_rgba("#260808"),
+        hex_rgba("#b91c1c"),
+        hex_rgba("#ef4444"),
+        hex_rgba("#fca5a5"),
+        hex_rgba("#fff5f5"),
+    ),
+    "vfx_ab_cleave": (
+        hex_rgba("#260d06"),
+        hex_rgba("#c2410c"),
+        hex_rgba("#f97316"),
+        hex_rgba("#fde047"),
+        hex_rgba("#ffffff"),
+    ),
+    "vfx_ab_maim": (
+        hex_rgba("#22050c"),
+        hex_rgba("#881337"),
+        hex_rgba("#e11d48"),
+        hex_rgba("#fb7185"),
+        hex_rgba("#ffe4e6"),
+    ),
+    "vfx_ab_crippling_slash": (
+        hex_rgba("#1a0826"),
+        hex_rgba("#7e22ce"),
+        hex_rgba("#d946ef"),
+        hex_rgba("#f5d0fe"),
+        hex_rgba("#ffffff"),
+    ),
+    # Smash (5)
+    "vfx_ab_smack": (
+        hex_rgba("#261405"),
+        hex_rgba("#b45309"),
+        hex_rgba("#f59e0b"),
+        hex_rgba("#fef08a"),
+        hex_rgba("#ffffff"),
+    ),
+    "vfx_ab_sweep": (
+        hex_rgba("#241006"),
+        hex_rgba("#c2410c"),
+        hex_rgba("#fb923c"),
+        hex_rgba("#fed7aa"),
+        hex_rgba("#fff7ed"),
+    ),
+    "vfx_ab_stunning_blow": (
+        hex_rgba("#241804"),
+        hex_rgba("#a16207"),
+        hex_rgba("#facc15"),
+        hex_rgba("#fef9c3"),
+        hex_rgba("#ffffff"),
+    ),
+    "vfx_ab_fracturing_impact": (
+        hex_rgba("#260905"),
+        hex_rgba("#991b1b"),
+        hex_rgba("#ea580c"),
+        hex_rgba("#fbbf24"),
+        hex_rgba("#fffbeb"),
+    ),
+    "vfx_ab_shield_bash": (
+        hex_rgba("#08162b"),
+        hex_rgba("#1d4ed8"),
+        hex_rgba("#60a5fa"),
+        hex_rgba("#fde047"),
+        hex_rgba("#ffffff"),
+    ),
 }
 
 
@@ -1355,6 +1450,857 @@ def gen_auto_magic_nature(f: int, n: int) -> PixelCanvas:
     return c
 
 
+# ============================================================================
+# Batch 1 (v0.14.1): All 13 Melee Ability Unique Flipbooks (48x48, 8 frames)
+# ============================================================================
+
+
+def _tail_erode(f: int) -> float:
+    """Discrete pixel erosion curve on tail frames F6-F8 (indices 5, 6, 7)."""
+    if f < 5:
+        return 0.0
+    if f == 5:
+        return 0.30
+    if f == 6:
+        return 0.56
+    return 0.80
+
+
+def gen_ab_poke(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: rapid triple-jab staccato needle flashes at 3 staggered heights with 4-pt tip stars."""
+    c = PixelCanvas(48, 48)
+    erode = _tail_erode(f)
+
+    # 3 staggered staccato needle thrusts (y, start_f, tip_x)
+    jabs = [
+        (13, 0, 38),
+        (24, 1, 43),
+        (35, 2, 39),
+    ]
+    for ji, (jy, start_f, max_tip) in enumerate(jabs):
+        age = f - start_f
+        if age < 0 or age > 5:
+            continue
+        prog = min(1.0, (age + 0.55) / 2.2)
+        tip_x = 12 + prog * (max_tip - 12)
+        tail_x = max(3.0, tip_x - (28.0 if age <= 2 else 18.0))
+        thick = 2.0 if age <= 2 else 1.2
+
+        # Sharp horizontal needle shaft
+        c.draw_line(tail_x, jy, tip_x, jy, thick, 1)
+        c.draw_line(tail_x + 3, jy, tip_x, jy, max(0.8, thick - 0.6), 2)
+        c.draw_line(tail_x + 7, jy, tip_x, jy, 0.7, 3)
+        c.draw_line(tail_x + 11, jy, tip_x, jy, 0.4, 4)
+
+        # Crisp tapered tip
+        tx = int(round(tip_x))
+        c.set_max(tx + 1, jy, 4)
+        c.set_max(tx, jy - 1, 3)
+        c.set_max(tx, jy + 1, 3)
+
+        # Parallel velocity streaks
+        if age <= 3:
+            c.draw_line(tail_x + 4, jy - 3, tip_x - 8, jy - 3, 0.4, 2)
+            c.draw_line(tail_x + 6, jy + 3, tip_x - 7, jy + 3, 0.4, 2)
+
+        # 4-point tip star flash on peak frames
+        if 1 <= age <= 3:
+            arm = 7 if age == 1 else (5 if age == 2 else 3)
+            c.draw_cross(tx, jy, arm, 3)
+            c.draw_cross(tx, jy, max(2, arm - 2), 4)
+            c.fill_disc(tx, jy, 1.8 if age == 1 else 1.2, 4)
+
+    # Extra staccato micro-sparks on mid/late frames
+    if 2 <= f <= 6:
+        for k in range(6):
+            sx = int(round(28 + (k * 7 + f * 3) % 16))
+            sy = int(round(8 + (k * 11 + f * 5) % 32))
+            c.fill_rect(sx, sy, 2, 2, 4 if (k + f) % 2 == 0 else 3)
+
+    if erode > 0:
+        c.erode(erode, seed=2101 + f * 29)
+    return c
+
+
+def gen_ab_impale(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: heavy barbed spear thrust punching straight through + entry ring + back-exit crimson shards."""
+    c = PixelCanvas(48, 48)
+    t = f / (n - 1)
+    cy = 24
+    erode = _tail_erode(f)
+
+    # Heavy barbed spear punching straight left -> right
+    prog = min(1.0, (f + 0.6) / 3.0)
+    tip_x = 14 + prog * 30
+    tail_x = max(2.0, tip_x - 36.0)
+
+    if f <= 6:
+        # Heavy shaft
+        c.draw_line(tail_x, cy, tip_x - 5, cy, 2.8, 1)
+        c.draw_line(tail_x + 2, cy, tip_x - 4, cy, 1.8, 2)
+        c.draw_line(tail_x + 5, cy, tip_x - 2, cy, 0.9, 3)
+        c.draw_line(tail_x + 8, cy, tip_x, cy, 0.5, 4)
+
+        # Heavy barbed spearhead (swept-back twin barbs)
+        tx = int(round(min(44.0, tip_x)))
+        for dx in range(0, 9):
+            half_w = min(4.5, dx * 0.65)
+            for dy in range(-int(half_w), int(half_w) + 1):
+                lvl = 4 if abs(dy) <= 1 and dx <= 5 else (3 if abs(dy) <= 2 else 2)
+                c.set_max(tx - dx, cy + dy, lvl)
+        # Rear-pointing razor barbs
+        c.draw_line(tx - 6, cy - 3, tx - 11, cy - 7, 1.1, 2)
+        c.draw_line(tx - 6, cy - 3, tx - 11, cy - 7, 0.5, 4)
+        c.draw_line(tx - 6, cy + 3, tx - 11, cy + 7, 1.1, 2)
+        c.draw_line(tx - 6, cy + 3, tx - 11, cy + 7, 0.5, 4)
+
+    # Entry shock ring on left-center (F1-F6)
+    if f >= 1:
+        ru = min(1.0, (f - 0.5) / 5.0)
+        rx = 2.8 + ru * 3.8
+        ry = 6.5 + ru * 9.5
+        c.draw_ring_ellipse(16, cy, rx, ry, 2.0, 1)
+        c.draw_ring_ellipse(16, cy, rx - 0.5, ry - 0.8, 1.3, 3 if f <= 3 else 2)
+        if f <= 3:
+            c.draw_ring_ellipse(16, cy, rx - 1.0, ry - 1.6, 0.7, 4)
+
+    # Explosive back-exit crimson burst & flying shards on right (F2-F8)
+    if f >= 2:
+        eu = min(1.0, (f - 1.5) / 4.8)
+        ex = 32
+        if f <= 4:
+            c.fill_disc(ex, cy, 4.2 * (1.0 - eu * 0.4), 4)
+            c.draw_cross(ex, cy, int(round(9 * (1.0 - eu * 0.35))), 4)
+        # Exit ring
+        c.draw_ring_ellipse(ex, cy, 3.0 + eu * 5.0, 7.0 + eu * 11.5, 1.8, 2)
+        # Explosive back-exit directional crimson shards fanning rightward
+        shard_angles = [-0.95, -0.58, -0.25, 0.0, 0.28, 0.62, 0.98]
+        for si, ang in enumerate(shard_angles):
+            dist = 4.0 + eu * (13.0 + (si % 3) * 3.0)
+            sx0 = ex + math.cos(ang) * max(1.0, dist - 5.0)
+            sy0 = cy + math.sin(ang) * max(1.0, dist - 5.0)
+            sx1 = min(45.0, ex + math.cos(ang) * dist)
+            sy1 = max(3.0, min(44.0, cy + math.sin(ang) * dist))
+            c.draw_line(sx0, sy0, sx1, sy1, 1.4 if si % 2 == 0 else 1.0, 2)
+            c.set_max(int(round(sx1)), int(round(sy1)), 4 if si % 2 == 0 else 3)
+
+    if erode > 0:
+        c.erode(erode, seed=2201 + f * 31)
+    return c
+
+
+def gen_ab_puncture(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: spinning conical helical armor-piercing drill + shattering armor shards & spiral rings."""
+    c = PixelCanvas(48, 48)
+    t = f / (n - 1)
+    cy = 24
+    erode = _tail_erode(f)
+
+    # Spinning conical drill cone advancing left -> right
+    prog = min(1.0, (f + 0.7) / 3.4)
+    tip_x = 20 + prog * 22
+    base_x = max(4.0, tip_x - 28.0)
+
+    if f <= 6:
+        steps = 26
+        for s in range(steps):
+            u = s / (steps - 1)  # 0=base, 1=tip
+            px = base_x + (tip_x - base_x) * u
+            cone_r = (1.0 - u) * 10.5 + 0.8
+            # Solid violet cone silhouette
+            for dy in range(-int(cone_r), int(cone_r) + 1):
+                ad = abs(dy)
+                if ad <= cone_r:
+                    lvl = 3 if (u > 0.78 and ad <= 2) else (2 if ad <= cone_r * 0.68 else 1)
+                    c.set_max(int(round(px)), int(round(cy + dy)), lvl)
+
+        # Twin golden-white helical drill flutes wrapping around cone
+        for strand in (0, 1):
+            phase = f * 1.45 + strand * math.pi
+            prev_pt = None
+            for s in range(28):
+                u = s / 27.0
+                px = base_x + (tip_x - base_x) * u
+                cone_r = (1.0 - u) * 10.5 + 0.6
+                ang = u * 11.5 - phase
+                if math.cos(ang) >= -0.25:
+                    py = cy + math.sin(ang) * cone_r
+                    if prev_pt is not None:
+                        c.draw_line(prev_pt[0], prev_pt[1], px, py, 1.0, 3)
+                        c.draw_line(prev_pt[0], prev_pt[1], px, py, 0.4, 4)
+                    prev_pt = (px, py)
+                else:
+                    prev_pt = None
+
+        # Blazing drill tip flash
+        tx = int(round(tip_x))
+        c.fill_disc(tx, cy, 2.5 if f <= 4 else 1.5, 4)
+        if 1 <= f <= 4:
+            c.draw_cross(tx, cy, 7 if f in (2, 3) else 5, 4)
+
+    # Expanding spiral armor-break rings around drill body
+    if f >= 1:
+        ru = min(1.0, (f - 0.5) / 5.0)
+        for ri, rx_off in enumerate((0.28, 0.62)):
+            ring_x = base_x + (tip_x - base_x) * rx_off
+            rx = 2.4 + ru * 2.5
+            ry = (9.5 - ri * 2.5) + ru * 5.5
+            c.draw_ring_ellipse(ring_x, cy, rx, ry, 1.5, 3 if ri == 1 else 2)
+
+    # Shattering golden-violet armor shards bursting outward from tip (F2-F8)
+    if f >= 2:
+        su = min(1.0, (f - 1.5) / 5.0)
+        shards = [
+            (-1.2, 14),
+            (-0.65, 18),
+            (0.65, 18),
+            (1.2, 14),
+            (-0.3, 15),
+            (0.3, 15),
+        ]
+        for si, (ang, spd) in enumerate(shards):
+            dist = 4.0 + su * spd
+            sx = int(round(min(44.0, max(3.0, 34 + math.cos(ang) * dist))))
+            sy = int(round(min(44.0, max(3.0, cy + math.sin(ang) * dist))))
+            c.fill_rect(sx - 1, sy - 1, 3 if si % 2 == 0 else 2, 2, 3 if si % 2 == 0 else 2)
+            c.set_max(sx, sy, 4)
+
+    if erode > 0:
+        c.erode(erode, seed=2301 + f * 37)
+    return c
+
+
+def gen_ab_penetrating_strike(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: charge star -> full-width blazing golden hyper-lance beam with twin vertical sonic boom rings."""
+    c = PixelCanvas(48, 48)
+    cy = 24
+    erode = _tail_erode(f)
+
+    if f == 0:
+        # F1: Intense charge star gathering on left
+        cx = 12
+        c.fill_disc(cx, cy, 6.5, 1)
+        c.fill_disc(cx, cy, 4.8, 2)
+        c.fill_disc(cx, cy, 3.0, 3)
+        c.fill_disc(cx, cy, 1.8, 4)
+        c.draw_cross(cx, cy, 11, 3)
+        c.draw_cross(cx, cy, 8, 4)
+        # Converging charge streaks
+        for ang in (-2.4, -1.7, -0.9, 0.9, 1.7, 2.4):
+            c.draw_line(
+                cx + math.cos(ang) * 14,
+                cy + math.sin(ang) * 14,
+                cx + math.cos(ang) * 5,
+                cy + math.sin(ang) * 5,
+                0.7,
+                2,
+            )
+    else:
+        # F2-F8: Full-width blazing golden hyper-lance beam
+        bu = (f - 1) / 6.0
+        half_h = 8.0 if f in (1, 2) else (6.5 if f == 3 else max(2.2, 6.5 * (1.0 - (bu - 0.35) * 1.1)))
+        beam_end = 45 if f >= 2 else 38
+        # Muzzle flare
+        c.fill_disc(7, cy, half_h * 1.15, 2)
+        c.fill_disc(7, cy, half_h * 0.72, 4)
+        # Hyper-lance beam body
+        for x in range(4, beam_end):
+            # Taper sharply to lance tip at right end
+            tip_taper = min(1.0, (beam_end - x) / 6.0)
+            lh = max(1.0, half_h * (0.45 + 0.55 * tip_taper))
+            for dy in range(-int(lh) - 1, int(lh) + 2):
+                ad = abs(dy)
+                if ad <= lh * 0.35:
+                    c.set_max(x, cy + dy, 4)
+                elif ad <= lh * 0.65:
+                    c.set_max(x, cy + dy, 3)
+                elif ad <= lh * 0.90:
+                    c.set_max(x, cy + dy, 2)
+                elif ad <= lh:
+                    c.set_max(x, cy + dy, 1)
+
+        # Twin vertical sonic boom rings along the beam
+        for ri, bx in enumerate((17, 32)):
+            rx = 2.6 + bu * 3.0
+            ry = (10.5 + ri * 2.0) + bu * 7.5
+            c.draw_ring_ellipse(bx, cy, rx, min(21.0, ry), 2.2, 1)
+            c.draw_ring_ellipse(bx, cy, max(1.2, rx - 0.6), min(20.0, ry - 0.8), 1.4, 3)
+            if f <= 4:
+                c.draw_ring_ellipse(bx, cy, max(0.8, rx - 1.2), min(19.0, ry - 1.6), 0.7, 4)
+
+        # Tip star flash
+        if f <= 4:
+            c.draw_cross(beam_end - 2, cy, 8 if f == 2 else 5, 4)
+
+    if erode > 0:
+        c.erode(erode, seed=2401 + f * 41)
+    return c
+
+
+def gen_ab_scratch(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: 3 clearly separated parallel diagonal beast claw marks (perpendicular offset)."""
+    c = PixelCanvas(48, 48)
+    erode = _tail_erode(f)
+
+    # Diagonal top-left -> bottom-right direction vector: (1/sqrt2, 1/sqrt2)
+    # Perpendicular vector: (-1/sqrt2, 1/sqrt2)
+    # Use generous perpendicular spacing (-11, 0, +11) so all 3 claws are unmistakably separated
+    inv_s2 = 1.0 / math.sqrt(2.0)
+    claws = [
+        (-11.0, 0, 26.0),
+        (0.0, 0, 32.0),
+        (11.0, 1, 26.0),
+    ]
+    for ci, (perp_off, delay, length) in enumerate(claws):
+        age = f - delay
+        if age < 0:
+            continue
+        prog = min(1.0, (age + 0.55) / 2.6)
+        # Base center of this claw line
+        cx = 24.0 - perp_off * inv_s2
+        cy = 24.0 + perp_off * inv_s2
+        half_l = length * 0.5
+        start_s = -half_l
+        end_s = start_s + length * prog
+
+        steps = 28
+        for s in range(steps):
+            u = s / (steps - 1)
+            dist_s = start_s + (end_s - start_s) * u
+            # Slight organic beast-claw curve
+            curve = math.sin(u * math.pi) * 2.2
+            px = cx + dist_s * inv_s2 - curve * inv_s2
+            py = cy + dist_s * inv_s2 + curve * inv_s2
+            # Sharp tapered claw ends, meaty middle (keep radius <= 2.2 so 11px spacing leaves clean dark gap)
+            taper = math.sin(u * math.pi) ** 0.55
+            rad = 0.7 + 1.6 * taper
+            c.fill_disc(px, py, rad, 1)
+            c.fill_disc(px, py, max(0.5, rad * 0.72), 2)
+            if u > 0.25 and taper > 0.55:
+                c.fill_disc(px, py, max(0.4, rad * 0.44), 3)
+            if u > 0.55 and age <= 3:
+                c.set_max(int(round(px)), int(round(py)), 4)
+
+        # Crisp tip glint on peak frames
+        if 1 <= age <= 3:
+            tx = int(round(cx + end_s * inv_s2))
+            ty = int(round(cy + end_s * inv_s2))
+            c.draw_cross(tx, ty, 3 if age == 2 else 2, 4)
+
+    # Flying crimson slash droplets
+    if 2 <= f <= 6:
+        for k in range(6):
+            sx = int(round(12 + k * 5 + f * 2))
+            sy = int(round(10 + ((k * 7 + f * 4) % 28)))
+            c.fill_rect(sx, sy, 2, 2, 3 if k % 2 == 0 else 4)
+
+    if erode > 0:
+        c.erode(erode, seed=2501 + f * 43)
+    return c
+
+
+def gen_ab_cleave(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: wide flaming horizontal half-moon sweep crescent across all enemies with flying sparks."""
+    c = PixelCanvas(48, 48)
+    t = f / (n - 1)
+    cx, cy = 24, 29
+    erode = _tail_erode(f)
+
+    # Wide horizontal flaming half-moon sweep (spanning left -> right across top half)
+    head_ang = -math.pi * 0.94 + min(1.0, t * 1.48 + 0.14) * (math.pi * 0.98)
+    arc_span = 2.25 * (1.0 - max(0.0, t - 0.60) * 0.65)
+    tail_ang = head_ang - arc_span
+    rx_out, ry_out = 22.0, 15.0
+    rx_in, ry_in = 10.5 + t * 3.0, 6.0 + t * 2.0
+
+    for y in range(2, 46):
+        dy = (y - cy) / (ry_out / rx_out)
+        for x in range(2, 46):
+            dx = x - cx
+            dist = math.hypot(dx, dy)
+            if dist < rx_in or dist > rx_out:
+                continue
+            ang = math.atan2(dy, dx)
+            rel = ang - tail_ang
+            while rel < -math.pi:
+                rel += math.pi * 2
+            while rel > math.pi:
+                rel -= math.pi * 2
+            if 0.0 <= rel <= arc_span:
+                u = rel / max(0.01, arc_span)
+                taper = math.sin(u * math.pi) ** 0.45
+                # Flame-tongue edge ripple along outer rim
+                ripple = math.sin(ang * 9.0 + f * 1.8) * 1.4
+                local_in = rx_out - (rx_out - rx_in) * taper
+                if dist >= local_in and dist <= rx_out + ripple:
+                    ru = (dist - local_in) / max(1.0, rx_out - local_in)
+                    if ru > 0.68 and u > 0.30:
+                        c.set_max(x, y, 4)
+                    elif ru > 0.40 and u > 0.16:
+                        c.set_max(x, y, 3)
+                    elif u > 0.08:
+                        c.set_max(x, y, 2)
+                    else:
+                        c.set_max(x, y, 1)
+
+    # Leading flame tip flash
+    tip_x = cx + math.cos(head_ang) * (rx_out - 2.0)
+    tip_y = cy + math.sin(head_ang) * (ry_out - 1.5)
+    if f <= 4:
+        c.fill_disc(tip_x, tip_y, 3.0, 4)
+        c.draw_cross(int(round(tip_x)), int(round(tip_y)), 6 if f in (1, 2) else 4, 4)
+
+    # Flying orange-gold flame sparks trailing off crescent
+    for k in range(10):
+        a = head_ang - k * 0.24
+        sx = int(round(cx + math.cos(a) * (rx_out + 1.0 + (k % 3))))
+        sy = int(round(cy + math.sin(a) * (ry_out + 1.0) - t * 4.0))
+        if 2 <= sx <= 45 and 2 <= sy <= 45:
+            c.fill_rect(sx, sy, 2, 2, 4 if k < 4 else 3)
+
+    if erode > 0:
+        c.erode(erode, seed=2601 + f * 47)
+    return c
+
+
+def gen_ab_maim(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: brutal cross-X twin diagonal slash + dripping downward bleed droplets in tail frames."""
+    c = PixelCanvas(48, 48)
+    cx, cy = 24, 21
+    erode = _tail_erode(f)
+
+    # Slash 1: top-left -> bottom-right (starts F1)
+    p1 = min(1.0, (f + 0.65) / 2.2)
+    # Slash 2: top-right -> bottom-left (starts F2)
+    p2 = max(0.0, min(1.0, (f - 0.35) / 2.2))
+
+    def draw_slash_bar(x0: float, y0: float, x1: float, y1: float, prog: float, age: int) -> None:
+        if prog <= 0:
+            return
+        ex = x0 + (x1 - x0) * prog
+        ey = y0 + (y1 - y0) * prog
+        steps = 28
+        for s in range(steps):
+            u = s / (steps - 1)
+            px = x0 + (ex - x0) * u
+            py = y0 + (ey - y0) * u
+            taper = math.sin(u * math.pi) ** 0.5
+            rad = 1.0 + 3.2 * taper
+            c.fill_disc(px, py, rad, 1)
+            c.fill_disc(px, py, max(0.8, rad * 0.74), 2)
+            c.fill_disc(px, py, max(0.5, rad * 0.44), 3)
+            if taper > 0.52 and age <= 4:
+                c.fill_disc(px, py, max(0.4, rad * 0.22), 4)
+
+    draw_slash_bar(6, 5, 42, 37, p1, f)
+    draw_slash_bar(42, 5, 6, 37, p2, f - 1)
+
+    # Center X-intersection brutal flash
+    if 1 <= f <= 4:
+        c.fill_disc(cx, cy, 4.2 if f == 2 else 3.0, 4)
+        c.draw_cross(cx, cy, 9 if f == 2 else 6, 4)
+
+    # Dripping downward crimson bleed droplets (F3-F8)
+    if f >= 2:
+        du = (f - 2) / 5.0
+        drips = [
+            (13, 24, 14),
+            (19, 26, 17),
+            (24, 23, 19),
+            (29, 26, 16),
+            (35, 24, 14),
+        ]
+        for di, (dx, start_y, fall_dist) in enumerate(drips):
+            dy = start_y + du * fall_dist
+            # Vertical teardrop shape
+            iy = int(round(min(44.0, dy)))
+            c.set_max(dx, iy - 2, 2)
+            c.fill_rect(dx - 1, iy - 1, 3, 2, 2 if di % 2 == 0 else 1)
+            c.set_max(dx, iy, 3)
+            if f <= 5:
+                c.set_max(dx, iy - 1, 4)
+
+    if erode > 0:
+        c.erode(erode, seed=2701 + f * 53)
+    return c
+
+
+def gen_ab_crippling_slash(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: dual intersecting opposing arcs + jagged magenta-white lightning crackles."""
+    c = PixelCanvas(48, 48)
+    t = f / (n - 1)
+    cx, cy = 24, 24
+    erode = _tail_erode(f)
+
+    # Dual opposing sweeping arcs (upper-left->lower-right and lower-left->upper-right)
+    for arc_idx, (ocx, ocy, start_a, sweep_dir) in enumerate([
+        (20, 29, -2.55, 1.0),
+        (28, 19, 0.60, 1.0),
+    ]):
+        prog = min(1.0, (f + 0.6 - arc_idx * 0.4) / 3.4)
+        if prog <= 0:
+            continue
+        head_ang = start_a + prog * 2.55 * sweep_dir
+        span = 1.95 * (1.0 - max(0.0, t - 0.62) * 0.65)
+        tail_ang = head_ang - span
+        r_out = 19.5
+        r_in = 12.0 + t * 2.0
+        for y in range(2, 46):
+            dy = y - ocy
+            for x in range(2, 46):
+                dx = x - ocx
+                dist = math.hypot(dx, dy)
+                if dist < r_in or dist > r_out:
+                    continue
+                ang = math.atan2(dy, dx)
+                rel = ang - tail_ang
+                while rel < -math.pi:
+                    rel += math.pi * 2
+                while rel > math.pi:
+                    rel -= math.pi * 2
+                if 0.0 <= rel <= span:
+                    u = rel / max(0.01, span)
+                    taper = math.sin(u * math.pi) ** 0.5
+                    local_in = r_out - (r_out - r_in) * taper
+                    if dist >= local_in:
+                        ru = (dist - local_in) / max(1.0, r_out - local_in)
+                        if ru > 0.68 and u > 0.25:
+                            c.set_max(x, y, 4)
+                        elif ru > 0.36:
+                            c.set_max(x, y, 3)
+                        else:
+                            c.set_max(x, y, 2 if u > 0.12 else 1)
+
+    # Jagged magenta-white lightning crackles radiating from intersection (F2-F7)
+    if 1 <= f <= 6:
+        bolt_angles = [-2.6, -1.5, -0.5, 0.55, 1.6, 2.65]
+        reach = 15.0 + min(1.0, f / 4.0) * 6.0
+        for bi, ang in enumerate(bolt_angles):
+            bx, by = float(cx), float(cy)
+            for s in range(3):
+                jitter = (hash2(bi, s + f * 5, 2808) - 0.5) * 0.95
+                a2 = ang + jitter
+                nx = max(3.0, min(44.0, bx + math.cos(a2) * (reach / 3.0)))
+                ny = max(3.0, min(44.0, by + math.sin(a2) * (reach / 3.0)))
+                c.draw_line(bx, by, nx, ny, 1.2 if s == 0 else 0.7, 2)
+                c.draw_line(bx, by, nx, ny, 0.5, 4 if s < 2 else 3)
+                bx, by = nx, ny
+
+    if 1 <= f <= 4:
+        c.fill_disc(cx, cy, 3.5, 4)
+
+    if erode > 0:
+        c.erode(erode, seed=2801 + f * 59)
+    return c
+
+
+def gen_ab_smack(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: punchy 8-point radial starburst wallop + expanding kinetic shock lines."""
+    c = PixelCanvas(48, 48)
+    t = f / (n - 1)
+    cx, cy = 24, 24
+    erode = _tail_erode(f)
+
+    # Punchy 8-point radial starburst wallop
+    burst_scale = math.sin(min(1.0, t * 1.28 + 0.16) * math.pi)
+    if burst_scale > 0.12:
+        # Inner core disc
+        core_r = 10.5 * burst_scale
+        c.fill_disc(cx, cy, core_r, 1)
+        c.fill_disc(cx, cy, core_r * 0.80, 2)
+        if f <= 4:
+            c.fill_disc(cx, cy, core_r * 0.56, 3)
+            c.fill_disc(cx, cy, core_r * 0.34, 4)
+
+        # 8 crisp tapered starburst points (alternating long cardinal + mid diagonal)
+        for k in range(8):
+            ang = k * (math.pi / 4.0) + 0.12
+            is_major = k % 2 == 0
+            slen = (20.5 if is_major else 15.5) * burst_scale
+            steps = 16
+            for s in range(steps):
+                u = s / (steps - 1)
+                px = cx + math.cos(ang) * slen * u
+                py = cy + math.sin(ang) * slen * u
+                w = (1.0 - u) * (3.8 if is_major else 2.8) + 0.5
+                c.fill_disc(px, py, w, 1)
+                c.fill_disc(px, py, max(0.5, w * 0.72), 2)
+                if u < 0.75:
+                    c.fill_disc(px, py, max(0.4, w * 0.44), 3)
+                if u < 0.45 and f <= 4:
+                    c.set_max(int(round(px)), int(round(py)), 4)
+
+    # Expanding kinetic shock lines & impact ring (F2-F8)
+    if f >= 1:
+        ku = (f - 1) / 6.0
+        ring_r = 9.0 + ku * 12.5
+        c.draw_ring_ellipse(cx, cy, ring_r, ring_r * 0.92, 2.0 * (1.0 - ku * 0.35), 2)
+        for k in range(8):
+            ang = k * (math.pi / 4.0) + 0.50
+            r0 = 10.0 + ku * 6.0
+            r1 = min(22.0, r0 + 6.5)
+            c.draw_line(
+                cx + math.cos(ang) * r0,
+                cy + math.sin(ang) * r0,
+                cx + math.cos(ang) * r1,
+                cy + math.sin(ang) * r1,
+                0.9,
+                3 if k % 2 == 0 else 4,
+            )
+
+    if erode > 0:
+        c.erode(erode, seed=2901 + f * 61)
+    return c
+
+
+def gen_ab_sweep(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: full 360-degree spinning double-ring whirlwind sweep + orbiting pebbles."""
+    c = PixelCanvas(48, 48)
+    t = f / (n - 1)
+    cx, cy = 24, 25
+    erode = _tail_erode(f)
+
+    # Full 360-degree spinning double-ring isometric whirlwind
+    spin = t * math.pi * 2.6
+    rings = [
+        (20.5, 11.5, 4.2, 0.0),
+        (13.5, 7.5, 3.0, math.pi * 0.85),
+    ]
+    for ri, (rx, ry, thick, phase) in enumerate(rings):
+        scale = 0.72 + 0.32 * min(1.0, t * 2.0 + 0.25)
+        arx = rx * scale
+        ary = ry * scale
+        # Draw full 360-degree ring with bright spinning leading highlight arcs
+        steps = 64
+        for s in range(steps):
+            ang = (s / steps) * math.pi * 2.0
+            px = cx + math.cos(ang) * arx
+            py = cy + math.sin(ang) * ary
+            # Rotating phase determines highlight band
+            rel = (ang - spin - phase) % (math.pi * 2.0)
+            u = rel / (math.pi * 2.0)
+            local_t = thick * (0.55 + 0.45 * math.sin(u * math.pi))
+            c.fill_disc(px, py, local_t * 0.65, 1)
+            if u < 0.75:
+                c.fill_disc(px, py, local_t * 0.48, 2)
+            if u < 0.45:
+                c.fill_disc(px, py, max(0.7, local_t * 0.32), 3)
+            if u < 0.20 and f <= 5:
+                c.set_max(int(round(px)), int(round(py)), 4)
+
+    # Orbiting pebbles / dust chunks spun outward around whirlwind
+    for k in range(8):
+        ang = spin * 1.2 + k * (math.pi / 4.0)
+        dist_x = 14.0 + (k % 3) * 3.2 + t * 3.5
+        dist_y = 8.0 + (k % 3) * 2.2 + t * 2.0
+        px = int(round(cx + math.cos(ang) * dist_x))
+        py = int(round(cy + math.sin(ang) * dist_y - (k % 2) * 3))
+        if 2 <= px <= 44 and 2 <= py <= 44:
+            c.fill_rect(px - 1, py - 1, 3 if k % 2 == 0 else 2, 2, 2 if k % 2 == 0 else 3)
+            if k % 3 == 0:
+                c.set_max(px, py - 1, 4)
+
+    if erode > 0:
+        c.erode(erode, seed=3001 + f * 67)
+    return c
+
+
+def gen_ab_stunning_blow(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: heavy overhead crush impact -> iconic overhead dotted halo with 3 orbiting 4-pt dizzy stars."""
+    c = PixelCanvas(48, 48)
+    t = f / (n - 1)
+    cx = 24
+    erode = _tail_erode(f)
+
+    # F1-F3: Heavy overhead downward crush slam impact
+    if f <= 3:
+        iu = f / 3.0
+        # Downward slam streak
+        top_y = 4 + int(iu * 8)
+        c.draw_line(cx, top_y, cx, 34, 4.2 * (1.0 - iu * 0.45), 1)
+        c.draw_line(cx, top_y + 2, cx, 34, 2.8 * (1.0 - iu * 0.45), 2)
+        c.draw_line(cx, top_y + 4, cx, 34, 1.5, 3)
+        c.draw_line(cx, top_y + 6, cx, 34, 0.7, 4)
+        # Ground crush shockwave ellipse
+        rx = 8.0 + iu * 12.0
+        ry = 3.5 + iu * 4.5
+        c.draw_ring_ellipse(cx, 36, rx, ry, 2.4, 2)
+        c.draw_ring_ellipse(cx, 36, rx * 0.72, ry * 0.72, 1.4, 3)
+        c.fill_disc(cx, 34, 4.5 * (1.0 - iu * 0.4), 4)
+
+    # F2-F8: Iconic overhead dotted dizzy halo + 3 orbiting 4-point pixel stars
+    if f >= 1:
+        hu = (f - 1) / 6.0
+        halo_y = 15
+        halo_rx = 15.5
+        halo_ry = 5.5
+
+        # Dotted elliptical halo ring (12 crisp dots)
+        for d in range(12):
+            ang = d * (math.pi * 2.0 / 12.0) + hu * 1.4
+            dx = int(round(cx + math.cos(ang) * halo_rx))
+            dy = int(round(halo_y + math.sin(ang) * halo_ry))
+            c.fill_rect(dx - 1, dy - 1, 2, 2, 2 if d % 2 == 0 else 1)
+
+        # 3 orbiting 4-point pixel dizzy stars
+        for si in range(3):
+            ang = si * (math.pi * 2.0 / 3.0) + hu * math.pi * 2.2
+            sx = int(round(cx + math.cos(ang) * halo_rx))
+            sy = int(round(halo_y + math.sin(ang) * halo_ry))
+            # Larger star when in front (sin(ang) > 0)
+            arm = 4 if math.sin(ang) >= 0 else 3
+            c.draw_cross(sx, sy, arm, 2)
+            c.draw_cross(sx, sy, arm - 1, 3)
+            c.fill_disc(sx, sy, 1.5, 4)
+            c.set_max(sx, sy - arm, 4)
+            c.set_max(sx, sy + arm, 4)
+            c.set_max(sx - arm, sy, 4)
+            c.set_max(sx + arm, sy, 4)
+
+    if erode > 0:
+        c.erode(erode, seed=3101 + f * 71)
+    return c
+
+
+def gen_ab_fracturing_impact(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: vertical ground slam -> 3 jagged molten floor fissures + 3 outward-fanning tapered volcanic rock spikes + flying rock chunks."""
+    c = PixelCanvas(48, 48)
+    t = f / (n - 1)
+    cx, gy = 24, 38
+    erode = _tail_erode(f)
+
+    # F1-F2: Vertical ground slam strike
+    if f <= 2:
+        c.draw_line(cx, 4, cx, gy, 4.0, 1)
+        c.draw_line(cx, 6, cx, gy, 2.6, 2)
+        c.draw_line(cx, 8, cx, gy, 1.3, 4)
+        c.fill_disc(cx, gy - 2, 5.5, 3)
+        c.fill_disc(cx, gy - 2, 3.2, 4)
+
+    # F2-F8: 3 jagged molten floor fissures radiating along ground
+    if f >= 1:
+        grow = min(1.0, (f + 0.2) / 3.2)
+        fissures = [
+            [(cx, gy), (cx - 7, gy + 2), (cx - 14, gy - 1), (cx - 20, gy + 3)],
+            [(cx, gy), (cx + 7, gy + 2), (cx + 14, gy - 1), (cx + 20, gy + 3)],
+            [(cx, gy), (cx - 2, gy + 4), (cx + 3, gy + 7)],
+        ]
+        for pts in fissures:
+            for i in range(len(pts) - 1):
+                if (i + 1) / len(pts) > grow + 0.25:
+                    break
+                x0, y0 = pts[i]
+                x1, y1 = pts[i + 1]
+                c.draw_line(x0, y0, x1, y1, 2.2, 1)
+                c.draw_line(x0, y0, x1, y1, 1.3, 2)
+                c.draw_line(x0, y0, x1, y1, 0.6, 4 if f <= 4 else 3)
+
+        # 3 outward-fanning tapered jagged volcanic rock spikes
+        spikes = [
+            (-0.60, 25.0, 5.2),  # left-tilted spike
+            (0.00, 30.0, 5.8),   # tall center volcanic spire
+            (0.60, 25.0, 5.2),   # right-tilted spike
+        ]
+        for si, (tilt, max_h, base_w) in enumerate(spikes):
+            h = max_h * grow
+            steps = 20
+            for s in range(steps):
+                u = s / (steps - 1)
+                # Slight jagged rock edge offset
+                jag = math.sin(u * 12.0 + si * 2.0) * 0.8
+                px = cx + tilt * h * u + jag
+                py = gy - h * u
+                w = (1.0 - u) * base_w + 0.7
+                c.fill_disc(px, py, w, 1)
+                c.fill_disc(px - 0.5, py - 0.4, max(0.7, w * 0.70), 2)
+                # Glowing molten core fissure inside rock spike
+                if u < 0.72:
+                    c.fill_disc(px, py, max(0.5, w * 0.36), 3)
+                if u < 0.38 and f <= 4:
+                    c.set_max(int(round(px)), int(round(py)), 4)
+
+        # Flying volcanic rock chunks arcing outward
+        du = (f - 1) / 6.0
+        chunks = [(-1.0, 18), (-0.52, 24), (0.52, 23), (1.0, 17)]
+        for ci, (dx_dir, peak_h) in enumerate(chunks):
+            rx = int(round(cx + dx_dir * (7.0 + du * 14.0)))
+            ry = int(round(gy - math.sin(min(1.0, du * 1.15) * math.pi) * peak_h - 4))
+            if 2 <= rx <= 44 and 2 <= ry <= 44:
+                c.fill_rect(rx - 1, ry - 1, 3, 3 if ci % 2 == 0 else 2, 1)
+                c.set_max(rx, ry, 2)
+                c.set_max(rx, ry - 1, 3 if f <= 4 else 2)
+
+    if erode > 0:
+        c.erode(erode, seed=3201 + f * 73)
+    return c
+
+
+def gen_ab_shield_bash(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: heater shield with gold cross emblem lunging forward with speed lines -> expanding azure shockwave oval + golden defensive shimmer."""
+    c = PixelCanvas(48, 48)
+    cy = 24
+    erode = _tail_erode(f)
+
+    # Heater shield lunges forward (left -> right) F1-F3, holds & shimmers F4-F6
+    lunge = min(1.0, f / 2.2)
+    sh_x = int(round(13 + lunge * 13))
+
+    if f <= 6:
+        # Speed lines behind lunging shield (F1-F3)
+        if f <= 3:
+            for sy in (14, 20, 28, 34):
+                c.draw_line(max(2, sh_x - 14), sy, sh_x - 6, sy, 0.7, 2)
+                c.draw_line(max(3, sh_x - 11), sy, sh_x - 6, sy, 0.4, 4)
+
+        # Heater shield silhouette (top flat, tapered pointed bottom)
+        for dy in range(-10, 11):
+            # Heater curve: full width in upper half, tapering smoothly to a point at bottom
+            if dy <= 1:
+                half_w = 7
+            else:
+                half_w = max(0, int(round(7.0 * (1.0 - ((dy - 1) / 9.5) ** 1.35))))
+            for dx in range(-half_w, half_w + 1):
+                px = sh_x + dx
+                py = cy + dy
+                # Steel-blue body with brighter rim and left highlight
+                if abs(dx) == half_w or dy == -10:
+                    c.set_max(px, py, 3 if f >= 3 else 2)
+                elif dx < 0:
+                    c.set_max(px, py, 2)
+                else:
+                    c.set_max(px, py, 1)
+
+        # Iconic gold cross emblem on shield face (level 3 = #fde047 gold)
+        c.fill_rect(sh_x - 1, cy - 7, 3, 14, 3)
+        c.fill_rect(sh_x - 5, cy - 3, 11, 3, 3)
+        # Crisp white specular glint at cross center
+        c.fill_rect(sh_x, cy - 2, 2, 2, 4)
+
+    # Impact slam: expanding azure shockwave oval + golden defensive shimmer (F2-F8)
+    if f >= 2:
+        su = (f - 2) / 5.0
+        imp_x = 33
+        rx = 3.2 + su * 6.5
+        ry = 8.0 + su * 12.5
+        c.draw_ring_ellipse(imp_x, cy, rx, min(21.0, ry), 2.4, 1)
+        c.draw_ring_ellipse(imp_x, cy, max(1.2, rx - 0.7), min(20.0, ry - 0.9), 1.5, 2)
+        if f <= 4:
+            c.draw_ring_ellipse(imp_x, cy, max(0.8, rx - 1.3), min(19.0, ry - 1.8), 0.8, 4)
+            c.draw_cross(imp_x, cy, 6 if f == 2 else 4, 4)
+
+        # Golden defensive shimmer sparkles orbiting shield
+        for k in range(6):
+            ang = k * (math.pi / 3.0) + su * 2.4
+            gx = int(round(sh_x + math.cos(ang) * (10.0 + su * 4.0)))
+            gy = int(round(cy + math.sin(ang) * (12.0 + su * 4.0)))
+            if 2 <= gx <= 45 and 2 <= gy <= 45:
+                c.draw_cross(gx, gy, 2 if k % 2 == 0 else 1, 3 if k % 2 == 0 else 4)
+
+    if erode > 0:
+        c.erode(erode, seed=3301 + f * 79)
+    return c
+
+
 # Archetype specs: (name, frame_count, w, h, anchor_x, anchor_y, generator)
 ARCHETYPE_SPECS: List[Tuple[str, int, int, int, float, float, Callable[[int, int], PixelCanvas]]] = [
     ("vfx_vine_eruption", 8, 72, 80, 0.5, 0.88, gen_vine_eruption),
@@ -1377,6 +2323,20 @@ ARCHETYPE_SPECS: List[Tuple[str, int, int, int, float, float, Callable[[int, int
     ("vfx_auto_magic_fire", 6, 36, 36, 0.5, 0.50, gen_auto_magic_fire),
     ("vfx_auto_magic_water", 6, 36, 36, 0.5, 0.50, gen_auto_magic_water),
     ("vfx_auto_magic_nature", 6, 36, 36, 0.5, 0.50, gen_auto_magic_nature),
+    # Batch 1 (v0.14.1): All 13 Melee Ability Unique Flipbooks (48x48, 8 frames each)
+    ("vfx_ab_poke", 8, 48, 48, 0.5, 0.55, gen_ab_poke),
+    ("vfx_ab_impale", 8, 48, 48, 0.5, 0.55, gen_ab_impale),
+    ("vfx_ab_puncture", 8, 48, 48, 0.5, 0.55, gen_ab_puncture),
+    ("vfx_ab_penetrating_strike", 8, 48, 48, 0.5, 0.55, gen_ab_penetrating_strike),
+    ("vfx_ab_scratch", 8, 48, 48, 0.5, 0.55, gen_ab_scratch),
+    ("vfx_ab_cleave", 8, 48, 48, 0.5, 0.62, gen_ab_cleave),
+    ("vfx_ab_maim", 8, 48, 48, 0.5, 0.55, gen_ab_maim),
+    ("vfx_ab_crippling_slash", 8, 48, 48, 0.5, 0.55, gen_ab_crippling_slash),
+    ("vfx_ab_smack", 8, 48, 48, 0.5, 0.55, gen_ab_smack),
+    ("vfx_ab_sweep", 8, 48, 48, 0.5, 0.62, gen_ab_sweep),
+    ("vfx_ab_stunning_blow", 8, 48, 48, 0.5, 0.72, gen_ab_stunning_blow),
+    ("vfx_ab_fracturing_impact", 8, 48, 48, 0.5, 0.80, gen_ab_fracturing_impact),
+    ("vfx_ab_shield_bash", 8, 48, 48, 0.5, 0.58, gen_ab_shield_bash),
 ]
 
 
@@ -1451,7 +2411,7 @@ def build_vfx_flipbooks() -> None:
 
     manifest = {
         "id": "vfx-flipbooks",
-        "version": 2,
+        "version": 3,
         "image": "vfx-flipbooks.webp",
         "width": atlas_w,
         "height": atlas_h,
