@@ -62,9 +62,10 @@
 
 1. 安装浏览器脚本管理器：[Tampermonkey](https://www.tampermonkey.net/) 或 [Violentmonkey](https://violentmonkey.github.io/)。
 2. 选择以下任一渠道安装 **MWI · Bifrost**：
+   - **免梯子国内直装（Fastly jsDelivr CDN · 推荐国内用户）**：[`dist/mwi-pixel-world.user.js`](https://fastly.jsdelivr.net/gh/xiahuaaaa/mwi-pixel-world@main/dist/mwi-pixel-world.user.js)
    - **GreasyFork（油叉）**：在 GreasyFork 搜索 **`MWI · Bifrost`** 安装官方发布版（源码完全未压缩/未混淆，符合油叉审核规范）。
-   - **GitHub Raw 直装**：[`dist/mwi-pixel-world.user.js`](https://raw.githubusercontent.com/xiahuaaaa/mwi-pixel-world/main/dist/mwi-pixel-world.user.js)
    - **jsDelivr CDN 直装**：[`dist/mwi-pixel-world.user.js`](https://cdn.jsdelivr.net/gh/xiahuaaaa/mwi-pixel-world@main/dist/mwi-pixel-world.user.js)
+   - **GitHub Raw 直装**：[`dist/mwi-pixel-world.user.js`](https://raw.githubusercontent.com/xiahuaaaa/mwi-pixel-world/main/dist/mwi-pixel-world.user.js)
 3. 刷新游戏页面，点击顶栏像素世界胶囊即可开启 / 切换氛围横幅、全屏舞台与迷你大地图。
 
 ### 架构、性能与只读安全保证
@@ -76,8 +77,8 @@
 | **绝对只读安全** | **`0 ws.send`**、零模拟点击、零修改游戏协议与 DOM 逻辑；仅只读镜像 React Fiber / `gameCore.state`（带 DOM 降级）。 |
 | **零重型依赖** | **`@require = 0`**，不引入 PixiJS / Phaser / Three.js；自研原生 WebGL2 实例化精灵批处理器（带 Canvas2D 降级）。 |
 | **极致低占用** | 目标 `< 2ms` JS 帧预算；折叠或页面隐藏时立即停止 `requestAnimationFrame`（0 空转）；切换场景主动释放非活跃 GPU 纹理。 |
-| **轻量网络与存储** | WebP 精灵图集按需远程加载并缓存至 IndexedDB；`GM_setValue < 30 KB` 硬上限；`MutationObserver <= 1`。 |
-| **最小权限透明** | 禁用 `@connect *` 通配权限（仅白名单 `raw.githubusercontent.com` 与 `cdn.jsdelivr.net`）；MIT 开源协议，发布产物未压缩/未混淆，100% 可审计。 |
+| **轻量网络与存储** | WebP 精灵图集按需远程加载（内置 Fastly / jsDelivr / GitHub 多 CDN 自动故障转移与 6s 超时保护）并缓存至 IndexedDB；`GM_setValue < 30 KB` 硬上限；`MutationObserver <= 1`。 |
+| **最小权限透明** | 禁用 `@connect *` 通配权限（仅白名单 `fastly.jsdelivr.net`、`cdn.jsdelivr.net` 与 `raw.githubusercontent.com`）；MIT 开源协议，发布产物未压缩/未混淆，100% 可审计。 |
 
 ---
 
@@ -120,7 +121,7 @@ Built on the four **MWI · Hugunn** engineering tenets (high performance, low co
 - **Strictly Read-Only**: `0 ws.send`, zero synthetic clicks, zero game-state mutation. Passive state mirroring from React Fiber / `gameCore.state` with DOM fallback.
 - **Zero External Runtime Dependencies**: `@require = 0`. Native WebGL2 instanced sprite batcher (with Canvas2D fallback)—no PixiJS, Phaser, or Three.js.
 - **Zero Idle Overhead**: Halts `requestAnimationFrame` immediately when collapsed or backgrounded; `< 2ms` JS frame budget; explicit GPU texture eviction on scene switch.
-- **Lean Caching & Minimal Permissions**: On-demand remote WebP texture atlases cached in IndexedDB, `GM_setValue < 30 KB` guard, `MutationObserver <= 1`, no wildcard `@connect *` (strictly `raw.githubusercontent.com` & `cdn.jsdelivr.net`).
+- **Lean Caching & Minimal Permissions**: On-demand remote WebP texture atlases (with Fastly / jsDelivr / GitHub multi-CDN failover and 6s timeout) cached in IndexedDB, `GM_setValue < 30 KB` guard, `MutationObserver <= 1`, no wildcard `@connect *` (strictly `fastly.jsdelivr.net`, `cdn.jsdelivr.net` & `raw.githubusercontent.com`).
 - **Open & Auditable**: MIT licensed, unminified & unobfuscated userscript bundle.
 
 ---

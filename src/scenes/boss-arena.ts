@@ -111,6 +111,54 @@ export function getHeroSpritePrefixForStyle(
   }
 }
 
+export const MONSTER_FRAME_ALIASES: Readonly<Record<string, string>> = Object.freeze({
+  evergreen_dragon: 'green_dragon',
+  emerald_dragon: 'green_dragon',
+  verdant_dragon: 'green_dragon',
+  obsidian_dragon: 'black_dragon',
+  shadow_dragon: 'black_dragon',
+  infernal_dragon: 'red_dragon',
+  crimson_dragon: 'red_dragon',
+  flame_dragon: 'red_dragon',
+  sapphire_dragon: 'blue_dragon',
+  ice_dragon: 'blue_dragon',
+  crystal_dragon: 'blue_dragon',
+  frost_dragon: 'frostfire_dragon',
+  ancient_star_dragon: 'ancient_dragon',
+  elder_star_dragon: 'elder_dragon',
+});
+
+export function resolveMonsterFrame(
+  slug: string | null | undefined,
+  frames?: Readonly<Record<string, unknown>> | null,
+  fallbackSlug?: string | null,
+): string | null {
+  if (!slug) {
+    if (fallbackSlug && (!frames || frames[fallbackSlug])) return fallbackSlug;
+    return null;
+  }
+  const tail = slug.includes('/') ? slug.split('/').filter(Boolean).pop() ?? slug : slug;
+  const normalized = tail
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  if (!normalized) {
+    if (fallbackSlug && (!frames || frames[fallbackSlug])) return fallbackSlug;
+    return null;
+  }
+
+  const aliased = MONSTER_FRAME_ALIASES[normalized];
+  if (!frames) {
+    return aliased ?? normalized;
+  }
+  if (frames[normalized]) return normalized;
+  if (aliased && frames[aliased]) return aliased;
+  if (normalized.endsWith('_dragon') && frames.ancient_dragon) return 'ancient_dragon';
+  if (fallbackSlug && frames[fallbackSlug]) return fallbackSlug;
+  return null;
+}
+
 export function getBackdropFrameForArchetype(archetype: BackdropArchetype): string {
   switch (archetype) {
     case 'cavern':
@@ -1209,10 +1257,7 @@ export class BossArenaScene implements SceneInstance {
     const monstersAtlas = secondary?.atlas ?? null;
     const hasMonsterSprite = (slug: string | null): string | null => {
       if (!monstersAtlas || !slug) return null;
-      if (monstersAtlas.manifest.frames[slug]) return slug;
-      const fallback = biome.defaultMonsters[0];
-      if (fallback && monstersAtlas.manifest.frames[fallback]) return fallback;
-      return null;
+      return resolveMonsterFrame(slug, monstersAtlas.manifest.frames, biome.defaultMonsters[0]);
     };
 
     if (useMultiActor) {

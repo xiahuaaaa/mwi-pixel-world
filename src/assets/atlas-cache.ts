@@ -45,6 +45,7 @@ export interface AtlasCacheDiagnostics {
   readonly deletedTextureCount: number;
   readonly idbHits: number;
   readonly networkLoads: number;
+  readonly stickyBaseUrl: string | null;
 }
 
 interface StoredAtlasRecord {
@@ -59,8 +60,10 @@ interface GmXhrDetails {
   method: 'GET';
   url: string;
   responseType: 'blob' | 'text';
+  timeout?: number;
   onload: (response: { status: number; response: unknown; responseText?: string }) => void;
   onerror: (err: unknown) => void;
+  ontimeout?: () => void;
 }
 
 declare const GM_xmlhttpRequest: ((details: GmXhrDetails) => void) | undefined;
@@ -71,8 +74,15 @@ declare global {
   }
 }
 
-export const DEFAULT_ATLAS_BASE_URL =
-  'https://raw.githubusercontent.com/xiahuaaaa/mwi-pixel-world/main/assets/atlases';
+export const ATLAS_FETCH_TIMEOUT_MS = 6000;
+
+export const DEFAULT_ATLAS_BASE_URLS: readonly string[] = Object.freeze([
+  'https://fastly.jsdelivr.net/gh/xiahuaaaa/mwi-pixel-world@main/assets/atlases',
+  'https://cdn.jsdelivr.net/gh/xiahuaaaa/mwi-pixel-world@main/assets/atlases',
+  'https://raw.githubusercontent.com/xiahuaaaa/mwi-pixel-world/main/assets/atlases',
+]);
+
+export const DEFAULT_ATLAS_BASE_URL = DEFAULT_ATLAS_BASE_URLS[0];
 
 export const ATLAS_SCHEMA_VERSIONS: Readonly<Record<string, number>> = Object.freeze({
   'boss-arena': 2,
@@ -236,15 +246,53 @@ const IDB_STORE = 'atlases';
 export const ITEM_PIXELS_STORE = 'item_pixels';
 export const IDB_VERSION = 2;
 
-export function resolveAtlasBaseUrl(explicitBase?: string): string {
-  const raw =
-    explicitBase ??
-    (typeof window !== 'undefined' ? window.__MWI_PIXEL_WORLD_ATLAS_BASE__ : undefined) ??
-    DEFAULT_ATLAS_BASE_URL;
-  return raw.replace(/\/+$/, '');
+function normalizeBaseUrl(url: string | null | undefined): string | null {
+  if (!url || typeof url !== 'string') return null;
+  const trimmed = url.trim().replace(/\/+$/, '');
+  return trimmed.length > 0 ? trimmed : null;
 }
 
-function gmRequest<T>(url: string, responseType: 'blob' | 'text'): Promise<T> {
+export function resolveAtlasBaseUrls(
+  explicitBase?: string,
+  stickyBase?: string | null,
+): readonly string[] {
+  const candidates: string[] = [];
+  const seen = new Set<string>();
+  const push = (url: string | null | undefined): void => {
+    const normalized = normalizeBaseUrl(url);
+    if (!normalized || seen.has(normalized)) return;
+    seen.add(normalized);
+    candidates.push(normalized);
+  };
+
+  // Once a CDN succeeds in the current session, try it first with zero retry delay.
+  push(stickyBase);
+  push(explicitBase);
+  if (typeof window !== 'undefined') {
+    push(window.__MWI_PIXEL_WORLD_ATLAS_BASE__);
+  }
+  for (const base of DEFAULT_ATLAS_BASE_URLS) {
+    push(base);
+  }
+  return Object.freeze(candidates);
+}
+
+export function resolveAtlasBaseUrl(explicitBase?: string): string {
+  return resolveAtlasBaseUrls(explicitBase)[0] ?? DEFAULT_ATLAS_BASE_URL;
+}
+
+class AtlasRequestTimeoutError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AtlasRequestTimeoutError';
+  }
+}
+
+function gmRequest<T>(
+  url: string,
+  responseType: 'blob' | 'text',
+  timeoutMs = ATLAS_FETCH_TIMEOUT_MS,
+): Promise<T> {
   return new Promise((resolve, reject) => {
     if (typeof GM_xmlhttpRequest !== 'function') {
       reject(new Error('GM_xmlhttpRequest unavailable'));
@@ -254,6 +302,7 @@ function gmRequest<T>(url: string, responseType: 'blob' | 'text'): Promise<T> {
       method: 'GET',
       url,
       responseType,
+      timeout: timeoutMs,
       onload(res) {
         if (res.status >= 200 && res.status < 300) {
           if (responseType === 'text') {
@@ -268,38 +317,70 @@ function gmRequest<T>(url: string, responseType: 'blob' | 'text'): Promise<T> {
       onerror(err) {
         reject(err instanceof Error ? err : new Error(`GM_xmlhttpRequest failed for ${url}`));
       },
+      ontimeout() {
+        reject(new AtlasRequestTimeoutError(`GM_xmlhttpRequest timeout (${timeoutMs}ms) for ${url}`));
+      },
     });
   });
 }
 
-async function fetchTextSafe(url: string): Promise<string> {
+async function fetchWithTimeout(url: string, timeoutMs = ATLAS_FETCH_TIMEOUT_MS): Promise<Response> {
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  if (controller) {
+    timer = setTimeout(() => {
+      controller.abort();
+    }, timeoutMs);
+  }
+  try {
+    const resp = await fetch(url, {
+      cache: 'no-cache',
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status} loading ${url}`);
+    }
+    return resp;
+  } catch (err) {
+    if (controller?.signal.aborted) {
+      throw new AtlasRequestTimeoutError(`fetch timeout (${timeoutMs}ms) for ${url}`);
+    }
+    throw err;
+  } finally {
+    if (timer !== null) {
+      clearTimeout(timer);
+    }
+  }
+}
+
+async function fetchTextSafe(url: string, timeoutMs = ATLAS_FETCH_TIMEOUT_MS): Promise<string> {
   if (typeof GM_xmlhttpRequest === 'function') {
     try {
-      return await gmRequest<string>(url, 'text');
-    } catch {
+      return await gmRequest<string>(url, 'text', timeoutMs);
+    } catch (err) {
+      if (err instanceof AtlasRequestTimeoutError) {
+        throw err;
+      }
       // Fall through to fetch
     }
   }
-  const resp = await fetch(url, { cache: 'no-cache' });
-  if (!resp.ok) {
-    throw new Error(`HTTP ${resp.status} loading ${url}`);
-  }
+  const resp = await fetchWithTimeout(url, timeoutMs);
   return resp.text();
 }
 
-async function fetchBlobSafe(url: string): Promise<Blob> {
+async function fetchBlobSafe(url: string, timeoutMs = ATLAS_FETCH_TIMEOUT_MS): Promise<Blob> {
   if (typeof GM_xmlhttpRequest === 'function') {
     try {
-      const blob = await gmRequest<Blob>(url, 'blob');
+      const blob = await gmRequest<Blob>(url, 'blob', timeoutMs);
       if (blob && blob.size > 0) return blob;
-    } catch {
+    } catch (err) {
+      if (err instanceof AtlasRequestTimeoutError) {
+        throw err;
+      }
       // Fall through to fetch
     }
   }
-  const resp = await fetch(url, { cache: 'no-cache' });
-  if (!resp.ok) {
-    throw new Error(`HTTP ${resp.status} loading ${url}`);
-  }
+  const resp = await fetchWithTimeout(url, timeoutMs);
   return resp.blob();
 }
 
@@ -401,6 +482,7 @@ async function writeToIdb(record: StoredAtlasRecord): Promise<void> {
 
 export interface AtlasCacheOptions {
   baseUrl?: string;
+  timeoutMs?: number;
 }
 
 export interface GpuTextureDeletable {
@@ -409,10 +491,12 @@ export interface GpuTextureDeletable {
 
 export class AtlasCache {
   private readonly baseUrlOverride?: string;
+  private readonly timeoutMs: number;
   private readonly memoryCache = new Map<string, LoadedAtlas>();
   private readonly gpuTextures = new Map<string, WebGLTexture>();
   private readonly inflight = new Map<string, Promise<LoadedAtlas>>();
 
+  private stickyBaseUrl: string | null = null;
   private lastLoadSource: AtlasLoadSource | null = null;
   private deletedTextureCount = 0;
   private idbHits = 0;
@@ -420,10 +504,22 @@ export class AtlasCache {
 
   constructor(options?: AtlasCacheOptions) {
     this.baseUrlOverride = options?.baseUrl;
+    this.timeoutMs =
+      typeof options?.timeoutMs === 'number' && options.timeoutMs > 0
+        ? options.timeoutMs
+        : ATLAS_FETCH_TIMEOUT_MS;
   }
 
   public getBaseUrl(): string {
-    return resolveAtlasBaseUrl(this.baseUrlOverride);
+    return this.getCandidateBaseUrls()[0] ?? DEFAULT_ATLAS_BASE_URL;
+  }
+
+  public getCandidateBaseUrls(): readonly string[] {
+    return resolveAtlasBaseUrls(this.baseUrlOverride, this.stickyBaseUrl);
+  }
+
+  public getStickyBaseUrl(): string | null {
+    return this.stickyBaseUrl;
   }
 
   public getDiagnostics(): AtlasCacheDiagnostics {
@@ -434,6 +530,7 @@ export class AtlasCache {
       deletedTextureCount: this.deletedTextureCount,
       idbHits: this.idbHits,
       networkLoads: this.networkLoads,
+      stickyBaseUrl: this.stickyBaseUrl,
     });
   }
 
@@ -485,35 +582,54 @@ export class AtlasCache {
       }
     }
 
-    // 2. Network fetch via GM_xmlhttpRequest / fetch (bust CDN/HTTP cache with ?v=)
-    const base = this.getBaseUrl();
-    const jsonUrl = `${base}/${sceneId}.json?v=${expectedVersion}`;
-    const jsonText = await fetchTextSafe(jsonUrl);
-    const manifest = JSON.parse(jsonText) as AtlasManifest;
-    const imgFile = manifest.image || `${sceneId}.webp`;
-    const imgUrl = `${base}/${imgFile}?v=${expectedVersion}`;
-    const blob = await fetchBlobSafe(imgUrl);
+    // 2. Multi-CDN network fetch via GM_xmlhttpRequest / fetch with per-request timeout & sticky winner
+    const candidates = this.getCandidateBaseUrls();
+    const errors: string[] = [];
 
-    // Store binary blob + manifest in IndexedDB under versioned key
-    await writeToIdb({
-      key: cacheKey,
-      sceneId,
-      manifest,
-      blob,
-      cachedAt: Date.now(),
-    });
+    for (const base of candidates) {
+      try {
+        const jsonUrl = `${base}/${sceneId}.json?v=${expectedVersion}`;
+        const jsonText = await fetchTextSafe(jsonUrl, this.timeoutMs);
+        const manifest = JSON.parse(jsonText) as AtlasManifest;
+        if (!manifest || typeof manifest !== 'object' || !manifest.frames) {
+          throw new Error(`Invalid manifest JSON from ${jsonUrl}`);
+        }
+        const imgFile = manifest.image || `${sceneId}.webp`;
+        const imgUrl = `${base}/${imgFile}?v=${expectedVersion}`;
+        const blob = await fetchBlobSafe(imgUrl, this.timeoutMs);
+        const image = await decodeImageBlob(blob);
 
-    const image = await decodeImageBlob(blob);
-    const loaded: LoadedAtlas = {
-      sceneId,
-      manifest,
-      image,
-      source: 'network',
-    };
-    this.memoryCache.set(sceneId, loaded);
-    this.lastLoadSource = 'network';
-    this.networkLoads += 1;
-    return loaded;
+        // Remember fastest working CDN for subsequent loads in this session
+        this.stickyBaseUrl = base;
+
+        // Store binary blob + manifest in IndexedDB under versioned key
+        await writeToIdb({
+          key: cacheKey,
+          sceneId,
+          manifest,
+          blob,
+          cachedAt: Date.now(),
+        });
+
+        const loaded: LoadedAtlas = {
+          sceneId,
+          manifest,
+          image,
+          source: 'network',
+        };
+        this.memoryCache.set(sceneId, loaded);
+        this.lastLoadSource = 'network';
+        this.networkLoads += 1;
+        return loaded;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        errors.push(`${base} -> ${msg}`);
+      }
+    }
+
+    throw new Error(
+      `Failed to load atlas "${sceneId}" from all ${candidates.length} CDN(s): ${errors.join(' | ')}`,
+    );
   }
 
   /**
