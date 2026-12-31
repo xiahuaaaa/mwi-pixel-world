@@ -13,6 +13,7 @@
  *   8. hand_items  (real 24x24 pixelized official item sprites for main_hand / activeToolHrid & off_hand)
  */
 
+import type { AvatarPixelAtlas } from '../assets/avatar-pixel-atlas.ts';
 import {
   normalizeItemSlug,
   type ItemPalette,
@@ -20,6 +21,7 @@ import {
   type RgbTuple,
 } from '../assets/item-pixel-atlas.ts';
 import type { EquipmentSlotId, EquipmentState, EquippedItemEntry } from '../core/state-mirror.ts';
+import type { AppearanceMode } from '../core/storage.ts';
 import type { ColorRampStops, WebGL2SpriteBatcher } from '../render/webgl2-batcher.ts';
 import type { SecondaryAtlasBinding } from './scene-registry.ts';
 import {
@@ -112,6 +114,12 @@ export interface PaperDollRenderOptions {
   readonly alpha?: number;
   /** Optional facing flip. */
   readonly flipX?: boolean;
+  /** Cosmetic override mode ('equipment' | 'cosmetic'). */
+  readonly appearanceMode?: AppearanceMode;
+  /** Shared dynamic 512x512 dual-layer SVG-to-Pixel avatar+outfit atlas. */
+  readonly avatarAtlas?: AvatarPixelAtlas | null;
+  readonly avatarHrid?: string | null;
+  readonly avatarOutfitHrid?: string | null;
 }
 
 const VISIBLE_WEARABLE_SLOTS: readonly EquipmentSlotId[] = Object.freeze([
@@ -285,7 +293,12 @@ export function renderPaperDollHero(
   opts: PaperDollRenderOptions,
 ): boolean {
   const { equipment, itemAtlas, activeToolHrid } = opts;
-  if (!hasPaperDollEquipment(equipment, activeToolHrid)) {
+  const cosmeticSlot =
+    opts.appearanceMode === 'cosmetic' && opts.avatarAtlas && opts.avatarHrid
+      ? opts.avatarAtlas.requestAvatar(opts.avatarHrid, opts.avatarOutfitHrid)
+      : null;
+  const useCosmetic = Boolean(cosmeticSlot && typeof batcher.drawAvatarSprite === 'function');
+  if (!useCosmetic && !hasPaperDollEquipment(equipment, activeToolHrid)) {
     return false;
   }
 
@@ -308,34 +321,61 @@ export function renderPaperDollHero(
   const px = Math.round(opts.x + dir * (opts.choreography ? pose.bodyOffsetX : 0));
   const py = Math.round(opts.y + pose.bodyOffsetY);
 
-  const pdBinding = opts.paperDollAtlas ?? null;
-  const hasHiBitAtlas =
-    Boolean(pdBinding?.atlas?.manifest?.frames?.hero_base_f0) &&
-    typeof batcher.drawPaperDollLayer === 'function';
-
-  const layers = buildPaperDollLayers(equipment, activeToolHrid);
-
-  if (hasHiBitAtlas && pdBinding) {
-    const draw = (frame: string, colorRamp: ThreeStopColorRamp | null, ox = 0, oy = 0): void => {
-      batcher.drawPaperDollLayer({
-        atlas: pdBinding.atlas, texture: pdBinding.texture, frame,
-        x: px + dir * ox, y: py + Math.round(oy * sy), scaleY: sy, flipX: opts.flipX, flash, alpha, colorRamp,
-      });
-    };
-    const rampOf = (hrid: string | null | undefined, def: RgbTuple): ThreeStopColorRamp =>
-      computeThreeStopColorRamp(resolvePalette(hrid, itemAtlas, def));
-    for (const layer of layers) {
-      if (layer.id === 'back' && slots.back?.itemHrid) draw(`layer_cape_f${capeIdx}`, rampOf(slots.back.itemHrid, [0.58, 0.24, 0.34]));
-      else if (layer.id === 'base_body') draw(`hero_base_f${frameIdx}`, null);
-      else if (layer.id === 'legs') draw(`layer_legs_f${frameIdx}`, rampOf(slots.legs?.itemHrid, [0.28, 0.34, 0.50]));
-      else if (layer.id === 'feet') draw(`layer_feet_f${frameIdx}`, rampOf(slots.feet?.itemHrid, [0.42, 0.28, 0.20]));
-      else if (layer.id === 'body') draw(`layer_torso_${inferTorsoArchetype(slots.body?.itemHrid)}_f${frameIdx}`, rampOf(slots.body?.itemHrid, [0.34, 0.48, 0.76]));
-      else if (layer.id === 'hands') draw(`layer_hands_f${frameIdx}`, rampOf(slots.hands?.itemHrid, [0.48, 0.44, 0.58]));
-      else if (layer.id === 'head' && slots.head?.itemHrid) draw(`layer_head_${inferHeadArchetype(slots.head.itemHrid)}`, rampOf(slots.head.itemHrid, [0.42, 0.52, 0.78]), kin.headDx, kin.headDy);
-      else if (layer.id === 'hand_items') renderHandItemSockets(batcher, opts, px, py, sy, dir, flash, alpha, kin, pose);
+  if (useCosmetic && cosmeticSlot && opts.avatarAtlas) {
+    let csx = 1;
+    let csy = sy;
+    let lunge = 0;
+    if (acting) {
+      if (frameIdx === 1) { csx = 1.07; csy = sy * 0.93; lunge = -dir; }
+      else if (frameIdx === 2) { csx = 0.94; csy = sy * 1.07; lunge = dir * 2; }
+      else if (frameIdx === 3) { csx = 1.02; csy = sy * 0.98; lunge = dir; }
+    } else {
+      const b = Math.sin(t * 3.4);
+      csx = 1 - 0.02 * b;
+      csy = sy * (1 + 0.025 * b);
     }
+    batcher.drawAvatarSprite({
+      atlas: opts.avatarAtlas,
+      slot: cosmeticSlot,
+      x: px + lunge,
+      y: py,
+      scaleX: csx,
+      scaleY: csy,
+      flipX: opts.flipX,
+      flash,
+      alpha,
+    });
+    renderHandItemSockets(batcher, opts, px + lunge, py, sy, dir, flash, alpha, kin, pose);
   } else {
-    renderLoadingFallback(batcher, opts, px, py, sy, dir, flash, alpha, kin, pose);
+    const pdBinding = opts.paperDollAtlas ?? null;
+    const hasHiBitAtlas =
+      Boolean(pdBinding?.atlas?.manifest?.frames?.hero_base_f0) &&
+      typeof batcher.drawPaperDollLayer === 'function';
+
+    const layers = buildPaperDollLayers(equipment, activeToolHrid);
+
+    if (hasHiBitAtlas && pdBinding) {
+      const draw = (frame: string, colorRamp: ThreeStopColorRamp | null, ox = 0, oy = 0): void => {
+        batcher.drawPaperDollLayer({
+          atlas: pdBinding.atlas, texture: pdBinding.texture, frame,
+          x: px + dir * ox, y: py + Math.round(oy * sy), scaleY: sy, flipX: opts.flipX, flash, alpha, colorRamp,
+        });
+      };
+      const rampOf = (hrid: string | null | undefined, def: RgbTuple): ThreeStopColorRamp =>
+        computeThreeStopColorRamp(resolvePalette(hrid, itemAtlas, def));
+      for (const layer of layers) {
+        if (layer.id === 'back' && slots.back?.itemHrid) draw(`layer_cape_f${capeIdx}`, rampOf(slots.back.itemHrid, [0.58, 0.24, 0.34]));
+        else if (layer.id === 'base_body') draw(`hero_base_f${frameIdx}`, null);
+        else if (layer.id === 'legs') draw(`layer_legs_f${frameIdx}`, rampOf(slots.legs?.itemHrid, [0.28, 0.34, 0.50]));
+        else if (layer.id === 'feet') draw(`layer_feet_f${frameIdx}`, rampOf(slots.feet?.itemHrid, [0.42, 0.28, 0.20]));
+        else if (layer.id === 'body') draw(`layer_torso_${inferTorsoArchetype(slots.body?.itemHrid)}_f${frameIdx}`, rampOf(slots.body?.itemHrid, [0.34, 0.48, 0.76]));
+        else if (layer.id === 'hands') draw(`layer_hands_f${frameIdx}`, rampOf(slots.hands?.itemHrid, [0.48, 0.44, 0.58]));
+        else if (layer.id === 'head' && slots.head?.itemHrid) draw(`layer_head_${inferHeadArchetype(slots.head.itemHrid)}`, rampOf(slots.head.itemHrid, [0.42, 0.52, 0.78]), kin.headDx, kin.headDy);
+        else if (layer.id === 'hand_items') renderHandItemSockets(batcher, opts, px, py, sy, dir, flash, alpha, kin, pose);
+      }
+    } else {
+      renderLoadingFallback(batcher, opts, px, py, sy, dir, flash, alpha, kin, pose);
+    }
   }
 
   // Enhancement Aura (+7..+11 azure/violet, +12..+15 golden/crimson, +16+ prismatic starlight)

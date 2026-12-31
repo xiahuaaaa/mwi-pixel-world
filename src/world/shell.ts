@@ -4,6 +4,7 @@ import {
   DEFAULT_PREFERENCES,
   cycleBannerOpacityValue,
   normalizeBannerOpacity,
+  type AppearanceMode,
   type PresentationMode,
   type WorldMode,
 } from '../core/storage.ts';
@@ -889,6 +890,7 @@ export interface WorldShellInitialOptions {
   presentationMode?: PresentationMode;
   bannerOpacity?: number;
   compactHud?: boolean;
+  appearanceMode?: AppearanceMode;
 }
 
 /**
@@ -907,6 +909,7 @@ export class PanoramicWorldShell {
   private presentationMode: PresentationMode;
   private bannerOpacity: number;
   private compactHud: boolean;
+  private appearanceMode: AppearanceMode;
   private buffsPinned = false;
   private buffsHovered = false;
   private buffHoverTimer: ReturnType<typeof setTimeout> | null = null;
@@ -931,6 +934,7 @@ export class PanoramicWorldShell {
   private statusDotEl: HTMLSpanElement | null = null;
   private statusTextEl: HTMLSpanElement | null = null;
   private followLiveBtnEl: HTMLButtonElement | null = null;
+  private appearanceBtnEl: HTMLButtonElement | null = null;
   private compactHudBtnEl: HTMLButtonElement | null = null;
   private opacityBtnEl: HTMLButtonElement | null = null;
   private modeBtnEl: HTMLButtonElement | null = null;
@@ -1017,6 +1021,9 @@ export class PanoramicWorldShell {
       typeof options?.compactHud === 'boolean'
         ? options.compactHud
         : DEFAULT_PREFERENCES.compactHud;
+    this.appearanceMode =
+      options?.appearanceMode === 'cosmetic' ? 'cosmetic' : DEFAULT_PREFERENCES.appearanceMode;
+    this.engine.setAppearanceMode?.(this.appearanceMode);
   }
 
   public mount(): void {
@@ -1104,6 +1111,23 @@ export class PanoramicWorldShell {
   public toggleCompactHud(): boolean {
     this.setCompactHud(!this.compactHud);
     return this.compactHud;
+  }
+
+  public getAppearanceMode(): AppearanceMode {
+    return this.appearanceMode;
+  }
+
+  public setAppearanceMode(mode: AppearanceMode): void {
+    const next: AppearanceMode = mode === 'cosmetic' ? 'cosmetic' : 'equipment';
+    this.appearanceMode = next;
+    this.engine.setAppearanceMode?.(next);
+    this.syncHudControls();
+    this.callbacks.onAppearanceModeChange?.(next);
+  }
+
+  public toggleAppearanceMode(): AppearanceMode {
+    this.setAppearanceMode(this.appearanceMode === 'cosmetic' ? 'equipment' : 'cosmetic');
+    return this.appearanceMode;
   }
 
   public isBuffsExpanded(): boolean {
@@ -1562,6 +1586,11 @@ export class PanoramicWorldShell {
   }
 
   public syncHudControls(): void {
+    if (this.appearanceBtnEl) {
+      this.appearanceBtnEl.textContent =
+        this.appearanceMode === 'cosmetic' ? '外观: 时装' : '外观: 装备';
+      this.appearanceBtnEl.setAttribute('aria-pressed', this.appearanceMode === 'cosmetic' ? 'true' : 'false');
+    }
     if (this.compactHudBtnEl) {
       this.compactHudBtnEl.textContent = this.compactHud
         ? '顶栏精简: 开 / ON'
@@ -2013,6 +2042,13 @@ export class PanoramicWorldShell {
     overworldBtn.title = 'Open Mini-Overworld Region Map';
     overworldBtn.addEventListener('click', () => this.toggleOverworld());
 
+    const appearanceBtn = document.createElement('button');
+    appearanceBtn.type = 'button';
+    appearanceBtn.id = 'mwi-pw-appearance-btn';
+    appearanceBtn.className = 'mwi-pw-hud-btn';
+    appearanceBtn.title = '切换人物外观：装备纸娃娃 / 角色时装 · Toggle Appearance: Gear / Outfit';
+    appearanceBtn.addEventListener('click', () => this.toggleAppearanceMode());
+
     const compactHudBtn = document.createElement('button');
     compactHudBtn.type = 'button';
     compactHudBtn.id = 'mwi-pw-compact-hud-btn';
@@ -2053,6 +2089,7 @@ export class PanoramicWorldShell {
     rightGroup.append(
       followLiveBtn,
       overworldBtn,
+      appearanceBtn,
       compactHudBtn,
       opacityBtn,
       modeBtn,
@@ -2095,6 +2132,7 @@ export class PanoramicWorldShell {
     this.statusDotEl = statusDot;
     this.statusTextEl = statusText;
     this.followLiveBtnEl = followLiveBtn;
+    this.appearanceBtnEl = appearanceBtn;
     this.compactHudBtnEl = compactHudBtn;
     this.opacityBtnEl = opacityBtn;
     this.modeBtnEl = modeBtn;

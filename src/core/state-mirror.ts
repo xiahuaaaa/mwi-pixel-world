@@ -1,3 +1,4 @@
+import { getSvgUseHref } from '../assets/item-pixel-atlas.ts';
 import { MWI_SELECTORS, queryFirst } from './selectors.ts';
 import { getCombatBiome, type CombatZoneId } from '../scenes/combat-biomes.ts';
 
@@ -135,6 +136,8 @@ export interface CombatActor {
   readonly damageSplatCounter?: number;
   readonly criticalDamageSplatCounter?: number;
   readonly fromStaticCombatUnit?: boolean;
+  readonly avatarHrid?: string | null;
+  readonly avatarOutfitHrid?: string | null;
 }
 
 export type CombatActionEventKind =
@@ -290,6 +293,8 @@ export interface MirrorState {
   readonly primaryItemHash: string | null;
   readonly monsterName: string | null;
   readonly characterName: string;
+  readonly avatarHrid?: string | null;
+  readonly avatarOutfitHrid?: string | null;
   readonly recentLoot: readonly LootDelta[];
   readonly recentXp: readonly XpDelta[];
   readonly completionCount: number;
@@ -311,6 +316,8 @@ export const INITIAL_MIRROR_STATE: Readonly<MirrorState> = Object.freeze({
   primaryItemHash: null,
   monsterName: null,
   characterName: 'Adventurer',
+  avatarHrid: null,
+  avatarOutfitHrid: null,
   recentLoot: Object.freeze([]),
   recentXp: Object.freeze([]),
   completionCount: 0,
@@ -940,6 +947,8 @@ export interface FiberSnapshot {
   primaryItemHash?: string | null;
   monsterName?: string | null;
   characterName?: string;
+  avatarHrid?: string | null;
+  avatarOutfitHrid?: string | null;
   playerHp?: number | null;
   playerMaxHp?: number | null;
   bossHp?: number | null;
@@ -1224,6 +1233,8 @@ function parsePlayerCombatActor(
   const extras = readActorFiberExtras(pRec);
   const castName = readActorCastName(pRec, extras);
   const weaponHint = (typeof pRec.weaponHrid === 'string' && pRec.weaponHrid) || castName || '';
+  const avatarHrid = nonEmptyStr(pRec.avatarHrid ?? d?.avatarHrid);
+  const avatarOutfitHrid = nonEmptyStr(pRec.avatarOutfitHrid ?? d?.avatarOutfitHrid);
   return {
     id: `ally_${idx}_${name}`,
     name,
@@ -1241,6 +1252,8 @@ function parsePlayerCombatActor(
     castSeq: typeof pRec.castSeq === 'number' ? pRec.castSeq : 0,
     ...extras,
     ...(fromStaticCombatUnit ? { fromStaticCombatUnit: true } : {}),
+    ...(avatarHrid ? { avatarHrid } : {}),
+    ...(avatarOutfitHrid ? { avatarOutfitHrid } : {}),
   };
 }
 
@@ -1412,12 +1425,16 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
     snapshot.actionDetailMap = stateObj.actionDetailMap as Record<string, unknown>;
   }
 
-  // 3. Character name
+  // 3. Character name & cosmetic avatar/outfit HRIDs
   if (stateObj.character && typeof stateObj.character === 'object') {
     const charRec = stateObj.character as Record<string, unknown>;
     if (typeof charRec.name === 'string' && charRec.name.trim()) {
       snapshot.characterName = charRec.name.trim();
     }
+    const avatarHrid = nonEmptyStr(charRec.avatarHrid);
+    if (avatarHrid) snapshot.avatarHrid = avatarHrid;
+    const avatarOutfitHrid = nonEmptyStr(charRec.avatarOutfitHrid);
+    if (avatarOutfitHrid) snapshot.avatarOutfitHrid = avatarOutfitHrid;
   }
 
   return Object.keys(snapshot).length > 0 ? snapshot : null;
@@ -2100,6 +2117,26 @@ export function detectActionCompletion(
   }
 
   return false;
+}
+
+export function readDomHeaderAvatar(
+  root: ParentNode | null = typeof document !== 'undefined' ? document : null,
+): { avatarHrid: string | null; avatarOutfitHrid: string | null } {
+  let avatarHrid: string | null = null;
+  let avatarOutfitHrid: string | null = null;
+  if (!root || typeof root.querySelectorAll !== 'function') return { avatarHrid, avatarOutfitHrid };
+  const scope: ParentNode = queryFirst<HTMLElement>(MWI_SELECTORS.header, root) ?? root;
+  for (const el of scope.querySelectorAll('svg use')) {
+    const href = getSvgUseHref(el);
+    const hashIdx = href.indexOf('#');
+    if (hashIdx < 0) continue;
+    const slug = href.slice(hashIdx + 1).trim();
+    if (!slug) continue;
+    if (!avatarOutfitHrid && href.includes('avatar_outfits_sprite')) avatarOutfitHrid = `/avatar_outfits/${slug}`;
+    else if (!avatarHrid && href.includes('avatars_sprite')) avatarHrid = `/avatars/${slug}`;
+    if (avatarHrid && avatarOutfitHrid) break;
+  }
+  return { avatarHrid, avatarOutfitHrid };
 }
 
 function readLootDeltas(root: ParentNode): LootDelta[] {
@@ -2846,7 +2883,9 @@ export class MwiStateMirror {
       a.castingAbilityName !== p.castingAbilityName ||
       a.attackAttemptCounter !== p.attackAttemptCounter ||
       a.damageSplatCounter !== p.damageSplatCounter ||
-      a.criticalDamageSplatCounter !== p.criticalDamageSplatCounter;
+      a.criticalDamageSplatCounter !== p.criticalDamageSplatCounter ||
+      a.avatarHrid !== p.avatarHrid ||
+      a.avatarOutfitHrid !== p.avatarOutfitHrid;
     const actorsChanged =
       next.combat.allies.some((a, i) => actorDiff(a, this.state.combat.allies[i])) ||
       next.combat.enemies.some((e, i) => actorDiff(e, this.state.combat.enemies[i]));
@@ -2863,6 +2902,8 @@ export class MwiStateMirror {
       next.primaryItemHash !== this.state.primaryItemHash ||
       next.monsterName !== this.state.monsterName ||
       next.characterName !== this.state.characterName ||
+      next.avatarHrid !== this.state.avatarHrid ||
+      next.avatarOutfitHrid !== this.state.avatarOutfitHrid ||
       next.recentLoot.length !== this.state.recentLoot.length ||
       next.recentXp.length !== this.state.recentXp.length ||
       next.combat.mode !== this.state.combat.mode ||
@@ -3039,6 +3080,14 @@ export class MwiStateMirror {
         monsterName: this.overrideState.monsterName ?? (isLabCombat ? labMonsterName : null),
         characterName:
           this.overrideState.characterName ?? this.state.characterName,
+        avatarHrid:
+          this.overrideState.avatarHrid !== undefined
+            ? this.overrideState.avatarHrid
+            : (this.state.avatarHrid ?? null),
+        avatarOutfitHrid:
+          this.overrideState.avatarOutfitHrid !== undefined
+            ? this.overrideState.avatarOutfitHrid
+            : (this.state.avatarOutfitHrid ?? null),
         recentLoot: this.overrideState.recentLoot ?? this.state.recentLoot,
         recentXp: this.overrideState.recentXp ?? this.state.recentXp,
         completionCount: this.state.completionCount,
@@ -3270,6 +3319,10 @@ export class MwiStateMirror {
     const characterName =
       fiber?.characterName ??
       ((characterNameEl?.textContent ?? '').trim() || 'Adventurer');
+    const domAvatar =
+      !fiber?.avatarHrid || !fiber?.avatarOutfitHrid ? readDomHeaderAvatar(this.root) : null;
+    const avatarHrid = fiber?.avatarHrid ?? domAvatar?.avatarHrid ?? null;
+    const avatarOutfitHrid = fiber?.avatarOutfitHrid ?? domAvatar?.avatarOutfitHrid ?? null;
 
     const domPlayerHp = parseHpPair(playerHpEl);
     const domBossHp = parseHpPair(bossHpEl);
@@ -3456,6 +3509,8 @@ export class MwiStateMirror {
       primaryItemHash,
       monsterName,
       characterName,
+      avatarHrid,
+      avatarOutfitHrid,
       recentLoot,
       recentXp,
       completionCount: this.state.completionCount,

@@ -9,6 +9,12 @@
  */
 
 import type { AtlasFrame, AtlasManifest, LoadedAtlas } from '../assets/atlas-cache.ts';
+import {
+  AVATAR_FOOT_ANCHOR_X,
+  AVATAR_FOOT_ANCHOR_Y,
+  type AvatarAtlasSlot,
+  type AvatarPixelAtlas,
+} from '../assets/avatar-pixel-atlas.ts';
 import type { ItemAtlasSlot, ItemPixelAtlas } from '../assets/item-pixel-atlas.ts';
 
 export const LOGICAL_WIDTH = 480;
@@ -85,6 +91,18 @@ export interface ColorRampStops {
   readonly shadow: readonly [number, number, number];
   readonly mid: readonly [number, number, number];
   readonly highlight: readonly [number, number, number];
+}
+
+export interface AvatarSpriteDrawOptions {
+  readonly atlas: AvatarPixelAtlas;
+  readonly slot: AvatarAtlasSlot;
+  readonly x: number;
+  readonly y: number;
+  readonly scaleX?: number;
+  readonly scaleY?: number;
+  readonly flipX?: boolean;
+  readonly flash?: number;
+  readonly alpha?: number;
 }
 
 export interface PaperDollLayerDrawOptions {
@@ -678,6 +696,71 @@ export class WebGL2SpriteBatcher {
     });
   }
 
+  private drawSingleQuadGl(
+    tex: WebGLTexture,
+    dx: number,
+    dy: number,
+    dw: number,
+    dh: number,
+    u0: number,
+    v0: number,
+    u1: number,
+    v1: number,
+    fl: number,
+    al: number,
+    ramp?: ColorRampStops | null,
+  ): void {
+    const gl = this.gl;
+    const prog = ramp ? this.rampProg : this.spriteProg;
+    if (!gl || !this.spriteVao || !this.instanceVbo || !prog) return;
+    this.singleInstanceData.set([dx, dy, dw, dh, u0, v0, u1, v1, fl, fl, fl, al]);
+    gl.useProgram(prog);
+    gl.bindVertexArray(this.spriteVao);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.uniform1i(ramp ? this.uRampTex : this.uSpriteTex, 0);
+    gl.uniform2f(ramp ? this.uRampRes : this.uSpriteRes, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    if (ramp) {
+      gl.uniform3fv(this.uRampShadow, ramp.shadow);
+      gl.uniform3fv(this.uRampMid, ramp.mid);
+      gl.uniform3fv(this.uRampHighlight, ramp.highlight);
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceVbo);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.singleInstanceData);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1);
+    gl.bindVertexArray(null);
+  }
+
+  private drawSingleQuad2d(
+    src: CanvasImageSource,
+    sx: number,
+    sy: number,
+    sw: number,
+    sh: number,
+    dx: number,
+    dy: number,
+    dw: number,
+    dh: number,
+    al: number,
+    flipX?: boolean,
+  ): void {
+    const ctx = this.ctx2d;
+    if (!ctx) return;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalAlpha = al;
+    if (flipX) {
+      ctx.translate(dx + dw, dy);
+      ctx.scale(-1, 1);
+      ctx.drawImage(src, sx, sy, sw, sh, 0, 0, dw, dh);
+    } else {
+      ctx.drawImage(src, sx, sy, sw, sh, dx, dy, dw, dh);
+    }
+    ctx.restore();
+  }
+
   public drawPaperDollLayer(opts: PaperDollLayerDrawOptions): void {
     const m = opts.atlas.manifest;
     const f = m.frames[opts.frame];
@@ -690,39 +773,18 @@ export class WebGL2SpriteBatcher {
     const fl = opts.flash ?? 1;
     const al = opts.alpha ?? 1;
 
-    if (this.gl && this.spriteVao && this.instanceVbo && opts.texture) {
-      const gl = this.gl;
-      const ramp = opts.colorRamp;
-      const prog = ramp ? this.rampProg : this.spriteProg;
-      if (!prog) return;
+    if (this.gl && opts.texture) {
       const iw = 1 / m.width, ih = 1 / m.height;
-      const u0 = (opts.flipX ? f.x + f.w : f.x) * iw, u1 = (opts.flipX ? f.x : f.x + f.w) * iw;
-      this.singleInstanceData.set([dx, dy, dw, dh, u0, f.y * ih, u1, (f.y + f.h) * ih, fl, fl, fl, al]);
-      gl.useProgram(prog);
-      gl.bindVertexArray(this.spriteVao);
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, opts.texture);
-      gl.uniform1i(ramp ? this.uRampTex : this.uSpriteTex, 0);
-      gl.uniform2f(ramp ? this.uRampRes : this.uSpriteRes, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-      if (ramp) {
-        gl.uniform3fv(this.uRampShadow, ramp.shadow);
-        gl.uniform3fv(this.uRampMid, ramp.mid);
-        gl.uniform3fv(this.uRampHighlight, ramp.highlight);
-      }
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceVbo);
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.singleInstanceData);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1);
-      gl.bindVertexArray(null);
+      this.drawSingleQuadGl(
+        opts.texture, dx, dy, dw, dh,
+        (opts.flipX ? f.x + f.w : f.x) * iw, f.y * ih,
+        (opts.flipX ? f.x : f.x + f.w) * iw, (f.y + f.h) * ih,
+        fl, al, opts.colorRamp,
+      );
       return;
     }
 
     if (this.ctx2d) {
-      const ctx = this.ctx2d;
-      ctx.save();
-      ctx.imageSmoothingEnabled = false;
-      ctx.globalAlpha = al;
       let src: CanvasImageSource = opts.atlas.image, sx = f.x, sy = f.y;
       if (opts.colorRamp && typeof document !== 'undefined') {
         const sc = this.rampScratchCanvas ?? (this.rampScratchCanvas = document.createElement('canvas'));
@@ -745,15 +807,31 @@ export class WebGL2SpriteBatcher {
           src = sc; sx = sy = 0;
         }
       }
-      if (opts.flipX) {
-        ctx.translate(dx + dw, dy);
-        ctx.scale(-1, 1);
-        ctx.drawImage(src, sx, sy, f.w, f.h, 0, 0, dw, dh);
-      } else {
-        ctx.drawImage(src, sx, sy, f.w, f.h, dx, dy, dw, dh);
-      }
-      ctx.restore();
+      this.drawSingleQuad2d(src, sx, sy, f.w, f.h, dx, dy, dw, dh, al, opts.flipX);
     }
+  }
+
+  public drawAvatarSprite(opts: AvatarSpriteDrawOptions): void {
+    const { slot } = opts;
+    this.flushAlpha();
+    const dw = Math.max(1, Math.round(slot.w * (opts.scaleX ?? 1)));
+    const dh = Math.max(1, Math.round(slot.h * (opts.scaleY ?? 1)));
+    const dx = Math.round(opts.x - (AVATAR_FOOT_ANCHOR_X / slot.w) * dw);
+    const dy = Math.round(opts.y - (AVATAR_FOOT_ANCHOR_Y / slot.h) * dh);
+    if (this.gl) {
+      const tex = opts.atlas.syncWebGLTexture(this.gl);
+      if (tex) {
+        this.drawSingleQuadGl(
+          tex, dx, dy, dw, dh,
+          opts.flipX ? slot.u1 : slot.u0, slot.v0,
+          opts.flipX ? slot.u0 : slot.u1, slot.v1,
+          opts.flash ?? 1, opts.alpha ?? 1,
+        );
+      }
+      return;
+    }
+    const surface = opts.atlas.getBackingCanvas();
+    if (surface) this.drawSingleQuad2d(surface, slot.x, slot.y, slot.w, slot.h, dx, dy, dw, dh, opts.alpha ?? 1, opts.flipX);
   }
 
   public flushAlpha(): void {

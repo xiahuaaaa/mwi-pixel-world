@@ -1,5 +1,5 @@
 import type { IslandZone, MirrorState } from '../core/state-mirror.ts';
-import type { PresentationMode, WorldMode } from '../core/storage.ts';
+import type { AppearanceMode, PresentationMode, WorldMode } from '../core/storage.ts';
 
 export type EngineLayoutMode = 'integer' | 'external';
 
@@ -20,6 +20,8 @@ export interface PixelWorldEngine {
   getTargetFps?(): number;
   setViewportVisible?(visible: boolean): void;
   setLayoutMode?(mode: EngineLayoutMode): void;
+  setAppearanceMode?(mode: AppearanceMode): void;
+  getAppearanceMode?(): AppearanceMode;
   syncLayout?(): void;
   start(): void;
   stop(): void;
@@ -179,4 +181,5 @@ export interface WorldShellCallbacks {
   onPresentationModeChange?: (mode: PresentationMode) => void;
   onBannerOpacityChange?: (opacity: number) => void;
   onCompactHudChange?: (compactHud: boolean) => void;
+  onAppearanceModeChange?: (mode: AppearanceMode) => void;
 }

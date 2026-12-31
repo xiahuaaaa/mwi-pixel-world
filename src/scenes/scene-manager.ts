@@ -13,8 +13,10 @@
  */
 
 import { AtlasCache, type AtlasCacheDiagnostics, type LoadedAtlas } from '../assets/atlas-cache.ts';
+import { AvatarPixelAtlas, type AvatarPixelAtlasDiagnostics } from '../assets/avatar-pixel-atlas.ts';
 import { ItemPixelAtlas, type ItemPixelAtlasDiagnostics } from '../assets/item-pixel-atlas.ts';
 import { INITIAL_MIRROR_STATE, type IslandZone, type MirrorState } from '../core/state-mirror.ts';
+import type { AppearanceMode } from '../core/storage.ts';
 import {
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
@@ -52,11 +54,14 @@ export interface EngineDiagnostics {
   readonly atlasReady: boolean;
   readonly atlas: AtlasCacheDiagnostics;
   readonly itemAtlas: ItemPixelAtlasDiagnostics;
+  readonly avatarAtlas: AvatarPixelAtlasDiagnostics;
+  readonly appearanceMode: AppearanceMode;
 }
 
 export class SceneManager implements PixelWorldEngine {
   private readonly atlasCache: AtlasCache;
   private readonly itemAtlas = new ItemPixelAtlas();
+  private readonly avatarAtlas = new AvatarPixelAtlas();
   private readonly batcher = new WebGL2SpriteBatcher();
   private readonly registry: Map<IslandZone, SceneDescriptor>;
   private readonly instances = new Map<IslandZone, SceneInstance>();
@@ -90,6 +95,7 @@ export class SceneManager implements PixelWorldEngine {
   private targetFps = FULLSCREEN_TARGET_FPS;
   private viewportVisible = true;
   private layoutMode: EngineLayoutMode = 'integer';
+  private appearanceMode: AppearanceMode = 'equipment';
 
   // Performance telemetry
   private rafTickCount = 0;
@@ -139,6 +145,21 @@ export class SceneManager implements PixelWorldEngine {
 
   public getItemPixelAtlas(): ItemPixelAtlas {
     return this.itemAtlas;
+  }
+
+  public getAvatarPixelAtlas(): AvatarPixelAtlas {
+    return this.avatarAtlas;
+  }
+
+  public getAppearanceMode(): AppearanceMode {
+    return this.appearanceMode;
+  }
+
+  public setAppearanceMode(mode: AppearanceMode): void {
+    const next: AppearanceMode = mode === 'cosmetic' ? 'cosmetic' : 'equipment';
+    if (this.appearanceMode === next) return;
+    this.appearanceMode = next;
+    if (!this.running) this.renderOnce(0);
   }
 
   public getActiveScene(): IslandZone {
@@ -213,6 +234,8 @@ export class SceneManager implements PixelWorldEngine {
         (desc.extraAtlasIds ?? []).every((id) => this.extraAtlases.get(id)?.sceneId === id),
       atlas: this.atlasCache.getDiagnostics(),
       itemAtlas: this.itemAtlas.getDiagnostics(),
+      avatarAtlas: this.avatarAtlas.getDiagnostics(),
+      appearanceMode: this.appearanceMode,
     });
   }
 
@@ -546,6 +569,7 @@ export class SceneManager implements PixelWorldEngine {
     this.paperDollAtlas = null;
     this.paperDollTexture = null;
     this.itemAtlas.dispose(gl);
+    this.avatarAtlas.dispose(gl);
     this.atlasCache.disposeAll(gl);
     this.batcher.destroy();
     this.canvas = null;
@@ -630,6 +654,8 @@ export class SceneManager implements PixelWorldEngine {
       inst.render(this.batcher, this.activeAtlas, this.state, secBinding, extraBindings, {
         bannerMode: this.layoutMode === 'external',
         itemAtlas: this.itemAtlas,
+        avatarAtlas: this.avatarAtlas,
+        appearanceMode: this.appearanceMode,
         paperDollAtlas: this.paperDollAtlas
           ? { atlas: this.paperDollAtlas, texture: this.paperDollTexture }
           : null,

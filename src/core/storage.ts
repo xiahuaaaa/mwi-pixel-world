@@ -1,5 +1,6 @@
 export type WorldMode = 'fullscreen' | 'halfscreen';
 export type PresentationMode = 'banner' | 'fullscreen' | 'off';
+export type AppearanceMode = 'equipment' | 'cosmetic';
 
 export const BANNER_OPACITY_STEPS = [0.7, 0.45, 1, 0] as const;
 
@@ -8,6 +9,7 @@ export interface UserPreferences {
   bannerOpacity: number;
   compactHud: boolean;
   worldMode: WorldMode;
+  appearanceMode: AppearanceMode;
   fps: number;
 }
 
@@ -38,6 +40,7 @@ export const DEFAULT_PREFERENCES: Readonly<UserPreferences> = Object.freeze({
   bannerOpacity: 0.7,
   compactHud: true,
   worldMode: 'fullscreen',
+  appearanceMode: 'equipment',
   fps: 60,
 });
 
@@ -88,12 +91,17 @@ export function normalizePreferences(
       ? raw.worldMode
       : DEFAULT_PREFERENCES.worldMode;
 
+  const appearanceMode: AppearanceMode =
+    raw?.appearanceMode === 'cosmetic' || raw?.appearanceMode === 'equipment'
+      ? raw.appearanceMode
+      : DEFAULT_PREFERENCES.appearanceMode;
+
   let fps = DEFAULT_PREFERENCES.fps;
   if (typeof raw?.fps === 'number' && Number.isFinite(raw.fps)) {
     fps = Math.min(MAX_FPS, Math.max(MIN_FPS, Math.round(raw.fps)));
   }
 
-  return { mode, bannerOpacity, compactHud, worldMode, fps };
+  return { mode, bannerOpacity, compactHud, worldMode, appearanceMode, fps };
 }
 
 function createMemoryBackend(): StorageBackend {

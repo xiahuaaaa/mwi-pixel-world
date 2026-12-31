@@ -434,49 +434,30 @@ export function openAtlasDb(): Promise<IDBDatabase | null> {
   });
 }
 
-async function readFromIdb(key: string): Promise<StoredAtlasRecord | null> {
+export async function idbGet<T>(storeName: string, key: string): Promise<T | null> {
   const db = await openAtlasDb();
   if (!db) return null;
   return new Promise((resolve) => {
     try {
-      const tx = db.transaction(IDB_STORE, 'readonly');
-      const store = tx.objectStore(IDB_STORE);
-      const req = store.get(key);
-      req.onsuccess = () => {
-        db.close();
-        resolve((req.result as StoredAtlasRecord | undefined) ?? null);
-      };
-      req.onerror = () => {
-        db.close();
-        resolve(null);
-      };
-    } catch {
-      db.close();
-      resolve(null);
-    }
+      if (!db.objectStoreNames.contains(storeName)) { db.close(); resolve(null); return; }
+      const req = db.transaction(storeName, 'readonly').objectStore(storeName).get(key);
+      req.onsuccess = () => { db.close(); resolve((req.result as T | undefined) ?? null); };
+      req.onerror = () => { db.close(); resolve(null); };
+    } catch { db.close(); resolve(null); }
   });
 }
 
-async function writeToIdb(record: StoredAtlasRecord): Promise<void> {
+export async function idbPut(storeName: string, record: unknown): Promise<void> {
   const db = await openAtlasDb();
   if (!db) return;
   return new Promise((resolve) => {
     try {
-      const tx = db.transaction(IDB_STORE, 'readwrite');
-      const store = tx.objectStore(IDB_STORE);
-      store.put(record);
-      tx.oncomplete = () => {
-        db.close();
-        resolve();
-      };
-      tx.onerror = () => {
-        db.close();
-        resolve();
-      };
-    } catch {
-      db.close();
-      resolve();
-    }
+      if (!db.objectStoreNames.contains(storeName)) { db.close(); resolve(); return; }
+      const tx = db.transaction(storeName, 'readwrite');
+      tx.objectStore(storeName).put(record);
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => { db.close(); resolve(); };
+    } catch { db.close(); resolve(); }
   });
 }
 
@@ -559,7 +540,7 @@ export class AtlasCache {
     const cacheKey = `${sceneId}:v${expectedVersion}`;
 
     // 1. Check IndexedDB binary cache first (validate schema version + required frames)
-    const idbRecord = await readFromIdb(cacheKey);
+    const idbRecord = await idbGet<StoredAtlasRecord>(IDB_STORE, cacheKey);
     if (
       idbRecord &&
       idbRecord.blob &&
@@ -603,7 +584,7 @@ export class AtlasCache {
         this.stickyBaseUrl = base;
 
         // Store binary blob + manifest in IndexedDB under versioned key
-        await writeToIdb({
+        await idbPut(IDB_STORE, {
           key: cacheKey,
           sceneId,
           manifest,

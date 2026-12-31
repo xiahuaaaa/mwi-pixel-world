@@ -1,6 +1,6 @@
 {
   "name": "mwi-pixel-world",
-  "version": "0.15.2",
+  "version": "0.16.0",
   "description": "MWI · Bifrost (Pixel World) — Hi-Bit WebGL2 live pixel world for Milky Way Idle: 1:1 real-time mirror of all 13 skills, combat, labyrinth & 8-layer paper-doll gear. Zero UI skinning, strictly read-only.",
   "type": "module",
   "private": true,
