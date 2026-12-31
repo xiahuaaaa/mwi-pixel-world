@@ -2,7 +2,7 @@
 // @name         MWI · Bifrost
 // @name:zh-CN   MWI · Bifrost（彩虹桥 · 像素世界）
 // @namespace    https://milkywayidle.com/mwi-bifrost
-// @version      0.14.2
+// @version      0.14.3
 // @description  Hi-Bit WebGL2 live pixel world for Milky Way Idle — 1:1 real-time mirror of all 13 skills, combat, labyrinth & 8-layer paper-doll gear. Zero UI skinning, strictly read-only (0 ws.send).
 // @description:zh-CN 银河奶牛放置（Milky Way Idle）高精像素世界插件（MWI · Hugunn 姐妹套件）——WebGL2 原生渲染，1:1 实时同步全部 13 项技能、战斗、迷宫与 8 层纸娃娃装备，零侵入原生 UI，严格只读安全（0 ws.send）。
 // @author       adudu
@@ -3173,7 +3173,7 @@
   var ATLAS_SCHEMA_VERSIONS = Object.freeze({
     "boss-arena": 2,
     monsters: 2,
-    "vfx-flipbooks": 4,
+    "vfx-flipbooks": 5,
     "hero-paperdoll": 1,
     "arcane-sanctuary": 3,
     "indoor-workshop": 4,
@@ -3215,7 +3215,23 @@
       "vfx_ab_silencing_shot_0",
       "vfx_ab_steady_shot_0",
       "vfx_ab_pestilent_shot_0",
-      "vfx_ab_penetrating_shot_0"
+      "vfx_ab_penetrating_shot_0",
+      "vfx_ab_water_strike_0",
+      "vfx_ab_ice_spear_0",
+      "vfx_ab_frost_surge_0",
+      "vfx_ab_mana_spring_0",
+      "vfx_ab_entangle_0",
+      "vfx_ab_toxic_pollen_0",
+      "vfx_ab_natures_veil_0",
+      "vfx_ab_life_drain_0",
+      "vfx_ab_fireball_0",
+      "vfx_ab_flame_blast_0",
+      "vfx_ab_firestorm_0",
+      "vfx_ab_smoke_burst_0",
+      "vfx_ab_minor_heal_0",
+      "vfx_ab_heal_0",
+      "vfx_ab_quick_aid_0",
+      "vfx_ab_rejuvenate_0"
     ]),
     "hero-paperdoll": Object.freeze([
       "hero_base_f0",
@@ -6418,9 +6434,33 @@ void main() {
     "vfx_ab_pestilent_shot",
     "vfx_ab_penetrating_shot"
   ]);
+  var ALL_MAGIC_HEAL_ABILITY_FLIPBOOKS = Object.freeze([
+    "vfx_ab_water_strike",
+    "vfx_ab_ice_spear",
+    "vfx_ab_frost_surge",
+    "vfx_ab_mana_spring",
+    "vfx_ab_entangle",
+    "vfx_ab_toxic_pollen",
+    "vfx_ab_natures_veil",
+    "vfx_ab_life_drain",
+    "vfx_ab_fireball",
+    "vfx_ab_flame_blast",
+    "vfx_ab_firestorm",
+    "vfx_ab_smoke_burst",
+    "vfx_ab_minor_heal",
+    "vfx_ab_heal",
+    "vfx_ab_quick_aid",
+    "vfx_ab_rejuvenate"
+  ]);
   var AUTO_ATTACK_FLIPBOOKS = new Set(ALL_AUTO_ATTACK_FLIPBOOKS);
   var MELEE_ABILITY_FLIPBOOKS = new Set(ALL_MELEE_ABILITY_FLIPBOOKS);
   var RANGED_ABILITY_FLIPBOOKS = new Set(ALL_RANGED_ABILITY_FLIPBOOKS);
+  var DIRECTIONAL_MAGIC_ABILITY_FLIPBOOKS = /* @__PURE__ */ new Set([
+    "vfx_ab_water_strike",
+    "vfx_ab_ice_spear",
+    "vfx_ab_fireball",
+    "vfx_ab_life_drain"
+  ]);
   var ALL_VFX_FLIPBOOKS = Object.freeze([
     "vfx_vine_eruption",
     "vfx_toxic_bloom",
@@ -6436,7 +6476,8 @@ void main() {
     "vfx_hit_spark",
     ...ALL_AUTO_ATTACK_FLIPBOOKS,
     ...ALL_MELEE_ABILITY_FLIPBOOKS,
-    ...ALL_RANGED_ABILITY_FLIPBOOKS
+    ...ALL_RANGED_ABILITY_FLIPBOOKS,
+    ...ALL_MAGIC_HEAL_ABILITY_FLIPBOOKS
   ]);
   var DOMAIN_DIM_COOLDOWN_SEC = 3;
   var DOMAIN_DIM_DURATION_SEC = 0.12;
@@ -6483,7 +6524,23 @@ void main() {
     vfx_ab_silencing_shot: { frameCount: 8, fps: 14 },
     vfx_ab_steady_shot: { frameCount: 8, fps: 14 },
     vfx_ab_pestilent_shot: { frameCount: 8, fps: 14 },
-    vfx_ab_penetrating_shot: { frameCount: 8, fps: 14 }
+    vfx_ab_penetrating_shot: { frameCount: 8, fps: 14 },
+    vfx_ab_water_strike: { frameCount: 8, fps: 14 },
+    vfx_ab_ice_spear: { frameCount: 8, fps: 14 },
+    vfx_ab_frost_surge: { frameCount: 8, fps: 14 },
+    vfx_ab_mana_spring: { frameCount: 8, fps: 14 },
+    vfx_ab_entangle: { frameCount: 8, fps: 14 },
+    vfx_ab_toxic_pollen: { frameCount: 8, fps: 14 },
+    vfx_ab_natures_veil: { frameCount: 8, fps: 14 },
+    vfx_ab_life_drain: { frameCount: 8, fps: 14 },
+    vfx_ab_fireball: { frameCount: 8, fps: 14 },
+    vfx_ab_flame_blast: { frameCount: 8, fps: 14 },
+    vfx_ab_firestorm: { frameCount: 8, fps: 14 },
+    vfx_ab_smoke_burst: { frameCount: 8, fps: 14 },
+    vfx_ab_minor_heal: { frameCount: 8, fps: 14 },
+    vfx_ab_heal: { frameCount: 8, fps: 14 },
+    vfx_ab_quick_aid: { frameCount: 8, fps: 14 },
+    vfx_ab_rejuvenate: { frameCount: 8, fps: 14 }
   });
   function getAutoAttackFlipbookForStyle(style) {
     switch (style) {
@@ -6515,7 +6572,14 @@ void main() {
     "vfx_ab_crippling_slash",
     "vfx_ab_sweep",
     "vfx_ab_fracturing_impact",
-    "vfx_ab_rain_of_arrows"
+    "vfx_ab_rain_of_arrows",
+    "vfx_ab_frost_surge",
+    "vfx_ab_mana_spring",
+    "vfx_ab_toxic_pollen",
+    "vfx_ab_natures_veil",
+    "vfx_ab_flame_blast",
+    "vfx_ab_firestorm",
+    "vfx_ab_rejuvenate"
   ]);
   function getFlipbookRenderScale(flipbook, tier, isCrit = false, bannerMode = false) {
     let base;
@@ -6599,7 +6663,27 @@ void main() {
     silencing_shot: makeSpec("curse_mark", "vfx_ab_silencing_shot", 2, [0.66, 0.33, 0.97], [0.94, 0.67, 0.99], 0.92),
     steady_shot: makeSpec("projectile_volley", "vfx_ab_steady_shot", 2, [0.2, 0.83, 0.6], [0.98, 0.8, 0.08], 0.92),
     pestilent_shot: makeSpec("curse_mark", "vfx_ab_pestilent_shot", 2, [0.52, 0.8, 0.09], [0.85, 0.98, 0.62], 0.94),
-    penetrating_shot: makeSpec("breath_beam", "vfx_ab_penetrating_shot", 2, [0.18, 0.83, 0.75], [1, 0.94, 0.54], 0.94)
+    penetrating_shot: makeSpec("breath_beam", "vfx_ab_penetrating_shot", 2, [0.18, 0.83, 0.75], [1, 0.94, 0.54], 0.94),
+    // Water Magic (4)
+    water_strike: makeSpec("projectile_volley", "vfx_ab_water_strike", 2, [0.22, 0.74, 0.97], [0.65, 0.95, 0.99], 0.9),
+    ice_spear: makeSpec("projectile_volley", "vfx_ab_ice_spear", 2, [0.49, 0.83, 0.99], [0.88, 0.95, 1], 0.9),
+    frost_surge: makeSpec("shockwave_aoe", "vfx_ab_frost_surge", 2, [0.4, 0.91, 0.98], [0.81, 0.98, 1], 0.96, false, true),
+    mana_spring: makeSpec("shockwave_aoe", "vfx_ab_mana_spring", 2, [0.22, 0.74, 0.97], [0.4, 0.91, 0.98], 0.96, false, true),
+    // Nature Magic (4)
+    entangle: makeSpec("vine_snare", "vfx_ab_entangle", 2, [0.13, 0.77, 0.37], [0.64, 0.9, 0.21], 0.94),
+    toxic_pollen: makeSpec("curse_mark", "vfx_ab_toxic_pollen", 2, [0.66, 0.33, 0.97], [0.64, 0.9, 0.21], 0.96, false, true),
+    natures_veil: makeSpec("vine_snare", "vfx_ab_natures_veil", 2, [0.2, 0.83, 0.6], [0.99, 0.88, 0.28], 0.96, false, true),
+    life_drain: makeSpec("curse_mark", "vfx_ab_life_drain", 2, [0.96, 0.25, 0.37], [0.29, 0.87, 0.5], 0.94),
+    // Fire Magic (4)
+    fireball: makeSpec("projectile_volley", "vfx_ab_fireball", 2, [0.98, 0.45, 0.09], [0.99, 0.88, 0.28], 0.9),
+    flame_blast: makeSpec("shockwave_aoe", "vfx_ab_flame_blast", 2, [0.92, 0.35, 0.05], [0.98, 0.8, 0.08], 0.96, false, true),
+    firestorm: makeSpec("sky_fall", "vfx_ab_firestorm", 2, [0.98, 0.45, 0.09], [1, 0.94, 0.54], 0.98, false, true),
+    smoke_burst: makeSpec("curse_mark", "vfx_ab_smoke_burst", 2, [0.58, 0.64, 0.72], [0.98, 0.45, 0.09], 0.92),
+    // Healing Magic (4)
+    minor_heal: makeSpec("heal_aura", "vfx_ab_minor_heal", 2, [0.2, 0.83, 0.6], [1, 0.94, 0.54], 0.9, true, false),
+    heal: makeSpec("heal_aura", "vfx_ab_heal", 2, [0.43, 0.91, 0.72], [0.98, 0.8, 0.08], 0.94, true, false),
+    quick_aid: makeSpec("heal_aura", "vfx_ab_quick_aid", 2, [0.13, 0.83, 0.93], [0.99, 0.88, 0.28], 0.88, true, false),
+    rejuvenate: makeSpec("heal_aura", "vfx_ab_rejuvenate", 2, [0.29, 0.87, 0.5], [0.99, 0.88, 0.28], 0.98, true, true)
   });
   var ABILITY_VFX_RULES = [
     // 1. vfx_vine_eruption (Nature Entangle / Nature's Veil / Thorns)
@@ -7028,7 +7112,7 @@ void main() {
         const isBeam = fx.spec.flipbook === "vfx_dragon_beam";
         const drawX = Math.round((isBeam ? fx.fromX + (fx.toX >= fx.fromX ? 12 : -12) : fx.toX) + shakeX);
         const drawY = Math.round((isBeam ? fx.fromY - 24 : fx.toY) + shakeY);
-        const flipX = fx.toX < fx.fromX && (isBeam || isAuto || MELEE_ABILITY_FLIPBOOKS.has(fx.spec.flipbook) || RANGED_ABILITY_FLIPBOOKS.has(fx.spec.flipbook) || fx.spec.flipbook === "vfx_crescent_slash" || fx.spec.flipbook === "vfx_arrow_barrage");
+        const flipX = fx.toX < fx.fromX && (isBeam || isAuto || MELEE_ABILITY_FLIPBOOKS.has(fx.spec.flipbook) || RANGED_ABILITY_FLIPBOOKS.has(fx.spec.flipbook) || DIRECTIONAL_MAGIC_ABILITY_FLIPBOOKS.has(fx.spec.flipbook) || fx.spec.flipbook === "vfx_crescent_slash" || fx.spec.flipbook === "vfx_arrow_barrage");
         const scale = getFlipbookRenderScale(
           fx.spec.flipbook,
           fx.spec.tier,
@@ -11921,7 +12005,7 @@ void main() {
     });
     mirror.start();
     window.__MWI_PIXEL_WORLD__ = {
-      version: true ? "0.14.2" : "0.14.2",
+      version: true ? "0.14.3" : "0.14.3",
       openWorld: /* @__PURE__ */ __name(() => shell.openWorld(), "openWorld"),
       closeWorld: /* @__PURE__ */ __name(() => shell.close(), "closeWorld"),
       toggleWorld: /* @__PURE__ */ __name(() => shell.toggleWorld(), "toggleWorld"),

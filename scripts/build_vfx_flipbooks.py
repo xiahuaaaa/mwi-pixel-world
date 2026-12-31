@@ -331,6 +331,123 @@ PALETTES: Dict[str, Palette] = {
         hex_rgba("#fef08a"),
         hex_rgba("#ffffff"),
     ),
+    # Batch 3 (v0.14.3): All 16 Magic & Healing Ability Unique Flipbooks (48x48, 8 frames each)
+    # Water Magic (4)
+    "vfx_ab_water_strike": (
+        hex_rgba("#06142e"),
+        hex_rgba("#1d4ed8"),
+        hex_rgba("#38bdf8"),
+        hex_rgba("#a5f3fc"),
+        hex_rgba("#ffffff"),
+    ),
+    "vfx_ab_ice_spear": (
+        hex_rgba("#081b33"),
+        hex_rgba("#0284c7"),
+        hex_rgba("#7dd3fc"),
+        hex_rgba("#e0f2fe"),
+        hex_rgba("#ffffff"),
+    ),
+    "vfx_ab_frost_surge": (
+        hex_rgba("#0c1230"),
+        hex_rgba("#3b82f6"),
+        hex_rgba("#67e8f9"),
+        hex_rgba("#cffafe"),
+        hex_rgba("#ffffff"),
+    ),
+    "vfx_ab_mana_spring": (
+        hex_rgba("#091433"),
+        hex_rgba("#2563eb"),
+        hex_rgba("#38bdf8"),
+        hex_rgba("#67e8f9"),
+        hex_rgba("#f0f9ff"),
+    ),
+    # Nature Magic (4)
+    "vfx_ab_entangle": (
+        hex_rgba("#071f10"),
+        hex_rgba("#15803d"),
+        hex_rgba("#22c55e"),
+        hex_rgba("#a3e635"),
+        hex_rgba("#f7fee7"),
+    ),
+    "vfx_ab_toxic_pollen": (
+        hex_rgba("#180826"),
+        hex_rgba("#7e22ce"),
+        hex_rgba("#a855f7"),
+        hex_rgba("#a3e635"),
+        hex_rgba("#f7fee7"),
+    ),
+    "vfx_ab_natures_veil": (
+        hex_rgba("#062115"),
+        hex_rgba("#047857"),
+        hex_rgba("#34d399"),
+        hex_rgba("#fde047"),
+        hex_rgba("#ffffff"),
+    ),
+    "vfx_ab_life_drain": (
+        hex_rgba("#220612"),
+        hex_rgba("#be123c"),
+        hex_rgba("#f43f5e"),
+        hex_rgba("#4ade80"),
+        hex_rgba("#fff1f2"),
+    ),
+    # Fire Magic (4)
+    "vfx_ab_fireball": (
+        hex_rgba("#260705"),
+        hex_rgba("#dc2626"),
+        hex_rgba("#f97316"),
+        hex_rgba("#fde047"),
+        hex_rgba("#fffbeb"),
+    ),
+    "vfx_ab_flame_blast": (
+        hex_rgba("#260904"),
+        hex_rgba("#b91c1c"),
+        hex_rgba("#ea580c"),
+        hex_rgba("#facc15"),
+        hex_rgba("#ffffff"),
+    ),
+    "vfx_ab_firestorm": (
+        hex_rgba("#260505"),
+        hex_rgba("#991b1b"),
+        hex_rgba("#f97316"),
+        hex_rgba("#fef08a"),
+        hex_rgba("#ffffff"),
+    ),
+    "vfx_ab_smoke_burst": (
+        hex_rgba("#14111c"),
+        hex_rgba("#475569"),
+        hex_rgba("#94a3b8"),
+        hex_rgba("#f97316"),
+        hex_rgba("#fde047"),
+    ),
+    # Healing Magic (4)
+    "vfx_ab_minor_heal": (
+        hex_rgba("#06241a"),
+        hex_rgba("#059669"),
+        hex_rgba("#34d399"),
+        hex_rgba("#fef08a"),
+        hex_rgba("#ffffff"),
+    ),
+    "vfx_ab_heal": (
+        hex_rgba("#062419"),
+        hex_rgba("#10b981"),
+        hex_rgba("#6ee7b7"),
+        hex_rgba("#facc15"),
+        hex_rgba("#ffffff"),
+    ),
+    "vfx_ab_quick_aid": (
+        hex_rgba("#072026"),
+        hex_rgba("#0891b2"),
+        hex_rgba("#22d3ee"),
+        hex_rgba("#fde047"),
+        hex_rgba("#ffffff"),
+    ),
+    "vfx_ab_rejuvenate": (
+        hex_rgba("#08241d"),
+        hex_rgba("#059669"),
+        hex_rgba("#4ade80"),
+        hex_rgba("#fde047"),
+        hex_rgba("#ffffff"),
+    ),
 }
 
 
@@ -2951,6 +3068,933 @@ def gen_ab_penetrating_shot(f: int, n: int) -> PixelCanvas:
     return c
 
 
+# ==============================================================================
+# Batch 3 (v0.14.3): All 16 Magic & Healing Ability Unique Flipbooks (48x48, 8 frames)
+# ==============================================================================
+
+
+def _draw_pixel_plus(c: PixelCanvas, cx: int, cy: int, arm: int, thick: int, outer_val: int, inner_val: int) -> None:
+    """Draws a crisp thick pixel '+' heal cross with bright inner core."""
+    half = thick // 2
+    c.fill_rect(cx - arm, cy - half, arm * 2 + 1, thick, outer_val)
+    c.fill_rect(cx - half, cy - arm, thick, arm * 2 + 1, outer_val)
+    if arm >= 2:
+        c.draw_cross(cx, cy, max(1, arm - 1), inner_val)
+
+
+def gen_ab_water_strike(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: surging curved tidal water wave crest crashing forward + arcing foam spray droplets."""
+    c = PixelCanvas(48, 48)
+    erode = _tail_erode(f)
+    u = f / float(n - 1)
+
+    # Wave crest surges left -> right without clipping left edge
+    crest_x = 18.0 + u * 18.0
+    base_y = 39.0
+    wave_h = 16.0 + math.sin(min(1.0, u * 1.4) * math.pi * 0.78) * 9.0
+
+    # Fill surging triangular-curved wave body (sweeping upward slope on left, concave curl on right)
+    for y_off in range(int(wave_h) + 1):
+        t = y_off / max(1.0, wave_h)  # 0 at base, 1 at crest top
+        py = base_y - y_off
+        # Left back-slope curves smoothly forward as it rises
+        left_x = max(3.0, crest_x - 16.0 + t * t * 13.0)
+        # Right front-face is concave (carved under-wave curl)
+        right_x = min(44.0, crest_x - 2.0 + math.sin(t * math.pi * 0.9) * 3.5 + t * 5.0)
+        if right_x > left_x:
+            for ix in range(int(left_x), int(right_x) + 1):
+                frac = (ix - left_x) / max(1.0, right_x - left_x)
+                if t > 0.78 or frac > 0.82:
+                    lvl = 3
+                elif t > 0.42 or frac > 0.45:
+                    lvl = 2
+                else:
+                    lvl = 1
+                c.set_max(ix, int(round(py)), lvl)
+
+    # Curling crest lip plunging forward-downward at the wave peak
+    lip_x = min(42.0, crest_x + 4.0 + u * 3.0)
+    lip_y = base_y - wave_h + 2.0 + max(0.0, u - 0.35) * 14.0
+    if f <= 6:
+        for s in range(12):
+            st = s / 11.0
+            ang = -math.pi * 0.45 + st * math.pi * 0.95
+            lx = lip_x - 2.0 + math.cos(ang) * 5.5
+            ly = lip_y + 3.0 + math.sin(ang) * 4.5
+            rad = (2.6 - st * 1.1) * (1.0 - max(0.0, u - 0.65) * 0.7)
+            if 3 <= lx <= 44 and 3 <= ly <= 44 and rad > 0.5:
+                c.fill_disc(lx, ly, rad, 2 if st < 0.35 else 3)
+                if st > 0.5 and f <= 5:
+                    c.set_max(int(round(lx)), int(round(ly)), 4)
+
+    # Base foam surge line
+    c.fill_ellipse(max(12.0, crest_x - 6.0), base_y, 11.5 * (1.0 - u * 0.3), 3.0, 1)
+    c.draw_line(max(4.0, crest_x - 15.0), base_y - 1.0, min(44.0, crest_x + 3.0), base_y - 1.0, 0.9, 3)
+
+    # Arcing foam spray droplets leaping ahead of the crashing crest
+    if f >= 1:
+        cu = (f - 1) / 6.0
+        for k in range(8):
+            ang = -1.25 + k * 0.32
+            dist = 3.5 + cu * (11.0 + (k % 3) * 3.5)
+            dx = lip_x + math.cos(ang) * dist
+            dy = lip_y + math.sin(ang) * dist + cu * cu * 7.5
+            if 3 <= dx <= 44 and 3 <= dy <= 44:
+                c.fill_disc(dx, dy, 1.4 if k % 2 == 0 else 1.0, 3 if k % 2 == 0 else 4)
+
+    if erode > 0:
+        c.erode(erode, seed=5101 + f * 37)
+    return c
+
+
+def gen_ab_ice_spear(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: razor-sharp faceted hexagonal crystal icicle lance streaking -> shattering into diamond splinters & frost star."""
+    c = PixelCanvas(48, 48)
+    cy = 24
+    erode = _tail_erode(f)
+
+    # Phase 1 (F1-F4): Sleek, razor-sharp faceted hexagonal crystal icicle lance streaking left -> right
+    if f <= 3:
+        prog = f / 3.0
+        tip_x = 27.0 + prog * 17.0
+        tail_x = max(3.0, tip_x - 24.0)
+        shoulder_x = tip_x - 9.0
+
+        # Draw sleek hexagonal icicle lance silhouette
+        for x in range(int(tail_x), int(min(45, tip_x)) + 1):
+            if x < shoulder_x:
+                frac = (x - tail_x) / max(1.0, shoulder_x - tail_x)
+                half_h = 0.8 + frac * 2.6
+            else:
+                frac = (tip_x - x) / max(1.0, tip_x - shoulder_x)
+                half_h = frac * 3.6
+            ih = int(round(half_h))
+            for dy in range(-ih, ih + 1):
+                if dy > ih * 0.35:
+                    lvl = 1
+                elif dy > -ih * 0.15:
+                    lvl = 2
+                elif dy > -ih * 0.65:
+                    lvl = 3
+                else:
+                    lvl = 4
+                c.set_max(x, cy + dy, lvl)
+
+        # Crisp faceted crystal collar fin near shoulder + bright specular needle ridge
+        sx = int(round(shoulder_x))
+        c.draw_line(sx - 4, cy - 5, sx + 1, cy - 2, 0.7, 3)
+        c.draw_line(sx - 4, cy + 5, sx + 1, cy + 2, 0.7, 2)
+        c.draw_line(tail_x + 2.0, cy - 1.0, min(45.0, tip_x), cy, 0.5, 4)
+        for k in range(3):
+            mx = int(round(tail_x + k * 6.0))
+            my = cy + (-6 if k % 2 == 0 else 6)
+            if 3 <= mx <= 44:
+                c.draw_cross(mx, my, 1, 3)
+
+    # Phase 2 (F3-F8): Impact shatter into crisp diamond ice splinters & 6-point frost star
+    if f >= 2:
+        su = (f - 2) / 5.0
+        ix, iy = 32, cy
+
+        # Crisp 6-point frost star burst on F3-F5
+        if f <= 5:
+            star_r = 6.0 + su * 11.0
+            for k in range(6):
+                ang = k * (math.pi / 3.0) + 0.2
+                sx = ix + math.cos(ang) * star_r
+                sy = iy + math.sin(ang) * star_r
+                c.draw_line(ix, iy, sx, sy, 1.1 if f <= 3 else 0.6, 2 if f >= 4 else 3)
+                if f <= 3:
+                    c.draw_line(ix, iy, ix + math.cos(ang) * star_r * 0.65, iy + math.sin(ang) * star_r * 0.65, 0.5, 4)
+            c.fill_disc(ix, iy, 3.8 - su * 2.0, 4)
+
+        # Flying diamond ice splinters radiating outward
+        splinters = [
+            (-0.9, -0.7, 1.0),
+            (0.8, -0.8, 0.9),
+            (-1.0, 0.1, 1.1),
+            (0.95, 0.2, 0.85),
+            (-0.7, 0.85, 1.0),
+            (0.65, 0.8, 0.95),
+            (0.0, -1.0, 0.9),
+            (0.1, 1.0, 0.85),
+        ]
+        for si, (vx, vy, spd) in enumerate(splinters):
+            dist = 4.0 + su * 17.0 * spd
+            px = ix + vx * dist
+            py = iy + vy * dist
+            if 3 <= px <= 44 and 3 <= py <= 44:
+                ex = px + vx * 3.5
+                ey = py + vy * 3.5
+                c.draw_line(px, py, ex, ey, 1.1, 1 if si % 2 == 0 else 2)
+                c.set_max(int(round(px)), int(round(py)), 4 if f <= 4 else 3)
+                c.set_max(int(round(ex)), int(round(ey)), 3)
+
+    if erode > 0:
+        c.erode(erode, seed=5201 + f * 41)
+    return c
+
+
+def gen_ab_frost_surge(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: erupting radial ring of 6 jagged glacial crystal spires + expanding 6-point snowflake frost nova ring."""
+    c = PixelCanvas(48, 48)
+    cx, cy = 24, 30
+    erode = _tail_erode(f)
+    u = f / float(n - 1)
+
+    # Expanding 6-point snowflake frost nova ring on ground
+    ring_rx = 7.0 + u * 15.5
+    ring_ry = 3.5 + u * 7.5
+    c.draw_ring_ellipse(cx, cy, min(22.0, ring_rx), min(11.0, ring_ry), 2.2 if f <= 4 else 1.3, 1)
+    c.draw_ring_ellipse(cx, cy, max(2.0, min(21.0, ring_rx - 0.6)), max(1.5, min(10.2, ring_ry - 0.4)), 1.2, 2)
+    if f <= 5:
+        c.draw_ring_ellipse(cx, cy, max(1.5, min(20.0, ring_rx - 1.2)), max(1.0, min(9.5, ring_ry - 0.8)), 0.7, 3)
+
+    # 6-point snowflake spokes radiating along the ground plane
+    if f <= 6:
+        for k in range(6):
+            ang = k * (math.pi / 3.0)
+            sx = cx + math.cos(ang) * min(21.0, ring_rx)
+            sy = cy + math.sin(ang) * min(10.5, ring_ry)
+            c.draw_line(cx, cy, sx, sy, 0.8, 3 if f <= 3 else 2)
+
+    # Erupting radial ring of 6 jagged glacial crystal spires
+    spire_grow = math.sin(min(1.0, (f + 0.5) / 5.5) * math.pi * 0.85)
+    spires = [
+        (-14, 1, 14.0, -0.22),
+        (-8, -3, 17.5, -0.10),
+        (0, -4, 21.0, 0.0),
+        (8, -3, 17.5, 0.10),
+        (14, 1, 14.0, 0.22),
+        (0, 4, 12.5, 0.04),
+    ]
+    for si, (ox, oy, max_h, tilt) in enumerate(spires):
+        bx = cx + ox * (0.65 + u * 0.42)
+        by = cy + oy * (0.65 + u * 0.42)
+        h = max(3.0, max_h * (0.35 + spire_grow * 0.75))
+        tx = bx + tilt * h * 1.4
+        ty = max(3.0, by - h)
+        # Faceted spire body (base thick -> sharp needle tip)
+        steps = int(h) + 2
+        for s in range(steps):
+            t = s / float(max(1, steps - 1))
+            px = bx + (tx - bx) * t
+            py = by + (ty - by) * t
+            half_w = (1.0 - t) * (3.0 if si == 2 else 2.4)
+            iw = int(round(half_w))
+            for dx in range(-iw, iw + 1):
+                if dx > 0:
+                    lvl = 1
+                elif dx == 0:
+                    lvl = 3 if t > 0.45 else 2
+                else:
+                    lvl = 3
+                c.set_max(int(round(px)) + dx, int(round(py)), lvl)
+        c.set_max(int(round(tx)), int(round(ty)), 4)
+        c.set_max(int(round(tx)), int(round(ty)) + 1, 4)
+
+    # Floating frost sparkles
+    if 1 <= f <= 6:
+        for k in range(5):
+            ang = k * 1.25 + f * 0.5
+            fx = int(round(cx + math.cos(ang) * (8 + f * 2.1)))
+            fy = int(round(cy - 10 - f * 1.8 + math.sin(ang) * 5))
+            if 2 <= fx <= 45 and 2 <= fy <= 45:
+                c.draw_cross(fx, fy, 1, 4 if k % 2 == 0 else 3)
+
+    if erode > 0:
+        c.erode(erode, seed=5301 + f * 43)
+    return c
+
+
+def gen_ab_mana_spring(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: bubbling arcane fountain geyser erupting upward from glowing water-rune circle + cascading sapphire mana droplets."""
+    c = PixelCanvas(48, 48)
+    cx, base_y = 24, 38
+    erode = _tail_erode(f)
+    u = f / float(n - 1)
+
+    # Glowing elliptical water-rune circle at base
+    rx = 12.0 + math.sin(min(1.0, u * 1.4) * math.pi * 0.7) * 6.5
+    ry = rx * 0.34
+    c.draw_ring_ellipse(cx, base_y, rx, ry, 2.0 if f <= 5 else 1.2, 1)
+    c.draw_ring_ellipse(cx, base_y, max(2.0, rx - 0.8), max(1.0, ry - 0.4), 1.0, 2)
+    c.draw_ring_ellipse(cx, base_y, max(1.5, rx - 1.5), max(0.8, ry - 0.7), 0.6, 3)
+    # 4 arcane rune ticks around the circle
+    for k in range(4):
+        ang = k * (math.pi / 2.0) + f * 0.35
+        rxp = int(round(cx + math.cos(ang) * (rx + 1.5)))
+        ryp = int(round(base_y + math.sin(ang) * (ry + 1.0)))
+        if 2 <= rxp <= 45 and 2 <= ryp <= 45:
+            c.fill_rect(rxp - 1, ryp - 1, 2, 2, 4 if f <= 4 else 3)
+
+    # Central erupting arcane fountain geyser column
+    top_y = max(7.0, base_y - (14.0 + math.sin(min(1.0, (f + 0.6) / 4.8) * math.pi * 0.8) * 19.0))
+    if f <= 6:
+        col_h = base_y - top_y
+        steps = max(4, int(col_h))
+        for s in range(steps):
+            t = s / float(steps - 1)
+            py = base_y - t * col_h
+            wobble = math.sin(t * 9.0 - f * 2.2) * 1.2
+            half_w = (3.8 - t * 1.3) * (1.0 - max(0.0, u - 0.7) * 0.7)
+            c.fill_disc(cx + wobble, py, max(1.0, half_w), 1)
+            c.fill_disc(cx + wobble, py, max(0.7, half_w * 0.68), 2)
+            if f <= 4:
+                c.fill_disc(cx + wobble * 0.5, py, max(0.5, half_w * 0.35), 3 if t < 0.7 else 4)
+
+    # Fountain crown plumes arcing left and right from top of geyser
+    if f >= 1:
+        pu = (f - 1) / 6.0
+        for side in (-1, 1):
+            for s in range(12):
+                t = s / 11.0
+                px = cx + side * (2.0 + t * (10.0 + pu * 6.0))
+                py = top_y + 1.0 - math.sin(t * math.pi) * 5.0 + t * t * (11.0 + pu * 9.0)
+                if 3 <= px <= 44 and 3 <= py <= 43:
+                    rad = 1.6 * (1.0 - t * 0.45)
+                    c.fill_disc(px, py, rad, 2 if t > 0.5 else 3)
+                    if t < 0.35 and f <= 4:
+                        c.set_max(int(round(px)), int(round(py)), 4)
+
+        # Cascading sapphire mana droplets & rising bubbles
+        for k in range(6):
+            side = -1 if k % 2 == 0 else 1
+            bx = cx + side * (5.0 + (k % 3) * 4.5 + pu * 3.0)
+            by = top_y + 5.0 + ((k * 7 + f * 4) % 24)
+            if 3 <= bx <= 44 and 3 <= by <= 42:
+                c.fill_disc(bx, by, 1.5 if k < 3 else 1.1, 3 if k % 2 == 0 else 2)
+                c.set_max(int(round(bx)), int(round(by - 0.5)), 4)
+
+    if erode > 0:
+        c.erode(erode, seed=5401 + f * 47)
+    return c
+
+
+def gen_ab_entangle(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: thorny coiled vines whipping upward from ground and wrapping in a criss-cross helix cage with bright sprout thorns."""
+    c = PixelCanvas(48, 48)
+    cx, base_y = 24, 41
+    erode = _tail_erode(f)
+    u = f / float(n - 1)
+
+    # Ground root ring
+    c.draw_ring_ellipse(cx, base_y, 11.0 + u * 4.0, 3.6, 1.8 if f <= 5 else 1.0, 1)
+    c.draw_ring_ellipse(cx, base_y, 9.5 + u * 3.5, 2.8, 0.9, 2)
+
+    # Two intertwined criss-cross helix vines whipping upward from ground
+    max_h = min(34.0, 14.0 + u * 32.0)
+    steps = 40
+    for strand in (0, 1):
+        phase = 0.0 if strand == 0 else math.pi
+        for s in range(steps):
+            t = s / float(steps - 1)
+            vy = base_y - t * max_h
+            amp = 10.5 * math.sin(min(1.0, t * 1.15) * math.pi * 0.85) + 2.5
+            ang = t * 9.5 + phase - f * 0.35
+            vx = cx + math.sin(ang) * amp
+            front = math.cos(ang) >= 0.0
+            rad = (2.1 - t * 0.7) * (1.05 if front else 0.82)
+            c.fill_disc(vx, vy, max(0.8, rad), 1 if not front else 2)
+            if front:
+                c.fill_disc(vx, vy - 0.5, max(0.6, rad * 0.55), 3 if (s % 4 == 0) else 2)
+
+            # Sharp bright sprout thorns poking outward along the vines
+            if s % 7 == 3 and 0.15 < t < 0.92 and f <= 6:
+                dir_x = 1 if math.cos(ang) >= 0 else -1
+                tx = vx + dir_x * 3.6
+                ty = vy - 2.2
+                c.draw_line(vx, vy, tx, ty, 0.8, 3)
+                c.set_max(int(round(tx)), int(round(ty)), 4)
+
+    # Central horizontal snare band tightening on peak frames F3-F5
+    if 2 <= f <= 5:
+        c.draw_ring_ellipse(cx, 25, 11.5, 4.0, 1.5, 2)
+        c.draw_ring_ellipse(cx, 25, 10.5, 3.2, 0.7, 3)
+
+    if erode > 0:
+        c.erode(erode, seed=5501 + f * 53)
+    return c
+
+
+def gen_ab_toxic_pollen(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: bursting purple-lime toxic flower cloud scattering swirling glowing pollen spores & venom droplets across the stage."""
+    c = PixelCanvas(48, 48)
+    cx, cy = 24, 25
+    erode = _tail_erode(f)
+    u = f / float(n - 1)
+
+    # Bursting 5-petal purple toxic flower cloud expanding from center
+    petal_dist = 4.5 + u * 10.5
+    petal_r = 5.5 + math.sin(min(1.0, u * 1.3) * math.pi * 0.8) * 3.5
+    for k in range(5):
+        ang = k * (2.0 * math.pi / 5.0) + u * 0.55
+        px = cx + math.cos(ang) * petal_dist
+        py = cy + math.sin(ang) * petal_dist
+        c.fill_disc(px, py, petal_r, 1)
+        c.fill_disc(px, py - 0.6, max(1.0, petal_r * 0.68), 2)
+        if f <= 4:
+            c.fill_disc(px, py - 1.0, max(0.8, petal_r * 0.34), 3)
+
+    # Bright toxic lime pistil core flash on F1-F4
+    if f <= 4:
+        core_r = 5.0 - f * 0.6
+        c.fill_disc(cx, cy, core_r, 3)
+        c.fill_disc(cx, cy, max(1.0, core_r * 0.5), 4)
+    elif f <= 6:
+        # Hollowing spore cloud center
+        c.carve_disc(cx, cy, 4.0 + (f - 4) * 2.5)
+
+    # Swirling glowing lime pollen spores & venom droplets scattering outward
+    for k in range(10):
+        ang = k * 0.628 + u * 1.65
+        dist = 7.0 + u * (13.0 + (k % 3) * 3.5)
+        sx = cx + math.cos(ang) * dist
+        sy = cy + math.sin(ang) * dist
+        if 3 <= sx <= 44 and 3 <= sy <= 44:
+            if k % 3 == 0:
+                c.fill_disc(sx, sy, 1.8, 3)
+                c.set_max(int(round(sx)), int(round(sy)), 4)
+            else:
+                c.fill_rect(int(round(sx)), int(round(sy)), 2, 2, 3 if k % 2 == 0 else 4)
+
+    if erode > 0:
+        c.erode(erode, seed=5601 + f * 59)
+    return c
+
+
+def gen_ab_natures_veil(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: swirling tempest vortex of golden-emerald razor leaves spiralling upward in a protective/damaging wind-leaf veil."""
+    c = PixelCanvas(48, 48)
+    cx, base_y = 24, 39
+    erode = _tail_erode(f)
+    u = f / float(n - 1)
+
+    # Spiralling emerald wind ribbons ascending in a cone vortex
+    for ribbon in (0, 1):
+        phase = ribbon * math.pi + f * 0.9
+        for s in range(30):
+            t = s / 29.0
+            vy = base_y - t * 30.0
+            rx = 9.0 + t * 8.5
+            ang = t * 8.5 + phase
+            vx = cx + math.cos(ang) * rx
+            front = math.sin(ang) >= -0.15
+            if front or f <= 4:
+                rad = 1.6 if front else 1.0
+                c.fill_disc(vx, vy, rad, 2 if front else 1)
+                if front and s % 3 == 0 and f <= 5:
+                    c.set_max(int(round(vx)), int(round(vy)), 3)
+
+    # Golden-emerald razor leaves orbiting and ascending around the vortex
+    for k in range(9):
+        t = ((k / 9.0) + u * 0.55) % 1.0
+        ly = base_y - 2.0 - t * 31.0
+        rx = 8.5 + t * 9.0
+        ang = k * 1.45 + u * 4.5
+        lx = cx + math.cos(ang) * rx
+        if 4 <= lx <= 43 and 4 <= ly <= 43:
+            # Diagonal pointed leaf silhouette (3x2 / 4x2 diamond)
+            dx = 2.4 * math.cos(ang + 0.6)
+            dy = 1.8 * math.sin(ang + 0.6)
+            lvl = 3 if k % 2 == 0 else 2
+            c.draw_line(lx - dx, ly - dy, lx + dx, ly + dy, 1.3, 1)
+            c.draw_line(lx - dx * 0.7, ly - dy * 0.7, lx + dx * 0.7, ly + dy * 0.7, 0.8, lvl)
+            if k % 2 == 0 and f <= 5:
+                c.set_max(int(round(lx)), int(round(ly)), 4)
+
+    # Protective ground wind ring
+    c.draw_ring_ellipse(cx, base_y, 13.0 + u * 4.0, 4.0, 1.6 if f <= 5 else 1.0, 2)
+    if f <= 4:
+        c.draw_ring_ellipse(cx, base_y, 11.5 + u * 3.0, 3.2, 0.7, 3)
+
+    if erode > 0:
+        c.erode(erode, seed=5701 + f * 61)
+    return c
+
+
+def gen_ab_life_drain(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: twin crimson-to-emerald soul-siphon energy tendrils draining out of a pulsing heart-core vortex with floating life orbs."""
+    c = PixelCanvas(48, 48)
+    cy = 24
+    erode = _tail_erode(f)
+    u = f / float(n - 1)
+
+    # Pulsing crimson heart-core vortex on target side (x=33)
+    hx = 33
+    pulse = 1.0 + 0.25 * math.sin(u * math.pi * 2.5)
+    core_r = 6.5 * pulse * (1.0 - max(0.0, u - 0.65) * 0.85)
+    if core_r > 1.0:
+        c.fill_disc(hx, cy, core_r + 2.2, 1)
+        c.fill_disc(hx, cy, core_r, 2)
+        c.draw_ring_ellipse(hx, cy, core_r + 3.5, core_r + 2.0, 1.2, 1)
+        if f <= 4:
+            c.fill_disc(hx, cy, max(1.0, core_r * 0.45), 4)
+
+    # Twin crimson-to-emerald soul-siphon energy tendrils streaming right -> left (x=33 -> x=5)
+    steps = 32
+    for strand in (-1, 1):
+        for s in range(steps):
+            t = s / float(steps - 1)
+            if t > min(1.0, (f + 1.5) / 3.5):
+                continue
+            sx = hx - t * 28.0
+            amp = 7.5 * math.sin(t * math.pi)
+            wave = math.sin(t * 7.5 - f * 1.4) * 2.2
+            sy = cy + strand * amp + wave
+            # Crimson near target (t < 0.45), shifting to vibrant emerald siphon (level 3) as it drains
+            rad = 1.9 - t * 0.5
+            c.fill_disc(sx, sy, rad, 1 if t < 0.45 else 2)
+            c.fill_disc(sx, sy, max(0.7, rad * 0.62), 2 if t < 0.4 else 3)
+            if t > 0.55 and s % 4 == 0 and f <= 5:
+                c.set_max(int(round(sx)), int(round(sy)), 4)
+
+    # Floating emerald life orbs travelling along the siphon stream
+    for k in range(5):
+        ot = ((k * 0.22) + u * 0.85) % 1.0
+        ox = hx - ot * 27.0
+        oy = cy + math.sin(ot * 6.0 + k * 1.7) * 7.5
+        if 3 <= ox <= 44 and 3 <= oy <= 44:
+            c.fill_disc(ox, oy, 2.2 if k % 2 == 0 else 1.7, 3)
+            c.set_max(int(round(ox)), int(round(oy)), 4)
+
+    if erode > 0:
+        c.erode(erode, seed=5801 + f * 67)
+    return c
+
+
+def gen_ab_fireball(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: roaring round magma-core fireball streaking with comet tail -> compact fiery detonation & ember sparks."""
+    c = PixelCanvas(48, 48)
+    cy = 24
+    erode = _tail_erode(f)
+
+    # Phase 1 (F1-F3): Roaring magma-core fireball streaking left -> right with blazing comet tail
+    if f <= 2:
+        prog = (f + 0.5) / 2.5
+        fx = 14.0 + prog * 17.0
+        # Blazing comet tail behind fireball
+        for s in range(14):
+            t = s / 13.0
+            tx = fx - t * 18.0
+            ty = cy + math.sin(t * 9.0 + f * 2.0) * 1.8
+            r = (5.8 - t * 4.4)
+            if tx >= 3 and r > 0.6:
+                c.fill_disc(tx, ty, r, 1)
+                c.fill_disc(tx + 0.5, ty, max(0.7, r * 0.68), 2)
+                if t < 0.45:
+                    c.fill_disc(tx + 0.8, ty, max(0.6, r * 0.42), 3)
+        # Round magma core head
+        c.fill_disc(fx, cy, 7.2, 1)
+        c.fill_disc(fx, cy, 5.6, 2)
+        c.fill_disc(fx + 0.5, cy, 3.8, 3)
+        c.fill_disc(fx + 0.8, cy, 2.0, 4)
+
+    # Phase 2 (F3-F8): Compact fiery detonation & ember sparks at impact
+    if f >= 2:
+        du = (f - 2) / 5.0
+        ix = 30
+        blast_r = 7.0 + math.sin(min(1.0, du * 1.25) * math.pi * 0.78) * 9.0
+        c.fill_disc(ix, cy, blast_r, 1)
+        c.fill_disc(ix, cy, max(1.0, blast_r * 0.78), 2)
+        if f <= 5:
+            c.fill_disc(ix, cy, max(1.0, blast_r * 0.52), 3)
+        if f <= 4:
+            c.fill_disc(ix, cy, max(1.0, blast_r * 0.28), 4)
+        # Jagged flame tongues around detonation perimeter
+        for k in range(8):
+            ang = k * (math.pi / 4.0) + du * 0.5
+            r_out = blast_r + 3.5 + (k % 2) * 2.0
+            c.draw_line(
+                ix + math.cos(ang) * (blast_r * 0.55),
+                cy + math.sin(ang) * (blast_r * 0.55),
+                ix + math.cos(ang) * r_out,
+                cy + math.sin(ang) * r_out,
+                1.5 if f <= 4 else 0.9,
+                2 if k % 2 == 0 else 3,
+            )
+        # Carve hollow smoke core on late frames
+        if f >= 5:
+            c.carve_disc(ix, cy, 4.0 + (f - 5) * 2.8)
+
+        # Flying ember sparks
+        for k in range(7):
+            ang = k * 0.9 + 0.3
+            ed = blast_r + 2.0 + du * (7.0 + (k % 3) * 2.5)
+            ex = int(round(ix + math.cos(ang) * ed))
+            ey = int(round(cy + math.sin(ang) * ed - du * 4.0))
+            if 2 <= ex <= 45 and 2 <= ey <= 45:
+                c.fill_rect(ex, ey, 2, 2, 3 if k % 2 == 0 else 4)
+
+    if erode > 0:
+        c.erode(erode, seed=5901 + f * 71)
+    return c
+
+
+def gen_ab_flame_blast(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: intense expanding radial supernova shockwave ring of flame spikes erupting outward from center."""
+    c = PixelCanvas(48, 48)
+    cx, cy = 24, 24
+    erode = _tail_erode(f)
+    u = f / float(n - 1)
+
+    # Expanding supernova shockwave ring
+    ring_r = 6.0 + u * 15.5
+    thick = 4.2 if f <= 3 else (3.0 if f <= 5 else 2.0)
+    c.draw_ring_ellipse(cx, cy, min(21.5, ring_r), min(21.5, ring_r), thick, 1)
+    c.draw_ring_ellipse(cx, cy, max(2.0, min(20.5, ring_r - 0.8)), max(2.0, min(20.5, ring_r - 0.8)), max(1.0, thick * 0.65), 2)
+    if f <= 5:
+        c.draw_ring_ellipse(cx, cy, max(1.5, min(19.8, ring_r - 1.4)), max(1.5, min(19.8, ring_r - 1.4)), max(0.7, thick * 0.35), 3)
+
+    # 12 radial jagged flame spikes erupting outward from the ring
+    for k in range(12):
+        ang = k * (math.pi / 6.0) + (0.12 if k % 2 else 0.0)
+        in_r = max(2.0, ring_r - 3.5)
+        out_r = min(22.5, ring_r + (5.5 if k % 2 == 0 else 3.2))
+        x0 = cx + math.cos(ang) * in_r
+        y0 = cy + math.sin(ang) * in_r
+        x1 = cx + math.cos(ang) * out_r
+        y1 = cy + math.sin(ang) * out_r
+        c.draw_line(x0, y0, x1, y1, 1.8 if k % 2 == 0 else 1.2, 1)
+        c.draw_line(x0, y0, x1, y1, 1.0 if k % 2 == 0 else 0.7, 2)
+        if f <= 5:
+            c.draw_line(x0, y0, (x0 + x1) * 0.5, (y0 + y1) * 0.5, 0.7, 3)
+            c.set_max(int(round(x1)), int(round(y1)), 4 if k % 2 == 0 else 3)
+
+    # Blazing white-gold supernova center core on F1-F3
+    if f <= 3:
+        cr = 6.5 - f * 1.4
+        c.fill_disc(cx, cy, cr, 3)
+        c.fill_disc(cx, cy, max(1.2, cr * 0.55), 4)
+        c.draw_cross(cx, cy, int(cr + 4), 4)
+
+    if erode > 0:
+        c.erode(erode, seed=6001 + f * 73)
+    return c
+
+
+def gen_ab_firestorm(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: 3 falling diagonal mini-meteors igniting roaring ground fire pillars across AoE."""
+    c = PixelCanvas(48, 48)
+    erode = _tail_erode(f)
+
+    # 3 staggered diagonal mini-meteors streaking down-right & igniting ground pillars
+    meteors = [
+        (11, 38, 0),
+        (24, 40, 1),
+        (37, 37, 2),
+    ]
+    for mi, (gx, gy, delay) in enumerate(meteors):
+        lf = f - delay
+        if lf < 0:
+            continue
+        # Falling diagonal meteor streak (local frames 0..2)
+        if lf <= 2:
+            prog = (lf + 0.4) / 2.2
+            mx = gx - (1.0 - prog) * 14.0
+            my = max(4.0, gy - (1.0 - prog) * 32.0)
+            tx = max(2.0, mx - 7.0)
+            ty = max(2.0, my - 12.0)
+            c.draw_line(tx, ty, mx, my, 2.2, 1)
+            c.draw_line(tx + 1.5, ty + 2.5, mx, my, 1.3, 2)
+            c.fill_disc(mx, my, 2.8, 3)
+            c.fill_disc(mx, my, 1.4, 4)
+
+        # Ignited roaring ground fire pillar & swirling flame licks (local frames >= 1)
+        if lf >= 1:
+            pu = min(1.0, (lf - 1) / 4.5)
+            h = 12.0 + math.sin(min(1.0, pu * 1.4) * math.pi * 0.78) * 17.0
+            steps = max(5, int(h))
+            for s in range(steps):
+                t = s / float(steps - 1)
+                py = gy - t * h
+                sway = math.sin(t * 7.0 - f * 2.2 + mi * 2.0) * 2.2
+                rad = (4.2 - t * 2.8) * (1.0 - max(0.0, pu - 0.65) * 0.7)
+                if rad > 0.6:
+                    c.fill_disc(gx + sway, py, rad, 1)
+                    c.fill_disc(gx + sway, py, max(0.6, rad * 0.65), 2)
+                    if t < 0.7 and lf <= 4:
+                        c.fill_disc(gx + sway * 0.6, py, max(0.5, rad * 0.35), 3 if t > 0.25 else 4)
+            # Ground scorch flare ring
+            c.draw_ring_ellipse(gx, gy, 5.5 + pu * 3.0, 2.2, 1.2, 2 if lf <= 4 else 1)
+
+    # Rising hellfire ember sparks across AoE
+    if f >= 2:
+        for k in range(6):
+            ex = 6 + ((k * 7 + f * 3) % 36)
+            ey = max(4, 36 - f * 4 - (k % 3) * 5)
+            c.fill_rect(ex, ey, 2, 2, 3 if k % 2 == 0 else 4)
+
+    if erode > 0:
+        c.erode(erode, seed=6101 + f * 79)
+    return c
+
+
+def gen_ab_smoke_burst(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: billowing stylized hard-edge pixel smoke puffs bursting outward with glowing orange-gold cinder sparks flashing inside."""
+    c = PixelCanvas(48, 48)
+    cx, cy = 24, 25
+    erode = _tail_erode(f)
+    u = f / float(n - 1)
+
+    # Billowing hard-edge charcoal/slate smoke cloud puffs bursting outward
+    puffs = [
+        (0, 0, 7.5),
+        (-9, 2, 6.2),
+        (9, 2, 6.2),
+        (-6, -6, 5.8),
+        (6, -6, 5.8),
+        (0, -9, 5.2),
+        (-5, 7, 5.0),
+        (5, 7, 5.0),
+    ]
+    spread = 0.45 + u * 0.95
+    for pi, (ox, oy, base_r) in enumerate(puffs):
+        px = cx + ox * spread
+        py = cy + oy * spread - u * 2.5
+        r = base_r * (0.72 + 0.42 * math.sin(min(1.0, u * 1.2) * math.pi * 0.85))
+        c.fill_disc(px, py, r, 1)
+        # Upper-left stylized pixel highlight rim on each smoke puff
+        c.fill_disc(px - 0.8, py - 1.2, max(1.0, r * 0.65), 2)
+
+    # Carve dramatic hollow smoke pockets on tail frames F5-F8
+    if f >= 4:
+        c.carve_disc(cx, cy, 3.5 + (f - 4) * 2.6)
+        c.carve_disc(cx - 5, cy + 2, 2.0 + (f - 4) * 1.5)
+        c.carve_disc(cx + 5, cy - 2, 2.0 + (f - 4) * 1.5)
+
+    # Ignition cinder flash cross in center on F1-F3 (orange-gold levels 3 & 4)
+    if f <= 3:
+        arm = 6 + f * 2
+        c.draw_cross(cx, cy, arm, 3)
+        c.fill_disc(cx, cy, 3.2 - f * 0.5, 4)
+
+    # Glowing orange-gold cinder sparks flashing inside & shooting out of the smoke
+    for k in range(10):
+        ang = k * 0.628 + 0.25 + u * 0.45
+        dist = 4.5 + u * (13.5 + (k % 3) * 3.0)
+        sx = int(round(cx + math.cos(ang) * dist))
+        sy = int(round(cy + math.sin(ang) * dist - u * 3.0))
+        if 3 <= sx <= 44 and 3 <= sy <= 44:
+            if k % 2 == 0:
+                c.draw_cross(sx, sy, 1, 3)
+                c.set_max(sx, sy, 4)
+            else:
+                c.fill_rect(sx, sy, 2, 2, 3 if f >= 5 else 4)
+
+    if erode > 0:
+        c.erode(erode, seed=6201 + f * 83)
+    return c
+
+
+def gen_ab_minor_heal(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: gentle rising emerald sparkles + single crisp glowing pixel '+' heal cross rising cleanly."""
+    c = PixelCanvas(48, 48)
+    cx = 24
+    erode = _tail_erode(f)
+    u = f / float(n - 1)
+
+    # Soft ground mint-emerald aura ring
+    ring_rx = 8.0 + u * 6.0
+    c.draw_ring_ellipse(cx, 38, ring_rx, 3.2, 1.5 if f <= 5 else 0.9, 1)
+    c.draw_ring_ellipse(cx, 38, max(2.0, ring_rx - 0.8), 2.4, 0.8, 2)
+
+    # Single crisp glowing pixel '+' heal cross rising cleanly from y=32 -> y=12
+    cross_y = int(round(32 - u * 19.0))
+    arm = 5 if 1 <= f <= 5 else 4
+    _draw_pixel_plus(c, cx, cross_y, arm, 3, 2, 4)
+    # Soft mint-gold halo corners around the '+'
+    if f <= 5:
+        c.set_max(cx - arm - 1, cross_y, 3)
+        c.set_max(cx + arm + 1, cross_y, 3)
+        c.set_max(cx, cross_y - arm - 1, 3)
+        c.set_max(cx, cross_y + arm + 1, 3)
+
+    # Gentle rising emerald & gold sparkles
+    sparkles = [
+        (-10, 34, 15.0),
+        (10, 35, 16.0),
+        (-6, 28, 18.0),
+        (7, 29, 17.0),
+        (-12, 24, 13.0),
+        (12, 25, 14.0),
+    ]
+    for si, (ox, sy0, rise) in enumerate(sparkles):
+        sx = int(round(cx + ox + math.sin(u * 5.0 + si) * 1.5))
+        sy = int(round(sy0 - u * rise))
+        if 3 <= sx <= 44 and 3 <= sy <= 44:
+            if si % 2 == 0:
+                c.draw_cross(sx, sy, 1, 3)
+                c.set_max(sx, sy, 4)
+            else:
+                c.fill_rect(sx, sy, 2, 2, 2 if f >= 5 else 3)
+
+    if erode > 0:
+        c.erode(erode, seed=6301 + f * 89)
+    return c
+
+
+def gen_ab_heal(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: radiant vertical golden-emerald light pillar + 3 rising pixel '+' crosses + ground halo ring."""
+    c = PixelCanvas(48, 48)
+    cx, base_y = 24, 39
+    erode = _tail_erode(f)
+    u = f / float(n - 1)
+
+    # Ground halo ring
+    rx = 11.0 + math.sin(min(1.0, u * 1.4) * math.pi * 0.75) * 6.5
+    c.draw_ring_ellipse(cx, base_y, rx, 4.2, 2.0 if f <= 5 else 1.2, 1)
+    c.draw_ring_ellipse(cx, base_y, max(2.0, rx - 0.8), 3.2, 1.1, 2)
+    if f <= 5:
+        c.draw_ring_ellipse(cx, base_y, max(1.5, rx - 1.5), 2.4, 0.6, 3)
+
+    # Radiant vertical golden-emerald light pillar
+    pillar_w = int(round((7.5 if f <= 4 else 5.0) * (1.0 - max(0.0, u - 0.65) * 0.7)))
+    top_y = max(4, int(round(base_y - (18.0 + min(1.0, (f + 0.8) / 3.0) * 16.0))))
+    if pillar_w >= 2:
+        c.fill_rect(cx - pillar_w, top_y, pillar_w * 2 + 1, base_y - top_y, 1)
+        inner_w = max(1, pillar_w - 2)
+        c.fill_rect(cx - inner_w, top_y + 1, inner_w * 2 + 1, base_y - top_y - 1, 2)
+        if f <= 5:
+            core_w = max(1, inner_w - 2)
+            c.fill_rect(cx - core_w, top_y + 2, core_w * 2 + 1, base_y - top_y - 2, 3)
+        if f <= 3:
+            c.fill_rect(cx, top_y + 3, 1, base_y - top_y - 4, 4)
+
+    # 3 staggered rising pixel '+' crosses (left, center, right)
+    crosses = [
+        (cx, 32 - int(round(u * 20.0)), 4),
+        (cx - 11, 35 - int(round(u * 17.0)), 3),
+        (cx + 11, 33 - int(round(u * 18.0)), 3),
+    ]
+    for px, py, arm in crosses:
+        if 5 <= py <= 42:
+            _draw_pixel_plus(c, px, py, arm, 3 if arm >= 4 else 2, 3, 4)
+
+    if erode > 0:
+        c.erode(erode, seed=6401 + f * 97)
+    return c
+
+
+def gen_ab_quick_aid(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: fast zipping healing pulse ring + heart-and-cross instant rescue flash burst."""
+    c = PixelCanvas(48, 48)
+    cx, cy = 24, 24
+    erode = _tail_erode(f)
+    u = f / float(n - 1)
+
+    # Fast zipping concentric teal-white healing pulse ring
+    ring_r = 6.0 + u * 16.0
+    c.draw_ring_ellipse(cx, cy, min(21.5, ring_r), min(21.5, ring_r), 2.4 if f <= 3 else 1.4, 1)
+    c.draw_ring_ellipse(cx, cy, max(2.0, min(20.6, ring_r - 0.7)), max(2.0, min(20.6, ring_r - 0.7)), 1.3, 2)
+    if f <= 4:
+        c.draw_ring_ellipse(cx, cy, max(1.5, min(19.8, ring_r - 1.3)), max(1.5, min(19.8, ring_r - 1.3)), 0.7, 4)
+
+    # Instant rescue flash star rays on F1-F3
+    if f <= 2:
+        ray = 11 + f * 4
+        c.draw_cross(cx, cy, min(20, ray), 3)
+        c.draw_cross(cx, cy, min(14, ray - 4), 4)
+
+    # Crisp pixel heart (left-of-center) + bold '+' rescue cross (right-of-center)
+    hy = cy - int(round(u * 4.0))
+    hx = cx - 4
+    # Pixel heart silhouette (symmetric 9x8 shape)
+    heart_rows = [
+        (-3, -2, 1, 2),
+        (-4, -1, 0, 3),
+        (-4, 3, -4, 3),
+        (-3, 2, -3, 2),
+        (-2, 1, -2, 1),
+        (-1, 0, -1, 0),
+    ]
+    for ri, (a0, a1, b0, b1) in enumerate(heart_rows):
+        yy = hy - 3 + ri
+        for xx in range(a0, a1 + 1):
+            c.set_max(hx + xx, yy, 2 if ri >= 4 else 3)
+        for xx in range(b0, b1 + 1):
+            c.set_max(hx + xx, yy, 2 if ri >= 4 else 3)
+    # Specular heart glint
+    c.set_max(hx - 2, hy - 2, 4)
+    c.set_max(hx - 1, hy - 2, 4)
+
+    # Crisp instant-rescue '+' badge paired with the heart
+    _draw_pixel_plus(c, cx + 7, hy - 1, 4 if f <= 5 else 3, 2, 3, 4)
+
+    # Zipping rescue sparkles
+    for k in range(4):
+        ang = k * (math.pi / 2.0) + 0.785
+        d = 9.0 + u * 11.0
+        sx = int(round(cx + math.cos(ang) * d))
+        sy = int(round(cy + math.sin(ang) * d))
+        if 3 <= sx <= 44 and 3 <= sy <= 44:
+            c.draw_cross(sx, sy, 1, 4 if f <= 4 else 3)
+
+    if erode > 0:
+        c.erode(erode, seed=6501 + f * 101)
+    return c
+
+
+def gen_ab_rejuvenate(f: int, n: int) -> PixelCanvas:
+    """48x48, 8 frames: wide blossoming lotus-ring floor aura with ascending golden-green light beams & swirling healing '+' motes."""
+    c = PixelCanvas(48, 48)
+    cx, base_y = 24, 36
+    erode = _tail_erode(f)
+    u = f / float(n - 1)
+
+    # Wide blossoming floor aura ring
+    rx = 12.0 + math.sin(min(1.0, u * 1.35) * math.pi * 0.75) * 9.0
+    ry = rx * 0.36
+    c.draw_ring_ellipse(cx, base_y, min(21.5, rx), min(8.5, ry), 2.0 if f <= 5 else 1.2, 1)
+    c.draw_ring_ellipse(cx, base_y, max(2.0, min(20.5, rx - 0.8)), max(1.0, min(7.8, ry - 0.4)), 1.0, 2)
+
+    # 6 blossoming lotus petals opening around the floor ring
+    petal_open = 0.6 + math.sin(min(1.0, u * 1.3) * math.pi * 0.8) * 0.55
+    for k in range(6):
+        ang = k * (math.pi / 3.0) + 0.25
+        px = cx + math.cos(ang) * (rx * 0.82)
+        py = base_y + math.sin(ang) * (ry * 0.82)
+        tip_x = cx + math.cos(ang) * (rx * (0.95 + 0.22 * petal_open))
+        tip_y = py - (4.5 + 3.5 * petal_open)
+        c.draw_line(px, py, tip_x, tip_y, 2.0, 1)
+        c.draw_line(px, py, tip_x, tip_y, 1.2, 2)
+        if f <= 5:
+            c.draw_line(px, py - 0.5, tip_x, tip_y, 0.6, 3)
+            c.set_max(int(round(tip_x)), int(round(tip_y)), 4)
+
+    # Ascending golden-green light beams rising around the perimeter
+    if f <= 6:
+        beam_h = 12.0 + min(1.0, (f + 0.6) / 3.5) * 18.0
+        for bx_off, lvl_core in ((-12, 3), (-5, 4), (5, 4), (12, 3)):
+            bx = cx + bx_off
+            by0 = base_y - 2
+            by1 = max(5, int(round(by0 - beam_h + abs(bx_off) * 0.35)))
+            c.fill_rect(bx - 1, by1, 3, by0 - by1, 2)
+            if f <= 4:
+                c.fill_rect(bx, by1 + 1, 1, by0 - by1 - 2, lvl_core)
+
+    # Swirling healing '+' motes drifting upward
+    motes = [
+        (-13, 30, 18.0),
+        (0, 28, 21.0),
+        (13, 31, 18.0),
+        (-7, 22, 16.0),
+        (7, 23, 16.0),
+    ]
+    for mi, (ox, my0, rise) in enumerate(motes):
+        mx = int(round(cx + ox + math.sin(u * 4.5 + mi * 1.3) * 2.2))
+        my = int(round(my0 - u * rise))
+        if 4 <= mx <= 43 and 4 <= my <= 43:
+            if mi < 3:
+                _draw_pixel_plus(c, mx, my, 2, 1, 3, 4)
+            else:
+                c.draw_cross(mx, my, 1, 4 if f <= 5 else 3)
+
+    if erode > 0:
+        c.erode(erode, seed=6601 + f * 103)
+    return c
+
+
 # Archetype specs: (name, frame_count, w, h, anchor_x, anchor_y, generator)
 ARCHETYPE_SPECS: List[Tuple[str, int, int, int, float, float, Callable[[int, int], PixelCanvas]]] = [
     ("vfx_vine_eruption", 8, 72, 80, 0.5, 0.88, gen_vine_eruption),
@@ -2996,6 +4040,27 @@ ARCHETYPE_SPECS: List[Tuple[str, int, int, int, float, float, Callable[[int, int
     ("vfx_ab_steady_shot", 8, 48, 48, 0.5, 0.55, gen_ab_steady_shot),
     ("vfx_ab_pestilent_shot", 8, 48, 48, 0.5, 0.58, gen_ab_pestilent_shot),
     ("vfx_ab_penetrating_shot", 8, 48, 48, 0.5, 0.55, gen_ab_penetrating_shot),
+    # Batch 3 (v0.14.3): All 16 Magic & Healing Ability Unique Flipbooks (48x48, 8 frames each)
+    # Water Magic (4)
+    ("vfx_ab_water_strike", 8, 48, 48, 0.5, 0.62, gen_ab_water_strike),
+    ("vfx_ab_ice_spear", 8, 48, 48, 0.5, 0.55, gen_ab_ice_spear),
+    ("vfx_ab_frost_surge", 8, 48, 48, 0.5, 0.72, gen_ab_frost_surge),
+    ("vfx_ab_mana_spring", 8, 48, 48, 0.5, 0.80, gen_ab_mana_spring),
+    # Nature Magic (4)
+    ("vfx_ab_entangle", 8, 48, 48, 0.5, 0.82, gen_ab_entangle),
+    ("vfx_ab_toxic_pollen", 8, 48, 48, 0.5, 0.62, gen_ab_toxic_pollen),
+    ("vfx_ab_natures_veil", 8, 48, 48, 0.5, 0.78, gen_ab_natures_veil),
+    ("vfx_ab_life_drain", 8, 48, 48, 0.5, 0.55, gen_ab_life_drain),
+    # Fire Magic (4)
+    ("vfx_ab_fireball", 8, 48, 48, 0.5, 0.55, gen_ab_fireball),
+    ("vfx_ab_flame_blast", 8, 48, 48, 0.5, 0.60, gen_ab_flame_blast),
+    ("vfx_ab_firestorm", 8, 48, 48, 0.5, 0.78, gen_ab_firestorm),
+    ("vfx_ab_smoke_burst", 8, 48, 48, 0.5, 0.60, gen_ab_smoke_burst),
+    # Healing Magic (4)
+    ("vfx_ab_minor_heal", 8, 48, 48, 0.5, 0.76, gen_ab_minor_heal),
+    ("vfx_ab_heal", 8, 48, 48, 0.5, 0.80, gen_ab_heal),
+    ("vfx_ab_quick_aid", 8, 48, 48, 0.5, 0.58, gen_ab_quick_aid),
+    ("vfx_ab_rejuvenate", 8, 48, 48, 0.5, 0.78, gen_ab_rejuvenate),
 ]
 
 
@@ -3070,7 +4135,7 @@ def build_vfx_flipbooks() -> None:
 
     manifest = {
         "id": "vfx-flipbooks",
-        "version": 4,
+        "version": 5,
         "image": "vfx-flipbooks.webp",
         "width": atlas_w,
         "height": atlas_h,

@@ -21,7 +21,7 @@ import {
 } from '../src/scenes/ability-vfx.ts';
 import { SceneManager } from '../src/scenes/scene-manager.ts';
 
-test('Phase 4 Gate 1: All 40 flipbook archetypes (12 core + 7 auto-attacks + 13 melee + 8 ranged abilities) exist in vfx-flipbooks.json v4 and vfx-flipbooks.webp <= 150 KB', () => {
+test('Phase 4 Gate 1: All 56 flipbook archetypes (12 core + 7 auto-attacks + 13 melee + 8 ranged + 16 magic & healing abilities) exist in vfx-flipbooks.json v5 and vfx-flipbooks.webp <= 150 KB', () => {
   const webpPath = resolve(process.cwd(), 'assets/atlases/vfx-flipbooks.webp');
   const jsonPath = resolve(process.cwd(), 'assets/atlases/vfx-flipbooks.json');
 
@@ -33,11 +33,11 @@ test('Phase 4 Gate 1: All 40 flipbook archetypes (12 core + 7 auto-attacks + 13 
 
   const manifest = JSON.parse(readFileSync(jsonPath, 'utf8'));
   assert.equal(manifest.id, 'vfx-flipbooks');
-  assert.equal(manifest.version, 4);
+  assert.equal(manifest.version, 5);
   assert.equal(manifest.logicalWidth, 480);
   assert.equal(manifest.logicalHeight, 270);
-  assert.equal(ALL_VFX_FLIPBOOKS.length, 40);
-  assert.equal(ATLAS_SCHEMA_VERSIONS['vfx-flipbooks'], 4);
+  assert.equal(ALL_VFX_FLIPBOOKS.length, 56);
+  assert.equal(ATLAS_SCHEMA_VERSIONS['vfx-flipbooks'], 5);
   assert.ok(ATLAS_REQUIRED_FRAMES['vfx-flipbooks']?.length >= 12);
   assert.equal(isManifestCompatible('vfx-flipbooks', manifest), true);
 
@@ -55,13 +55,13 @@ test('Phase 4 Gate 1: All 40 flipbook archetypes (12 core + 7 auto-attacks + 13 
 
 test('Phase 4 Gate 2: Canonical MWI abilities (EN & CN) map to exact flipbook archetypes and tiers', () => {
   const cases = [
-    ['entangle', 'vfx_vine_eruption', 2],
+    ['vine', 'vfx_vine_eruption', 2],
     ['缠绕', 'vfx_vine_eruption', 2],
-    ['natures_veil', 'vfx_vine_eruption', 2],
+    ['thorns', 'vfx_vine_eruption', 2],
     ['自然之幕', 'vfx_vine_eruption', 2],
-    ['toxic_pollen', 'vfx_toxic_bloom', 2],
+    ['poison', 'vfx_toxic_bloom', 2],
     ['毒粉', 'vfx_toxic_bloom', 2],
-    ['quick_aid', 'vfx_heal_pillar', 2],
+    ['mend', 'vfx_heal_pillar', 2],
     ['快速治疗术', 'vfx_heal_pillar', 2],
     ['speed_aura', 'vfx_heal_pillar', 2],
     ['速度光环', 'vfx_heal_pillar', 2],
@@ -70,10 +70,10 @@ test('Phase 4 Gate 2: Canonical MWI abilities (EN & CN) map to exact flipbook ar
     ['meteor_shower', 'vfx_meteor_impact', 3],
     ['earthquake', 'vfx_meteor_impact', 3],
     ['dragonbreath', 'vfx_dragon_beam', 3],
-    ['fireball', 'vfx_fire_blast', 2],
-    ['firestorm', 'vfx_fire_blast', 3],
+    ['flame', 'vfx_fire_blast', 2],
+    ['火焰风暴', 'vfx_fire_blast', 3],
     ['frost_nova', 'vfx_frost_nova', 2],
-    ['water_strike', 'vfx_frost_nova', 2],
+    ['aqua', 'vfx_frost_nova', 2],
     ['blizzard', 'vfx_frost_nova', 3],
     ['volley', 'vfx_arrow_barrage', 2],
     ['smite', 'vfx_lightning_rift', 2],
