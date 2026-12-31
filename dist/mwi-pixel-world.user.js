@@ -2,7 +2,7 @@
 // @name         MWI · Bifrost
 // @name:zh-CN   MWI · Bifrost（彩虹桥 · 像素世界）
 // @namespace    https://milkywayidle.com/mwi-bifrost
-// @version      0.16.0
+// @version      0.16.1
 // @description  Hi-Bit WebGL2 live pixel world for Milky Way Idle — 1:1 real-time mirror of all 13 skills, combat, labyrinth & 8-layer paper-doll gear. Zero UI skinning, strictly read-only (0 ws.send).
 // @description:zh-CN 银河奶牛放置（Milky Way Idle）高精像素世界插件（MWI · Hugunn 姐妹套件）——WebGL2 原生渲染，1:1 实时同步全部 13 项技能、战斗、迷宫与 8 层纸娃娃装备，零侵入原生 UI，严格只读安全（0 ws.send）。
 // @author       adudu
@@ -4159,6 +4159,7 @@
   };
 
   // src/core/storage.ts
+  var BUFF_LAYOUT_MODES = ["docked", "collapsed", "native"];
   var BANNER_OPACITY_STEPS = [0.7, 0.45, 1, 0];
   var STORAGE_KEY = "mwi_pixel_world_prefs_v1";
   var MAX_GM_STORAGE_BYTES = 28 * 1024;
@@ -4173,10 +4174,16 @@
     mode: "banner",
     bannerOpacity: 0.7,
     compactHud: true,
+    buffMode: "docked",
     worldMode: "fullscreen",
     appearanceMode: "equipment",
     fps: 60
   });
+  function cycleBuffLayoutMode(current) {
+    const idx = BUFF_LAYOUT_MODES.indexOf(current);
+    return BUFF_LAYOUT_MODES[(idx + 1) % BUFF_LAYOUT_MODES.length];
+  }
+  __name(cycleBuffLayoutMode, "cycleBuffLayoutMode");
   var MIN_FPS = 12;
   var MAX_FPS = 60;
   function normalizeBannerOpacity(value) {
@@ -4203,14 +4210,15 @@
   function normalizePreferences(raw) {
     const mode = raw?.mode === "banner" || raw?.mode === "fullscreen" || raw?.mode === "off" ? raw.mode : DEFAULT_PREFERENCES.mode;
     const bannerOpacity = normalizeBannerOpacity(raw?.bannerOpacity);
-    const compactHud = typeof raw?.compactHud === "boolean" ? raw.compactHud : DEFAULT_PREFERENCES.compactHud;
+    const buffMode = raw?.buffMode === "docked" || raw?.buffMode === "collapsed" || raw?.buffMode === "native" ? raw.buffMode : typeof raw?.compactHud === "boolean" ? raw.compactHud ? "docked" : "native" : DEFAULT_PREFERENCES.buffMode;
+    const compactHud = buffMode !== "native";
     const worldMode = raw?.worldMode === "halfscreen" || raw?.worldMode === "fullscreen" ? raw.worldMode : DEFAULT_PREFERENCES.worldMode;
     const appearanceMode = raw?.appearanceMode === "cosmetic" || raw?.appearanceMode === "equipment" ? raw.appearanceMode : DEFAULT_PREFERENCES.appearanceMode;
     let fps = DEFAULT_PREFERENCES.fps;
     if (typeof raw?.fps === "number" && Number.isFinite(raw.fps)) {
       fps = Math.min(MAX_FPS, Math.max(MIN_FPS, Math.round(raw.fps)));
     }
-    return { mode, bannerOpacity, compactHud, worldMode, appearanceMode, fps };
+    return { mode, bannerOpacity, compactHud, buffMode, worldMode, appearanceMode, fps };
   }
   __name(normalizePreferences, "normalizePreferences");
   function createMemoryBackend() {
@@ -4290,7 +4298,11 @@
   __name(loadPreferences, "loadPreferences");
   function savePreferences(prefs, backend = createStorageAdapter()) {
     const current = loadPreferences(backend);
-    const merged = normalizePreferences({ ...current, ...prefs });
+    const nextRaw = { ...current, ...prefs };
+    if (prefs.buffMode === void 0 && typeof prefs.compactHud === "boolean") {
+      nextRaw.buffMode = prefs.compactHud ? current.buffMode === "native" ? "docked" : current.buffMode : "native";
+    }
+    const merged = normalizePreferences(nextRaw);
     try {
       backend.setItem(STORAGE_KEY, JSON.stringify(merged));
     } catch {
@@ -10640,6 +10652,7 @@ void main() {
   var OVERLAY_ID = "mwi-pw-overlay";
   var BANNER_UNDERLAY_ID = "mwi-pw-banner-underlay";
   var COMPACT_HUD_CLASS = "mwi-pw-compact-hud";
+  var BUFF_DOCKED_CLASS = "mwi-pw-buff-docked";
   var BUFFS_EXPANDED_CLASS = "mwi-pw-buffs-expanded";
   var HUD_OVERLAP_CLASS = "mwi-pw-hud-overlap";
   var ACTIONS_AWAKE_CLASS = "mwi-pw-actions-awake";
@@ -10776,6 +10789,10 @@ void main() {
   display: inline-flex;
 }
 
+.mwi-pw-header-host.${BUFF_DOCKED_CLASS} #${BUFF_PILL_ID} {
+  display: none !important;
+}
+
 #${BUFF_PILL_ID}:hover,
 #${BUFF_PILL_ID}:focus-visible,
 .mwi-pw-header-host.${BUFFS_EXPANDED_CLASS} #${BUFF_PILL_ID} {
@@ -10855,6 +10872,54 @@ void main() {
     pointer-events: auto;
     transform: translateY(0);
   }
+
+  /* v0.16.1: Docked below Header_myActions — always visible, non-occluding, zero DOM reparenting */
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS}.${BUFF_DOCKED_CLASS} [class*="Header_myActions"] {
+    align-self: flex-start;
+    margin-top: 6px;
+  }
+
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS}.${BUFF_DOCKED_CLASS} [class*="Header_communityBuffs"] {
+    position: absolute;
+    top: var(--mwi-pw-buff-dock-top, 72px);
+    left: var(--mwi-pw-buff-dock-left, 112px);
+    right: auto;
+    max-width: min(410px, 34vw);
+    z-index: 6;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(9, 13, 28, 0.62);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border: 1px solid rgba(126, 200, 255, 0.28);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.34);
+    overflow-x: auto;
+    scrollbar-width: none;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+    transform-origin: left top;
+    transition: opacity 140ms ease, background 140ms ease;
+  }
+
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS}.${BUFF_DOCKED_CLASS} [class*="Header_communityBuffs"]::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS}.${BUFF_DOCKED_CLASS} [class*="Header_communityBuffs"] > * {
+    flex: 0 0 auto;
+  }
+
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS}.${BUFF_DOCKED_CLASS} [class*="Header_communityBuffs"] svg,
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS}.${BUFF_DOCKED_CLASS} [class*="Header_communityBuffs"] img {
+    width: 20px;
+    height: 20px;
+  }
 }
 
 @media (max-width: 819px) {
@@ -10930,6 +10995,37 @@ void main() {
     visibility: visible;
     pointer-events: auto;
     transform: translateY(0);
+  }
+
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS}.${BUFF_DOCKED_CLASS} [class*="Header_communityBuffs"] {
+    position: absolute;
+    top: auto;
+    bottom: 4px;
+    left: 6px;
+    right: auto;
+    max-width: calc(100vw - 12px);
+    z-index: 6;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(9, 13, 28, 0.72);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border: 1px solid rgba(126, 200, 255, 0.30);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.38);
+    overflow-x: auto;
+    scrollbar-width: none;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+  }
+
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS}.${BUFF_DOCKED_CLASS} [class*="Header_communityBuffs"]::-webkit-scrollbar {
+    display: none;
   }
 }
 
@@ -11434,6 +11530,7 @@ void main() {
     presentationMode;
     bannerOpacity;
     compactHud;
+    buffMode;
     appearanceMode;
     buffsPinned = false;
     buffsHovered = false;
@@ -11491,7 +11588,9 @@ void main() {
       this.setBuffsExpanded(false);
     }, "handleDocumentClick");
     handleBuffMouseEnter = /* @__PURE__ */ __name(() => {
-      if (!this.isDesktopViewport() || !this.isCompactHudActive()) return;
+      if (!this.isDesktopViewport() || !this.isCompactHudActive() || this.buffMode !== "collapsed") {
+        return;
+      }
       if (this.buffHoverTimer !== null) {
         clearTimeout(this.buffHoverTimer);
         this.buffHoverTimer = null;
@@ -11529,7 +11628,8 @@ void main() {
       this.bannerOpacity = normalizeBannerOpacity(
         options?.bannerOpacity ?? DEFAULT_PREFERENCES.bannerOpacity
       );
-      this.compactHud = typeof options?.compactHud === "boolean" ? options.compactHud : DEFAULT_PREFERENCES.compactHud;
+      this.buffMode = options?.buffMode === "docked" || options?.buffMode === "collapsed" || options?.buffMode === "native" ? options.buffMode : typeof options?.compactHud === "boolean" ? options.compactHud ? "docked" : "native" : DEFAULT_PREFERENCES.buffMode;
+      this.compactHud = this.buffMode !== "native";
       this.appearanceMode = options?.appearanceMode === "cosmetic" ? "cosmetic" : DEFAULT_PREFERENCES.appearanceMode;
       this.engine.setAppearanceMode?.(this.appearanceMode);
     }
@@ -11589,9 +11689,15 @@ void main() {
     getCompactHud() {
       return this.compactHud;
     }
-    setCompactHud(enabled) {
-      this.compactHud = Boolean(enabled);
-      if (!this.compactHud) {
+    getBuffMode() {
+      return this.buffMode;
+    }
+    setBuffMode(mode) {
+      const next = mode === "docked" || mode === "collapsed" || mode === "native" ? mode : DEFAULT_PREFERENCES.buffMode;
+      const prevCompact = this.compactHud;
+      this.buffMode = next;
+      this.compactHud = next !== "native";
+      if (next !== "collapsed") {
         this.buffsPinned = false;
         this.buffsHovered = false;
       }
@@ -11600,7 +11706,19 @@ void main() {
         this.applyBannerFraming();
       }
       this.syncHudControls();
-      this.callbacks.onCompactHudChange?.(this.compactHud);
+      if (prevCompact !== this.compactHud) {
+        this.callbacks.onCompactHudChange?.(this.compactHud);
+      }
+      this.callbacks.onBuffModeChange?.(this.buffMode);
+    }
+    cycleBuffMode() {
+      this.setBuffMode(cycleBuffLayoutMode(this.buffMode));
+      return this.buffMode;
+    }
+    setCompactHud(enabled) {
+      const nextCompact = Boolean(enabled);
+      const nextBuffMode = nextCompact ? this.buffMode === "native" ? "docked" : this.buffMode : "native";
+      this.setBuffMode(nextBuffMode);
     }
     toggleCompactHud() {
       this.setCompactHud(!this.compactHud);
@@ -11814,7 +11932,29 @@ void main() {
         const margin = 8;
         if (myActionsEl) {
           actionRect = myActionsEl.getBoundingClientRect();
-          const rightEdge = actionRect.width > 0 ? actionRect.right - rect.left + margin : 0;
+          let rightEdge = 0;
+          if (this.buffMode === "docked") {
+            if (actionRect.width > 0) {
+              const dockLeft = Math.max(8, Math.round(actionRect.left - rect.left));
+              const dockTop = Math.max(
+                0,
+                Math.min(Math.round(headerH - 30), Math.round(actionRect.bottom - rect.top + 4))
+              );
+              this.headerHostEl.style.setProperty("--mwi-pw-buff-dock-left", `${dockLeft}px`);
+              this.headerHostEl.style.setProperty("--mwi-pw-buff-dock-top", `${dockTop}px`);
+            }
+            const buffsEl = queryFirst(
+              MWI_SELECTORS.headerCommunityBuffs,
+              this.headerHostEl
+            );
+            const buffsRect = buffsEl?.getBoundingClientRect() ?? null;
+            const actionRight = actionRect.width > 0 ? actionRect.right - rect.left : 0;
+            const dockedBuffsRight = buffsRect && buffsRect.width > 0 ? buffsRect.right - rect.left : 0;
+            const leftBound = Math.max(actionRight, dockedBuffsRight);
+            rightEdge = leftBound > 0 ? leftBound + 12 : 0;
+          } else {
+            rightEdge = actionRect.width > 0 ? actionRect.right - rect.left + margin : 0;
+          }
           const rightLimit = rightHeader && rightHeader.getBoundingClientRect().width > 0 ? rightHeader.getBoundingClientRect().left - rect.left - margin : headerW;
           clearZone = {
             left: Math.max(0, rightEdge),
@@ -11992,8 +12132,19 @@ void main() {
         this.appearanceBtnEl.setAttribute("aria-pressed", this.appearanceMode === "cosmetic" ? "true" : "false");
       }
       if (this.compactHudBtnEl) {
-        this.compactHudBtnEl.textContent = this.compactHud ? "顶栏精简: 开 / ON" : "顶栏精简: 关 / OFF";
-        this.compactHudBtnEl.setAttribute("aria-pressed", this.compactHud ? "true" : "false");
+        if (this.buffMode === "docked") {
+          this.compactHudBtnEl.textContent = "Buff: 挪位";
+          this.compactHudBtnEl.title = "社区增益停靠在行动条下方，不折叠也不挡动画 / Buffs Docked Below Action Bar";
+          this.compactHudBtnEl.setAttribute("aria-pressed", "true");
+        } else if (this.buffMode === "collapsed") {
+          this.compactHudBtnEl.textContent = "Buff: 折叠";
+          this.compactHudBtnEl.title = "社区增益折叠为胶囊 / Buffs Collapsed to Pill";
+          this.compactHudBtnEl.setAttribute("aria-pressed", "true");
+        } else {
+          this.compactHudBtnEl.textContent = "Buff: 原生";
+          this.compactHudBtnEl.title = "恢复原生顶栏布局 / Native Header Layout";
+          this.compactHudBtnEl.setAttribute("aria-pressed", "false");
+        }
       }
       if (this.modeBtnEl) {
         this.modeBtnEl.textContent = this.mode === "fullscreen" ? "窗口: 全屏 / Full" : "窗口: 半屏 / Half";
@@ -12049,11 +12200,14 @@ void main() {
         "mwi-pw-header-host",
         "mwi-pw-header-pos-rel",
         COMPACT_HUD_CLASS,
+        BUFF_DOCKED_CLASS,
         BUFFS_EXPANDED_CLASS,
         HUD_OVERLAP_CLASS,
         ACTIONS_AWAKE_CLASS
       );
       this.headerHostEl?.style.setProperty("--mwi-pw-buff-right", "");
+      this.headerHostEl?.style.setProperty("--mwi-pw-buff-dock-left", "");
+      this.headerHostEl?.style.setProperty("--mwi-pw-buff-dock-top", "");
       this.bannerUnderlayEl?.remove();
       this.topControlsEl?.remove();
       this.toggleBtn?.remove();
@@ -12133,7 +12287,9 @@ void main() {
     }
     syncCompactHudState() {
       const active = this.isCompactHudActive();
+      const docked = active && this.buffMode === "docked";
       const prevCompact = this.headerHostEl?.classList.contains(COMPACT_HUD_CLASS) ?? false;
+      const prevDocked = this.headerHostEl?.classList.contains(BUFF_DOCKED_CLASS) ?? false;
       if (!active) {
         this.buffsPinned = false;
         this.buffsHovered = false;
@@ -12144,10 +12300,15 @@ void main() {
         this.setHudOverlap(false);
       }
       this.headerHostEl?.classList.toggle(COMPACT_HUD_CLASS, active);
+      this.headerHostEl?.classList.toggle(BUFF_DOCKED_CLASS, docked);
+      if (!docked) {
+        this.headerHostEl?.style.setProperty("--mwi-pw-buff-dock-left", "");
+        this.headerHostEl?.style.setProperty("--mwi-pw-buff-dock-top", "");
+      }
       this.syncBuffDisclosureClass();
       this.ensureBuffPill();
       this.ensureMyActionsBinding();
-      if (prevCompact !== active && this.presentationMode === "banner") {
+      if ((prevCompact !== active || prevDocked !== docked) && this.presentationMode === "banner") {
         this.scheduleBannerFraming();
       }
     }
@@ -12222,7 +12383,7 @@ void main() {
       pill.textContent = buffCount > 0 ? `✦ Buff ×${buffCount}` : "✦ Buff";
       pill.classList.toggle(
         "mwi-pw-buff-pill-visible",
-        this.isCompactHudActive() && Boolean(buffsEl)
+        this.isCompactHudActive() && this.buffMode === "collapsed" && Boolean(buffsEl)
       );
     }
     ensureHeaderBanner() {
@@ -12237,10 +12398,13 @@ void main() {
           "mwi-pw-header-host",
           "mwi-pw-header-pos-rel",
           COMPACT_HUD_CLASS,
+          BUFF_DOCKED_CLASS,
           BUFFS_EXPANDED_CLASS,
           HUD_OVERLAP_CLASS,
           ACTIONS_AWAKE_CLASS
         );
+        this.headerHostEl.style.setProperty("--mwi-pw-buff-dock-left", "");
+        this.headerHostEl.style.setProperty("--mwi-pw-buff-dock-top", "");
         this.headerResizeObserver?.disconnect();
         this.headerResizeObserver = null;
         this.headerIntersectionObserver?.disconnect();
@@ -12385,8 +12549,8 @@ void main() {
       compactHudBtn.type = "button";
       compactHudBtn.id = "mwi-pw-compact-hud-btn";
       compactHudBtn.className = "mwi-pw-hud-btn";
-      compactHudBtn.title = "切换顶栏精简防遮挡布局 / Toggle Compact Header HUD";
-      compactHudBtn.addEventListener("click", () => this.toggleCompactHud());
+      compactHudBtn.title = "社区增益停靠在行动条下方，不折叠也不挡动画 / Buffs Docked Below Action Bar";
+      compactHudBtn.addEventListener("click", () => this.cycleBuffMode());
       const opacityBtn = document.createElement("button");
       opacityBtn.type = "button";
       opacityBtn.id = "mwi-pw-opacity-btn";
@@ -12493,6 +12657,9 @@ void main() {
         onCompactHudChange(compactHud) {
           savePreferences({ compactHud }, storage);
         },
+        onBuffModeChange(buffMode) {
+          savePreferences({ buffMode }, storage);
+        },
         onAppearanceModeChange(appearanceMode) {
           savePreferences({ appearanceMode }, storage);
         }
@@ -12501,6 +12668,7 @@ void main() {
         presentationMode: prefs.mode,
         bannerOpacity: prefs.bannerOpacity,
         compactHud: prefs.compactHud,
+        buffMode: prefs.buffMode,
         appearanceMode: prefs.appearanceMode
       }
     );
@@ -12510,7 +12678,7 @@ void main() {
     });
     mirror.start();
     window.__MWI_PIXEL_WORLD__ = {
-      version: true ? "0.16.0" : "0.16.0",
+      version: true ? "0.16.1" : "0.16.1",
       openWorld: /* @__PURE__ */ __name(() => shell.openWorld(), "openWorld"),
       closeWorld: /* @__PURE__ */ __name(() => shell.close(), "closeWorld"),
       toggleWorld: /* @__PURE__ */ __name(() => shell.toggleWorld(), "toggleWorld"),
@@ -12522,6 +12690,9 @@ void main() {
       setCompactHud: /* @__PURE__ */ __name((enabled) => shell.setCompactHud(enabled), "setCompactHud"),
       getCompactHud: /* @__PURE__ */ __name(() => shell.getCompactHud(), "getCompactHud"),
       toggleCompactHud: /* @__PURE__ */ __name(() => shell.toggleCompactHud(), "toggleCompactHud"),
+      setBuffMode: /* @__PURE__ */ __name((mode) => shell.setBuffMode(mode), "setBuffMode"),
+      getBuffMode: /* @__PURE__ */ __name(() => shell.getBuffMode(), "getBuffMode"),
+      cycleBuffMode: /* @__PURE__ */ __name(() => shell.cycleBuffMode(), "cycleBuffMode"),
       setAppearanceMode: /* @__PURE__ */ __name((mode) => shell.setAppearanceMode(mode), "setAppearanceMode"),
       getAppearanceMode: /* @__PURE__ */ __name(() => shell.getAppearanceMode(), "getAppearanceMode"),
       toggleAppearanceMode: /* @__PURE__ */ __name(() => shell.toggleAppearanceMode(), "toggleAppearanceMode"),

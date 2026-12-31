@@ -3,8 +3,10 @@ import type { IslandZone, LabyrinthTelemetry, MirrorState } from '../core/state-
 import {
   DEFAULT_PREFERENCES,
   cycleBannerOpacityValue,
+  cycleBuffLayoutMode,
   normalizeBannerOpacity,
   type AppearanceMode,
+  type BuffLayoutMode,
   type PresentationMode,
   type WorldMode,
 } from '../core/storage.ts';
@@ -65,6 +67,7 @@ const BUFF_PILL_ID = 'mwi-pw-buff-pill';
 const OVERLAY_ID = 'mwi-pw-overlay';
 const BANNER_UNDERLAY_ID = 'mwi-pw-banner-underlay';
 const COMPACT_HUD_CLASS = 'mwi-pw-compact-hud';
+const BUFF_DOCKED_CLASS = 'mwi-pw-buff-docked';
 const BUFFS_EXPANDED_CLASS = 'mwi-pw-buffs-expanded';
 const HUD_OVERLAP_CLASS = 'mwi-pw-hud-overlap';
 const ACTIONS_AWAKE_CLASS = 'mwi-pw-actions-awake';
@@ -235,6 +238,10 @@ export const SHELL_CSS = /* css */ `
   display: inline-flex;
 }
 
+.mwi-pw-header-host.${BUFF_DOCKED_CLASS} #${BUFF_PILL_ID} {
+  display: none !important;
+}
+
 #${BUFF_PILL_ID}:hover,
 #${BUFF_PILL_ID}:focus-visible,
 .mwi-pw-header-host.${BUFFS_EXPANDED_CLASS} #${BUFF_PILL_ID} {
@@ -314,6 +321,54 @@ export const SHELL_CSS = /* css */ `
     pointer-events: auto;
     transform: translateY(0);
   }
+
+  /* v0.16.1: Docked below Header_myActions — always visible, non-occluding, zero DOM reparenting */
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS}.${BUFF_DOCKED_CLASS} [class*="Header_myActions"] {
+    align-self: flex-start;
+    margin-top: 6px;
+  }
+
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS}.${BUFF_DOCKED_CLASS} [class*="Header_communityBuffs"] {
+    position: absolute;
+    top: var(--mwi-pw-buff-dock-top, 72px);
+    left: var(--mwi-pw-buff-dock-left, 112px);
+    right: auto;
+    max-width: min(410px, 34vw);
+    z-index: 6;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(9, 13, 28, 0.62);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border: 1px solid rgba(126, 200, 255, 0.28);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.34);
+    overflow-x: auto;
+    scrollbar-width: none;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+    transform-origin: left top;
+    transition: opacity 140ms ease, background 140ms ease;
+  }
+
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS}.${BUFF_DOCKED_CLASS} [class*="Header_communityBuffs"]::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS}.${BUFF_DOCKED_CLASS} [class*="Header_communityBuffs"] > * {
+    flex: 0 0 auto;
+  }
+
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS}.${BUFF_DOCKED_CLASS} [class*="Header_communityBuffs"] svg,
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS}.${BUFF_DOCKED_CLASS} [class*="Header_communityBuffs"] img {
+    width: 20px;
+    height: 20px;
+  }
 }
 
 @media (max-width: 819px) {
@@ -389,6 +444,37 @@ export const SHELL_CSS = /* css */ `
     visibility: visible;
     pointer-events: auto;
     transform: translateY(0);
+  }
+
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS}.${BUFF_DOCKED_CLASS} [class*="Header_communityBuffs"] {
+    position: absolute;
+    top: auto;
+    bottom: 4px;
+    left: 6px;
+    right: auto;
+    max-width: calc(100vw - 12px);
+    z-index: 6;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(9, 13, 28, 0.72);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border: 1px solid rgba(126, 200, 255, 0.30);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.38);
+    overflow-x: auto;
+    scrollbar-width: none;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+  }
+
+  .mwi-pw-header-host.${COMPACT_HUD_CLASS}.${BUFF_DOCKED_CLASS} [class*="Header_communityBuffs"]::-webkit-scrollbar {
+    display: none;
   }
 }
 
@@ -890,6 +976,7 @@ export interface WorldShellInitialOptions {
   presentationMode?: PresentationMode;
   bannerOpacity?: number;
   compactHud?: boolean;
+  buffMode?: BuffLayoutMode;
   appearanceMode?: AppearanceMode;
 }
 
@@ -909,6 +996,7 @@ export class PanoramicWorldShell {
   private presentationMode: PresentationMode;
   private bannerOpacity: number;
   private compactHud: boolean;
+  private buffMode: BuffLayoutMode;
   private appearanceMode: AppearanceMode;
   private buffsPinned = false;
   private buffsHovered = false;
@@ -970,7 +1058,9 @@ export class PanoramicWorldShell {
   };
 
   private readonly handleBuffMouseEnter = (): void => {
-    if (!this.isDesktopViewport() || !this.isCompactHudActive()) return;
+    if (!this.isDesktopViewport() || !this.isCompactHudActive() || this.buffMode !== 'collapsed') {
+      return;
+    }
     if (this.buffHoverTimer !== null) {
       clearTimeout(this.buffHoverTimer);
       this.buffHoverTimer = null;
@@ -1017,10 +1107,17 @@ export class PanoramicWorldShell {
     this.bannerOpacity = normalizeBannerOpacity(
       options?.bannerOpacity ?? DEFAULT_PREFERENCES.bannerOpacity,
     );
-    this.compactHud =
-      typeof options?.compactHud === 'boolean'
-        ? options.compactHud
-        : DEFAULT_PREFERENCES.compactHud;
+    this.buffMode =
+      options?.buffMode === 'docked' ||
+      options?.buffMode === 'collapsed' ||
+      options?.buffMode === 'native'
+        ? options.buffMode
+        : typeof options?.compactHud === 'boolean'
+          ? options.compactHud
+            ? 'docked'
+            : 'native'
+          : DEFAULT_PREFERENCES.buffMode;
+    this.compactHud = this.buffMode !== 'native';
     this.appearanceMode =
       options?.appearanceMode === 'cosmetic' ? 'cosmetic' : DEFAULT_PREFERENCES.appearanceMode;
     this.engine.setAppearanceMode?.(this.appearanceMode);
@@ -1094,9 +1191,19 @@ export class PanoramicWorldShell {
     return this.compactHud;
   }
 
-  public setCompactHud(enabled: boolean): void {
-    this.compactHud = Boolean(enabled);
-    if (!this.compactHud) {
+  public getBuffMode(): BuffLayoutMode {
+    return this.buffMode;
+  }
+
+  public setBuffMode(mode: BuffLayoutMode): void {
+    const next: BuffLayoutMode =
+      mode === 'docked' || mode === 'collapsed' || mode === 'native'
+        ? mode
+        : DEFAULT_PREFERENCES.buffMode;
+    const prevCompact = this.compactHud;
+    this.buffMode = next;
+    this.compactHud = next !== 'native';
+    if (next !== 'collapsed') {
       this.buffsPinned = false;
       this.buffsHovered = false;
     }
@@ -1105,7 +1212,25 @@ export class PanoramicWorldShell {
       this.applyBannerFraming();
     }
     this.syncHudControls();
-    this.callbacks.onCompactHudChange?.(this.compactHud);
+    if (prevCompact !== this.compactHud) {
+      this.callbacks.onCompactHudChange?.(this.compactHud);
+    }
+    this.callbacks.onBuffModeChange?.(this.buffMode);
+  }
+
+  public cycleBuffMode(): BuffLayoutMode {
+    this.setBuffMode(cycleBuffLayoutMode(this.buffMode));
+    return this.buffMode;
+  }
+
+  public setCompactHud(enabled: boolean): void {
+    const nextCompact = Boolean(enabled);
+    const nextBuffMode: BuffLayoutMode = nextCompact
+      ? this.buffMode === 'native'
+        ? 'docked'
+        : this.buffMode
+      : 'native';
+    this.setBuffMode(nextBuffMode);
   }
 
   public toggleCompactHud(): boolean {
@@ -1355,8 +1480,29 @@ export class PanoramicWorldShell {
       const margin = 8;
       if (myActionsEl) {
         actionRect = myActionsEl.getBoundingClientRect();
-        const rightEdge =
-          actionRect.width > 0 ? actionRect.right - rect.left + margin : 0;
+        let rightEdge = 0;
+        if (this.buffMode === 'docked') {
+          if (actionRect.width > 0) {
+            const dockLeft = Math.max(8, Math.round(actionRect.left - rect.left));
+            const dockTop = Math.max(
+              0,
+              Math.min(Math.round(headerH - 30), Math.round(actionRect.bottom - rect.top + 4)),
+            );
+            this.headerHostEl.style.setProperty('--mwi-pw-buff-dock-left', `${dockLeft}px`);
+            this.headerHostEl.style.setProperty('--mwi-pw-buff-dock-top', `${dockTop}px`);
+          }
+          const buffsEl = queryFirst<HTMLElement>(
+            MWI_SELECTORS.headerCommunityBuffs,
+            this.headerHostEl,
+          );
+          const buffsRect = buffsEl?.getBoundingClientRect() ?? null;
+          const actionRight = actionRect.width > 0 ? actionRect.right - rect.left : 0;
+          const dockedBuffsRight = buffsRect && buffsRect.width > 0 ? buffsRect.right - rect.left : 0;
+          const leftBound = Math.max(actionRight, dockedBuffsRight);
+          rightEdge = leftBound > 0 ? leftBound + 12 : 0;
+        } else {
+          rightEdge = actionRect.width > 0 ? actionRect.right - rect.left + margin : 0;
+        }
         const rightLimit =
           rightHeader && rightHeader.getBoundingClientRect().width > 0
             ? rightHeader.getBoundingClientRect().left - rect.left - margin
@@ -1592,10 +1738,20 @@ export class PanoramicWorldShell {
       this.appearanceBtnEl.setAttribute('aria-pressed', this.appearanceMode === 'cosmetic' ? 'true' : 'false');
     }
     if (this.compactHudBtnEl) {
-      this.compactHudBtnEl.textContent = this.compactHud
-        ? '顶栏精简: 开 / ON'
-        : '顶栏精简: 关 / OFF';
-      this.compactHudBtnEl.setAttribute('aria-pressed', this.compactHud ? 'true' : 'false');
+      if (this.buffMode === 'docked') {
+        this.compactHudBtnEl.textContent = 'Buff: 挪位';
+        this.compactHudBtnEl.title =
+          '社区增益停靠在行动条下方，不折叠也不挡动画 / Buffs Docked Below Action Bar';
+        this.compactHudBtnEl.setAttribute('aria-pressed', 'true');
+      } else if (this.buffMode === 'collapsed') {
+        this.compactHudBtnEl.textContent = 'Buff: 折叠';
+        this.compactHudBtnEl.title = '社区增益折叠为胶囊 / Buffs Collapsed to Pill';
+        this.compactHudBtnEl.setAttribute('aria-pressed', 'true');
+      } else {
+        this.compactHudBtnEl.textContent = 'Buff: 原生';
+        this.compactHudBtnEl.title = '恢复原生顶栏布局 / Native Header Layout';
+        this.compactHudBtnEl.setAttribute('aria-pressed', 'false');
+      }
     }
     if (this.modeBtnEl) {
       this.modeBtnEl.textContent =
@@ -1654,11 +1810,14 @@ export class PanoramicWorldShell {
       'mwi-pw-header-host',
       'mwi-pw-header-pos-rel',
       COMPACT_HUD_CLASS,
+      BUFF_DOCKED_CLASS,
       BUFFS_EXPANDED_CLASS,
       HUD_OVERLAP_CLASS,
       ACTIONS_AWAKE_CLASS,
     );
     this.headerHostEl?.style.setProperty('--mwi-pw-buff-right', '');
+    this.headerHostEl?.style.setProperty('--mwi-pw-buff-dock-left', '');
+    this.headerHostEl?.style.setProperty('--mwi-pw-buff-dock-top', '');
     this.bannerUnderlayEl?.remove();
     this.topControlsEl?.remove();
     this.toggleBtn?.remove();
@@ -1756,7 +1915,9 @@ export class PanoramicWorldShell {
 
   private syncCompactHudState(): void {
     const active = this.isCompactHudActive();
+    const docked = active && this.buffMode === 'docked';
     const prevCompact = this.headerHostEl?.classList.contains(COMPACT_HUD_CLASS) ?? false;
+    const prevDocked = this.headerHostEl?.classList.contains(BUFF_DOCKED_CLASS) ?? false;
     if (!active) {
       this.buffsPinned = false;
       this.buffsHovered = false;
@@ -1767,10 +1928,15 @@ export class PanoramicWorldShell {
       this.setHudOverlap(false);
     }
     this.headerHostEl?.classList.toggle(COMPACT_HUD_CLASS, active);
+    this.headerHostEl?.classList.toggle(BUFF_DOCKED_CLASS, docked);
+    if (!docked) {
+      this.headerHostEl?.style.setProperty('--mwi-pw-buff-dock-left', '');
+      this.headerHostEl?.style.setProperty('--mwi-pw-buff-dock-top', '');
+    }
     this.syncBuffDisclosureClass();
     this.ensureBuffPill();
     this.ensureMyActionsBinding();
-    if (prevCompact !== active && this.presentationMode === 'banner') {
+    if ((prevCompact !== active || prevDocked !== docked) && this.presentationMode === 'banner') {
       this.scheduleBannerFraming();
     }
   }
@@ -1861,7 +2027,7 @@ export class PanoramicWorldShell {
     pill.textContent = buffCount > 0 ? `✦ Buff ×${buffCount}` : '✦ Buff';
     pill.classList.toggle(
       'mwi-pw-buff-pill-visible',
-      this.isCompactHudActive() && Boolean(buffsEl),
+      this.isCompactHudActive() && this.buffMode === 'collapsed' && Boolean(buffsEl),
     );
   }
 
@@ -1878,10 +2044,13 @@ export class PanoramicWorldShell {
         'mwi-pw-header-host',
         'mwi-pw-header-pos-rel',
         COMPACT_HUD_CLASS,
+        BUFF_DOCKED_CLASS,
         BUFFS_EXPANDED_CLASS,
         HUD_OVERLAP_CLASS,
         ACTIONS_AWAKE_CLASS,
       );
+      this.headerHostEl.style.setProperty('--mwi-pw-buff-dock-left', '');
+      this.headerHostEl.style.setProperty('--mwi-pw-buff-dock-top', '');
       this.headerResizeObserver?.disconnect();
       this.headerResizeObserver = null;
       this.headerIntersectionObserver?.disconnect();
@@ -2053,8 +2222,9 @@ export class PanoramicWorldShell {
     compactHudBtn.type = 'button';
     compactHudBtn.id = 'mwi-pw-compact-hud-btn';
     compactHudBtn.className = 'mwi-pw-hud-btn';
-    compactHudBtn.title = '切换顶栏精简防遮挡布局 / Toggle Compact Header HUD';
-    compactHudBtn.addEventListener('click', () => this.toggleCompactHud());
+    compactHudBtn.title =
+      '社区增益停靠在行动条下方，不折叠也不挡动画 / Buffs Docked Below Action Bar';
+    compactHudBtn.addEventListener('click', () => this.cycleBuffMode());
 
     const opacityBtn = document.createElement('button');
     opacityBtn.type = 'button';

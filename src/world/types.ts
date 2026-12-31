@@ -1,5 +1,10 @@
 import type { IslandZone, MirrorState } from '../core/state-mirror.ts';
-import type { AppearanceMode, PresentationMode, WorldMode } from '../core/storage.ts';
+import type {
+  AppearanceMode,
+  BuffLayoutMode,
+  PresentationMode,
+  WorldMode,
+} from '../core/storage.ts';
 
 export type EngineLayoutMode = 'integer' | 'external';
 
@@ -181,5 +186,6 @@ export interface WorldShellCallbacks {
   onPresentationModeChange?: (mode: PresentationMode) => void;
   onBannerOpacityChange?: (opacity: number) => void;
   onCompactHudChange?: (compactHud: boolean) => void;
+  onBuffModeChange?: (mode: BuffLayoutMode) => void;
   onAppearanceModeChange?: (mode: AppearanceMode) => void;
 }

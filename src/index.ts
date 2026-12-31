@@ -5,7 +5,12 @@ import {
   loadPreferences,
   savePreferences,
 } from './core/storage.ts';
-import type { AppearanceMode, PresentationMode, WorldMode } from './core/storage.ts';
+import type {
+  AppearanceMode,
+  BuffLayoutMode,
+  PresentationMode,
+  WorldMode,
+} from './core/storage.ts';
 import { SceneManager, type EngineDiagnostics } from './scenes/scene-manager.ts';
 import { PanoramicWorldShell } from './world/shell.ts';
 
@@ -24,6 +29,9 @@ export interface PixelWorldRuntimeApi {
   setCompactHud: (enabled: boolean) => void;
   getCompactHud: () => boolean;
   toggleCompactHud: () => boolean;
+  setBuffMode: (mode: BuffLayoutMode) => void;
+  getBuffMode: () => BuffLayoutMode;
+  cycleBuffMode: () => BuffLayoutMode;
   setAppearanceMode: (mode: AppearanceMode) => void;
   getAppearanceMode: () => AppearanceMode;
   toggleAppearanceMode: () => AppearanceMode;
@@ -76,6 +84,9 @@ function bootstrap(): void {
       onCompactHudChange(compactHud) {
         savePreferences({ compactHud }, storage);
       },
+      onBuffModeChange(buffMode) {
+        savePreferences({ buffMode }, storage);
+      },
       onAppearanceModeChange(appearanceMode) {
         savePreferences({ appearanceMode }, storage);
       },
@@ -84,6 +95,7 @@ function bootstrap(): void {
       presentationMode: prefs.mode,
       bannerOpacity: prefs.bannerOpacity,
       compactHud: prefs.compactHud,
+      buffMode: prefs.buffMode,
       appearanceMode: prefs.appearanceMode,
     },
   );
@@ -95,7 +107,7 @@ function bootstrap(): void {
   mirror.start();
 
   window.__MWI_PIXEL_WORLD__ = {
-    version: typeof __MWI_PW_VERSION__ === 'string' ? __MWI_PW_VERSION__ : '0.16.0',
+    version: typeof __MWI_PW_VERSION__ === 'string' ? __MWI_PW_VERSION__ : '0.16.1',
     openWorld: () => shell.openWorld(),
     closeWorld: () => shell.close(),
     toggleWorld: () => shell.toggleWorld(),
@@ -107,6 +119,9 @@ function bootstrap(): void {
     setCompactHud: (enabled) => shell.setCompactHud(enabled),
     getCompactHud: () => shell.getCompactHud(),
     toggleCompactHud: () => shell.toggleCompactHud(),
+    setBuffMode: (mode) => shell.setBuffMode(mode),
+    getBuffMode: () => shell.getBuffMode(),
+    cycleBuffMode: () => shell.cycleBuffMode(),
     setAppearanceMode: (mode) => shell.setAppearanceMode(mode),
     getAppearanceMode: () => shell.getAppearanceMode(),
     toggleAppearanceMode: () => shell.toggleAppearanceMode(),
