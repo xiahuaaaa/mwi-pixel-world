@@ -20,6 +20,8 @@ export const MWI_SELECTORS = {
   headerActionInfo: ['[class*="Header_actionInfo"]'],
   headerMyActions: ['[class*="Header_myActions"]'],
   headerCommunityBuffs: ['[class*="Header_communityBuffs"]'],
+  personalBuffs: ['[class*="PersonalBuffs_personalBuffs"]'],
+  personalBuffsCount: ['[class*="PersonalBuffs_count"]'],
   headerRightHeader: ['[class*="Header_rightHeader"]'],
   questModalContainer: ['[class*="QuestModal_questModalContainer"]'],
   headerAction: [

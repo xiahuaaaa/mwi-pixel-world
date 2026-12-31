@@ -1,13 +1,16 @@
 export type WorldMode = 'fullscreen' | 'halfscreen';
 export type PresentationMode = 'banner' | 'fullscreen' | 'off';
 export type AppearanceMode = 'equipment' | 'cosmetic';
+export type BuffLayoutMode = 'collapsed' | 'docked' | 'native';
 
+export const BUFF_LAYOUT_MODES: readonly BuffLayoutMode[] = ['collapsed', 'docked', 'native'] as const;
 export const BANNER_OPACITY_STEPS = [0.7, 0.45, 1, 0] as const;
 
 export interface UserPreferences {
   mode: PresentationMode;
   bannerOpacity: number;
   compactHud: boolean;
+  buffMode: BuffLayoutMode;
   worldMode: WorldMode;
   appearanceMode: AppearanceMode;
   fps: number;
@@ -39,10 +42,16 @@ export const DEFAULT_PREFERENCES: Readonly<UserPreferences> = Object.freeze({
   mode: 'banner',
   bannerOpacity: 0.7,
   compactHud: true,
+  buffMode: 'collapsed',
   worldMode: 'fullscreen',
   appearanceMode: 'equipment',
   fps: 60,
 });
+
+export function cycleBuffLayoutMode(current: BuffLayoutMode): BuffLayoutMode {
+  const idx = BUFF_LAYOUT_MODES.indexOf(current);
+  return BUFF_LAYOUT_MODES[(idx + 1) % BUFF_LAYOUT_MODES.length];
+}
 
 const MIN_FPS = 12;
 const MAX_FPS = 60;
@@ -81,10 +90,16 @@ export function normalizePreferences(
 
   const bannerOpacity = normalizeBannerOpacity(raw?.bannerOpacity);
 
-  const compactHud =
-    typeof raw?.compactHud === 'boolean'
-      ? raw.compactHud
-      : DEFAULT_PREFERENCES.compactHud;
+  const buffMode: BuffLayoutMode =
+    raw?.buffMode === 'docked' || raw?.buffMode === 'collapsed' || raw?.buffMode === 'native'
+      ? raw.buffMode
+      : typeof raw?.compactHud === 'boolean'
+        ? raw.compactHud
+          ? 'collapsed'
+          : 'native'
+        : DEFAULT_PREFERENCES.buffMode;
+
+  const compactHud = buffMode !== 'native';
 
   const worldMode: WorldMode =
     raw?.worldMode === 'halfscreen' || raw?.worldMode === 'fullscreen'
@@ -101,7 +116,7 @@ export function normalizePreferences(
     fps = Math.min(MAX_FPS, Math.max(MIN_FPS, Math.round(raw.fps)));
   }
 
-  return { mode, bannerOpacity, compactHud, worldMode, appearanceMode, fps };
+  return { mode, bannerOpacity, compactHud, buffMode, worldMode, appearanceMode, fps };
 }
 
 function createMemoryBackend(): StorageBackend {
@@ -210,7 +225,15 @@ export function savePreferences(
   backend: StorageBackend = createStorageAdapter(),
 ): UserPreferences {
   const current = loadPreferences(backend);
-  const merged = normalizePreferences({ ...current, ...prefs });
+  const nextRaw: Partial<UserPreferences> = { ...current, ...prefs };
+  if (prefs.buffMode === undefined && typeof prefs.compactHud === 'boolean') {
+    nextRaw.buffMode = prefs.compactHud
+      ? current.buffMode === 'native'
+        ? 'collapsed'
+        : current.buffMode
+      : 'native';
+  }
+  const merged = normalizePreferences(nextRaw);
   try {
     backend.setItem(STORAGE_KEY, JSON.stringify(merged));
   } catch {
