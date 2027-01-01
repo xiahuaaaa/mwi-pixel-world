@@ -18,6 +18,14 @@ export interface AtlasFrame {
   readonly anchorY: number;
 }
 
+export interface AtlasMonsterAnimation {
+  readonly cellSize: number;
+  readonly idle: readonly string[];
+  readonly attack: readonly string[];
+  readonly idleFps: number;
+  readonly attackFps: number;
+}
+
 export interface AtlasManifest {
   readonly id: string;
   readonly version: number;
@@ -27,6 +35,7 @@ export interface AtlasManifest {
   readonly logicalWidth: number;
   readonly logicalHeight: number;
   readonly frames: Readonly<Record<string, AtlasFrame>>;
+  readonly animations?: Readonly<Record<string, AtlasMonsterAnimation>>;
 }
 
 export type AtlasLoadSource = 'memory' | 'idb' | 'network';
@@ -87,6 +96,7 @@ export const DEFAULT_ATLAS_BASE_URL = DEFAULT_ATLAS_BASE_URLS[0];
 export const ATLAS_SCHEMA_VERSIONS: Readonly<Record<string, number>> = Object.freeze({
   'boss-arena': 2,
   monsters: 2,
+  'monsters-animated': 1,
   'vfx-flipbooks': 6,
   'hero-paperdoll': 1,
   'arcane-sanctuary': 3,
@@ -97,6 +107,12 @@ export const ATLAS_SCHEMA_VERSIONS: Readonly<Record<string, number>> = Object.fr
 export const ATLAS_REQUIRED_FRAMES: Readonly<Record<string, readonly string[]>> = Object.freeze({
   'boss-arena': Object.freeze(['backdrop_cavern', 'hero_magic_idle_0']),
   monsters: Object.freeze(['magnetic_golem', 'shadow_archer', 'mimic', 'siren', 'cyclops']),
+  'monsters-animated': Object.freeze([
+    'shadow_archer_idle_0',
+    'evergreen_dragon_idle_0',
+    'infernal_warlock_idle_0',
+    'soul_hunter_idle_0',
+  ]),
   'vfx-flipbooks': Object.freeze([
     'vfx_vine_eruption_0',
     'vfx_toxic_bloom_0',

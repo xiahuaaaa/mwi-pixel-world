@@ -219,7 +219,7 @@ test('v0.16.3 Gate 1: all 12 official /personal_buff_types/* HRIDs resolve exact
 });
 
 test('v0.16.3 Gate 2: real MWI characterBuffs extraction from DOM Fiber memoizedProps (up to 20 hops) and gameCore.state + personalActionTypeBuffsDict dynamic fallback', () => {
-  const now = Date.UTC(2026, 11, 31, 13, 0, 0);
+  const now = Date.now();
   const exp1 = new Date(now + (3 * 3600 + 35 * 60 + 58) * 1000).toISOString();
   const exp2 = new Date(now + (42 * 60 + 15) * 1000).toISOString();
 
