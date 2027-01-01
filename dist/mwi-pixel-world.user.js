@@ -2,7 +2,7 @@
 // @name         MWI · Bifrost
 // @name:zh-CN   MWI · Bifrost（彩虹桥 · 像素世界）
 // @namespace    https://milkywayidle.com/mwi-bifrost
-// @version      0.21.0
+// @version      0.22.0
 // @description  Hi-Bit WebGL2 live pixel world for Milky Way Idle — 1:1 real-time mirror of all 13 skills, combat, labyrinth & 8-layer paper-doll gear. Zero UI skinning, strictly read-only (0 ws.send).
 // @description:zh-CN 银河奶牛放置（Milky Way Idle）高精像素世界插件（MWI · Hugunn 姐妹套件）——WebGL2 原生渲染，1:1 实时同步全部 13 项技能、战斗、迷宫与 8 层纸娃娃装备，零侵入原生 UI，严格只读安全（0 ws.send）。
 // @author       adudu
@@ -40,6 +40,7 @@
     "boss-arena": 2,
     monsters: 2,
     "monsters-animated": 3,
+    "monsters-animated-2": 1,
     "vfx-flipbooks": 6,
     "hero-paperdoll": 1,
     "arcane-sanctuary": 3,
@@ -59,6 +60,14 @@
       "demonic_overlord_idle_0",
       "the_kraken_idle_0",
       "abyssal_imp_idle_0"
+    ]),
+    "monsters-animated-2": Object.freeze([
+      "chronofrost_sorcerer_idle_0",
+      "captain_fishhook_idle_0",
+      "enchanted_king_idle_0",
+      "enchanted_queen_idle_0",
+      "the_watcher_idle_0",
+      "gobo_chieftain_idle_0"
     ]),
     "vfx-flipbooks": Object.freeze([
       "vfx_vine_eruption_0",
@@ -10365,6 +10374,7 @@ void main() {
           });
         });
         const animBinding = extras?.get("monsters-animated") ?? null;
+        const animBinding2 = extras?.get("monsters-animated-2") ?? null;
         const monsterPixelAtlas = options?.monsterAtlas ?? null;
         const glCtx = typeof batcher.getWebGLContext === "function" ? batcher.getWebGLContext() : null;
         enemies.forEach((enemy, idx) => {
@@ -10376,7 +10386,7 @@ void main() {
           const recoilT = Math.max(anim?.recoilTimer ?? 0, idx === 0 ? this.bossRecoilTimer : 0);
           const [lungeX, lungeY] = this.computeStyleLunge(enemy.combatStyle, atkT, false);
           const canonicalSlug = normalizeMonsterSlug(enemy.monsterId) ?? normalizeMonsterSlug(biome.defaultMonsters[0]);
-          const animResolved = animBinding && canonicalSlug ? resolveAnimatedMonsterFrame(canonicalSlug, animBinding.atlas.manifest, {
+          const animFrameParams = {
             alive: enemy.alive,
             elapsed: t2,
             actorIdx: idx,
@@ -10385,19 +10395,31 @@ void main() {
             hurtTimer: hurtT,
             recoilTimer: recoilT,
             castProgress: enemy.castProgress
-          }) : null;
+          };
+          let animResolved = animBinding && canonicalSlug ? resolveAnimatedMonsterFrame(canonicalSlug, animBinding.atlas.manifest, animFrameParams) : null;
+          let animAtlasKind = "monsters-animated";
+          if (!animResolved && animBinding2 && canonicalSlug) {
+            animResolved = resolveAnimatedMonsterFrame(
+              canonicalSlug,
+              animBinding2.atlas.manifest,
+              animFrameParams
+            );
+            if (animResolved) {
+              animAtlasKind = "monsters-animated-2";
+            }
+          }
           const isDowned = !enemy.alive;
           const isFrozen = enemy.alive && this.hasEnemyStatus(enemy.id, "freeze");
           const freezeR = isFrozen ? 0.78 : 1;
           const freezeG = isFrozen ? 0.94 : 1;
           const freezeB = isFrozen ? 1.16 : 1;
-          if (animResolved && animBinding) {
+          if (animResolved) {
             const isFloating = canonicalSlug !== null && FLOATING_ANIMATED_MONSTERS.has(canonicalSlug);
             const animBob = isDowned ? 4 : isFloating ? Math.round(Math.sin(t2 * 2.4 + idx * 1.1)) : 0;
             entities.push({
               id: enemy.id,
               footY: slot.y,
-              atlasKind: "monsters-animated",
+              atlasKind: animAtlasKind,
               draw: /* @__PURE__ */ __name((b, sx, sy) => {
                 const recoilX = enemy.alive && recoilT > 0 ? 4 : hurtT > 0 ? 2 : 0;
                 const ex = slot.x + (enemy.alive ? lungeX : 0) + recoilX + sx;
@@ -10564,6 +10586,7 @@ void main() {
         );
       }
       const animBindingForSort = extras?.get("monsters-animated") ?? null;
+      const animBinding2ForSort = extras?.get("monsters-animated-2") ?? null;
       let currentAtlas = "arena";
       const primaryTex = batcher.getActiveTexture();
       for (const ent of sortEntitiesByY(entities)) {
@@ -10573,6 +10596,9 @@ void main() {
           if (ent.atlasKind === "monsters-animated" && animBindingForSort) {
             batcher.bindAtlas(animBindingForSort.atlas, animBindingForSort.texture);
             currentAtlas = "monsters-animated";
+          } else if (ent.atlasKind === "monsters-animated-2" && animBinding2ForSort) {
+            batcher.bindAtlas(animBinding2ForSort.atlas, animBinding2ForSort.texture);
+            currentAtlas = "monsters-animated-2";
           } else if (ent.atlasKind === "monsters" && secondary) {
             batcher.bindAtlas(secondary.atlas, secondary.texture);
             currentAtlas = "monsters";
@@ -11661,7 +11687,7 @@ void main() {
       requiredFrames: ["backdrop_cavern", "hero_magic_idle_0"],
       secondaryAtlasId: "monsters",
       secondaryAtlasVersion: 2,
-      extraAtlasIds: ["vfx-flipbooks", "monsters-animated"],
+      extraAtlasIds: ["vfx-flipbooks", "monsters-animated", "monsters-animated-2"],
       archetype: "boss-arena",
       create: /* @__PURE__ */ __name(() => new BossArenaScene(), "create")
     });
@@ -14963,7 +14989,7 @@ void main() {
     });
     mirror.start();
     window.__MWI_PIXEL_WORLD__ = {
-      version: true ? "0.21.0" : "0.21.0",
+      version: true ? "0.22.0" : "0.22.0",
       openWorld: /* @__PURE__ */ __name(() => shell.openWorld(), "openWorld"),
       closeWorld: /* @__PURE__ */ __name(() => shell.close(), "closeWorld"),
       toggleWorld: /* @__PURE__ */ __name(() => shell.toggleWorld(), "toggleWorld"),

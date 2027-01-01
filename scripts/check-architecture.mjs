@@ -171,6 +171,7 @@ export function checkArchitecture() {
     'wilds-town',
     'monsters',
     'monsters-animated',
+    'monsters-animated-2',
     'vfx-flipbooks',
     'hero-paperdoll',
   ];
@@ -223,6 +224,17 @@ export function checkArchitecture() {
     if (monstersAnimBytes > 420 * 1024) {
       errors.push(
         `monsters-animated.webp size ${(monstersAnimBytes / 1024).toFixed(1)}KB exceeds 420KB v0.19.0 budget`,
+      );
+    }
+  }
+
+  // 10f. v0.22.0 monsters-animated-2.webp (Batch 3A, 6 animated bosses / 48 frames) must stay compact (<= 200 KB)
+  const monstersAnim2WebpPath = resolve(rootDir, 'assets/atlases/monsters-animated-2.webp');
+  if (existsSync(monstersAnim2WebpPath)) {
+    const monstersAnim2Bytes = statSync(monstersAnim2WebpPath).size;
+    if (monstersAnim2Bytes > 200 * 1024) {
+      errors.push(
+        `monsters-animated-2.webp size ${(monstersAnim2Bytes / 1024).toFixed(1)}KB exceeds 200KB v0.22.0 budget`,
       );
     }
   }
