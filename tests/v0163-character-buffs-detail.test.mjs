@@ -188,18 +188,18 @@ test('v0.16.3 Gate 1: all 12 official /personal_buff_types/* HRIDs resolve exact
   const expiresAt = new Date(now + (3 * 3600 + 35 * 60 + 58) * 1000).toISOString();
 
   const expected12 = [
-    ['/personal_buff_types/action_speed', '行动速度', '行动速度 / Action Speed', '+15%'],
-    ['/personal_buff_types/attack_speed', '攻击速度', '攻击速度 / Attack Speed', '+15%'],
-    ['/personal_buff_types/cast_speed', '施法速度', '施法速度 / Cast Speed', '+15%'],
-    ['/personal_buff_types/combat_drop', '战斗掉落', '战斗掉落 / Combat Drop', '+15%'],
-    ['/personal_buff_types/critical_rate', '暴击率', '暴击率 / Critical Rate', '+10%'],
-    ['/personal_buff_types/damage', '伤害', '伤害 / Damage', '+8%'],
-    ['/personal_buff_types/efficiency', '效率', '效率 / Efficiency', '+14%'],
-    ['/personal_buff_types/gathering', '采集数量', '采集数量 / Gathering', '+18%'],
-    ['/personal_buff_types/gourmet', '美食', '美食 / Gourmet', '+10%'],
-    ['/personal_buff_types/processing', '加工', '加工 / Processing', '+16%'],
-    ['/personal_buff_types/rare_find', '稀有发现', '稀有发现 / Rare Find', '+60%'],
-    ['/personal_buff_types/wisdom', '经验', '经验 / Wisdom', '+20%'],
+    ['/personal_buff_types/action_speed', 'Action Spd', 'Action Speed', '+15%'],
+    ['/personal_buff_types/attack_speed', 'Atk Spd', 'Attack Speed', '+15%'],
+    ['/personal_buff_types/cast_speed', 'Cast Spd', 'Cast Speed', '+15%'],
+    ['/personal_buff_types/combat_drop', 'Combat Drop', 'Combat Drop', '+15%'],
+    ['/personal_buff_types/critical_rate', 'Crit Rate', 'Critical Rate', '+10%'],
+    ['/personal_buff_types/damage', 'Damage', 'Damage', '+8%'],
+    ['/personal_buff_types/efficiency', 'Efficiency', 'Efficiency', '+14%'],
+    ['/personal_buff_types/gathering', 'Gathering', 'Gathering', '+18%'],
+    ['/personal_buff_types/gourmet', 'Gourmet', 'Gourmet', '+10%'],
+    ['/personal_buff_types/processing', 'Processing', 'Processing', '+16%'],
+    ['/personal_buff_types/rare_find', 'Rare Find', 'Rare Find', '+60%'],
+    ['/personal_buff_types/wisdom', 'Wisdom', 'Wisdom', '+20%'],
   ];
 
   assert.equal(Object.keys(PERSONAL_BUFF_CATALOG).length, 12);
@@ -242,12 +242,12 @@ test('v0.16.3 Gate 2: real MWI characterBuffs extraction from DOM Fiber memoized
   const fromFiber = readPersonalBuffsFromElement(personalEl, now);
   assert.equal(fromFiber.length, 1);
   assert.equal(fromFiber[0].typeHrid, '/personal_buff_types/action_speed');
-  assert.equal(fromFiber[0].shortName, '行动速度');
+  assert.equal(fromFiber[0].shortName, 'Action Spd');
   assert.equal(formatPersonalBuffBoost(fromFiber[0]), '+15%');
 
   const fiberSnap = readPersonalBuffsSnapshot(root, undefined, now);
   assert.equal(fiberSnap.source, 'fiber');
-  assert.equal(formatPersonalBuffPillLabel(fiberSnap, now), '⏫ 行动速度+15% 3h35m');
+  assert.equal(formatPersonalBuffPillLabel(fiberSnap, now), '⏫ Action Spd+15% 3h35m');
 
   // 2. gameCore.state extraction with characterBuffs + personalActionTypeBuffsDict dynamic fallback for future unknown HRID
   const gameCoreState = {
@@ -309,7 +309,7 @@ test('v0.16.3 Gate 3: pill label formatting (single, boost-less, <1h, <1m, multi
     },
     now,
   );
-  assert.equal(formatPersonalBuffPillLabel(single, now), '⏫ 行动速度+15% 3h35m');
+  assert.equal(formatPersonalBuffPillLabel(single, now), '⏫ Action Spd+15% 3h35m');
 
   // Single buff < 1h
   const underHour = readPersonalBuffsSnapshot(
@@ -321,7 +321,7 @@ test('v0.16.3 Gate 3: pill label formatting (single, boost-less, <1h, <1m, multi
     },
     now,
   );
-  assert.equal(formatPersonalBuffPillLabel(underHour, now), '⏫ 经验+20% 42m15s');
+  assert.equal(formatPersonalBuffPillLabel(underHour, now), '⏫ Wisdom+20% 42m15s');
 
   // Single buff < 1m
   const underMin = readPersonalBuffsSnapshot(
@@ -333,7 +333,7 @@ test('v0.16.3 Gate 3: pill label formatting (single, boost-less, <1h, <1m, multi
     },
     now,
   );
-  assert.equal(formatPersonalBuffPillLabel(underMin, now), '⏫ 伤害+8% 45s');
+  assert.equal(formatPersonalBuffPillLabel(underMin, now), '⏫ Damage+8% 45s');
 
   // Boost-less unknown buff omits boost cleanly
   const noBoost = readPersonalBuffsSnapshot(
@@ -358,12 +358,12 @@ test('v0.16.3 Gate 3: pill label formatting (single, boost-less, <1h, <1m, multi
     },
     now,
   );
-  assert.equal(formatPersonalBuffPillLabel(multi, now), '⏫ 行动速度+15% 3h35m (+1)');
+  assert.equal(formatPersonalBuffPillLabel(multi, now), '⏫ Action Spd+15% 3h35m (+1)');
 
   // DOM fallback when no structured characterBuffs
   assert.equal(
     formatPersonalBuffPillLabel({ source: 'dom', domCount: 2, buffs: [] }, now),
-    '⏫ 个人×2',
+    '⏫ Personal ×2',
   );
 });
 
@@ -481,15 +481,15 @@ test('v0.16.3 Gate 4: shell renders detailed pill & hover tooltip for characterB
     const pill = globalThis.document.getElementById('mwi-pw-personal-buff-pill');
     const tooltip = globalThis.document.getElementById('mwi-pw-personal-buff-tooltip');
     assert.ok(pill && tooltip);
-    assert.equal(pill.textContent, '⏫ 行动速度+15% 3h35m (+1)');
+    assert.equal(pill.textContent, '⏫ Action Spd+15% 3h35m (+1)');
     assert.equal(personalBuffsDom.parentElement, communityBuffs, 'Must NEVER reparent PersonalBuffs_personalBuffs');
 
     pill.dispatch('mouseenter');
     const tipText = collectText(tooltip);
-    assert.match(tipText, /行动速度 \/ Action Speed/);
+    assert.match(tipText, /Action Speed/);
     assert.match(tipText, /\+15%/);
     assert.match(tipText, /3h 35m 5[78]s/);
-    assert.match(tipText, /稀有发现 \/ Rare Find/);
+    assert.match(tipText, /Rare Find/);
     assert.match(tipText, /\+60%/);
     assert.match(tipText, /5h 12m 0[45]s/);
 

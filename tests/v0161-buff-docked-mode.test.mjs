@@ -362,7 +362,7 @@ test('v0.16.1 Gate 3: shell docked mode, zero DOM reparenting, pill visibility, 
     assert.equal(header.classList.contains('mwi-pw-buff-docked'), false);
     assert.equal(pill.classList.contains('mwi-pw-buff-pill-visible'), true);
     assert.equal(communityBuffs.parentElement, actionInfo);
-    assert.equal(toolbarBtn.textContent, 'Buff: 折叠');
+    assert.equal(toolbarBtn.textContent, 'Buffs: Pill');
     assert.match(toolbarBtn.title, /Buffs Collapsed to Pill/);
     const collapsedFraming = shell.getLastBannerFraming();
     assert.ok(collapsedFraming);
@@ -376,7 +376,7 @@ test('v0.16.1 Gate 3: shell docked mode, zero DOM reparenting, pill visibility, 
     assert.equal(header.classList.contains('mwi-pw-buff-docked'), true);
     assert.equal(pill.classList.contains('mwi-pw-buff-pill-visible'), false);
     assert.equal(communityBuffs.parentElement, actionInfo);
-    assert.equal(toolbarBtn.textContent, 'Buff: 挪位');
+    assert.equal(toolbarBtn.textContent, 'Buffs: Docked');
     assert.match(toolbarBtn.title, /Buffs Docked Below Action Bar/);
     assert.equal(header.style.getPropertyValue('--mwi-pw-buff-dock-left'), '120px');
     assert.equal(header.style.getPropertyValue('--mwi-pw-buff-dock-top'), '64px');
@@ -396,7 +396,7 @@ test('v0.16.1 Gate 3: shell docked mode, zero DOM reparenting, pill visibility, 
     assert.equal(header.classList.contains('mwi-pw-buff-docked'), false);
     assert.equal(pill.classList.contains('mwi-pw-buff-pill-visible'), false);
     assert.equal(communityBuffs.parentElement, actionInfo);
-    assert.equal(toolbarBtn.textContent, 'Buff: 原生');
+    assert.equal(toolbarBtn.textContent, 'Buffs: Native');
     assert.match(toolbarBtn.title, /Native Header Layout/);
     assert.equal(shell.getLastBannerFraming()?.clearZoneApplied, false);
 

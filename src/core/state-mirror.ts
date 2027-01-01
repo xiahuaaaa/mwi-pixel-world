@@ -1,4 +1,5 @@
 import { getSvgUseHref } from '../assets/item-pixel-atlas.ts';
+import { getGameLang, type GameLang } from './i18n.ts';
 import {
   EMPTY_PERSONAL_BUFF_SNAPSHOT,
   extractPersonalBuffsFromObject,
@@ -699,7 +700,7 @@ function isAutoAttackLabel(name: string | null | undefined): boolean {
 }
 
 const IDLE_PATTERN =
-  /^(?:\s*|idle|none|resting|doing nothing|no active action|空闲|待机|休息|无动作)$/i;
+  /^(?:\s*|idle|none|resting|doing nothing|no action|no active action|空闲|待机|休息|无动作)$/i;
 
 /**
  * Pure 1:1 classifier mapping any MWI action name or HRID (EN or CN)
@@ -1658,6 +1659,16 @@ export const LABYRINTH_MONSTER_NAMES: Readonly<Record<string, string>> = Object.
   mimic: '宝箱怪',
 });
 
+export function getLabyrinthMonsterName(
+  monsterId: string,
+  lang: GameLang = getGameLang(),
+): string {
+  if (lang === 'zh' && LABYRINTH_MONSTER_NAMES[monsterId]) {
+    return LABYRINTH_MONSTER_NAMES[monsterId];
+  }
+  return humanizeHridSegment(monsterId);
+}
+
 const LABYRINTH_SKILLING_ZONES: readonly IslandZone[] = Object.freeze([
   'milking',
   'foraging',
@@ -1854,8 +1865,7 @@ function parseLabyrinthBattleMonsters(
     const rawName = typeof rec.name === 'string' && rec.name.trim() ? rec.name.trim() : null;
     const displayName =
       rawName ??
-      (monsterId && LABYRINTH_MONSTER_NAMES[monsterId]) ??
-      (monsterId ? humanizeHridSegment(monsterId) : `Labyrinth Foe ${idx + 1}`);
+      (monsterId ? getLabyrinthMonsterName(monsterId) : `Labyrinth Foe ${idx + 1}`);
     const details = (rec.combatDetails ?? {}) as Record<string, unknown>;
     const maxHp = numPos(
       details.maxHitpoints ?? rec.maxHitpoints ?? rec.maxHp,
@@ -1935,8 +1945,7 @@ export function extractLabyrinthState(candidate: unknown): ExtractedLabyrinthDat
   const monsterName =
     battleMonsters[0]?.name ??
     nonEmptyStr(firstMonsterRec?.name) ??
-    (monsterId && LABYRINTH_MONSTER_NAMES[monsterId]) ??
-    (monsterId ? humanizeHridSegment(monsterId) : null);
+    (monsterId ? getLabyrinthMonsterName(monsterId) : null);
 
   let roomProgress = 0;
   let remainingSec: number | null = null;
@@ -2065,7 +2074,7 @@ function readDomLabyrinthFallback(root: ParentNode): LabyrinthTelemetry | null {
     roomType,
     skillZone,
     monsterId,
-    monsterName: monsterId ? LABYRINTH_MONSTER_NAMES[monsterId] ?? humanizeHridSegment(monsterId) : null,
+    monsterName: monsterId ? getLabyrinthMonsterName(monsterId) : null,
     monsterLevel: null,
     roomProgress,
     remainingSec,
@@ -3072,8 +3081,7 @@ export class MwiStateMirror {
       const labMonsterId = labyrinth.monsterId ?? 'shadow_archer';
       const labMonsterName =
         labyrinth.monsterName ??
-        LABYRINTH_MONSTER_NAMES[labMonsterId] ??
-        humanizeHridSegment(labMonsterId);
+        getLabyrinthMonsterName(labMonsterId);
       const fallbackActors =
         (zone === 'combat' || isLabCombat) && (!ovCombat?.allies?.length || !ovCombat?.enemies?.length)
           ? buildFallbackActors(

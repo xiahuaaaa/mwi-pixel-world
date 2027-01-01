@@ -241,7 +241,7 @@ test('Phase 6 Gate 2: React 18 Fiber extraction of characterLabyrinth + labyrint
   assert.equal(descend.telemetry.floor, 15);
   assert.equal(descend.telemetry.roomType, 'descend');
 
-  // 2e. HUD summary strings
+  // 2e. HUD summary strings (EN default + explicit ZH)
   assert.equal(
     formatLabyrinthHudSummary({
       ...INITIAL_LABYRINTH_TELEMETRY,
@@ -249,10 +249,10 @@ test('Phase 6 Gate 2: React 18 Fiber extraction of characterLabyrinth + labyrint
       floor: 12,
       roomType: 'combat',
       monsterId: 'shadow_archer',
-      monsterName: '暗影弓手',
+      monsterName: 'Shadow Archer',
       monsterLevel: 349,
     }),
-    '迷宫 F12 · 暗影弓手 Lv.349',
+    'Labyrinth F12 · Shadow Archer Lv.349',
   );
   assert.equal(
     formatLabyrinthHudSummary({
@@ -264,7 +264,7 @@ test('Phase 6 Gate 2: React 18 Fiber extraction of characterLabyrinth + labyrint
       roomProgress: 0.64,
       remainingSec: 82,
     }),
-    '迷宫 F12 · 制作房 (64% · 82s)',
+    'Labyrinth F12 · Crafting Room (64% · 82s)',
   );
   assert.equal(
     formatLabyrinthHudSummary({
@@ -273,6 +273,18 @@ test('Phase 6 Gate 2: React 18 Fiber extraction of characterLabyrinth + labyrint
       floor: 12,
       roomType: 'treasure',
     }),
+    'Labyrinth F12 · Treasure Room',
+  );
+  assert.equal(
+    formatLabyrinthHudSummary(
+      {
+        ...INITIAL_LABYRINTH_TELEMETRY,
+        active: true,
+        floor: 12,
+        roomType: 'treasure',
+      },
+      'zh',
+    ),
     '迷宫 F12 · 宝藏房',
   );
 });

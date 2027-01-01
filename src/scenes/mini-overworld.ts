@@ -6,8 +6,9 @@
  *   manually pinned preview (`PREVIEW`).
  */
 
+import { t } from '../core/i18n.ts';
 import type { IslandZone } from '../core/state-mirror.ts';
-import { ZONE_MAP } from '../world/types.ts';
+import { getZoneLabel } from '../world/types.ts';
 
 export interface OverworldRegion {
   readonly zone: IslandZone;
@@ -41,11 +42,15 @@ export interface MiniOverworldCallbacks {
 export class MiniOverworldDrawer {
   private readonly callbacks: MiniOverworldCallbacks;
   private rootEl: HTMLDivElement | null = null;
+  private titleEl: HTMLDivElement | null = null;
+  private subEl: HTMLDivElement | null = null;
+  private closeBtnEl: HTMLButtonElement | null = null;
   private open = false;
   private activeZone: IslandZone = 'idle';
   private liveZone: IslandZone = 'idle';
   private pinnedZone: IslandZone | null = null;
   private cardButtons = new Map<IslandZone, HTMLButtonElement>();
+  private cardNames = new Map<IslandZone, HTMLSpanElement>();
   private cardBadges = new Map<IslandZone, HTMLSpanElement>();
 
   constructor(callbacks: MiniOverworldCallbacks) {
@@ -59,7 +64,6 @@ export class MiniOverworldDrawer {
     backdrop.id = 'mwi-pw-overworld-drawer';
     backdrop.className = 'mwi-pw-overworld-backdrop';
     backdrop.setAttribute('role', 'dialog');
-    backdrop.setAttribute('aria-label', 'Mini-Overworld Map');
     backdrop.setAttribute('aria-hidden', 'true');
     backdrop.addEventListener('click', (ev) => {
       if (ev.target === backdrop) {
@@ -76,17 +80,14 @@ export class MiniOverworldDrawer {
     const titleWrap = document.createElement('div');
     const title = document.createElement('div');
     title.className = 'mwi-pw-overworld-title';
-    title.textContent = '🗺 银河像素界 · MINI-OVERWORLD';
     const sub = document.createElement('div');
     sub.className = 'mwi-pw-overworld-sub';
-    sub.textContent = 'All 13 MWI Skill Scenes Active · 1:1 Auto-Synced with Live Activity';
     titleWrap.append(title, sub);
 
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'mwi-pw-hud-btn mwi-pw-hud-btn-close';
     closeBtn.textContent = '✕';
-    closeBtn.title = 'Close Mini-Overworld';
     closeBtn.addEventListener('click', () => this.close());
 
     header.append(titleWrap, closeBtn);
@@ -95,7 +96,6 @@ export class MiniOverworldDrawer {
     grid.className = 'mwi-pw-overworld-grid';
 
     for (const region of OVERWORLD_REGIONS) {
-      const meta = ZONE_MAP[region.zone];
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `mwi-pw-region-card mwi-pw-region-${region.status}`;
@@ -106,7 +106,7 @@ export class MiniOverworldDrawer {
 
       const iconName = document.createElement('span');
       iconName.className = 'mwi-pw-region-name';
-      iconName.textContent = `${region.icon} ${meta.labelCn} · ${meta.labelEn}`;
+      iconName.textContent = `${region.icon} ${getZoneLabel(region.zone)}`;
 
       const badge = document.createElement('span');
       badge.className = 'mwi-pw-region-badge mwi-pw-badge-active';
@@ -125,6 +125,7 @@ export class MiniOverworldDrawer {
       });
 
       this.cardButtons.set(region.zone, btn);
+      this.cardNames.set(region.zone, iconName);
       this.cardBadges.set(region.zone, badge);
       grid.appendChild(btn);
     }
@@ -134,7 +135,33 @@ export class MiniOverworldDrawer {
     container.appendChild(backdrop);
 
     this.rootEl = backdrop;
+    this.titleEl = title;
+    this.subEl = sub;
+    this.closeBtnEl = closeBtn;
+    this.syncLocale();
     this.syncCards();
+  }
+
+  public syncLocale(): void {
+    this.rootEl?.setAttribute('aria-label', t('世界地图', 'World Map'));
+    if (this.titleEl) {
+      this.titleEl.textContent = t('🗺 银河像素界 · 世界地图', '🗺 MWI · BIFROST WORLD MAP');
+    }
+    if (this.subEl) {
+      this.subEl.textContent = t(
+        '全部 13 个生活与战斗场景已就绪 · 1:1 实时同步当前活动',
+        'All 13 MWI Skill Scenes Active · 1:1 Auto-Synced with Live Activity',
+      );
+    }
+    if (this.closeBtnEl) {
+      this.closeBtnEl.title = t('关闭世界地图', 'Close World Map');
+    }
+    for (const region of OVERWORLD_REGIONS) {
+      const nameEl = this.cardNames.get(region.zone);
+      if (nameEl) {
+        nameEl.textContent = `${region.icon} ${getZoneLabel(region.zone)}`;
+      }
+    }
   }
 
   public isOpen(): boolean {
