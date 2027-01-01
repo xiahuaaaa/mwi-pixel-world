@@ -13,6 +13,7 @@
  */
 
 import type { LoadedAtlas } from '../assets/atlas-cache.ts';
+import { normalizeMonsterSlug } from '../assets/monster-pixel-atlas.ts';
 import {
   classifyCombatStyle,
   type CombatActionEvent,
@@ -1396,6 +1397,8 @@ export class BossArenaScene implements SceneInstance {
       });
 
       // Enemies on right
+      const monsterPixelAtlas = options?.monsterAtlas ?? null;
+      const glCtx = typeof batcher.getWebGLContext === 'function' ? batcher.getWebGLContext() : null;
       enemies.forEach((enemy, idx) => {
         const slot = enemySlots[Math.min(idx, enemySlots.length - 1)];
         const anim = this.actorAnims.get(enemy.id);
@@ -1404,11 +1407,47 @@ export class BossArenaScene implements SceneInstance {
         const hitFlashT = Math.max(anim?.hitFlashTimer ?? 0, idx === 0 ? this.bossHitFlashTimer : 0);
         const recoilT = Math.max(anim?.recoilTimer ?? 0, idx === 0 ? this.bossRecoilTimer : 0);
         const [lungeX, lungeY] = this.computeStyleLunge(enemy.combatStyle, atkT, false);
+        const canonicalSlug =
+          normalizeMonsterSlug(enemy.monsterId) ?? normalizeMonsterSlug(biome.defaultMonsters[0]);
+        const hiBitSlot =
+          monsterPixelAtlas && canonicalSlug
+            ? monsterPixelAtlas.requestOrGet(glCtx, canonicalSlug)
+            : null;
         const spriteSlug = hasMonsterSprite(enemy.monsterId);
         const bob = enemy.alive ? Math.round(Math.sin(t * 2.5 + idx * 1.7) * 2) : 6;
         const isDowned = !enemy.alive;
 
-        if (spriteSlug && secondary) {
+        if (hiBitSlot && monsterPixelAtlas && typeof batcher.drawMonsterSprite === 'function') {
+          entities.push({
+            id: enemy.id,
+            footY: slot.y,
+            atlasKind: 'arena',
+            draw: (b, sx, sy) => {
+              const recoilX = enemy.alive && recoilT > 0 ? 4 : hurtT > 0 ? 2 : 0;
+              const ex = slot.x + (enemy.alive ? lungeX : 0) + recoilX + sx;
+              const ey = slot.y + (enemy.alive ? lungeY : 0) + bob + sy;
+              const r = isDowned ? 0.62 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : 1.0;
+              const g = isDowned ? 0.64 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : 1.0;
+              const bl = isDowned ? 0.74 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : 1.0;
+              const breathe = enemy.alive ? Math.sin(t * 2.8 + idx * 1.7) : 0;
+              const msx = enemy.alive ? (atkT > 0 ? 1.06 : 1 - 0.015 * breathe) : 1;
+              const msy = isDowned ? 0.72 : atkT > 0 ? 0.94 : 1 + 0.02 * breathe;
+              b.drawMonsterSprite({
+                atlas: monsterPixelAtlas,
+                slot: hiBitSlot,
+                x: ex,
+                y: ey,
+                scaleX: msx,
+                scaleY: msy,
+                flipX: false,
+                r,
+                g,
+                b: bl,
+                a: isDowned ? 0.78 : 1.0,
+              });
+            },
+          });
+        } else if (spriteSlug && secondary) {
           entities.push({
             id: enemy.id,
             footY: slot.y,

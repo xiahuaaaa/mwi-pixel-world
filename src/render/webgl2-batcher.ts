@@ -16,6 +16,12 @@ import {
   type AvatarPixelAtlas,
 } from '../assets/avatar-pixel-atlas.ts';
 import type { ItemAtlasSlot, ItemPixelAtlas } from '../assets/item-pixel-atlas.ts';
+import {
+  MONSTER_FOOT_ANCHOR_X,
+  MONSTER_FOOT_ANCHOR_Y,
+  type MonsterAtlasSlot,
+  type MonsterPixelAtlas,
+} from '../assets/monster-pixel-atlas.ts';
 
 export const LOGICAL_WIDTH = 480;
 export const LOGICAL_HEIGHT = 270;
@@ -103,6 +109,20 @@ export interface AvatarSpriteDrawOptions {
   readonly flipX?: boolean;
   readonly flash?: number;
   readonly alpha?: number;
+}
+
+export interface MonsterSpriteDrawOptions {
+  readonly atlas: MonsterPixelAtlas;
+  readonly slot: MonsterAtlasSlot;
+  readonly x: number;
+  readonly y: number;
+  readonly scaleX?: number;
+  readonly scaleY?: number;
+  readonly flipX?: boolean;
+  readonly r?: number;
+  readonly g?: number;
+  readonly b?: number;
+  readonly a?: number;
 }
 
 export interface PaperDollLayerDrawOptions {
@@ -706,14 +726,16 @@ export class WebGL2SpriteBatcher {
     v0: number,
     u1: number,
     v1: number,
-    fl: number,
+    r: number,
     al: number,
     ramp?: ColorRampStops | null,
+    g = r,
+    b = r,
   ): void {
     const gl = this.gl;
     const prog = ramp ? this.rampProg : this.spriteProg;
     if (!gl || !this.spriteVao || !this.instanceVbo || !prog) return;
-    this.singleInstanceData.set([dx, dy, dw, dh, u0, v0, u1, v1, fl, fl, fl, al]);
+    this.singleInstanceData.set([dx, dy, dw, dh, u0, v0, u1, v1, r, g, b, al]);
     gl.useProgram(prog);
     gl.bindVertexArray(this.spriteVao);
     gl.enable(gl.BLEND);
@@ -832,6 +854,33 @@ export class WebGL2SpriteBatcher {
     }
     const surface = opts.atlas.getBackingCanvas();
     if (surface) this.drawSingleQuad2d(surface, slot.x, slot.y, slot.w, slot.h, dx, dy, dw, dh, opts.alpha ?? 1, opts.flipX);
+  }
+
+  public drawMonsterSprite(opts: MonsterSpriteDrawOptions): void {
+    const { slot } = opts;
+    this.flushAlpha();
+    const dw = Math.max(1, Math.round(slot.w * (opts.scaleX ?? 1)));
+    const dh = Math.max(1, Math.round(slot.h * (opts.scaleY ?? 1)));
+    const dx = Math.round(opts.x - (MONSTER_FOOT_ANCHOR_X / slot.w) * dw);
+    const dy = Math.round(opts.y - (MONSTER_FOOT_ANCHOR_Y / slot.h) * dh);
+    const cr = opts.r ?? 1;
+    const cg = opts.g ?? 1;
+    const cb = opts.b ?? 1;
+    const ca = opts.a ?? 1;
+    if (this.gl) {
+      const tex = opts.atlas.syncWebGLTexture(this.gl);
+      if (tex) {
+        this.drawSingleQuadGl(
+          tex, dx, dy, dw, dh,
+          opts.flipX ? slot.u1 : slot.u0, slot.v0,
+          opts.flipX ? slot.u0 : slot.u1, slot.v1,
+          cr, ca, null, cg, cb,
+        );
+      }
+      return;
+    }
+    const surface = opts.atlas.getBackingCanvas();
+    if (surface) this.drawSingleQuad2d(surface, slot.x, slot.y, slot.w, slot.h, dx, dy, dw, dh, ca, opts.flipX);
   }
 
   public flushAlpha(): void {

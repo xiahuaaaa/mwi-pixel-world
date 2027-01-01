@@ -15,6 +15,7 @@
 import { AtlasCache, type AtlasCacheDiagnostics, type LoadedAtlas } from '../assets/atlas-cache.ts';
 import { AvatarPixelAtlas, type AvatarPixelAtlasDiagnostics } from '../assets/avatar-pixel-atlas.ts';
 import { ItemPixelAtlas, type ItemPixelAtlasDiagnostics } from '../assets/item-pixel-atlas.ts';
+import { MonsterPixelAtlas, type MonsterPixelAtlasDiagnostics } from '../assets/monster-pixel-atlas.ts';
 import { INITIAL_MIRROR_STATE, type IslandZone, type MirrorState } from '../core/state-mirror.ts';
 import type { AppearanceMode } from '../core/storage.ts';
 import {
@@ -55,6 +56,7 @@ export interface EngineDiagnostics {
   readonly atlas: AtlasCacheDiagnostics;
   readonly itemAtlas: ItemPixelAtlasDiagnostics;
   readonly avatarAtlas: AvatarPixelAtlasDiagnostics;
+  readonly monsterAtlas: MonsterPixelAtlasDiagnostics;
   readonly appearanceMode: AppearanceMode;
 }
 
@@ -62,6 +64,7 @@ export class SceneManager implements PixelWorldEngine {
   private readonly atlasCache: AtlasCache;
   private readonly itemAtlas = new ItemPixelAtlas();
   private readonly avatarAtlas = new AvatarPixelAtlas();
+  private readonly monsterAtlas = new MonsterPixelAtlas();
   private readonly batcher = new WebGL2SpriteBatcher();
   private readonly registry: Map<IslandZone, SceneDescriptor>;
   private readonly instances = new Map<IslandZone, SceneInstance>();
@@ -151,6 +154,10 @@ export class SceneManager implements PixelWorldEngine {
     return this.avatarAtlas;
   }
 
+  public getMonsterPixelAtlas(): MonsterPixelAtlas {
+    return this.monsterAtlas;
+  }
+
   public getAppearanceMode(): AppearanceMode {
     return this.appearanceMode;
   }
@@ -235,6 +242,7 @@ export class SceneManager implements PixelWorldEngine {
       atlas: this.atlasCache.getDiagnostics(),
       itemAtlas: this.itemAtlas.getDiagnostics(),
       avatarAtlas: this.avatarAtlas.getDiagnostics(),
+      monsterAtlas: this.monsterAtlas.getDiagnostics(),
       appearanceMode: this.appearanceMode,
     });
   }
@@ -353,6 +361,11 @@ export class SceneManager implements PixelWorldEngine {
       keepIds.push('hero-paperdoll');
     }
     this.atlasCache.evictExcept(gl, keepIds);
+    if (nextDesc.secondaryAtlasId !== 'monsters') {
+      this.monsterAtlas.evictGpu(gl);
+    } else {
+      void this.monsterAtlas.ensureSpriteSheetLoaded();
+    }
     if (!atlasMatches) {
       this.activeAtlas = null;
       this.activeTexture = null;
@@ -570,6 +583,7 @@ export class SceneManager implements PixelWorldEngine {
     this.paperDollTexture = null;
     this.itemAtlas.dispose(gl);
     this.avatarAtlas.dispose(gl);
+    this.monsterAtlas.dispose(gl);
     this.atlasCache.disposeAll(gl);
     this.batcher.destroy();
     this.canvas = null;
@@ -655,6 +669,7 @@ export class SceneManager implements PixelWorldEngine {
         bannerMode: this.layoutMode === 'external',
         itemAtlas: this.itemAtlas,
         avatarAtlas: this.avatarAtlas,
+        monsterAtlas: this.monsterAtlas,
         appearanceMode: this.appearanceMode,
         paperDollAtlas: this.paperDollAtlas
           ? { atlas: this.paperDollAtlas, texture: this.paperDollTexture }
