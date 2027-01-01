@@ -97,6 +97,7 @@ export const ATLAS_SCHEMA_VERSIONS: Readonly<Record<string, number>> = Object.fr
   'boss-arena': 2,
   monsters: 2,
   'monsters-animated': 3,
+  'monsters-animated-2': 1,
   'vfx-flipbooks': 6,
   'hero-paperdoll': 1,
   'arcane-sanctuary': 3,
@@ -117,6 +118,14 @@ export const ATLAS_REQUIRED_FRAMES: Readonly<Record<string, readonly string[]>> 
     'demonic_overlord_idle_0',
     'the_kraken_idle_0',
     'abyssal_imp_idle_0',
+  ]),
+  'monsters-animated-2': Object.freeze([
+    'chronofrost_sorcerer_idle_0',
+    'captain_fishhook_idle_0',
+    'enchanted_king_idle_0',
+    'enchanted_queen_idle_0',
+    'the_watcher_idle_0',
+    'gobo_chieftain_idle_0',
   ]),
   'vfx-flipbooks': Object.freeze([
     'vfx_vine_eruption_0',
