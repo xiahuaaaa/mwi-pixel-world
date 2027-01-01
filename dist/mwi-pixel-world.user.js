@@ -2,7 +2,7 @@
 // @name         MWI · Bifrost
 // @name:zh-CN   MWI · Bifrost（彩虹桥 · 像素世界）
 // @namespace    https://milkywayidle.com/mwi-bifrost
-// @version      0.22.0
+// @version      0.23.0
 // @description  Hi-Bit WebGL2 live pixel world for Milky Way Idle — 1:1 real-time mirror of all 13 skills, combat, labyrinth & 8-layer paper-doll gear. Zero UI skinning, strictly read-only (0 ws.send).
 // @description:zh-CN 银河奶牛放置（Milky Way Idle）高精像素世界插件（MWI · Hugunn 姐妹套件）——WebGL2 原生渲染，1:1 实时同步全部 13 项技能、战斗、迷宫与 8 层纸娃娃装备，零侵入原生 UI，严格只读安全（0 ws.send）。
 // @author       adudu
@@ -1018,6 +1018,15 @@
         this.dirtyUploadKeys.clear();
       }
       return this.gpuTexture;
+    }
+    evictGpu(gl) {
+      if (!this.gpuTexture) return false;
+      gl?.deleteTexture(this.gpuTexture);
+      this.gpuTexture = null;
+      this.gpuGl = null;
+      this.deletedTextureCount += 1;
+      for (const k of this.pixelsByKey.keys()) this.dirtyUploadKeys.add(k);
+      return true;
     }
     dispose(gl) {
       if (this.gpuTexture) {
@@ -4893,140 +4902,6 @@
   }
   __name(savePreferences, "savePreferences");
 
-  // src/assets/avatar-pixel-atlas.ts
-  var AVATAR_CELL_W = 48;
-  var AVATAR_CELL_H = 64;
-  var AVATAR_ATLAS_SIZE = 512;
-  var AVATAR_FOOT_ANCHOR_X = 24;
-  var AVATAR_FOOT_ANCHOR_Y = 59;
-  var stripPrefix = /* @__PURE__ */ __name((raw, re) => {
-    const s = typeof raw === "string" ? raw.trim().replace(re, "").trim() : "";
-    return s ? s.toLowerCase() : null;
-  }, "stripPrefix");
-  var normalizeAvatarSlug = /* @__PURE__ */ __name((raw) => stripPrefix(raw, /^\/avatars\//i), "normalizeAvatarSlug");
-  var normalizeOutfitSlug = /* @__PURE__ */ __name((raw) => stripPrefix(raw, /^\/avatar_outfits\//i), "normalizeOutfitSlug");
-  var buildAvatarCacheKey = /* @__PURE__ */ __name((avatarSlug, outfitSlug) => `avatar_v1:${avatarSlug ?? ""}__${outfitSlug ?? ""}`, "buildAvatarCacheKey");
-  function discoverAvatarSpriteUrls(root = typeof document !== "undefined" ? document : null) {
-    let avatarUrl = null;
-    let outfitUrl = null;
-    if (!root || typeof root.querySelectorAll !== "function") return { avatarUrl, outfitUrl };
-    for (const el of root.querySelectorAll("svg use")) {
-      const href = getSvgUseHref(el);
-      const base = href.split("#")[0]?.trim();
-      if (!base) continue;
-      if (!outfitUrl && href.includes("avatar_outfits_sprite")) outfitUrl = base;
-      else if (!avatarUrl && href.includes("avatars_sprite")) avatarUrl = base;
-      if (avatarUrl && outfitUrl) break;
-    }
-    return { avatarUrl, outfitUrl };
-  }
-  __name(discoverAvatarSpriteUrls, "discoverAvatarSpriteUrls");
-  async function rasterizeCompositeAvatarToPixels(avatarSym, outfitSym) {
-    const sz = 44;
-    const baseImg = avatarSym ? await loadSvgSymbolImage(avatarSym, sz, sz) : null;
-    const outfitImg = outfitSym ? await loadSvgSymbolImage(outfitSym, sz, sz) : null;
-    if (!baseImg && !outfitImg) return null;
-    const ctx = createWorkCanvas(AVATAR_CELL_W, AVATAR_CELL_H)?.getContext("2d");
-    if (!ctx) return null;
-    ctx.clearRect(0, 0, AVATAR_CELL_W, AVATAR_CELL_H);
-    ctx.imageSmoothingEnabled = false;
-    if (baseImg) ctx.drawImage(baseImg, 2, AVATAR_FOOT_ANCHOR_Y - sz, sz, sz);
-    if (outfitImg) ctx.drawImage(outfitImg, 2, AVATAR_FOOT_ANCHOR_Y - sz, sz, sz);
-    return pixelizeRgbaBuffer(ctx.getImageData(0, 0, AVATAR_CELL_W, AVATAR_CELL_H).data, AVATAR_CELL_W, AVATAR_CELL_H);
-  }
-  __name(rasterizeCompositeAvatarToPixels, "rasterizeCompositeAvatarToPixels");
-  var AvatarPixelAtlas = class extends DynamicCellAtlasBase {
-    static {
-      __name(this, "AvatarPixelAtlas");
-    }
-    sheets = [
-      { url: null, syms: /* @__PURE__ */ new Map(), pending: null },
-      { url: null, syms: /* @__PURE__ */ new Map(), pending: null }
-    ];
-    constructor() {
-      super(AVATAR_ATLAS_SIZE, AVATAR_CELL_W, AVATAR_CELL_H);
-    }
-    getDiagnostics() {
-      const [a, o] = this.sheets;
-      return Object.freeze({
-        avatarSpriteUrl: a.url,
-        outfitSpriteUrl: o.url,
-        avatarSymbolCount: a.syms.size,
-        outfitSymbolCount: o.syms.size,
-        cachedSlots: this.lru.size,
-        capacity: this.lru.capacity,
-        evictions: this.lru.getEvictionCount(),
-        deletedTextureCount: this.deletedTextureCount,
-        hasGpuTexture: this.gpuTexture !== null
-      });
-    }
-    ensureSpriteSheetsLoaded(urls) {
-      const disc = !urls?.avatarUrl || !urls?.outfitUrl ? discoverAvatarSpriteUrls() : null;
-      const targets = [
-        urls?.avatarUrl ?? this.sheets[0].url ?? disc?.avatarUrl ?? null,
-        urls?.outfitUrl ?? this.sheets[1].url ?? disc?.outfitUrl ?? null
-      ];
-      return Promise.all(
-        this.sheets.map((st, i) => {
-          const url = targets[i];
-          if (st.syms.size > 0 || !url) return Promise.resolve();
-          if (st.pending) return st.pending;
-          st.url = url;
-          st.pending = fetchSvgSymbols(url).then((parsed) => {
-            if (parsed && parsed.size > 0) {
-              st.syms = parsed;
-              this.failedKeys.clear();
-            } else {
-              st.pending = null;
-            }
-          });
-          return st.pending;
-        })
-      ).then(() => {
-      });
-    }
-    putCompositeAvatar(avatarHridOrSlug, outfitHridOrSlug, rgba) {
-      const aSlug = normalizeAvatarSlug(avatarHridOrSlug);
-      const oSlug = normalizeOutfitSlug(outfitHridOrSlug);
-      if (!aSlug && !oSlug) return null;
-      return this.putCell(buildAvatarCacheKey(aSlug, oSlug), rgba, DEFAULT_ITEM_PALETTE);
-    }
-    requestAvatar(avatarHridOrSlug, outfitHridOrSlug) {
-      const aSlug = normalizeAvatarSlug(avatarHridOrSlug);
-      const oSlug = normalizeOutfitSlug(outfitHridOrSlug);
-      if (!aSlug && !oSlug) return null;
-      const key = buildAvatarCacheKey(aSlug, oSlug);
-      const existing = this.lru.get(key);
-      if (existing) return existing;
-      if (!this.pendingKeys.has(key) && !this.failedKeys.has(key)) {
-        this.pendingKeys.add(key);
-        void this.hydrateOrBake(key, aSlug, oSlug);
-      }
-      return null;
-    }
-    async hydrateOrBake(key, aSlug, oSlug) {
-      try {
-        const cached = await readItemPixelIdb(key);
-        if (cached?.rgba && cached.rgba.length === AVATAR_CELL_W * AVATAR_CELL_H * 4) {
-          this.putCompositeAvatar(aSlug, oSlug, new Uint8ClampedArray(cached.rgba.buffer, cached.rgba.byteOffset, cached.rgba.byteLength));
-          return;
-        }
-        await this.ensureSpriteSheetsLoaded();
-        const avatarSym = aSlug ? this.sheets[0].syms.get(aSlug) : null;
-        const outfitSym = oSlug ? this.sheets[1].syms.get(oSlug) : null;
-        const rgba = avatarSym || outfitSym ? await rasterizeCompositeAvatarToPixels(avatarSym, outfitSym) : null;
-        if (!rgba) {
-          this.failedKeys.add(key);
-          return;
-        }
-        this.putCompositeAvatar(aSlug, oSlug, rgba);
-        void writeItemPixelIdb({ slug: key, rgba: new Uint8Array(rgba.buffer, rgba.byteOffset, rgba.byteLength), cachedAt: Date.now() });
-      } finally {
-        this.pendingKeys.delete(key);
-      }
-    }
-  };
-
   // src/assets/monster-pixel-atlas.ts
   var MONSTER_CELL_SIZE = 64;
   var MONSTER_ATLAS_SIZE = 512;
@@ -5102,21 +4977,20 @@
     return `monster_v1:${slug}:${tier}`;
   }
   __name(buildMonsterCacheKey, "buildMonsterCacheKey");
-  function discoverMonstersSpriteUrl(root = typeof document !== "undefined" ? document : null, perf = typeof performance !== "undefined" ? performance : null) {
+  function discoverSpriteUrlByToken(token, root = typeof document !== "undefined" ? document : null, perf = typeof performance !== "undefined" ? performance : null) {
     if (root && typeof root.querySelectorAll === "function") {
       for (const el of root.querySelectorAll("svg use")) {
         const href = getSvgUseHref(el);
-        if (!href || !href.includes("combat_monsters_sprite")) continue;
+        if (!href || !href.includes(token)) continue;
         const base = href.split("#")[0]?.trim();
         if (base) return base;
       }
     }
     if (perf && typeof perf.getEntriesByType === "function") {
       try {
-        const entries = perf.getEntriesByType("resource");
-        for (const entry of entries) {
+        for (const entry of perf.getEntriesByType("resource")) {
           const name = typeof entry?.name === "string" ? entry.name.trim() : "";
-          if (!name || !name.includes("combat_monsters_sprite") || !name.includes(".svg")) continue;
+          if (!name || !name.includes(token) || !name.includes(".svg")) continue;
           const base = name.split("#")[0]?.trim();
           if (base) return base;
         }
@@ -5124,6 +4998,10 @@
       }
     }
     return null;
+  }
+  __name(discoverSpriteUrlByToken, "discoverSpriteUrlByToken");
+  function discoverMonstersSpriteUrl(root = typeof document !== "undefined" ? document : null, perf = typeof performance !== "undefined" ? performance : null) {
+    return discoverSpriteUrlByToken("combat_monsters_sprite", root, perf);
   }
   __name(discoverMonstersSpriteUrl, "discoverMonstersSpriteUrl");
   function extractMonsterSvgSymbols(svgText) {
@@ -5385,21 +5263,6 @@
       }
       return null;
     }
-    /**
-     * Explicitly releases the GPU texture (`gl.deleteTexture`) when leaving combat
-     * while keeping CPU-side baked cells ready for fast re-upload on re-entry.
-     */
-    evictGpu(gl) {
-      if (!this.gpuTexture) return false;
-      gl?.deleteTexture(this.gpuTexture);
-      this.gpuTexture = null;
-      this.gpuGl = null;
-      this.deletedTextureCount += 1;
-      for (const k of this.pixelsByKey.keys()) {
-        this.dirtyUploadKeys.add(k);
-      }
-      return true;
-    }
     async hydrateOrBake(key, slug, tier) {
       try {
         const cached = await readItemPixelIdb(key);
@@ -5428,6 +5291,335 @@
           rgba: new Uint8Array(rgba.buffer, rgba.byteOffset, rgba.byteLength),
           cachedAt: Date.now()
         });
+      } finally {
+        this.pendingKeys.delete(key);
+      }
+    }
+  };
+
+  // src/assets/action-node-pixel-atlas.ts
+  var ACTION_NODE_CELL_SIZE = MONSTER_CELL_SIZE;
+  var ACTION_NODE_ATLAS_SIZE = MONSTER_ATLAS_SIZE;
+  var WOODCUTTING_NODE_DRAW_SIZE = 60;
+  var GATHERING_NODE_DRAW_SIZE = 52;
+  var ACTION_NODE_IDB_PREFIX = "action::";
+  var LABYRINTH_MAX_TIER_GATHERING_NODES = Object.freeze({
+    woodcutting: "ancient_arcane_tree",
+    milking: "eternal_holy_cow",
+    foraging: "asteroid_belt"
+  });
+  var GATHERING_NODE_CATALOG = Object.freeze({
+    woodcutting: [
+      ["ancient_arcane_tree", ["ancient arcane tree", "ancient tree", "远古奥秘树", "古代奥秘树", "远古神秘树"]],
+      ["arcane_tree", ["arcane tree", "奥秘树", "神秘树"]],
+      ["purpleheart_tree", ["purpleheart tree", "purpleheart", "紫心树"]],
+      ["redwood_tree", ["redwood tree", "redwood", "红杉树", "红杉"]],
+      ["ginkgo_tree", ["ginkgo tree", "ginkgo", "银杏树", "银杏"]],
+      ["cedar_tree", ["cedar tree", "cedar", "雪松树", "雪松"]],
+      ["birch_tree", ["birch tree", "birch", "桦树", "白桦树"]],
+      ["tree", ["normal tree", "tree", "普通树", "树"]]
+    ],
+    milking: [
+      ["eternal_holy_cow", ["eternal holy cow", "eternal cow", "永恒圣牛", "永恒神圣牛"]],
+      ["holy_cow", ["holy cow", "圣牛", "神圣牛", "神圣奶牛"]],
+      ["unicow", ["unicow", "rainbow cow", "独角牛", "彩虹牛"]],
+      ["crimson_cow", ["crimson cow", "绯红牛", "猩红牛", "红牛", "绯红奶牛"]],
+      ["burble_cow", ["burble cow", "深紫牛", "紫泡牛", "紫牛", "深紫奶牛"]],
+      ["azure_cow", ["azure cow", "蔚蓝牛", "天蓝牛", "蔚蓝奶牛"]],
+      ["verdant_cow", ["verdant cow", "翠绿牛", "青翠牛", "翠绿奶牛"]],
+      ["cow", ["normal cow", "cow", "奶牛", "普通牛", "牛"]]
+    ],
+    foraging: [
+      ["asteroid_belt", ["asteroid belt", "小行星带"]],
+      ["olympus_mons", ["olympus mons", "奥林匹斯山"]],
+      ["silly_cow_valley", ["silly cow valley", "傻牛谷", "呆牛谷", "蠢牛谷"]],
+      ["burble_beach", ["burble beach", "深紫海滩", "紫泡海滩", "泡泡海滩"]],
+      ["misty_forest", ["misty forest", "迷雾森林"]],
+      ["shimmering_lake", ["shimmering lake", "微光湖", "闪光湖"]],
+      ["farmland", ["farmland", "农田"]]
+    ]
+  });
+  var KNOWN_SLUGS_BY_ZONE = Object.freeze({
+    woodcutting: new Set(GATHERING_NODE_CATALOG.woodcutting.map(([s]) => s)),
+    milking: new Set(GATHERING_NODE_CATALOG.milking.map(([s]) => s)),
+    foraging: new Set(GATHERING_NODE_CATALOG.foraging.map(([s]) => s))
+  });
+  function isGatheringZone(zone) {
+    return zone === "woodcutting" || zone === "milking" || zone === "foraging";
+  }
+  __name(isGatheringZone, "isGatheringZone");
+  function normalizeActionNodeSlug(raw) {
+    if (!raw || typeof raw !== "string") return null;
+    const tail = raw.trim().split("/").filter(Boolean).pop() ?? "";
+    const norm = tail.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+    return norm || null;
+  }
+  __name(normalizeActionNodeSlug, "normalizeActionNodeSlug");
+  function getActionNodeDrawSize(zone, slug) {
+    if (zone === "woodcutting" || slug && KNOWN_SLUGS_BY_ZONE.woodcutting.has(slug)) {
+      return WOODCUTTING_NODE_DRAW_SIZE;
+    }
+    return GATHERING_NODE_DRAW_SIZE;
+  }
+  __name(getActionNodeDrawSize, "getActionNodeDrawSize");
+  function buildActionNodeCacheKey(slug) {
+    return `${ACTION_NODE_IDB_PREFIX}${slug}`;
+  }
+  __name(buildActionNodeCacheKey, "buildActionNodeCacheKey");
+  function discoverActionsSpriteUrl(root = typeof document !== "undefined" ? document : null, perf = typeof performance !== "undefined" ? performance : null) {
+    return discoverSpriteUrlByToken("actions_sprite", root, perf);
+  }
+  __name(discoverActionsSpriteUrl, "discoverActionsSpriteUrl");
+  function resolveGatheringNodeSlug(zone, state) {
+    if (!isGatheringZone(zone)) return null;
+    if (state?.labyrinth?.active === true) {
+      return LABYRINTH_MAX_TIER_GATHERING_NODES[zone];
+    }
+    const hrid = state?.actionHrid ?? state?.skilling?.actionHrid ?? null;
+    if (hrid && typeof hrid === "string") {
+      const trimmed = hrid.trim();
+      const prefix = `/actions/${zone}/`;
+      if (trimmed.toLowerCase().startsWith(prefix)) {
+        const slug = normalizeActionNodeSlug(trimmed.slice(prefix.length));
+        if (slug) return slug;
+      } else if (!trimmed.includes("/")) {
+        const slug = normalizeActionNodeSlug(trimmed);
+        if (slug && KNOWN_SLUGS_BY_ZONE[zone].has(slug)) return slug;
+      }
+    }
+    const name = typeof state?.actionName === "string" ? state.actionName.trim().toLowerCase() : "";
+    if (name) {
+      for (const [slug, aliases] of GATHERING_NODE_CATALOG[zone]) {
+        for (const alias of aliases) {
+          if (name.includes(alias)) return slug;
+        }
+      }
+    }
+    return null;
+  }
+  __name(resolveGatheringNodeSlug, "resolveGatheringNodeSlug");
+  var ActionNodePixelAtlas = class extends DynamicCellAtlasBase {
+    static {
+      __name(this, "ActionNodePixelAtlas");
+    }
+    spriteUrl = null;
+    symbols = /* @__PURE__ */ new Map();
+    spriteFetchPromise = null;
+    constructor() {
+      super(ACTION_NODE_ATLAS_SIZE, ACTION_NODE_CELL_SIZE, ACTION_NODE_CELL_SIZE);
+    }
+    getDiagnostics() {
+      return Object.freeze({
+        spriteUrl: this.spriteUrl,
+        symbolCount: this.symbols.size,
+        cachedSlots: this.lru.size,
+        capacity: this.lru.capacity,
+        evictions: this.lru.getEvictionCount(),
+        deletedTextureCount: this.deletedTextureCount,
+        hasGpuTexture: this.gpuTexture !== null
+      });
+    }
+    hasSymbol(slug) {
+      const norm = normalizeActionNodeSlug(slug);
+      return norm ? this.symbols.has(norm) : false;
+    }
+    ensureSpriteSheetLoaded(explicitUrl) {
+      if (this.symbols.size > 0) return Promise.resolve();
+      if (this.spriteFetchPromise) return this.spriteFetchPromise;
+      const url = explicitUrl ?? this.spriteUrl ?? discoverActionsSpriteUrl();
+      if (!url) return Promise.resolve();
+      this.spriteUrl = url;
+      this.spriteFetchPromise = fetchMonsterSvgSymbols(url).then((parsed) => {
+        if (parsed && parsed.size > 0) {
+          this.symbols = parsed;
+          this.failedKeys.clear();
+        } else {
+          this.spriteFetchPromise = null;
+        }
+      });
+      return this.spriteFetchPromise;
+    }
+    putActionNodePixels(slugOrHrid, rgba) {
+      const slug = normalizeActionNodeSlug(slugOrHrid);
+      if (!slug) return null;
+      return this.putCell(buildActionNodeCacheKey(slug), rgba, DEFAULT_ITEM_PALETTE);
+    }
+    requestOrGet(gl, slugOrHrid, zone) {
+      const slug = normalizeActionNodeSlug(slugOrHrid);
+      if (!slug) return null;
+      const key = buildActionNodeCacheKey(slug);
+      const existing = this.lru.get(key);
+      if (existing) {
+        if (gl && (!this.gpuTexture || this.dirtyUploadKeys.size > 0)) {
+          this.syncWebGLTexture(gl);
+        }
+        return existing;
+      }
+      if (!this.pendingKeys.has(key) && !this.failedKeys.has(key)) {
+        this.pendingKeys.add(key);
+        void this.hydrateOrBake(key, slug, getActionNodeDrawSize(zone ?? "", slug));
+      }
+      return null;
+    }
+    async hydrateOrBake(key, slug, drawSize) {
+      try {
+        const cached = await readItemPixelIdb(key);
+        if (cached?.rgba && cached.rgba.length === ACTION_NODE_CELL_SIZE * ACTION_NODE_CELL_SIZE * 4) {
+          this.putCell(
+            key,
+            new Uint8ClampedArray(cached.rgba.buffer, cached.rgba.byteOffset, cached.rgba.byteLength),
+            DEFAULT_ITEM_PALETTE
+          );
+          return;
+        }
+        await this.ensureSpriteSheetLoaded();
+        if (this.symbols.size === 0) return;
+        const sym = this.symbols.get(slug);
+        const rgba = sym ? await rasterizeMonsterSymbolToPixels(sym, drawSize) : null;
+        if (!rgba) {
+          this.failedKeys.add(key);
+          return;
+        }
+        this.putCell(key, rgba, DEFAULT_ITEM_PALETTE);
+        void writeItemPixelIdb({
+          slug: key,
+          rgba: new Uint8Array(rgba.buffer, rgba.byteOffset, rgba.byteLength),
+          cachedAt: Date.now()
+        });
+      } finally {
+        this.pendingKeys.delete(key);
+      }
+    }
+  };
+
+  // src/assets/avatar-pixel-atlas.ts
+  var AVATAR_CELL_W = 48;
+  var AVATAR_CELL_H = 64;
+  var AVATAR_ATLAS_SIZE = 512;
+  var AVATAR_FOOT_ANCHOR_X = 24;
+  var AVATAR_FOOT_ANCHOR_Y = 59;
+  var stripPrefix = /* @__PURE__ */ __name((raw, re) => {
+    const s = typeof raw === "string" ? raw.trim().replace(re, "").trim() : "";
+    return s ? s.toLowerCase() : null;
+  }, "stripPrefix");
+  var normalizeAvatarSlug = /* @__PURE__ */ __name((raw) => stripPrefix(raw, /^\/avatars\//i), "normalizeAvatarSlug");
+  var normalizeOutfitSlug = /* @__PURE__ */ __name((raw) => stripPrefix(raw, /^\/avatar_outfits\//i), "normalizeOutfitSlug");
+  var buildAvatarCacheKey = /* @__PURE__ */ __name((avatarSlug, outfitSlug) => `avatar_v1:${avatarSlug ?? ""}__${outfitSlug ?? ""}`, "buildAvatarCacheKey");
+  function discoverAvatarSpriteUrls(root = typeof document !== "undefined" ? document : null) {
+    let avatarUrl = null;
+    let outfitUrl = null;
+    if (!root || typeof root.querySelectorAll !== "function") return { avatarUrl, outfitUrl };
+    for (const el of root.querySelectorAll("svg use")) {
+      const href = getSvgUseHref(el);
+      const base = href.split("#")[0]?.trim();
+      if (!base) continue;
+      if (!outfitUrl && href.includes("avatar_outfits_sprite")) outfitUrl = base;
+      else if (!avatarUrl && href.includes("avatars_sprite")) avatarUrl = base;
+      if (avatarUrl && outfitUrl) break;
+    }
+    return { avatarUrl, outfitUrl };
+  }
+  __name(discoverAvatarSpriteUrls, "discoverAvatarSpriteUrls");
+  async function rasterizeCompositeAvatarToPixels(avatarSym, outfitSym) {
+    const sz = 44;
+    const baseImg = avatarSym ? await loadSvgSymbolImage(avatarSym, sz, sz) : null;
+    const outfitImg = outfitSym ? await loadSvgSymbolImage(outfitSym, sz, sz) : null;
+    if (!baseImg && !outfitImg) return null;
+    const ctx = createWorkCanvas(AVATAR_CELL_W, AVATAR_CELL_H)?.getContext("2d");
+    if (!ctx) return null;
+    ctx.clearRect(0, 0, AVATAR_CELL_W, AVATAR_CELL_H);
+    ctx.imageSmoothingEnabled = false;
+    if (baseImg) ctx.drawImage(baseImg, 2, AVATAR_FOOT_ANCHOR_Y - sz, sz, sz);
+    if (outfitImg) ctx.drawImage(outfitImg, 2, AVATAR_FOOT_ANCHOR_Y - sz, sz, sz);
+    return pixelizeRgbaBuffer(ctx.getImageData(0, 0, AVATAR_CELL_W, AVATAR_CELL_H).data, AVATAR_CELL_W, AVATAR_CELL_H);
+  }
+  __name(rasterizeCompositeAvatarToPixels, "rasterizeCompositeAvatarToPixels");
+  var AvatarPixelAtlas = class extends DynamicCellAtlasBase {
+    static {
+      __name(this, "AvatarPixelAtlas");
+    }
+    sheets = [
+      { url: null, syms: /* @__PURE__ */ new Map(), pending: null },
+      { url: null, syms: /* @__PURE__ */ new Map(), pending: null }
+    ];
+    constructor() {
+      super(AVATAR_ATLAS_SIZE, AVATAR_CELL_W, AVATAR_CELL_H);
+    }
+    getDiagnostics() {
+      const [a, o] = this.sheets;
+      return Object.freeze({
+        avatarSpriteUrl: a.url,
+        outfitSpriteUrl: o.url,
+        avatarSymbolCount: a.syms.size,
+        outfitSymbolCount: o.syms.size,
+        cachedSlots: this.lru.size,
+        capacity: this.lru.capacity,
+        evictions: this.lru.getEvictionCount(),
+        deletedTextureCount: this.deletedTextureCount,
+        hasGpuTexture: this.gpuTexture !== null
+      });
+    }
+    ensureSpriteSheetsLoaded(urls) {
+      const disc = !urls?.avatarUrl || !urls?.outfitUrl ? discoverAvatarSpriteUrls() : null;
+      const targets = [
+        urls?.avatarUrl ?? this.sheets[0].url ?? disc?.avatarUrl ?? null,
+        urls?.outfitUrl ?? this.sheets[1].url ?? disc?.outfitUrl ?? null
+      ];
+      return Promise.all(
+        this.sheets.map((st, i) => {
+          const url = targets[i];
+          if (st.syms.size > 0 || !url) return Promise.resolve();
+          if (st.pending) return st.pending;
+          st.url = url;
+          st.pending = fetchSvgSymbols(url).then((parsed) => {
+            if (parsed && parsed.size > 0) {
+              st.syms = parsed;
+              this.failedKeys.clear();
+            } else {
+              st.pending = null;
+            }
+          });
+          return st.pending;
+        })
+      ).then(() => {
+      });
+    }
+    putCompositeAvatar(avatarHridOrSlug, outfitHridOrSlug, rgba) {
+      const aSlug = normalizeAvatarSlug(avatarHridOrSlug);
+      const oSlug = normalizeOutfitSlug(outfitHridOrSlug);
+      if (!aSlug && !oSlug) return null;
+      return this.putCell(buildAvatarCacheKey(aSlug, oSlug), rgba, DEFAULT_ITEM_PALETTE);
+    }
+    requestAvatar(avatarHridOrSlug, outfitHridOrSlug) {
+      const aSlug = normalizeAvatarSlug(avatarHridOrSlug);
+      const oSlug = normalizeOutfitSlug(outfitHridOrSlug);
+      if (!aSlug && !oSlug) return null;
+      const key = buildAvatarCacheKey(aSlug, oSlug);
+      const existing = this.lru.get(key);
+      if (existing) return existing;
+      if (!this.pendingKeys.has(key) && !this.failedKeys.has(key)) {
+        this.pendingKeys.add(key);
+        void this.hydrateOrBake(key, aSlug, oSlug);
+      }
+      return null;
+    }
+    async hydrateOrBake(key, aSlug, oSlug) {
+      try {
+        const cached = await readItemPixelIdb(key);
+        if (cached?.rgba && cached.rgba.length === AVATAR_CELL_W * AVATAR_CELL_H * 4) {
+          this.putCompositeAvatar(aSlug, oSlug, new Uint8ClampedArray(cached.rgba.buffer, cached.rgba.byteOffset, cached.rgba.byteLength));
+          return;
+        }
+        await this.ensureSpriteSheetsLoaded();
+        const avatarSym = aSlug ? this.sheets[0].syms.get(aSlug) : null;
+        const outfitSym = oSlug ? this.sheets[1].syms.get(oSlug) : null;
+        const rgba = avatarSym || outfitSym ? await rasterizeCompositeAvatarToPixels(avatarSym, outfitSym) : null;
+        if (!rgba) {
+          this.failedKeys.add(key);
+          return;
+        }
+        this.putCompositeAvatar(aSlug, oSlug, rgba);
+        void writeItemPixelIdb({ slug: key, rgba: new Uint8Array(rgba.buffer, rgba.byteOffset, rgba.byteLength), cachedAt: Date.now() });
       } finally {
         this.pendingKeys.delete(key);
       }
@@ -6143,6 +6335,9 @@ void main() {
       }
       const surface = opts.atlas.getBackingCanvas();
       if (surface) this.drawSingleQuad2d(surface, slot.x, slot.y, slot.w, slot.h, dx, dy, dw, dh, ca, opts.flipX);
+    }
+    drawActionNodeSprite(opts) {
+      this.drawMonsterSprite(opts);
     }
     flushAlpha() {
       if (this.gl) {
@@ -11562,17 +11757,32 @@ void main() {
       batcher.drawSprite({ frame: "hero_shadow", x: v.propX, y: v.propY + 2, scaleX: 2, scaleY: 1 });
       const propShakeX = this.juice.getPropShakeX(t2);
       const flashBoost = this.juice.getPropFlashBoost();
-      const tier = state.skilling?.tierPalette ?? "standard";
-      const tierTintMix = tier === "standard" ? 0 : v.zone === "milking" ? 0.36 : 0.3;
-      const propFrame = Math.floor(t2 * (v.zone === "idle" ? 6 : 2.4)) % 2 === 0 ? v.propFrames[0] : v.propFrames[1];
-      batcher.drawSprite({
-        frame: propFrame,
-        x: v.propX + propShakeX,
-        y: v.propY,
-        r: (1 - tierTintMix + pal.tint[0] * tierTintMix) * flashBoost,
-        g: (1 - tierTintMix + pal.tint[1] * tierTintMix) * flashBoost,
-        b: (1 - tierTintMix + pal.tint[2] * tierTintMix) * flashBoost
-      });
+      const actionNodeAtlas = options?.actionNodeAtlas ?? null;
+      const nodeSlug = isGatheringZone(v.zone) ? resolveGatheringNodeSlug(v.zone, state) : null;
+      const nodeSlot = nodeSlug && actionNodeAtlas && isGatheringZone(v.zone) ? actionNodeAtlas.requestOrGet(batcher.getWebGLContext(), nodeSlug, v.zone) : null;
+      if (nodeSlot && actionNodeAtlas && typeof batcher.drawActionNodeSprite === "function") {
+        batcher.drawActionNodeSprite({
+          atlas: actionNodeAtlas,
+          slot: nodeSlot,
+          x: v.propX + propShakeX,
+          y: v.propY,
+          r: flashBoost,
+          g: flashBoost,
+          b: flashBoost
+        });
+      } else {
+        const tier = state.skilling?.tierPalette ?? "standard";
+        const tierTintMix = tier === "standard" ? 0 : v.zone === "milking" ? 0.36 : 0.3;
+        const propFrame = Math.floor(t2 * (v.zone === "idle" ? 6 : 2.4)) % 2 === 0 ? v.propFrames[0] : v.propFrames[1];
+        batcher.drawSprite({
+          frame: propFrame,
+          x: v.propX + propShakeX,
+          y: v.propY,
+          r: (1 - tierTintMix + pal.tint[0] * tierTintMix) * flashBoost,
+          g: (1 - tierTintMix + pal.tint[1] * tierTintMix) * flashBoost,
+          b: (1 - tierTintMix + pal.tint[2] * tierTintMix) * flashBoost
+        });
+      }
       const itemAtlas = options?.itemAtlas ?? null;
       if (isGathering && state.skilling?.targetItemHrid) {
         drawWorkstationItem(batcher, itemAtlas, state.skilling.targetItemHrid, {
@@ -11747,6 +11957,7 @@ void main() {
     itemAtlas = new ItemPixelAtlas();
     avatarAtlas = new AvatarPixelAtlas();
     monsterAtlas = new MonsterPixelAtlas();
+    actionNodeAtlas = new ActionNodePixelAtlas();
     batcher = new WebGL2SpriteBatcher();
     registry;
     instances = /* @__PURE__ */ new Map();
@@ -11821,6 +12032,9 @@ void main() {
     getMonsterPixelAtlas() {
       return this.monsterAtlas;
     }
+    getActionNodePixelAtlas() {
+      return this.actionNodeAtlas;
+    }
     getAppearanceMode() {
       return this.appearanceMode;
     }
@@ -11887,6 +12101,7 @@ void main() {
         itemAtlas: this.itemAtlas.getDiagnostics(),
         avatarAtlas: this.avatarAtlas.getDiagnostics(),
         monsterAtlas: this.monsterAtlas.getDiagnostics(),
+        actionNodeAtlas: this.actionNodeAtlas.getDiagnostics(),
         appearanceMode: this.appearanceMode
       });
     }
@@ -11985,6 +12200,11 @@ void main() {
         this.monsterAtlas.evictGpu(gl);
       } else {
         void this.monsterAtlas.ensureSpriteSheetLoaded();
+      }
+      if (!isGatheringZone(targetZone)) {
+        this.actionNodeAtlas.evictGpu(gl);
+      } else {
+        void this.actionNodeAtlas.ensureSpriteSheetLoaded();
       }
       if (!atlasMatches) {
         this.activeAtlas = null;
@@ -12173,6 +12393,7 @@ void main() {
       this.itemAtlas.dispose(gl);
       this.avatarAtlas.dispose(gl);
       this.monsterAtlas.dispose(gl);
+      this.actionNodeAtlas.dispose(gl);
       this.atlasCache.disposeAll(gl);
       this.batcher.destroy();
       this.canvas = null;
@@ -12241,6 +12462,7 @@ void main() {
           itemAtlas: this.itemAtlas,
           avatarAtlas: this.avatarAtlas,
           monsterAtlas: this.monsterAtlas,
+          actionNodeAtlas: this.actionNodeAtlas,
           appearanceMode: this.appearanceMode,
           paperDollAtlas: this.paperDollAtlas ? { atlas: this.paperDollAtlas, texture: this.paperDollTexture } : null
         });
@@ -14989,7 +15211,7 @@ void main() {
     });
     mirror.start();
     window.__MWI_PIXEL_WORLD__ = {
-      version: true ? "0.22.0" : "0.22.0",
+      version: true ? "0.23.0" : "0.23.0",
       openWorld: /* @__PURE__ */ __name(() => shell.openWorld(), "openWorld"),
       closeWorld: /* @__PURE__ */ __name(() => shell.close(), "closeWorld"),
       toggleWorld: /* @__PURE__ */ __name(() => shell.toggleWorld(), "toggleWorld"),

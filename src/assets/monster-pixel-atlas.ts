@@ -2,7 +2,6 @@
 // Bakes official MWI `combat_monsters_sprite.<hash>.svg` symbols into a single
 // 512x512 WebGL2 dynamic LRU atlas (8x8 = 64 slots of 64x64 cells, zero Mixels).
 
-import type { GpuTextureDeletable } from './atlas-cache.ts';
 import {
   DEFAULT_ITEM_PALETTE,
   DynamicCellAtlasBase,
@@ -124,28 +123,24 @@ export function buildMonsterCacheKey(slug: string, tier: MonsterTier = getMonste
   return `monster_v1:${slug}:${tier}`;
 }
 
-/**
- * Dynamically discovers the hash-agnostic same-origin `combat_monsters_sprite.<hash>.svg` URL.
- * Checks DOM `svg use` elements first, then falls back to `performance.getEntriesByType('resource')`.
- */
-export function discoverMonstersSpriteUrl(
+export function discoverSpriteUrlByToken(
+  token: string,
   root: ParentNode | null = typeof document !== 'undefined' ? document : null,
   perf: Pick<Performance, 'getEntriesByType'> | null = typeof performance !== 'undefined' ? performance : null,
 ): string | null {
   if (root && typeof root.querySelectorAll === 'function') {
     for (const el of root.querySelectorAll('svg use')) {
       const href = getSvgUseHref(el);
-      if (!href || !href.includes('combat_monsters_sprite')) continue;
+      if (!href || !href.includes(token)) continue;
       const base = href.split('#')[0]?.trim();
       if (base) return base;
     }
   }
   if (perf && typeof perf.getEntriesByType === 'function') {
     try {
-      const entries = perf.getEntriesByType('resource');
-      for (const entry of entries) {
+      for (const entry of perf.getEntriesByType('resource')) {
         const name = typeof entry?.name === 'string' ? entry.name.trim() : '';
-        if (!name || !name.includes('combat_monsters_sprite') || !name.includes('.svg')) continue;
+        if (!name || !name.includes(token) || !name.includes('.svg')) continue;
         const base = name.split('#')[0]?.trim();
         if (base) return base;
       }
@@ -154,6 +149,13 @@ export function discoverMonstersSpriteUrl(
     }
   }
   return null;
+}
+
+export function discoverMonstersSpriteUrl(
+  root: ParentNode | null = typeof document !== 'undefined' ? document : null,
+  perf: Pick<Performance, 'getEntriesByType'> | null = typeof performance !== 'undefined' ? performance : null,
+): string | null {
+  return discoverSpriteUrlByToken('combat_monsters_sprite', root, perf);
 }
 
 /**
@@ -479,22 +481,6 @@ export class MonsterPixelAtlas extends DynamicCellAtlasBase {
       void this.hydrateOrBake(key, slug, tier);
     }
     return null;
-  }
-
-  /**
-   * Explicitly releases the GPU texture (`gl.deleteTexture`) when leaving combat
-   * while keeping CPU-side baked cells ready for fast re-upload on re-entry.
-   */
-  public evictGpu(gl: GpuTextureDeletable | null): boolean {
-    if (!this.gpuTexture) return false;
-    gl?.deleteTexture(this.gpuTexture);
-    this.gpuTexture = null;
-    this.gpuGl = null;
-    this.deletedTextureCount += 1;
-    for (const k of this.pixelsByKey.keys()) {
-      this.dirtyUploadKeys.add(k);
-    }
-    return true;
   }
 
   private async hydrateOrBake(key: string, slug: string, tier: MonsterTier): Promise<void> {

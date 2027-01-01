@@ -9,6 +9,7 @@
  * - `idle` (星光营地 · Idle Camp): Peaceful starry campfire night camp
  */
 
+import { isGatheringZone, resolveGatheringNodeSlug } from '../assets/action-node-pixel-atlas.ts';
 import type { LoadedAtlas } from '../assets/atlas-cache.ts';
 import type { IslandZone, MirrorState } from '../core/state-mirror.ts';
 import type { WebGL2SpriteBatcher } from '../render/webgl2-batcher.ts';
@@ -257,17 +258,35 @@ export class WildsTownScene implements SceneInstance {
 
     const propShakeX = this.juice.getPropShakeX(t);
     const flashBoost = this.juice.getPropFlashBoost();
-    const tier = state.skilling?.tierPalette ?? 'standard';
-    const tierTintMix = tier === 'standard' ? 0 : v.zone === 'milking' ? 0.36 : 0.30;
-    const propFrame = Math.floor(t * (v.zone === 'idle' ? 6.0 : 2.4)) % 2 === 0 ? v.propFrames[0] : v.propFrames[1];
-    batcher.drawSprite({
-      frame: propFrame,
-      x: v.propX + propShakeX,
-      y: v.propY,
-      r: (1 - tierTintMix + pal.tint[0] * tierTintMix) * flashBoost,
-      g: (1 - tierTintMix + pal.tint[1] * tierTintMix) * flashBoost,
-      b: (1 - tierTintMix + pal.tint[2] * tierTintMix) * flashBoost,
-    });
+    const actionNodeAtlas = options?.actionNodeAtlas ?? null;
+    const nodeSlug = isGatheringZone(v.zone) ? resolveGatheringNodeSlug(v.zone, state) : null;
+    const nodeSlot =
+      nodeSlug && actionNodeAtlas && isGatheringZone(v.zone)
+        ? actionNodeAtlas.requestOrGet(batcher.getWebGLContext(), nodeSlug, v.zone)
+        : null;
+    if (nodeSlot && actionNodeAtlas && typeof batcher.drawActionNodeSprite === 'function') {
+      batcher.drawActionNodeSprite({
+        atlas: actionNodeAtlas,
+        slot: nodeSlot,
+        x: v.propX + propShakeX,
+        y: v.propY,
+        r: flashBoost,
+        g: flashBoost,
+        b: flashBoost,
+      });
+    } else {
+      const tier = state.skilling?.tierPalette ?? 'standard';
+      const tierTintMix = tier === 'standard' ? 0 : v.zone === 'milking' ? 0.36 : 0.30;
+      const propFrame = Math.floor(t * (v.zone === 'idle' ? 6.0 : 2.4)) % 2 === 0 ? v.propFrames[0] : v.propFrames[1];
+      batcher.drawSprite({
+        frame: propFrame,
+        x: v.propX + propShakeX,
+        y: v.propY,
+        r: (1 - tierTintMix + pal.tint[0] * tierTintMix) * flashBoost,
+        g: (1 - tierTintMix + pal.tint[1] * tierTintMix) * flashBoost,
+        b: (1 - tierTintMix + pal.tint[2] * tierTintMix) * flashBoost,
+      });
+    }
 
     const itemAtlas = options?.itemAtlas ?? null;
     if (isGathering && state.skilling?.targetItemHrid) {

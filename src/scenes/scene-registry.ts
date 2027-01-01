@@ -6,6 +6,7 @@
  *   `enter(state)` / `onStateUpdate(state)` / `update(dt)` / `render(batcher, atlas, state)` / `exit()`
  */
 
+import type { ActionNodePixelAtlas } from '../assets/action-node-pixel-atlas.ts';
 import type { LoadedAtlas } from '../assets/atlas-cache.ts';
 import type { AvatarPixelAtlas } from '../assets/avatar-pixel-atlas.ts';
 import type { ItemPixelAtlas } from '../assets/item-pixel-atlas.ts';
@@ -34,6 +35,8 @@ export interface SceneRenderOptions {
   readonly avatarAtlas?: AvatarPixelAtlas | null;
   /** Shared dynamic 512x512 Vector-to-Pixel Hi-Bit monster atlas (v0.17.0). */
   readonly monsterAtlas?: MonsterPixelAtlas | null;
+  /** Shared dynamic 512x512 Vector-to-Pixel gathering action node atlas (v0.23.0). */
+  readonly actionNodeAtlas?: ActionNodePixelAtlas | null;
   /** Cosmetic override mode ('equipment' | 'cosmetic'). */
   readonly appearanceMode?: AppearanceMode;
 }
