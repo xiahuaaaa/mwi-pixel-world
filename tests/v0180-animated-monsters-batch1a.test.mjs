@@ -43,15 +43,28 @@ const EXPECTED_DRAGON_SLUGS = [
 const EXPECTED_INFERNAL_SLUGS = [
   'infernal_warlock',
   'soul_hunter',
+  'abyssal_imp',
+  'dusk_revenant',
 ];
 
-const EXPECTED_BATCH1B_SLUGS = [
+const EXPECTED_DUNGEON_BOSS_SLUGS = [
+  'demonic_overlord',
+  'the_kraken',
+  'luna_empress',
+  'crystal_colossus',
+];
+
+const EXPECTED_BATCH2_SLUGS = [
   ...EXPECTED_LABYRINTH_SLUGS,
   ...EXPECTED_DRAGON_SLUGS,
   ...EXPECTED_INFERNAL_SLUGS,
+  ...EXPECTED_DUNGEON_BOSS_SLUGS,
 ];
 
-const DRAGON_SLUG_SET = new Set(EXPECTED_DRAGON_SLUGS);
+const LARGE_BOSS_SLUG_SET = new Set([
+  ...EXPECTED_DRAGON_SLUGS,
+  ...EXPECTED_DUNGEON_BOSS_SLUGS,
+]);
 
 function loadAnimatedManifest() {
   return JSON.parse(
@@ -59,28 +72,28 @@ function loadAnimatedManifest() {
   );
 }
 
-test('v0.18.1 Gate 1: monsters-animated.json & .webp integrity (v2, 16 monsters, 128 frames, Labyrinth 10/10 + Dragons 4/4, WebP <= 320 KB)', () => {
+test('v0.19.0 Gate 1: monsters-animated.json & .webp integrity (v3, 22 monsters, 176 frames, Batch 2 Dungeon Bosses + Infernal, WebP <= 420 KB)', () => {
   const jsonPath = resolve(process.cwd(), 'assets/atlases/monsters-animated.json');
   const webpPath = resolve(process.cwd(), 'assets/atlases/monsters-animated.webp');
   const manifest = JSON.parse(readFileSync(jsonPath, 'utf8'));
   const webpBytes = statSync(webpPath).size;
 
   assert.equal(manifest.id, 'monsters-animated');
-  assert.equal(manifest.version, 2);
+  assert.equal(manifest.version, 3);
   assert.equal(manifest.image, 'monsters-animated.webp');
-  assert.equal(manifest.monsterCount, 16);
-  assert.equal(manifest.frameCount, 128);
-  assert.equal(Object.keys(manifest.animations).length, 16);
-  assert.equal(Object.keys(manifest.frames).length, 128);
+  assert.equal(manifest.monsterCount, 22);
+  assert.equal(manifest.frameCount, 176);
+  assert.equal(Object.keys(manifest.animations).length, 22);
+  assert.equal(Object.keys(manifest.frames).length, 176);
   assert.ok(
-    webpBytes > 0 && webpBytes <= 320 * 1024,
-    `monsters-animated.webp (${(webpBytes / 1024).toFixed(1)} KB) must be <= 320 KB`,
+    webpBytes > 0 && webpBytes <= 420 * 1024,
+    `monsters-animated.webp (${(webpBytes / 1024).toFixed(1)} KB) must be <= 420 KB`,
   );
 
-  for (const slug of EXPECTED_BATCH1B_SLUGS) {
+  for (const slug of EXPECTED_BATCH2_SLUGS) {
     const anim = manifest.animations[slug];
     assert.ok(anim, `Missing animations entry for ${slug}`);
-    assert.equal(anim.cellSize, DRAGON_SLUG_SET.has(slug) ? 72 : 56);
+    assert.equal(anim.cellSize, LARGE_BOSS_SLUG_SET.has(slug) ? 72 : 56);
     assert.equal(anim.idle.length, 4);
     assert.equal(anim.attack.length, 4);
     assert.equal(anim.idleFps, 5.5);
@@ -104,13 +117,17 @@ test('v0.18.1 Gate 1: monsters-animated.json & .webp integrity (v2, 16 monsters,
   }
 });
 
-test('v0.18.1 Gate 2: ATLAS_SCHEMA_VERSIONS["monsters-animated"] === 2, combat extraAtlasIds registration & SceneManager GPU eviction via gl.deleteTexture', () => {
+test('v0.19.0 Gate 2: ATLAS_SCHEMA_VERSIONS["monsters-animated"] === 3, combat extraAtlasIds registration & SceneManager GPU eviction via gl.deleteTexture', () => {
   const manifest = loadAnimatedManifest();
-  assert.equal(ATLAS_SCHEMA_VERSIONS['monsters-animated'], 2);
-  assert.ok(ATLAS_REQUIRED_FRAMES['monsters-animated']?.length >= 6);
+  assert.equal(ATLAS_SCHEMA_VERSIONS['monsters-animated'], 3);
+  assert.ok(ATLAS_REQUIRED_FRAMES['monsters-animated']?.length >= 9);
   assert.ok(ATLAS_REQUIRED_FRAMES['monsters-animated']?.includes('mimic_idle_0'));
   assert.ok(ATLAS_REQUIRED_FRAMES['monsters-animated']?.includes('elder_dragon_idle_0'));
+  assert.ok(ATLAS_REQUIRED_FRAMES['monsters-animated']?.includes('demonic_overlord_idle_0'));
+  assert.ok(ATLAS_REQUIRED_FRAMES['monsters-animated']?.includes('the_kraken_idle_0'));
+  assert.ok(ATLAS_REQUIRED_FRAMES['monsters-animated']?.includes('abyssal_imp_idle_0'));
   assert.equal(isManifestCompatible('monsters-animated', manifest), true);
+  assert.equal(isManifestCompatible('monsters-animated', { ...manifest, version: 2 }), false);
   assert.equal(isManifestCompatible('monsters-animated', { ...manifest, version: 1 }), false);
 
   const registry = createDefaultSceneRegistry();
