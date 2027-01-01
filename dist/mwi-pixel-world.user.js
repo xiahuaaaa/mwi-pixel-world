@@ -2,7 +2,7 @@
 // @name         MWI · Bifrost
 // @name:zh-CN   MWI · Bifrost（彩虹桥 · 像素世界）
 // @namespace    https://milkywayidle.com/mwi-bifrost
-// @version      0.19.1
+// @version      0.20.0
 // @description  Hi-Bit WebGL2 live pixel world for Milky Way Idle — 1:1 real-time mirror of all 13 skills, combat, labyrinth & 8-layer paper-doll gear. Zero UI skinning, strictly read-only (0 ws.send).
 // @description:zh-CN 银河奶牛放置（Milky Way Idle）高精像素世界插件（MWI · Hugunn 姐妹套件）——WebGL2 原生渲染，1:1 实时同步全部 13 项技能、战斗、迷宫与 8 层纸娃娃装备，零侵入原生 UI，严格只读安全（0 ws.send）。
 // @author       adudu
@@ -2818,6 +2818,8 @@
     const weaponHint = typeof pRec.weaponHrid === "string" && pRec.weaponHrid || castName || "";
     const avatarHrid = nonEmptyStr(pRec.avatarHrid) ?? nonEmptyStr(c?.avatarHrid) ?? nonEmptyStr(ci?.avatarHrid) ?? nonEmptyStr(d?.avatarHrid);
     const avatarOutfitHrid = nonEmptyStr(pRec.avatarOutfitHrid) ?? nonEmptyStr(c?.avatarOutfitHrid) ?? nonEmptyStr(ci?.avatarOutfitHrid) ?? nonEmptyStr(d?.avatarOutfitHrid);
+    const weaponEnhRaw = pRec.weaponEnhancement ?? d?.weaponEnhancement ?? (isPlainRecord(pRec.mainHand) ? pRec.mainHand.enhancementLevel : void 0);
+    const weaponEnhancement = typeof weaponEnhRaw === "number" && Number.isFinite(weaponEnhRaw) && weaponEnhRaw > 0 ? Math.floor(weaponEnhRaw) : void 0;
     return {
       id: `ally_${idx}_${name}`,
       name,
@@ -2836,7 +2838,8 @@
       ...extras,
       ...fromStaticCombatUnit ? { fromStaticCombatUnit: true } : {},
       ...avatarHrid ? { avatarHrid } : {},
-      ...avatarOutfitHrid ? { avatarOutfitHrid } : {}
+      ...avatarOutfitHrid ? { avatarOutfitHrid } : {},
+      ...weaponEnhancement !== void 0 ? { weaponEnhancement } : {}
     };
   }
   __name(parsePlayerCombatActor, "parsePlayerCombatActor");
@@ -5337,7 +5340,7 @@
   var LOGICAL_WIDTH = 480;
   var LOGICAL_HEIGHT = 270;
   var MAX_INSTANCES = 512;
-  var FLOATS_PER_INSTANCE = 12;
+  var FLOATS_PER_INSTANCE = 16;
   function computeIntegerScale(containerWidth, containerHeight, logicalWidth = LOGICAL_WIDTH, logicalHeight = LOGICAL_HEIGHT) {
     const safeW = Math.max(logicalWidth, Math.floor(containerWidth));
     const safeH = Math.max(logicalHeight, Math.floor(containerHeight));
@@ -5361,6 +5364,7 @@ layout(location = 0) in vec2 a_corner;
 layout(location = 1) in vec4 a_dstRect;
 layout(location = 2) in vec4 a_uvRect;
 layout(location = 3) in vec4 a_color;
+layout(location = 4) in vec4 a_xform; // (rotation, pivotX, pivotY, skewX)
 
 uniform vec2 u_resolution;
 
@@ -5368,7 +5372,17 @@ out vec2 v_uv;
 out vec4 v_color;
 
 void main() {
-  vec2 pos = a_dstRect.xy + a_corner * a_dstRect.zw;
+  vec2 local = a_corner * a_dstRect.zw;
+  local.x += (1.0 - a_corner.y) * a_xform.w;
+  float rot = a_xform.x;
+  if (abs(rot) > 0.0001) {
+    vec2 piv = a_xform.yz * a_dstRect.zw;
+    vec2 rel = local - piv;
+    float c = cos(rot);
+    float s = sin(rot);
+    local = piv + vec2(rel.x * c - rel.y * s, rel.x * s + rel.y * c);
+  }
+  vec2 pos = a_dstRect.xy + local;
   vec2 clip = (pos / u_resolution) * 2.0 - 1.0;
   gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
   v_uv = mix(a_uvRect.xy, a_uvRect.zw, a_corner);
@@ -5730,6 +5744,9 @@ void main() {
       gl.enableVertexAttribArray(3);
       gl.vertexAttribPointer(3, 4, gl.FLOAT, false, stride, 32);
       gl.vertexAttribDivisor(3, 1);
+      gl.enableVertexAttribArray(4);
+      gl.vertexAttribPointer(4, 4, gl.FLOAT, false, stride, 48);
+      gl.vertexAttribDivisor(4, 1);
       this.fxVao = gl.createVertexArray();
       gl.bindVertexArray(this.fxVao);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.quadVbo);
@@ -5810,6 +5827,10 @@ void main() {
       buf[base + 9] = opts.g ?? 1;
       buf[base + 10] = opts.b ?? 1;
       buf[base + 11] = opts.a ?? 1;
+      buf[base + 12] = 0;
+      buf[base + 13] = 0.5;
+      buf[base + 14] = 0.5;
+      buf[base + 15] = 0;
       if (opts.additive) {
         this.addCount += 1;
       } else {
@@ -5830,11 +5851,27 @@ void main() {
         additive
       });
     }
-    drawSingleQuadGl(tex, dx, dy, dw, dh, u0, v0, u1, v1, r, al, ramp, g = r, b = r) {
+    drawSingleQuadGl(tex, dx, dy, dw, dh, u0, v0, u1, v1, r, al, ramp, g = r, b = r, rot = 0, pivX = 0.5, pivY = 0.5, skewX = 0) {
       const gl = this.gl;
       const prog = ramp ? this.rampProg : this.spriteProg;
       if (!gl || !this.spriteVao || !this.instanceVbo || !prog) return;
-      this.singleInstanceData.set([dx, dy, dw, dh, u0, v0, u1, v1, r, g, b, al]);
+      const d = this.singleInstanceData;
+      d[0] = dx;
+      d[1] = dy;
+      d[2] = dw;
+      d[3] = dh;
+      d[4] = u0;
+      d[5] = v0;
+      d[6] = u1;
+      d[7] = v1;
+      d[8] = r;
+      d[9] = g;
+      d[10] = b;
+      d[11] = al;
+      d[12] = rot;
+      d[13] = pivX;
+      d[14] = pivY;
+      d[15] = skewX;
       gl.useProgram(prog);
       gl.bindVertexArray(this.spriteVao);
       gl.enable(gl.BLEND);
@@ -5849,17 +5886,25 @@ void main() {
         gl.uniform3fv(this.uRampHighlight, ramp.highlight);
       }
       gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceVbo);
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.singleInstanceData);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, d);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1);
       gl.bindVertexArray(null);
     }
-    drawSingleQuad2d(src, sx, sy, sw, sh, dx, dy, dw, dh, al, flipX) {
+    drawSingleQuad2d(src, sx, sy, sw, sh, dx, dy, dw, dh, al, flipX, skewX = 0) {
       const ctx = this.ctx2d;
       if (!ctx) return;
       ctx.save();
       ctx.imageSmoothingEnabled = false;
       ctx.globalAlpha = al;
-      if (flipX) {
+      if (Math.abs(skewX) > 1e-3 && dh > 0) {
+        ctx.translate(dx, dy);
+        ctx.transform(1, 0, -skewX / dh, 1, skewX, 0);
+        if (flipX) {
+          ctx.translate(dw, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(src, sx, sy, sw, sh, 0, 0, dw, dh);
+      } else if (flipX) {
         ctx.translate(dx + dw, dy);
         ctx.scale(-1, 1);
         ctx.drawImage(src, sx, sy, sw, sh, 0, 0, dw, dh);
@@ -5934,9 +5979,11 @@ void main() {
       const dh = Math.max(1, Math.round(slot.h * (opts.scaleY ?? 1)));
       const dx = Math.round(opts.x - AVATAR_FOOT_ANCHOR_X / slot.w * dw);
       const dy = Math.round(opts.y - AVATAR_FOOT_ANCHOR_Y / slot.h * dh);
+      const skewX = opts.skewX ?? 0;
       if (this.gl) {
         const tex = opts.atlas.syncWebGLTexture(this.gl);
         if (tex) {
+          const fl = opts.flash ?? 1;
           this.drawSingleQuadGl(
             tex,
             dx,
@@ -5947,14 +5994,21 @@ void main() {
             slot.v0,
             opts.flipX ? slot.u0 : slot.u1,
             slot.v1,
-            opts.flash ?? 1,
-            opts.alpha ?? 1
+            fl,
+            opts.alpha ?? 1,
+            null,
+            fl,
+            fl,
+            0,
+            0.5,
+            0.5,
+            skewX
           );
         }
         return;
       }
       const surface = opts.atlas.getBackingCanvas();
-      if (surface) this.drawSingleQuad2d(surface, slot.x, slot.y, slot.w, slot.h, dx, dy, dw, dh, opts.alpha ?? 1, opts.flipX);
+      if (surface) this.drawSingleQuad2d(surface, slot.x, slot.y, slot.w, slot.h, dx, dy, dw, dh, opts.alpha ?? 1, opts.flipX, skewX);
     }
     drawMonsterSprite(opts) {
       const { slot } = opts;
@@ -6022,8 +6076,10 @@ void main() {
       const { slot } = opts;
       const dw = Math.round(opts.w ?? slot.w);
       const dh = Math.round(opts.h ?? slot.h);
-      const ax = opts.anchorX ?? 0.5;
-      const ay = opts.anchorY ?? 0.5;
+      const pivX = opts.pivotX ?? 0.5;
+      const pivY = opts.pivotY ?? 0.5;
+      const ax = opts.anchorX ?? pivX;
+      const ay = opts.anchorY ?? pivY;
       const dx = Math.round(opts.x - ax * dw);
       const dy = Math.round(opts.y - ay * dh);
       let u0 = slot.u0;
@@ -6045,6 +6101,10 @@ void main() {
       this.itemData[base + 9] = opts.g ?? 1;
       this.itemData[base + 10] = opts.b ?? 1;
       this.itemData[base + 11] = opts.a ?? 1;
+      this.itemData[base + 12] = opts.rotation ?? 0;
+      this.itemData[base + 13] = pivX;
+      this.itemData[base + 14] = pivY;
+      this.itemData[base + 15] = 0;
       this.itemCount += 1;
     }
     /**
@@ -6078,13 +6138,21 @@ void main() {
             const { slot } = opts;
             const dw = Math.round(opts.w ?? slot.w);
             const dh = Math.round(opts.h ?? slot.h);
-            const dx = Math.round(opts.x - (opts.anchorX ?? 0.5) * dw);
-            const dy = Math.round(opts.y - (opts.anchorY ?? 0.5) * dh);
+            const pivX = opts.pivotX ?? 0.5;
+            const pivY = opts.pivotY ?? 0.5;
+            const dx = Math.round(opts.x - (opts.anchorX ?? pivX) * dw);
+            const dy = Math.round(opts.y - (opts.anchorY ?? pivY) * dh);
+            const rot = opts.rotation ?? 0;
             ctx.globalAlpha = opts.a ?? 1;
-            if (opts.flipX) {
+            if (Math.abs(rot) > 1e-4 || opts.flipX) {
               ctx.save();
-              ctx.translate(dx + dw, dy);
-              ctx.scale(-1, 1);
+              ctx.translate(dx + pivX * dw, dy + pivY * dh);
+              if (Math.abs(rot) > 1e-4) ctx.rotate(rot);
+              ctx.translate(-pivX * dw, -pivY * dh);
+              if (opts.flipX) {
+                ctx.translate(dw, 0);
+                ctx.scale(-1, 1);
+              }
               ctx.drawImage(surface, slot.x, slot.y, slot.w, slot.h, 0, 0, dw, dh);
               ctx.restore();
             } else {
@@ -7000,6 +7068,144 @@ void main() {
     "head",
     "hand_items"
   ]);
+  var WEAPON_MOUNT_TABLE = Object.freeze({
+    sword: Object.freeze({
+      category: "sword",
+      flipX: false,
+      pivotX: 0.24,
+      pivotY: 0.78,
+      baseAngle: -0.22,
+      windupAngle: -0.78,
+      strikeAngle: 0.92,
+      followAngle: 0.36,
+      size: 20,
+      vfxOffsetX: 6,
+      vfxOffsetY: -6
+    }),
+    dagger: Object.freeze({
+      category: "dagger",
+      flipX: false,
+      pivotX: 0.26,
+      pivotY: 0.76,
+      baseAngle: 0.14,
+      windupAngle: -0.52,
+      strikeAngle: 0.74,
+      followAngle: 0.28,
+      size: 16,
+      vfxOffsetX: 5,
+      vfxOffsetY: -3
+    }),
+    axe: Object.freeze({
+      category: "axe",
+      flipX: false,
+      pivotX: 0.26,
+      pivotY: 0.8,
+      baseAngle: -0.18,
+      windupAngle: -0.96,
+      strikeAngle: 1.08,
+      followAngle: 0.44,
+      size: 20,
+      vfxOffsetX: 6,
+      vfxOffsetY: -7
+    }),
+    mace: Object.freeze({
+      category: "mace",
+      flipX: false,
+      pivotX: 0.26,
+      pivotY: 0.8,
+      baseAngle: -0.16,
+      windupAngle: -0.92,
+      strikeAngle: 1.04,
+      followAngle: 0.42,
+      size: 20,
+      vfxOffsetX: 6,
+      vfxOffsetY: -7
+    }),
+    spear: Object.freeze({
+      category: "spear",
+      flipX: false,
+      pivotX: 0.3,
+      pivotY: 0.74,
+      baseAngle: 0.32,
+      windupAngle: -0.26,
+      strikeAngle: 0.62,
+      followAngle: 0.22,
+      size: 22,
+      vfxOffsetX: 9,
+      vfxOffsetY: -4
+    }),
+    bow: Object.freeze({
+      category: "bow",
+      flipX: false,
+      pivotX: 0.46,
+      pivotY: 0.52,
+      baseAngle: 0.06,
+      windupAngle: -0.2,
+      strikeAngle: 0.14,
+      followAngle: 0.06,
+      size: 20,
+      vfxOffsetX: 4,
+      vfxOffsetY: -2
+    }),
+    crossbow: Object.freeze({
+      category: "crossbow",
+      flipX: false,
+      pivotX: 0.34,
+      pivotY: 0.62,
+      baseAngle: 0.02,
+      windupAngle: -0.12,
+      strikeAngle: 0.1,
+      followAngle: 0.04,
+      size: 18,
+      vfxOffsetX: 5,
+      vfxOffsetY: -2
+    }),
+    staff: Object.freeze({
+      category: "staff",
+      flipX: false,
+      pivotX: 0.32,
+      pivotY: 0.76,
+      baseAngle: -0.14,
+      windupAngle: -0.44,
+      strikeAngle: 0.46,
+      followAngle: 0.16,
+      size: 22,
+      vfxOffsetX: 6,
+      vfxOffsetY: -9
+    }),
+    wand: Object.freeze({
+      category: "wand",
+      flipX: false,
+      pivotX: 0.24,
+      pivotY: 0.78,
+      baseAngle: -0.1,
+      windupAngle: -0.4,
+      strikeAngle: 0.52,
+      followAngle: 0.18,
+      size: 17,
+      vfxOffsetX: 6,
+      vfxOffsetY: -6
+    }),
+    tool: Object.freeze({
+      category: "tool",
+      flipX: false,
+      pivotX: 0.3,
+      pivotY: 0.76,
+      baseAngle: -0.12,
+      windupAngle: -0.64,
+      strikeAngle: 0.72,
+      followAngle: 0.24,
+      size: 18,
+      vfxOffsetX: 5,
+      vfxOffsetY: -5
+    })
+  });
+  var COSMETIC_HAND_SOCKETS = Object.freeze([
+    Object.freeze({ frontHandX: 14, frontHandY: -14, backHandX: -13, backHandY: -14, backQuiverX: -10, backQuiverY: -24, shieldX: 12, shieldY: -13, tomeX: -15, tomeY: -22 }),
+    Object.freeze({ frontHandX: 11, frontHandY: -19, backHandX: -14, backHandY: -16, backQuiverX: -11, backQuiverY: -25, shieldX: 10, shieldY: -15, tomeX: -16, tomeY: -24 }),
+    Object.freeze({ frontHandX: 17, frontHandY: -13, backHandX: -11, backHandY: -15, backQuiverX: -9, backQuiverY: -23, shieldX: 14, shieldY: -12, tomeX: -13, tomeY: -21 }),
+    Object.freeze({ frontHandX: 15, frontHandY: -12, backHandX: -12, backHandY: -14, backQuiverX: -10, backQuiverY: -24, shieldX: 13, shieldY: -13, tomeX: -14, tomeY: -22 })
+  ]);
   var PAPER_DOLL_FRAME_KINEMATICS = Object.freeze([
     Object.freeze({ headDx: 0, headDy: 0, frontHandX: 8, frontHandY: -18, backHandX: -9, backHandY: -18 }),
     Object.freeze({ headDx: -1, headDy: -1, frontHandX: 5, frontHandY: -25, backHandX: -10, backHandY: -20 }),
@@ -7044,6 +7250,55 @@ void main() {
     return "none";
   }
   __name(resolveEnhancementAuraTier, "resolveEnhancementAuraTier");
+  function resolveWeaponEnhancementTier(level) {
+    const n = typeof level === "number" && Number.isFinite(level) ? Math.floor(level) : 0;
+    if (n >= 18) return "flames";
+    if (n >= 15) return "wisps";
+    if (n >= 12) return "sparks";
+    if (n >= 10) return "glow";
+    return "none";
+  }
+  __name(resolveWeaponEnhancementTier, "resolveWeaponEnhancementTier");
+  function classifyWeaponCategory(itemHrid) {
+    const slug = (normalizeItemSlug(itemHrid) ?? "").toLowerCase();
+    if (!slug) return "tool";
+    if (/crossbow/.test(slug)) return "crossbow";
+    if (/(?:longbow|shortbow|recurve|bow)(?:$|_)/.test(slug)) return "bow";
+    if (/(?:staff|stave|quarterstaff|trident|scepter)/.test(slug)) return "staff";
+    if (/(?:wand|rod)(?:$|_)/.test(slug)) return "wand";
+    if (/(?:spear|lance|halberd|pike|glaive|polearm|harpoon)/.test(slug)) return "spear";
+    if (/(?:dagger|dirk|knife|stiletto|kris|shiv)/.test(slug)) return "dagger";
+    if (/(?:greataxe|battleaxe|hatchet|cleaver|axe)(?:$|_)/.test(slug)) return "axe";
+    if (/(?:warhammer|morningstar|hammer|mace|maul|flail|club)(?:$|_)/.test(slug)) return "mace";
+    if (/(?:greatsword|claymore|scimitar|katana|rapier|sabre|saber|cutlass|sword|blade)/.test(slug)) return "sword";
+    return "tool";
+  }
+  __name(classifyWeaponCategory, "classifyWeaponCategory");
+  function classifyOffHandMode(itemHrid) {
+    const slug = (normalizeItemSlug(itemHrid) ?? "").toLowerCase();
+    if (/quiver/.test(slug)) return "back_quiver";
+    if (/(?:shield|buckler|aegis|bulwark|ward|targe|kite)/.test(slug)) return "shield";
+    if (/(?:tome|codex|orb|relic|book|grimoire|spellbook|chronicle|lantern|focus)/.test(slug)) return "floating_tome";
+    return "offhand_blade";
+  }
+  __name(classifyOffHandMode, "classifyOffHandMode");
+  function computeAvatarBattleLean(opts) {
+    const dir = opts.dir ?? 1;
+    if (!opts.isCombat) {
+      if (!opts.isActing) return 0;
+      if (opts.frameIndex === 1) return -1 * dir;
+      if (opts.frameIndex === 2) return 2 * dir;
+      return 0;
+    }
+    if (opts.isHurt) return -3 * dir;
+    if (opts.isActing) {
+      if (opts.frameIndex === 1) return -2 * dir;
+      if (opts.frameIndex === 2) return 4 * dir;
+      if (opts.frameIndex === 3) return 2 * dir;
+    }
+    return 2 * dir;
+  }
+  __name(computeAvatarBattleLean, "computeAvatarBattleLean");
   function inferHeadArchetype(itemHrid) {
     const slug = normalizeItemSlug(itemHrid) ?? "";
     if (!slug) return "hat";
@@ -7177,6 +7432,14 @@ void main() {
         csx = 1 - 0.02 * b;
         csy = sy * (1 + 0.025 * b);
       }
+      const skewX = computeAvatarBattleLean({
+        isCombat: Boolean(opts.combatLean),
+        isActing: acting,
+        frameIndex: frameIdx,
+        isHurt: Boolean(opts.isHurt || flash > 1.25),
+        dir: dir === -1 ? -1 : 1
+      });
+      renderBackHandLayer(batcher, opts, px + lunge, py, sy, dir, flash, alpha, frameIdx, pose, true);
       batcher.drawAvatarSprite({
         atlas: opts.avatarAtlas,
         slot: cosmeticSlot,
@@ -7185,10 +7448,11 @@ void main() {
         scaleX: csx,
         scaleY: csy,
         flipX: opts.flipX,
+        skewX,
         flash,
         alpha
       });
-      renderHandItemSockets(batcher, opts, px + lunge, py, sy, dir, flash, alpha, kin, pose);
+      renderFrontHandLayer(batcher, opts, px + lunge, py, sy, dir, flash, alpha, frameIdx, pose, true);
     } else {
       const pdBinding = opts.paperDollAtlas ?? null;
       const hasHiBitAtlas = Boolean(pdBinding?.atlas?.manifest?.frames?.hero_base_f0) && typeof batcher.drawPaperDollLayer === "function";
@@ -7210,17 +7474,19 @@ void main() {
         }, "draw");
         const rampOf = /* @__PURE__ */ __name((hrid, def) => computeThreeStopColorRamp(resolvePalette(hrid, itemAtlas, def)), "rampOf");
         for (const layer of layers) {
-          if (layer.id === "back" && slots.back?.itemHrid) draw(`layer_cape_f${capeIdx}`, rampOf(slots.back.itemHrid, [0.58, 0.24, 0.34]));
-          else if (layer.id === "base_body") draw(`hero_base_f${frameIdx}`, null);
+          if (layer.id === "back") {
+            if (slots.back?.itemHrid) draw(`layer_cape_f${capeIdx}`, rampOf(slots.back.itemHrid, [0.58, 0.24, 0.34]));
+            renderBackHandLayer(batcher, opts, px, py, sy, dir, flash, alpha, frameIdx, pose, false);
+          } else if (layer.id === "base_body") draw(`hero_base_f${frameIdx}`, null);
           else if (layer.id === "legs") draw(`layer_legs_f${frameIdx}`, rampOf(slots.legs?.itemHrid, [0.28, 0.34, 0.5]));
           else if (layer.id === "feet") draw(`layer_feet_f${frameIdx}`, rampOf(slots.feet?.itemHrid, [0.42, 0.28, 0.2]));
           else if (layer.id === "body") draw(`layer_torso_${inferTorsoArchetype(slots.body?.itemHrid)}_f${frameIdx}`, rampOf(slots.body?.itemHrid, [0.34, 0.48, 0.76]));
           else if (layer.id === "hands") draw(`layer_hands_f${frameIdx}`, rampOf(slots.hands?.itemHrid, [0.48, 0.44, 0.58]));
           else if (layer.id === "head" && slots.head?.itemHrid) draw(`layer_head_${inferHeadArchetype(slots.head.itemHrid)}`, rampOf(slots.head.itemHrid, [0.42, 0.52, 0.78]), kin.headDx, kin.headDy);
-          else if (layer.id === "hand_items") renderHandItemSockets(batcher, opts, px, py, sy, dir, flash, alpha, kin, pose);
+          else if (layer.id === "hand_items") renderFrontHandLayer(batcher, opts, px, py, sy, dir, flash, alpha, frameIdx, pose, false);
         }
       } else {
-        renderLoadingFallback(batcher, opts, px, py, sy, dir, flash, alpha, kin, pose);
+        renderLoadingFallback(batcher, opts, px, py, sy, dir, flash, alpha, frameIdx, pose);
       }
     }
     const toolEnh = activeToolHrid ? findSlotEnhancement(slots, activeToolHrid) : 0;
@@ -7236,32 +7502,261 @@ void main() {
     return true;
   }
   __name(renderPaperDollHero, "renderPaperDollHero");
-  function renderHandItemSockets(batcher, opts, px, py, sy, dir, flash, alpha, kin, pose) {
+  function resolveSocketFrame(useCosmetic, frameIdx) {
+    if (useCosmetic) return COSMETIC_HAND_SOCKETS[frameIdx];
+    const k = PAPER_DOLL_FRAME_KINEMATICS[frameIdx];
+    return {
+      frontHandX: k.frontHandX + 4,
+      frontHandY: k.frontHandY - 2,
+      backHandX: k.backHandX - 3,
+      backHandY: k.backHandY,
+      backQuiverX: k.backHandX - 1,
+      backQuiverY: k.backHandY - 8,
+      shieldX: k.frontHandX - 1,
+      shieldY: k.frontHandY + 2,
+      tomeX: k.backHandX - 5,
+      tomeY: k.backHandY - 7
+    };
+  }
+  __name(resolveSocketFrame, "resolveSocketFrame");
+  function renderBackHandLayer(batcher, opts, px, py, sy, dir, flash, alpha, frameIdx, pose, useCosmetic) {
     const { equipment, itemAtlas, activeToolHrid } = opts;
-    if (!itemAtlas) return;
+    if (!itemAtlas || activeToolHrid) return false;
+    const offHrid = equipment?.slots?.off_hand?.itemHrid;
+    if (!offHrid) return false;
+    const mode = classifyOffHandMode(offHrid);
+    if (mode !== "back_quiver" && mode !== "offhand_blade") return false;
+    const slot = itemAtlas.requestItem(offHrid);
+    if (!slot) return false;
+    const sock = resolveSocketFrame(useCosmetic, frameIdx);
+    if (mode === "back_quiver") {
+      batcher.drawItemSprite({
+        slot,
+        x: px + dir * sock.backQuiverX,
+        y: py + Math.round(sock.backQuiverY * sy),
+        w: 16,
+        h: 16,
+        flipX: opts.flipX,
+        rotation: dir * -0.34,
+        pivotX: 0.5,
+        pivotY: 0.5,
+        r: flash,
+        g: flash,
+        b: flash,
+        a: alpha
+      });
+    } else {
+      const swingOff = opts.isActing ? frameIdx === 1 ? -0.38 : frameIdx === 2 ? 0.52 : 0.16 : 0;
+      const baseFlip = Boolean(opts.flipX);
+      batcher.drawItemSprite({
+        slot,
+        x: px + dir * (sock.backHandX + pose.offHandOffsetX),
+        y: py + Math.round((sock.backHandY + pose.offHandOffsetY) * sy),
+        w: 15,
+        h: 15,
+        flipX: baseFlip,
+        rotation: dir * (0.28 + swingOff),
+        pivotX: baseFlip ? 0.74 : 0.26,
+        pivotY: 0.76,
+        r: flash,
+        g: flash,
+        b: flash,
+        a: alpha
+      });
+    }
+    batcher.flushItems?.(itemAtlas);
+    return true;
+  }
+  __name(renderBackHandLayer, "renderBackHandLayer");
+  function renderFrontHandLayer(batcher, opts, px, py, sy, dir, flash, alpha, frameIdx, pose, useCosmetic) {
+    const { equipment, itemAtlas, activeToolHrid } = opts;
+    if (!itemAtlas) return false;
     const slots = equipment?.slots ?? {};
-    const drawSock = /* @__PURE__ */ __name((hrid, ox, oy, sz) => {
-      const slot = hrid ? itemAtlas.requestItem(hrid) : null;
-      if (slot) {
+    const sock = resolveSocketFrame(useCosmetic, frameIdx);
+    const t = opts.elapsed;
+    const bannerMode = Boolean(opts.bannerMode);
+    let drewAny = false;
+    const mainHrid = activeToolHrid ?? slots.main_hand?.itemHrid;
+    if (mainHrid) {
+      const mainSlot = itemAtlas.requestItem(mainHrid);
+      if (mainSlot) {
+        const cat = classifyWeaponCategory(mainHrid);
+        const spec = WEAPON_MOUNT_TABLE[cat];
+        const wx = px + dir * (sock.frontHandX + pose.toolOffsetX);
+        const wy = py + Math.round((sock.frontHandY + pose.toolOffsetY) * sy);
+        const swingAngle = opts.isActing ? frameIdx === 1 ? spec.windupAngle : frameIdx === 2 ? spec.strikeAngle : frameIdx === 3 ? spec.followAngle : 0 : Math.sin(t * 2.6) * 0.05;
+        const rotation = dir * (spec.baseAngle + swingAngle);
+        const effFlipX = opts.flipX ? !spec.flipX : spec.flipX;
+        const effPivotX = effFlipX ? 1 - spec.pivotX : spec.pivotX;
+        const realWeaponEnh = opts.weaponEnhancementOverride !== void 0 ? opts.weaponEnhancementOverride : activeToolHrid ? findSlotEnhancement(slots, activeToolHrid) : slots.main_hand?.enhancementLevel ?? equipment?.weaponEnhancement ?? 0;
+        const weaponTier = resolveWeaponEnhancementTier(realWeaponEnh);
+        if (weaponTier !== "none") {
+          drawWeaponEnhancementVfx(
+            batcher,
+            wx + dir * spec.vfxOffsetX,
+            wy + Math.round(spec.vfxOffsetY * sy),
+            t,
+            weaponTier,
+            alpha,
+            bannerMode
+          );
+          batcher.flushAdditive?.();
+        }
         batcher.drawItemSprite({
-          slot,
-          x: px + dir * ox,
-          y: py + Math.round(oy * sy),
-          w: sz,
-          h: sz,
-          flipX: opts.flipX,
+          slot: mainSlot,
+          x: wx,
+          y: wy,
+          w: spec.size,
+          h: spec.size,
+          flipX: effFlipX,
+          rotation,
+          pivotX: effPivotX,
+          pivotY: spec.pivotY,
           r: flash,
           g: flash,
           b: flash,
           a: alpha
         });
+        drewAny = true;
       }
-    }, "drawSock");
-    if (!activeToolHrid) drawSock(slots.off_hand?.itemHrid, kin.backHandX + pose.offHandOffsetX - 3, kin.backHandY + pose.offHandOffsetY, 16);
-    drawSock(activeToolHrid ?? slots.main_hand?.itemHrid, kin.frontHandX + pose.toolOffsetX + 4, kin.frontHandY + pose.toolOffsetY - 2, 18);
+    }
+    if (!activeToolHrid && slots.off_hand?.itemHrid) {
+      const offHrid = slots.off_hand.itemHrid;
+      const mode = classifyOffHandMode(offHrid);
+      if (mode === "shield" || mode === "floating_tome") {
+        const offSlot = itemAtlas.requestItem(offHrid);
+        if (offSlot) {
+          if (mode === "shield") {
+            const guardTilt = opts.isActing && frameIdx === 1 ? -0.14 : 0.06;
+            batcher.drawItemSprite({
+              slot: offSlot,
+              x: px + dir * sock.shieldX,
+              y: py + Math.round(sock.shieldY * sy),
+              w: 16,
+              h: 16,
+              flipX: opts.flipX,
+              rotation: dir * guardTilt,
+              pivotX: 0.5,
+              pivotY: 0.5,
+              r: flash,
+              g: flash,
+              b: flash,
+              a: alpha
+            });
+          } else {
+            const hoverY = Math.round(Math.sin(t * 3.2) * 2);
+            const tx = px + dir * sock.tomeX;
+            const ty = py + Math.round((sock.tomeY + hoverY) * sy);
+            const glowA = (0.34 + 0.16 * Math.sin(t * 4.4)) * alpha * (bannerMode ? 0.6 : 1);
+            batcher.drawRect(tx - 6, ty - 6, 12, 12, 0.42, 0.72, 1, glowA, true);
+            batcher.drawRect(tx - 3, ty - 3, 6, 6, 0.78, 0.92, 1, glowA * 1.1, true);
+            batcher.flushAdditive?.();
+            batcher.drawItemSprite({
+              slot: offSlot,
+              x: tx,
+              y: ty,
+              w: 15,
+              h: 15,
+              flipX: opts.flipX,
+              rotation: Math.sin(t * 2.1) * 0.08,
+              pivotX: 0.5,
+              pivotY: 0.5,
+              r: flash,
+              g: flash,
+              b: flash,
+              a: alpha
+            });
+          }
+          drewAny = true;
+        }
+      }
+    }
+    if (drewAny) {
+      batcher.flushItems?.(itemAtlas);
+    }
+    return drewAny;
   }
-  __name(renderHandItemSockets, "renderHandItemSockets");
-  function renderLoadingFallback(batcher, opts, px, py, sy, dir, flash, alpha, kin, pose) {
+  __name(renderFrontHandLayer, "renderFrontHandLayer");
+  function drawWeaponEnhancementVfx(batcher, wx, wy, t, tier, alpha, bannerMode = false) {
+    const atten = bannerMode ? 0.6 : 1;
+    const pulse = 0.68 + 0.32 * Math.sin(t * 5.2);
+    const cx = Math.round(wx);
+    const cy = Math.round(wy);
+    const glowR = tier === "flames" ? 1 : tier === "wisps" ? 0.56 : tier === "sparks" ? 1 : 0.48;
+    const glowG = tier === "flames" ? 0.64 : tier === "wisps" ? 0.84 : tier === "sparks" ? 0.78 : 0.82;
+    const glowB = tier === "flames" ? 0.24 : tier === "wisps" ? 1 : tier === "sparks" ? 0.32 : 1;
+    const haloSz = tier === "flames" ? 14 : tier === "wisps" ? 12 : 10;
+    const haloHalf = haloSz >> 1;
+    batcher.drawRect(
+      cx - haloHalf,
+      cy - haloHalf,
+      haloSz,
+      haloSz,
+      glowR,
+      glowG,
+      glowB,
+      0.26 * pulse * alpha * atten,
+      true
+    );
+    batcher.drawRect(cx - 3, cy - 3, 6, 6, 1, 0.96, 0.88, 0.34 * pulse * alpha * atten, true);
+    if (tier === "glow") return;
+    const sparkCount = bannerMode ? 3 : 5;
+    for (let i = 0; i < sparkCount; i++) {
+      const phase = (t * 1.45 + i * 0.23) % 1;
+      const ox = Math.round(Math.sin(t * 4.1 + i * 2.1) * 5 + (i - 2) * 2);
+      const oy = Math.round(3 - phase * 14);
+      const sa = Math.sin(phase * Math.PI) * 0.85 * alpha * atten;
+      const isWarm = tier === "flames" || i % 2 === 0;
+      batcher.drawRect(
+        cx + ox,
+        cy + oy,
+        2,
+        2,
+        isWarm ? 1 : 0.56,
+        isWarm ? 0.76 : 0.9,
+        isWarm ? 0.24 : 1,
+        sa,
+        true
+      );
+    }
+    if (tier === "sparks") return;
+    const wispCount = bannerMode ? 2 : 4;
+    for (let i = 0; i < wispCount; i++) {
+      const ang = t * 4.2 + i * Math.PI * 2 / wispCount;
+      const ox = Math.round(Math.cos(ang) * 8);
+      const oy = Math.round(Math.sin(ang) * 6 - 1);
+      const wa = (0.62 + 0.38 * Math.sin(t * 7 + i * 1.7)) * alpha * atten;
+      const wr = tier === "flames" ? 1 : 0.54 + 0.42 * Math.sin(t * 3.5 + i);
+      const wg = tier === "flames" ? 0.82 : 0.78 + 0.2 * Math.cos(t * 3.5 + i);
+      const wb = tier === "flames" ? 0.34 : 1;
+      batcher.drawRect(cx + ox - 1, cy + oy - 1, 3, 3, wr, wg, wb, wa, true);
+    }
+    if (tier === "wisps") return;
+    const flameCount = bannerMode ? 3 : 5;
+    for (let i = 0; i < flameCount; i++) {
+      const phase = (t * 2.2 + i * 0.19) % 1;
+      const fx = cx + Math.round((i - (flameCount - 1) * 0.5) * 3 + Math.sin(t * 8.5 + i) * 1.5);
+      const fy = cy + Math.round(2 - phase * 13);
+      const fh = Math.max(2, Math.round((1 - phase) * 6));
+      const fa = (1 - phase * 0.8) * 0.92 * alpha * atten;
+      const isPrismatic = i % 2 === 1;
+      batcher.drawRect(
+        fx - 1,
+        fy - fh,
+        3,
+        fh,
+        isPrismatic ? 0.92 : 1,
+        isPrismatic ? 0.52 : 0.54,
+        isPrismatic ? 0.96 : 0.14,
+        fa,
+        true
+      );
+      batcher.drawRect(fx, fy - Math.max(1, fh - 2), 1, Math.max(1, fh - 2), 1, 0.96, 0.62, fa, true);
+    }
+  }
+  __name(drawWeaponEnhancementVfx, "drawWeaponEnhancementVfx");
+  function renderLoadingFallback(batcher, opts, px, py, sy, dir, flash, alpha, frameIdx, pose) {
+    renderBackHandLayer(batcher, opts, px, py, sy, dir, flash, alpha, frameIdx, pose, false);
     const body = resolvePalette(opts.equipment?.slots?.body?.itemHrid, opts.itemAtlas, [0.34, 0.48, 0.72]).primary;
     const o = [0.06, 0.075, 0.13];
     const boxes = [
@@ -7275,7 +7770,7 @@ void main() {
     for (const [ox, oy, w, h, c] of boxes) {
       batcher.drawRect(dir === 1 ? px + ox : px - ox - w, py + Math.round(oy * sy), w, Math.max(1, Math.round(h * sy)), c[0] * flash, c[1] * flash, c[2] * flash, alpha, false);
     }
-    renderHandItemSockets(batcher, opts, px, py, sy, dir, flash, alpha, kin, pose);
+    renderFrontHandLayer(batcher, opts, px, py, sy, dir, flash, alpha, frameIdx, pose, false);
   }
   __name(renderLoadingFallback, "renderLoadingFallback");
   function drawEnhancementAura(batcher, cx, cy, t, tier, alpha) {
@@ -8756,6 +9251,97 @@ void main() {
     return side === "ally" ? ALLY_FORMATIONS[clamped - 1] : ENEMY_FORMATIONS[clamped - 1];
   }
   __name(computeFormationSlots, "computeFormationSlots");
+  function isMeleeCombatStyle(style) {
+    return style === "slash" || style === "smash" || style === "stab";
+  }
+  __name(isMeleeCombatStyle, "isMeleeCombatStyle");
+  function assignAllyFormationSlots(allies, formationSlots) {
+    if (allies.length === 0 || formationSlots.length === 0) return [];
+    const usableSlots = allies.map(
+      (_, i) => formationSlots[Math.min(i, formationSlots.length - 1)]
+    );
+    const meleeIndices = [];
+    const rangedIndices = [];
+    for (let i = 0; i < allies.length; i++) {
+      if (isMeleeCombatStyle(allies[i].combatStyle)) {
+        meleeIndices.push(i);
+      } else {
+        rangedIndices.push(i);
+      }
+    }
+    const byFrontness = usableSlots.map((slot, idx) => ({ slot, idx })).sort((a, b) => b.slot.x - a.slot.x || a.slot.y - b.slot.y || a.idx - b.idx);
+    const frontSlots = byFrontness.slice(0, meleeIndices.length).map((e) => e.slot).sort((a, b) => a.y - b.y || b.x - a.x);
+    const backSlots = byFrontness.slice(meleeIndices.length).map((e) => e.slot).sort((a, b) => a.y - b.y || b.x - a.x);
+    const assigned = new Array(allies.length);
+    for (let i = 0; i < meleeIndices.length; i++) {
+      assigned[meleeIndices[i]] = frontSlots[i];
+    }
+    for (let i = 0; i < rangedIndices.length; i++) {
+      assigned[rangedIndices[i]] = backSlots[i];
+    }
+    return assigned;
+  }
+  __name(assignAllyFormationSlots, "assignAllyFormationSlots");
+  var STATUS_EFFECT_DEFAULT_TTL = Object.freeze({
+    burn: 4.5,
+    freeze: 4,
+    poison: 5.5,
+    stun: 2.5,
+    bleed: 4.5
+  });
+  var STATUS_EFFECT_PATTERNS = Object.freeze([
+    ["burn", /fire|blaze|firestorm|fireball|flame|ignit|scorch|inferno|burn|pyro|combustion|灼烧|火焰|烈焰/],
+    ["freeze", /frost|ice|blizzard|freeze|chilling|glacial|cryo|shatter|冰冻|寒冰|暴风雪|冰霜/],
+    ["poison", /toxic|poison|venom|plague|blight|acid|rot|中毒|剧毒|毒液/],
+    ["stun", /stun|stunning_blow|shield_bash|entangle|bash|shock|paralyz|daze|眩晕|缠绕|震慑/],
+    ["bleed", /maim|bleed|puncture|rend|lacerat|hemorrhag|rupture|流血|撕裂|穿刺/]
+  ]);
+  function inferStatusEffectsFromAbility(abilityNameOrHrid) {
+    if (!abilityNameOrHrid) return [];
+    const norm = abilityNameOrHrid.trim().toLowerCase();
+    if (!norm) return [];
+    const out = [];
+    for (const [kind, re] of STATUS_EFFECT_PATTERNS) {
+      if (re.test(norm)) out.push(kind);
+    }
+    return out;
+  }
+  __name(inferStatusEffectsFromAbility, "inferStatusEffectsFromAbility");
+  function applyEnemyStatusEffects(statusMap, enemyId, effects, ttlOverrides) {
+    if (!enemyId || effects.length === 0) return;
+    let list = statusMap.get(enemyId);
+    if (!list) {
+      list = [];
+      statusMap.set(enemyId, list);
+    }
+    for (const kind of effects) {
+      const ttl = ttlOverrides?.[kind] ?? STATUS_EFFECT_DEFAULT_TTL[kind];
+      if (!(ttl > 0)) continue;
+      const existing = list.find((e) => e.kind === kind);
+      if (existing) {
+        existing.remainingSec = Math.max(existing.remainingSec, ttl);
+        existing.durationSec = Math.max(existing.durationSec, ttl);
+      } else {
+        list.push({ kind, remainingSec: ttl, durationSec: ttl });
+      }
+    }
+  }
+  __name(applyEnemyStatusEffects, "applyEnemyStatusEffects");
+  function tickEnemyStatusEffects(statusMap, dtSec) {
+    if (dtSec <= 0 || statusMap.size === 0) return;
+    for (const [enemyId, list] of statusMap.entries()) {
+      for (let i = list.length - 1; i >= 0; i--) {
+        list[i].remainingSec -= dtSec;
+        if (list[i].remainingSec <= 0) {
+          list.splice(i, 1);
+        }
+      }
+      if (list.length === 0) {
+        statusMap.delete(enemyId);
+      }
+    }
+  }
+  __name(tickEnemyStatusEffects, "tickEnemyStatusEffects");
   function sortEntitiesByY(entities) {
     return [...entities].sort((a, b) => a.footY - b.footY);
   }
@@ -8841,6 +9427,8 @@ void main() {
     floatingNumbers = [];
     projectiles = [];
     actorAnims = /* @__PURE__ */ new Map();
+    enemyStatuses = /* @__PURE__ */ new Map();
+    lastEnemyHp = /* @__PURE__ */ new Map();
     abilityVfx = new AbilityVfxEngine();
     lastExclusionBoxes = [];
     lastPlayerStyle = "slash";
@@ -8868,6 +9456,8 @@ void main() {
       this.floatingNumbers.length = 0;
       this.projectiles.length = 0;
       this.actorAnims.clear();
+      this.enemyStatuses.clear();
+      this.lastEnemyHp.clear();
       this.abilityVfx.clear();
     }
     enter(state) {
@@ -8896,6 +9486,17 @@ void main() {
     }
     getAbilityVfxEngine() {
       return this.abilityVfx;
+    }
+    getEnemyStatusEffects(enemyId) {
+      return this.enemyStatuses.get(enemyId) ?? [];
+    }
+    hasEnemyStatus(enemyId, kind) {
+      const list = this.enemyStatuses.get(enemyId);
+      if (!list) return false;
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].kind === kind) return true;
+      }
+      return false;
     }
     getOrCreateAnim(actor) {
       let anim = this.actorAnims.get(actor.id);
@@ -8926,12 +9527,44 @@ void main() {
       const allies = combat.allies;
       const enemies = combat.enemies;
       this.lastPlayerStyle = allies[0]?.combatStyle ?? classifyCombatStyle(combat.equipment.weaponHrid);
-      const allySlots = computeFormationSlots(Math.max(1, allies.length), "ally");
+      const rawAllySlots = computeFormationSlots(Math.max(1, allies.length), "ally");
+      const allySlots = allies.length > 0 ? assignAllyFormationSlots(allies, rawAllySlots) : rawAllySlots;
       const enemySlots = computeFormationSlots(Math.max(1, enemies.length), "enemy");
       this.lastExclusionBoxes = allies.length > 0 || enemies.length > 0 ? buildActorUiExclusionBoxes(
         allies.length > 0 ? allySlots : [],
         enemies.length > 0 ? enemySlots : []
       ) : [];
+      const currentEnemyIds = /* @__PURE__ */ new Set();
+      for (const enemy of enemies) {
+        currentEnemyIds.add(enemy.id);
+        const prevHp = this.lastEnemyHp.get(enemy.id);
+        if (!enemy.alive) {
+          this.enemyStatuses.delete(enemy.id);
+        } else {
+          if (prevHp !== void 0 && prevHp <= 0 && enemy.hp > 0) {
+            this.enemyStatuses.delete(enemy.id);
+          }
+          if (enemy.debuffs && enemy.debuffs.length > 0) {
+            for (const debuff of enemy.debuffs) {
+              const inferred = inferStatusEffectsFromAbility(debuff);
+              if (inferred.length > 0) {
+                applyEnemyStatusEffects(this.enemyStatuses, enemy.id, inferred);
+              }
+            }
+          }
+        }
+        this.lastEnemyHp.set(enemy.id, enemy.hp);
+      }
+      for (const trackedId of this.enemyStatuses.keys()) {
+        if (!currentEnemyIds.has(trackedId)) {
+          this.enemyStatuses.delete(trackedId);
+        }
+      }
+      for (const trackedId of this.lastEnemyHp.keys()) {
+        if (!currentEnemyIds.has(trackedId)) {
+          this.lastEnemyHp.delete(trackedId);
+        }
+      }
       for (const ev of combat.events) {
         if (ev.id <= this.lastProcessedEventId) continue;
         this.lastProcessedEventId = ev.id;
@@ -8973,6 +9606,12 @@ void main() {
             targetId: target?.id,
             combatStyle: actor.combatStyle
           });
+          if (actor.isAlly && target?.alive) {
+            const inferred = inferStatusEffectsFromAbility(actor.castingAbilityName);
+            if (inferred.length > 0) {
+              applyEnemyStatusEffects(this.enemyStatuses, target.id, inferred);
+            }
+          }
         }
       }
     }
@@ -9025,6 +9664,12 @@ void main() {
             amount: ev.amount,
             combatStyle: ev.combatStyle
           });
+          if (ev.isAlly && targetId && (!primaryEnemy || targetId !== primaryEnemy.id || primaryEnemy.alive)) {
+            const inferred = inferStatusEffectsFromAbility(ev.abilityName);
+            if (inferred.length > 0) {
+              applyEnemyStatusEffects(this.enemyStatuses, targetId, inferred);
+            }
+          }
         } else {
           this.spawnStyleAutoVisual(
             ev.combatStyle,
@@ -9057,6 +9702,12 @@ void main() {
           });
         } else {
           this.abilityVfx.spawnHitSpark(toSlot.x, toSlot.y - 22, ev.isAlly, isHeavyHit);
+          if (ev.isAlly && targetId && (!primaryEnemy || targetId !== primaryEnemy.id || primaryEnemy.alive)) {
+            const inferred = inferStatusEffectsFromAbility(ev.abilityName);
+            if (inferred.length > 0) {
+              applyEnemyStatusEffects(this.enemyStatuses, targetId, inferred);
+            }
+          }
         }
         if (isHeavyHit) {
           this.hitstopFrames = Math.max(this.hitstopFrames, 2);
@@ -9293,6 +9944,7 @@ void main() {
         anim.recoilTimer = Math.max(0, anim.recoilTimer - dt);
         anim.vfxCooldown = Math.max(0, anim.vfxCooldown - dt);
       }
+      tickEnemyStatusEffects(this.enemyStatuses, dt);
       this.abilityVfx.update(dt, (impact) => {
         if (impact.targetId) {
           const targetAnim = this.actorAnims.get(impact.targetId);
@@ -9399,8 +10051,10 @@ void main() {
       const allies = state.combat.allies;
       const enemies = state.combat.enemies;
       const useMultiActor = allies.length > 0 && enemies.length > 0;
-      const allySlots = computeFormationSlots(Math.max(1, allies.length), "ally");
+      const rawAllySlots = computeFormationSlots(Math.max(1, allies.length), "ally");
+      const allySlots = allies.length > 0 ? assignAllyFormationSlots(allies, rawAllySlots) : rawAllySlots;
       const enemySlots = computeFormationSlots(Math.max(1, enemies.length), "enemy");
+      const bannerMode = Boolean(options?.bannerMode);
       const aoe = state.combat.aoeTelegraph;
       const weaponTier = state.combat.equipment.weaponTier;
       const [wR, wG, wB] = getWeaponGlowColor(weaponTier);
@@ -9545,7 +10199,11 @@ void main() {
                 isActing: isAtk,
                 scaleY,
                 flash,
-                alpha
+                alpha,
+                bannerMode,
+                combatLean: true,
+                isHurt: ally.alive && (hurtT > 0 || recoilT > 0),
+                weaponEnhancementOverride: idx === 0 ? void 0 : ally.weaponEnhancement ?? 0
               });
               if (drewPaperDoll) {
               } else if (prefix === "player_body") {
@@ -9640,6 +10298,10 @@ void main() {
             castProgress: enemy.castProgress
           }) : null;
           const isDowned = !enemy.alive;
+          const isFrozen = enemy.alive && this.hasEnemyStatus(enemy.id, "freeze");
+          const freezeR = isFrozen ? 0.78 : 1;
+          const freezeG = isFrozen ? 0.94 : 1;
+          const freezeB = isFrozen ? 1.16 : 1;
           if (animResolved && animBinding) {
             const isFloating = canonicalSlug !== null && FLOATING_ANIMATED_MONSTERS.has(canonicalSlug);
             const animBob = isDowned ? 4 : isFloating ? Math.round(Math.sin(t * 2.4 + idx * 1.1)) : 0;
@@ -9652,9 +10314,9 @@ void main() {
                 const ex = slot.x + (enemy.alive ? lungeX : 0) + recoilX + sx;
                 const ey = slot.y + (enemy.alive ? lungeY : 0) + animBob + sy;
                 const glow = animResolved.chargeGlow > 0 ? 1 + animResolved.chargeGlow * 0.22 : 1;
-                const r = isDowned ? 0.62 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : glow;
-                const g = isDowned ? 0.64 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : glow;
-                const bl = isDowned ? 0.74 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : glow;
+                const r = (isDowned ? 0.62 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : glow) * freezeR;
+                const g = (isDowned ? 0.64 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : glow) * freezeG;
+                const bl = (isDowned ? 0.74 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : glow) * freezeB;
                 b.drawSprite({
                   frame: animResolved.frame,
                   x: ex,
@@ -9682,9 +10344,9 @@ void main() {
                 const recoilX = enemy.alive && recoilT > 0 ? 4 : hurtT > 0 ? 2 : 0;
                 const ex = slot.x + (enemy.alive ? lungeX : 0) + recoilX + sx;
                 const ey = slot.y + (enemy.alive ? lungeY : 0) + bob + sy;
-                const r = isDowned ? 0.62 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : 1;
-                const g = isDowned ? 0.64 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : 1;
-                const bl = isDowned ? 0.74 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : 1;
+                const r = (isDowned ? 0.62 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : 1) * freezeR;
+                const g = (isDowned ? 0.64 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : 1) * freezeG;
+                const bl = (isDowned ? 0.74 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : 1) * freezeB;
                 const breathe = enemy.alive ? Math.sin(t * 2.8 + idx * 1.7) : 0;
                 const msx = enemy.alive ? atkT > 0 ? 1.06 : 1 - 0.015 * breathe : 1;
                 const msy = isDowned ? 0.72 : atkT > 0 ? 0.94 : 1 + 0.02 * breathe;
@@ -9712,9 +10374,9 @@ void main() {
                 const recoilX = enemy.alive && recoilT > 0 ? 4 : hurtT > 0 ? 2 : 0;
                 const ex = slot.x + (enemy.alive ? lungeX : 0) + recoilX + sx;
                 const ey = slot.y + (enemy.alive ? lungeY : 0) + bob + sy;
-                const r = isDowned ? 0.62 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : 1;
-                const g = isDowned ? 0.64 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : 1;
-                const bl = isDowned ? 0.74 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : 1;
+                const r = (isDowned ? 0.62 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : 1) * freezeR;
+                const g = (isDowned ? 0.64 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : 1) * freezeG;
+                const bl = (isDowned ? 0.74 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : 1) * freezeB;
                 b.drawSprite({
                   frame: spriteSlug,
                   x: ex,
@@ -9777,7 +10439,10 @@ void main() {
                 choreography: "strike_forge",
                 swingPhase: isAtk ? Math.min(1, this.playerAttackTimer / 0.36) : 0,
                 isActing: isAtk,
-                flash: playerFlash
+                flash: playerFlash,
+                bannerMode,
+                combatLean: true,
+                isHurt: this.playerHurtTimer > 0 || this.playerRecoilTimer > 0
               });
               if (!drewPaperDoll) {
                 b.drawSprite({
@@ -9835,6 +10500,11 @@ void main() {
       }
       batcher.flushAlpha();
       batcher.flushItems?.(itemAtlas);
+      if (useMultiActor && this.enemyStatuses.size > 0) {
+        this.drawEnemyStatusEffects(batcher, enemies, enemySlots, t, shakeX, shakeY, bannerMode);
+        batcher.flushAlpha();
+        batcher.flushAdditive();
+      }
       if (useMultiActor) {
         this.drawMultiActorBars(batcher, allies, allySlots, enemies, enemySlots, shakeX, shakeY);
       } else {
@@ -9846,7 +10516,6 @@ void main() {
       this.drawAmbientParticles(batcher, biome, t, shakeX, shakeY);
       batcher.flushAlpha();
       batcher.flushAdditive();
-      const bannerMode = Boolean(options?.bannerMode);
       const vfxBinding = extras?.get("vfx-flipbooks") ?? null;
       if (vfxBinding && this.abilityVfx.getActiveCount() > 0) {
         batcher.bindAtlas(vfxBinding.atlas, vfxBinding.texture);
@@ -9979,6 +10648,76 @@ void main() {
             batcher.drawRect(tx - 7 + sx, ty - 14 + sy, 14, 14, 0.18, 0.78, 1, 0.26 * fl, true);
             batcher.drawRect(tx - 3 + sx, ty - flameH - 1 + sy, 6, flameH, 0.24, 0.84, 1, 0.95);
             batcher.drawRect(tx - 1 + sx, ty - flameH + 1 + sy, 2, Math.max(2, flameH - 3), 0.78, 0.98, 1, 1);
+          }
+        }
+      }
+    }
+    drawEnemyStatusEffects(batcher, enemies, enemySlots, t, sx, sy, bannerMode) {
+      const atten = bannerMode ? 0.6 : 1;
+      for (let idx = 0; idx < enemies.length; idx++) {
+        const enemy = enemies[idx];
+        if (!enemy.alive) continue;
+        const list = this.enemyStatuses.get(enemy.id);
+        if (!list || list.length === 0) continue;
+        const slot = enemySlots[Math.min(idx, enemySlots.length - 1)];
+        const cx = Math.round(slot.x) + sx;
+        const cy = Math.round(slot.y) + sy;
+        for (let s = 0; s < list.length; s++) {
+          const entry = list[s];
+          const fade = Math.min(1, entry.remainingSec / 0.6) * atten;
+          if (entry.kind === "burn") {
+            const count = bannerMode ? 3 : 5;
+            for (let i = 0; i < count; i++) {
+              const ph = (t * 1.9 + i * 0.21 + idx * 0.13) % 1;
+              const fx = cx + Math.round((i - (count - 1) * 0.5) * 6 + Math.sin(t * 7 + i) * 2);
+              const fy = cy - 12 - Math.round(ph * 26);
+              const fh = Math.max(2, Math.round((1 - ph) * 5));
+              const a = Math.sin(ph * Math.PI) * 0.92 * fade;
+              batcher.drawRect(fx - 1, fy - fh, 3, fh, 1, 0.44, 0.12, a, true);
+              batcher.drawRect(fx, fy - Math.max(1, fh - 1), 1, Math.max(1, fh - 1), 1, 0.88, 0.3, a, true);
+            }
+          } else if (entry.kind === "freeze") {
+            const count = bannerMode ? 2 : 4;
+            for (let i = 0; i < count; i++) {
+              const ang = t * 1.6 + i * Math.PI * 2 / count;
+              const fx = cx + Math.round(Math.cos(ang) * 14);
+              const fy = cy - 24 + Math.round(Math.sin(ang) * 10);
+              const a = (0.68 + 0.32 * Math.sin(t * 5 + i)) * fade;
+              batcher.drawRect(fx - 2, fy, 5, 1, 0.42, 0.92, 1, a, true);
+              batcher.drawRect(fx, fy - 2, 1, 5, 0.42, 0.92, 1, a, true);
+              batcher.drawRect(fx - 1, fy - 1, 3, 3, 0.84, 0.98, 1, a * 0.85, true);
+            }
+          } else if (entry.kind === "poison") {
+            const count = bannerMode ? 3 : 5;
+            for (let i = 0; i < count; i++) {
+              const ph = (t * 1.15 + i * 0.24 + idx * 0.17) % 1;
+              const bx = cx + Math.round((i - (count - 1) * 0.5) * 6 + Math.sin(t * 3.8 + i * 1.6) * 2);
+              const by = cy - 10 - Math.round(ph * 28);
+              const a = Math.sin(ph * Math.PI) * 0.9 * fade;
+              batcher.drawRect(bx - 1, by - 1, 3, 3, 0.16, 0.84, 0.36, a, false);
+              batcher.drawRect(bx, by, 1, 1, 0.68, 1, 0.72, a, true);
+            }
+          } else if (entry.kind === "stun") {
+            const count = bannerMode ? 2 : 3;
+            const headY = cy - 48;
+            for (let i = 0; i < count; i++) {
+              const ang = t * 4.4 + i * Math.PI * 2 / count;
+              const sxPos = cx + Math.round(Math.cos(ang) * 12);
+              const syPos = headY + Math.round(Math.sin(ang) * 4);
+              const a = (0.78 + 0.22 * Math.sin(t * 8 + i)) * fade;
+              batcher.drawRect(sxPos - 1, syPos, 3, 1, 1, 0.86, 0.24, a, true);
+              batcher.drawRect(sxPos, syPos - 1, 1, 3, 1, 0.96, 0.56, a, true);
+            }
+          } else if (entry.kind === "bleed") {
+            const count = bannerMode ? 3 : 4;
+            for (let i = 0; i < count; i++) {
+              const ph = (t * 1.65 + i * 0.27 + idx * 0.11) % 1;
+              const dxPos = cx + Math.round((i - (count - 1) * 0.5) * 7);
+              const dyPos = cy - 32 + Math.round(ph * 26);
+              const a = (1 - ph * 0.7) * 0.92 * fade;
+              batcher.drawRect(dxPos, dyPos, 2, 3, 0.86, 0.12, 0.2, a, false);
+              batcher.drawRect(dxPos, dyPos, 1, 1, 1, 0.44, 0.48, a, true);
+            }
           }
         }
       }
@@ -14029,7 +14768,7 @@ void main() {
     });
     mirror.start();
     window.__MWI_PIXEL_WORLD__ = {
-      version: true ? "0.19.1" : "0.19.1",
+      version: true ? "0.20.0" : "0.20.0",
       openWorld: /* @__PURE__ */ __name(() => shell.openWorld(), "openWorld"),
       closeWorld: /* @__PURE__ */ __name(() => shell.close(), "closeWorld"),
       toggleWorld: /* @__PURE__ */ __name(() => shell.toggleWorld(), "toggleWorld"),

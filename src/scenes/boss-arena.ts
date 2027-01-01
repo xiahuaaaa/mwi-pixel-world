@@ -456,6 +456,169 @@ export function computeFormationSlots(
   return side === 'ally' ? ALLY_FORMATIONS[clamped - 1] : ENEMY_FORMATIONS[clamped - 1];
 }
 
+/**
+ * Returns true for melee / front-line combat styles (`slash`, `smash`, `stab`),
+ * false for ranged / caster styles (`ranged`, `magic_fire`, `magic_water`, `magic_nature`).
+ */
+export function isMeleeCombatStyle(style: CombatStyle): boolean {
+  return style === 'slash' || style === 'smash' || style === 'stab';
+}
+
+/**
+ * Stably orders allies with melee/front-line styles first and ranged/caster styles second.
+ */
+export function orderAlliesByRole<T extends { readonly combatStyle: CombatStyle }>(
+  allies: readonly T[],
+): T[] {
+  const melee: T[] = [];
+  const ranged: T[] = [];
+  for (const ally of allies) {
+    if (isMeleeCombatStyle(ally.combatStyle)) {
+      melee.push(ally);
+    } else {
+      ranged.push(ally);
+    }
+  }
+  return [...melee, ...ranged];
+}
+
+/**
+ * Assigns formation slots to allies by combat role:
+ * - Melee (`slash`, `smash`, `stab`) receive front-row slots (higher `x`, closer to enemies).
+ * - Ranged / casters (`ranged`, `magic_*`) receive back-row slots (lower `x`, further from enemies).
+ * - Preserves stable top-to-bottom (`y` ascending) order within each role group so allies never shuffle mid-fight.
+ * Returns an array parallel to `allies` (`result[i]` is the slot for `allies[i]`).
+ */
+export function assignAllyFormationSlots<T extends { readonly combatStyle: CombatStyle }>(
+  allies: readonly T[],
+  formationSlots: readonly FormationSlot[],
+): FormationSlot[] {
+  if (allies.length === 0 || formationSlots.length === 0) return [];
+  const usableSlots: FormationSlot[] = allies.map(
+    (_, i) => formationSlots[Math.min(i, formationSlots.length - 1)],
+  );
+  const meleeIndices: number[] = [];
+  const rangedIndices: number[] = [];
+  for (let i = 0; i < allies.length; i++) {
+    if (isMeleeCombatStyle(allies[i].combatStyle)) {
+      meleeIndices.push(i);
+    } else {
+      rangedIndices.push(i);
+    }
+  }
+  const byFrontness = usableSlots
+    .map((slot, idx) => ({ slot, idx }))
+    .sort((a, b) => b.slot.x - a.slot.x || a.slot.y - b.slot.y || a.idx - b.idx);
+
+  const frontSlots = byFrontness
+    .slice(0, meleeIndices.length)
+    .map((e) => e.slot)
+    .sort((a, b) => a.y - b.y || b.x - a.x);
+  const backSlots = byFrontness
+    .slice(meleeIndices.length)
+    .map((e) => e.slot)
+    .sort((a, b) => a.y - b.y || b.x - a.x);
+
+  const assigned = new Array<FormationSlot>(allies.length);
+  for (let i = 0; i < meleeIndices.length; i++) {
+    assigned[meleeIndices[i]] = frontSlots[i];
+  }
+  for (let i = 0; i < rangedIndices.length; i++) {
+    assigned[rangedIndices[i]] = backSlots[i];
+  }
+  return assigned;
+}
+
+export type EnemyStatusEffectId = 'burn' | 'freeze' | 'poison' | 'stun' | 'bleed';
+
+export interface EnemyStatusEffectEntry {
+  readonly kind: EnemyStatusEffectId;
+  remainingSec: number;
+  durationSec: number;
+}
+
+export const STATUS_EFFECT_DEFAULT_TTL: Readonly<Record<EnemyStatusEffectId, number>> = Object.freeze({
+  burn: 4.5,
+  freeze: 4.0,
+  poison: 5.5,
+  stun: 2.5,
+  bleed: 4.5,
+});
+
+const STATUS_EFFECT_PATTERNS: readonly (readonly [EnemyStatusEffectId, RegExp])[] = Object.freeze([
+  ['burn', /fire|blaze|firestorm|fireball|flame|ignit|scorch|inferno|burn|pyro|combustion|灼烧|火焰|烈焰/],
+  ['freeze', /frost|ice|blizzard|freeze|chilling|glacial|cryo|shatter|冰冻|寒冰|暴风雪|冰霜/],
+  ['poison', /toxic|poison|venom|plague|blight|acid|rot|中毒|剧毒|毒液/],
+  ['stun', /stun|stunning_blow|shield_bash|entangle|bash|shock|paralyz|daze|眩晕|缠绕|震慑/],
+  ['bleed', /maim|bleed|puncture|rend|lacerat|hemorrhag|rupture|流血|撕裂|穿刺/],
+]);
+
+/**
+ * Infers one or more enemy status effects (`burn`, `freeze`, `poison`, `stun`, `bleed`)
+ * from an ability name, HRID, or debuff identifier.
+ */
+export function inferStatusEffectsFromAbility(
+  abilityNameOrHrid: string | null | undefined,
+): EnemyStatusEffectId[] {
+  if (!abilityNameOrHrid) return [];
+  const norm = abilityNameOrHrid.trim().toLowerCase();
+  if (!norm) return [];
+  const out: EnemyStatusEffectId[] = [];
+  for (const [kind, re] of STATUS_EFFECT_PATTERNS) {
+    if (re.test(norm)) out.push(kind);
+  }
+  return out;
+}
+
+/**
+ * Applies or refreshes status effects on an enemy in the status tracker map.
+ */
+export function applyEnemyStatusEffects(
+  statusMap: Map<string, EnemyStatusEffectEntry[]>,
+  enemyId: string,
+  effects: readonly EnemyStatusEffectId[],
+  ttlOverrides?: Partial<Record<EnemyStatusEffectId, number>>,
+): void {
+  if (!enemyId || effects.length === 0) return;
+  let list = statusMap.get(enemyId);
+  if (!list) {
+    list = [];
+    statusMap.set(enemyId, list);
+  }
+  for (const kind of effects) {
+    const ttl = ttlOverrides?.[kind] ?? STATUS_EFFECT_DEFAULT_TTL[kind];
+    if (!(ttl > 0)) continue;
+    const existing = list.find((e) => e.kind === kind);
+    if (existing) {
+      existing.remainingSec = Math.max(existing.remainingSec, ttl);
+      existing.durationSec = Math.max(existing.durationSec, ttl);
+    } else {
+      list.push({ kind, remainingSec: ttl, durationSec: ttl });
+    }
+  }
+}
+
+/**
+ * Advances TTL timers for all tracked enemy status effects and prunes expired entries.
+ */
+export function tickEnemyStatusEffects(
+  statusMap: Map<string, EnemyStatusEffectEntry[]>,
+  dtSec: number,
+): void {
+  if (dtSec <= 0 || statusMap.size === 0) return;
+  for (const [enemyId, list] of statusMap.entries()) {
+    for (let i = list.length - 1; i >= 0; i--) {
+      list[i].remainingSec -= dtSec;
+      if (list[i].remainingSec <= 0) {
+        list.splice(i, 1);
+      }
+    }
+    if (list.length === 0) {
+      statusMap.delete(enemyId);
+    }
+  }
+}
+
 export function sortEntitiesByY<T extends { readonly footY: number }>(
   entities: readonly T[],
 ): T[] {
@@ -544,6 +707,8 @@ export class BossArenaScene implements SceneInstance {
   private readonly floatingNumbers: FloatingDamageNumber[] = [];
   private readonly projectiles: AutoProjectile[] = [];
   private readonly actorAnims = new Map<string, ActorAnimState>();
+  private readonly enemyStatuses = new Map<string, EnemyStatusEffectEntry[]>();
+  private readonly lastEnemyHp = new Map<string, number>();
   private readonly abilityVfx = new AbilityVfxEngine();
   private lastExclusionBoxes: UiExclusionBox[] = [];
   private lastPlayerStyle: CombatStyle = 'slash';
@@ -573,6 +738,8 @@ export class BossArenaScene implements SceneInstance {
     this.floatingNumbers.length = 0;
     this.projectiles.length = 0;
     this.actorAnims.clear();
+    this.enemyStatuses.clear();
+    this.lastEnemyHp.clear();
     this.abilityVfx.clear();
   }
 
@@ -610,6 +777,19 @@ export class BossArenaScene implements SceneInstance {
     return this.abilityVfx;
   }
 
+  public getEnemyStatusEffects(enemyId: string): readonly EnemyStatusEffectEntry[] {
+    return this.enemyStatuses.get(enemyId) ?? [];
+  }
+
+  private hasEnemyStatus(enemyId: string, kind: EnemyStatusEffectId): boolean {
+    const list = this.enemyStatuses.get(enemyId);
+    if (!list) return false;
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].kind === kind) return true;
+    }
+    return false;
+  }
+
   private getOrCreateAnim(actor: CombatActor): ActorAnimState {
     let anim = this.actorAnims.get(actor.id);
     if (!anim) {
@@ -644,7 +824,9 @@ export class BossArenaScene implements SceneInstance {
     const enemies = combat.enemies;
     this.lastPlayerStyle =
       allies[0]?.combatStyle ?? classifyCombatStyle(combat.equipment.weaponHrid);
-    const allySlots = computeFormationSlots(Math.max(1, allies.length), 'ally');
+    const rawAllySlots = computeFormationSlots(Math.max(1, allies.length), 'ally');
+    const allySlots =
+      allies.length > 0 ? assignAllyFormationSlots(allies, rawAllySlots) : rawAllySlots;
     const enemySlots = computeFormationSlots(Math.max(1, enemies.length), 'enemy');
     this.lastExclusionBoxes =
       allies.length > 0 || enemies.length > 0
@@ -653,6 +835,39 @@ export class BossArenaScene implements SceneInstance {
             enemies.length > 0 ? enemySlots : [],
           )
         : [];
+
+    // Sync enemy status lifecycles: clear dead enemies, wave resets, or respawned enemies; ingest Fiber debuff hints
+    const currentEnemyIds = new Set<string>();
+    for (const enemy of enemies) {
+      currentEnemyIds.add(enemy.id);
+      const prevHp = this.lastEnemyHp.get(enemy.id);
+      if (!enemy.alive) {
+        this.enemyStatuses.delete(enemy.id);
+      } else {
+        if (prevHp !== undefined && prevHp <= 0 && enemy.hp > 0) {
+          this.enemyStatuses.delete(enemy.id);
+        }
+        if (enemy.debuffs && enemy.debuffs.length > 0) {
+          for (const debuff of enemy.debuffs) {
+            const inferred = inferStatusEffectsFromAbility(debuff);
+            if (inferred.length > 0) {
+              applyEnemyStatusEffects(this.enemyStatuses, enemy.id, inferred);
+            }
+          }
+        }
+      }
+      this.lastEnemyHp.set(enemy.id, enemy.hp);
+    }
+    for (const trackedId of this.enemyStatuses.keys()) {
+      if (!currentEnemyIds.has(trackedId)) {
+        this.enemyStatuses.delete(trackedId);
+      }
+    }
+    for (const trackedId of this.lastEnemyHp.keys()) {
+      if (!currentEnemyIds.has(trackedId)) {
+        this.lastEnemyHp.delete(trackedId);
+      }
+    }
 
     for (const ev of combat.events) {
       if (ev.id <= this.lastProcessedEventId) continue;
@@ -711,6 +926,12 @@ export class BossArenaScene implements SceneInstance {
           targetId: target?.id,
           combatStyle: actor.combatStyle,
         });
+        if (actor.isAlly && target?.alive) {
+          const inferred = inferStatusEffectsFromAbility(actor.castingAbilityName);
+          if (inferred.length > 0) {
+            applyEnemyStatusEffects(this.enemyStatuses, target.id, inferred);
+          }
+        }
       }
     }
   }
@@ -775,6 +996,12 @@ export class BossArenaScene implements SceneInstance {
           amount: ev.amount,
           combatStyle: ev.combatStyle,
         });
+        if (ev.isAlly && targetId && (!primaryEnemy || targetId !== primaryEnemy.id || primaryEnemy.alive)) {
+          const inferred = inferStatusEffectsFromAbility(ev.abilityName);
+          if (inferred.length > 0) {
+            applyEnemyStatusEffects(this.enemyStatuses, targetId, inferred);
+          }
+        }
       } else {
         this.spawnStyleAutoVisual(
           ev.combatStyle,
@@ -808,6 +1035,12 @@ export class BossArenaScene implements SceneInstance {
         });
       } else {
         this.abilityVfx.spawnHitSpark(toSlot.x, toSlot.y - 22, ev.isAlly, isHeavyHit);
+        if (ev.isAlly && targetId && (!primaryEnemy || targetId !== primaryEnemy.id || primaryEnemy.alive)) {
+          const inferred = inferStatusEffectsFromAbility(ev.abilityName);
+          if (inferred.length > 0) {
+            applyEnemyStatusEffects(this.enemyStatuses, targetId, inferred);
+          }
+        }
       }
       if (isHeavyHit) {
         this.hitstopFrames = Math.max(this.hitstopFrames, 2);
@@ -1090,6 +1323,8 @@ export class BossArenaScene implements SceneInstance {
       anim.vfxCooldown = Math.max(0, anim.vfxCooldown - dt);
     }
 
+    tickEnemyStatusEffects(this.enemyStatuses, dt);
+
     this.abilityVfx.update(dt, (impact) => {
       if (impact.targetId) {
         const targetAnim = this.actorAnims.get(impact.targetId);
@@ -1215,8 +1450,11 @@ export class BossArenaScene implements SceneInstance {
     const allies = state.combat.allies;
     const enemies = state.combat.enemies;
     const useMultiActor = allies.length > 0 && enemies.length > 0;
-    const allySlots = computeFormationSlots(Math.max(1, allies.length), 'ally');
+    const rawAllySlots = computeFormationSlots(Math.max(1, allies.length), 'ally');
+    const allySlots =
+      allies.length > 0 ? assignAllyFormationSlots(allies, rawAllySlots) : rawAllySlots;
     const enemySlots = computeFormationSlots(Math.max(1, enemies.length), 'enemy');
+    const bannerMode = Boolean(options?.bannerMode);
 
     const aoe = state.combat.aoeTelegraph;
     const weaponTier = state.combat.equipment.weaponTier;
@@ -1377,6 +1615,10 @@ export class BossArenaScene implements SceneInstance {
                 scaleY,
                 flash,
                 alpha,
+                bannerMode,
+                combatLean: true,
+                isHurt: ally.alive && (hurtT > 0 || recoilT > 0),
+                weaponEnhancementOverride: idx === 0 ? undefined : (ally.weaponEnhancement ?? 0),
               });
 
             if (drewPaperDoll) {
@@ -1494,6 +1736,10 @@ export class BossArenaScene implements SceneInstance {
             })
           : null;
         const isDowned = !enemy.alive;
+        const isFrozen = enemy.alive && this.hasEnemyStatus(enemy.id, 'freeze');
+        const freezeR = isFrozen ? 0.78 : 1;
+        const freezeG = isFrozen ? 0.94 : 1;
+        const freezeB = isFrozen ? 1.16 : 1;
 
         if (animResolved && animBinding) {
           const isFloating = canonicalSlug !== null && FLOATING_ANIMATED_MONSTERS.has(canonicalSlug);
@@ -1507,9 +1753,9 @@ export class BossArenaScene implements SceneInstance {
               const ex = slot.x + (enemy.alive ? lungeX : 0) + recoilX + sx;
               const ey = slot.y + (enemy.alive ? lungeY : 0) + animBob + sy;
               const glow = animResolved.chargeGlow > 0 ? 1 + animResolved.chargeGlow * 0.22 : 1;
-              const r = isDowned ? 0.62 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : glow;
-              const g = isDowned ? 0.64 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : glow;
-              const bl = isDowned ? 0.74 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : glow;
+              const r = (isDowned ? 0.62 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : glow) * freezeR;
+              const g = (isDowned ? 0.64 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : glow) * freezeG;
+              const bl = (isDowned ? 0.74 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : glow) * freezeB;
               b.drawSprite({
                 frame: animResolved.frame,
                 x: ex,
@@ -1542,9 +1788,9 @@ export class BossArenaScene implements SceneInstance {
               const recoilX = enemy.alive && recoilT > 0 ? 4 : hurtT > 0 ? 2 : 0;
               const ex = slot.x + (enemy.alive ? lungeX : 0) + recoilX + sx;
               const ey = slot.y + (enemy.alive ? lungeY : 0) + bob + sy;
-              const r = isDowned ? 0.62 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : 1.0;
-              const g = isDowned ? 0.64 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : 1.0;
-              const bl = isDowned ? 0.74 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : 1.0;
+              const r = (isDowned ? 0.62 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : 1.0) * freezeR;
+              const g = (isDowned ? 0.64 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : 1.0) * freezeG;
+              const bl = (isDowned ? 0.74 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : 1.0) * freezeB;
               const breathe = enemy.alive ? Math.sin(t * 2.8 + idx * 1.7) : 0;
               const msx = enemy.alive ? (atkT > 0 ? 1.06 : 1 - 0.015 * breathe) : 1;
               const msy = isDowned ? 0.72 : atkT > 0 ? 0.94 : 1 + 0.02 * breathe;
@@ -1572,9 +1818,9 @@ export class BossArenaScene implements SceneInstance {
               const recoilX = enemy.alive && recoilT > 0 ? 4 : hurtT > 0 ? 2 : 0;
               const ex = slot.x + (enemy.alive ? lungeX : 0) + recoilX + sx;
               const ey = slot.y + (enemy.alive ? lungeY : 0) + bob + sy;
-              const r = isDowned ? 0.62 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : 1.0;
-              const g = isDowned ? 0.64 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : 1.0;
-              const bl = isDowned ? 0.74 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : 1.0;
+              const r = (isDowned ? 0.62 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : 1.0) * freezeR;
+              const g = (isDowned ? 0.64 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : 1.0) * freezeG;
+              const bl = (isDowned ? 0.74 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : 1.0) * freezeB;
               b.drawSprite({
                 frame: spriteSlug,
                 x: ex,
@@ -1644,6 +1890,9 @@ export class BossArenaScene implements SceneInstance {
               swingPhase: isAtk ? Math.min(1, this.playerAttackTimer / 0.36) : 0,
               isActing: isAtk,
               flash: playerFlash,
+              bannerMode,
+              combatLean: true,
+              isHurt: this.playerHurtTimer > 0 || this.playerRecoilTimer > 0,
             });
             if (!drewPaperDoll) {
               b.drawSprite({
@@ -1712,6 +1961,13 @@ export class BossArenaScene implements SceneInstance {
     batcher.flushAlpha();
     batcher.flushItems?.(itemAtlas);
 
+    // 4b. Redundant Colorblind-Safe Enemy Status Signifiers (drawn AFTER enemy sprites)
+    if (useMultiActor && this.enemyStatuses.size > 0) {
+      this.drawEnemyStatusEffects(batcher, enemies, enemySlots, t, shakeX, shakeY, bannerMode);
+      batcher.flushAlpha();
+      batcher.flushAdditive();
+    }
+
     // 5. Per-actor Crisp Pixel HP / MP / Cast Bars
     if (useMultiActor) {
       this.drawMultiActorBars(batcher, allies, allySlots, enemies, enemySlots, shakeX, shakeY);
@@ -1729,7 +1985,6 @@ export class BossArenaScene implements SceneInstance {
     batcher.flushAdditive();
 
     // 6b. Stage 2 Dual-Pass Hi-Bit Pixel Flipbook VFX (`vfx-flipbooks` tertiary atlas)
-    const bannerMode = Boolean(options?.bannerMode);
     const vfxBinding = extras?.get('vfx-flipbooks') ?? null;
     if (vfxBinding && this.abilityVfx.getActiveCount() > 0) {
       batcher.bindAtlas(vfxBinding.atlas, vfxBinding.texture);
@@ -1898,6 +2153,91 @@ export class BossArenaScene implements SceneInstance {
           batcher.drawRect(tx - 7 + sx, ty - 14 + sy, 14, 14, 0.18, 0.78, 1.0, 0.26 * fl, true);
           batcher.drawRect(tx - 3 + sx, ty - flameH - 1 + sy, 6, flameH, 0.24, 0.84, 1.0, 0.95);
           batcher.drawRect(tx - 1 + sx, ty - flameH + 1 + sy, 2, Math.max(2, flameH - 3), 0.78, 0.98, 1.0, 1.0);
+        }
+      }
+    }
+  }
+
+  private drawEnemyStatusEffects(
+    batcher: WebGL2SpriteBatcher,
+    enemies: readonly CombatActor[],
+    enemySlots: readonly FormationSlot[],
+    t: number,
+    sx: number,
+    sy: number,
+    bannerMode: boolean,
+  ): void {
+    const atten = bannerMode ? 0.6 : 1.0;
+    for (let idx = 0; idx < enemies.length; idx++) {
+      const enemy = enemies[idx];
+      if (!enemy.alive) continue;
+      const list = this.enemyStatuses.get(enemy.id);
+      if (!list || list.length === 0) continue;
+      const slot = enemySlots[Math.min(idx, enemySlots.length - 1)];
+      const cx = Math.round(slot.x) + sx;
+      const cy = Math.round(slot.y) + sy;
+
+      for (let s = 0; s < list.length; s++) {
+        const entry = list[s];
+        const fade = Math.min(1, entry.remainingSec / 0.6) * atten;
+        if (entry.kind === 'burn') {
+          // Rising orange-gold pixel flames
+          const count = bannerMode ? 3 : 5;
+          for (let i = 0; i < count; i++) {
+            const ph = (t * 1.9 + i * 0.21 + idx * 0.13) % 1;
+            const fx = cx + Math.round((i - (count - 1) * 0.5) * 6 + Math.sin(t * 7 + i) * 2);
+            const fy = cy - 12 - Math.round(ph * 26);
+            const fh = Math.max(2, Math.round((1 - ph) * 5));
+            const a = Math.sin(ph * Math.PI) * 0.92 * fade;
+            batcher.drawRect(fx - 1, fy - fh, 3, fh, 1.0, 0.44, 0.12, a, true);
+            batcher.drawRect(fx, fy - Math.max(1, fh - 1), 1, Math.max(1, fh - 1), 1.0, 0.88, 0.30, a, true);
+          }
+        } else if (entry.kind === 'freeze') {
+          // Icy cyan diamond frost shards (distinct 4-point diamond silhouette)
+          const count = bannerMode ? 2 : 4;
+          for (let i = 0; i < count; i++) {
+            const ang = t * 1.6 + (i * Math.PI * 2) / count;
+            const fx = cx + Math.round(Math.cos(ang) * 14);
+            const fy = cy - 24 + Math.round(Math.sin(ang) * 10);
+            const a = (0.68 + 0.32 * Math.sin(t * 5 + i)) * fade;
+            batcher.drawRect(fx - 2, fy, 5, 1, 0.42, 0.92, 1.0, a, true);
+            batcher.drawRect(fx, fy - 2, 1, 5, 0.42, 0.92, 1.0, a, true);
+            batcher.drawRect(fx - 1, fy - 1, 3, 3, 0.84, 0.98, 1.0, a * 0.85, true);
+          }
+        } else if (entry.kind === 'poison') {
+          // Rising emerald toxic bubbles
+          const count = bannerMode ? 3 : 5;
+          for (let i = 0; i < count; i++) {
+            const ph = (t * 1.15 + i * 0.24 + idx * 0.17) % 1;
+            const bx = cx + Math.round((i - (count - 1) * 0.5) * 6 + Math.sin(t * 3.8 + i * 1.6) * 2);
+            const by = cy - 10 - Math.round(ph * 28);
+            const a = Math.sin(ph * Math.PI) * 0.9 * fade;
+            batcher.drawRect(bx - 1, by - 1, 3, 3, 0.16, 0.84, 0.36, a, false);
+            batcher.drawRect(bx, by, 1, 1, 0.68, 1.0, 0.72, a, true);
+          }
+        } else if (entry.kind === 'stun') {
+          // Orbiting golden pixel stars above the enemy's head
+          const count = bannerMode ? 2 : 3;
+          const headY = cy - 48;
+          for (let i = 0; i < count; i++) {
+            const ang = t * 4.4 + (i * Math.PI * 2) / count;
+            const sxPos = cx + Math.round(Math.cos(ang) * 12);
+            const syPos = headY + Math.round(Math.sin(ang) * 4);
+            const a = (0.78 + 0.22 * Math.sin(t * 8 + i)) * fade;
+            batcher.drawRect(sxPos - 1, syPos, 3, 1, 1.0, 0.86, 0.24, a, true);
+            batcher.drawRect(sxPos, syPos - 1, 1, 3, 1.0, 0.96, 0.56, a, true);
+          }
+        } else if (entry.kind === 'bleed') {
+          // Falling crimson pixel droplets
+          const count = bannerMode ? 3 : 4;
+          for (let i = 0; i < count; i++) {
+            const ph = (t * 1.65 + i * 0.27 + idx * 0.11) % 1;
+            const dxPos = cx + Math.round((i - (count - 1) * 0.5) * 7);
+            const dyPos = cy - 32 + Math.round(ph * 26);
+            const a = (1 - ph * 0.7) * 0.92 * fade;
+            batcher.drawRect(dxPos, dyPos, 2, 3, 0.86, 0.12, 0.20, a, false);
+            batcher.drawRect(dxPos, dyPos, 1, 1, 1.0, 0.44, 0.48, a, true);
+          }
         }
       }
     }
