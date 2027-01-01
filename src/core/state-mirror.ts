@@ -1232,9 +1232,13 @@ function parsePlayerCombatActor(
   fromStaticCombatUnit = false,
 ): CombatActor {
   const d = pRec.combatDetails as Record<string, unknown> | undefined;
+  const c = isPlainRecord(pRec.character) ? pRec.character : undefined;
+  const ci = isPlainRecord(pRec.characterInfo) ? pRec.characterInfo : undefined;
   const name =
-    (typeof d?.name === 'string' && d.name.trim()) ||
-    (typeof pRec.name === 'string' && pRec.name.trim()) ||
+    nonEmptyStr(d?.name) ??
+    nonEmptyStr(pRec.name) ??
+    nonEmptyStr(c?.name) ??
+    nonEmptyStr(ci?.name) ??
     `Hero ${idx + 1}`;
   const maxHp = numPos(d?.maxHitpoints ?? pRec.maxHitpoints, 1000);
   const hp = numNonNeg(d?.currentHitpoints ?? pRec.currentHitpoints, maxHp);
@@ -1243,8 +1247,16 @@ function parsePlayerCombatActor(
   const extras = readActorFiberExtras(pRec);
   const castName = readActorCastName(pRec, extras);
   const weaponHint = (typeof pRec.weaponHrid === 'string' && pRec.weaponHrid) || castName || '';
-  const avatarHrid = nonEmptyStr(pRec.avatarHrid ?? d?.avatarHrid);
-  const avatarOutfitHrid = nonEmptyStr(pRec.avatarOutfitHrid ?? d?.avatarOutfitHrid);
+  const avatarHrid =
+    nonEmptyStr(pRec.avatarHrid) ??
+    nonEmptyStr(c?.avatarHrid) ??
+    nonEmptyStr(ci?.avatarHrid) ??
+    nonEmptyStr(d?.avatarHrid);
+  const avatarOutfitHrid =
+    nonEmptyStr(pRec.avatarOutfitHrid) ??
+    nonEmptyStr(c?.avatarOutfitHrid) ??
+    nonEmptyStr(ci?.avatarOutfitHrid) ??
+    nonEmptyStr(d?.avatarOutfitHrid);
   return {
     id: `ally_${idx}_${name}`,
     name,
@@ -2470,6 +2482,10 @@ export class MwiStateMirror {
   private localCycleStartMs = 0;
   private localCycleLastCount: number | null = null;
   private readonly stickyActorStyles = new Map<string, CombatStyle>();
+  private readonly stickyActorAvatars = new Map<
+    string,
+    { avatarHrid?: string; avatarOutfitHrid?: string }
+  >();
   private readonly prevDomSplatSigs = new Map<string, string>();
   private pendingDomSplats = new Map<string, DomCombatSplat[]>();
 
@@ -3480,7 +3496,31 @@ export class MwiStateMirror {
         : fiber?.allies?.length
           ? fiber.allies
           : labBattleAllies;
-    const resolvedAllies = mergeDomCastAndSplats(primaryAllies, domAllies);
+    const resolvedAllies = mergeDomCastAndSplats(primaryAllies, domAllies).map((ally) => {
+      const nameKey = ally.name.trim().toLowerCase();
+      if (!nameKey || /^hero\s+\d+$/.test(nameKey)) return ally;
+      const prev = this.stickyActorAvatars.get(nameKey);
+      const mergedAvatarHrid = ally.avatarHrid ?? prev?.avatarHrid;
+      const mergedOutfitHrid = ally.avatarOutfitHrid ?? prev?.avatarOutfitHrid;
+      if (mergedAvatarHrid || mergedOutfitHrid) {
+        if (!prev && this.stickyActorAvatars.size >= 32) {
+          const oldest = this.stickyActorAvatars.keys().next().value;
+          if (oldest !== undefined) this.stickyActorAvatars.delete(oldest);
+        }
+        this.stickyActorAvatars.set(nameKey, {
+          ...(mergedAvatarHrid ? { avatarHrid: mergedAvatarHrid } : {}),
+          ...(mergedOutfitHrid ? { avatarOutfitHrid: mergedOutfitHrid } : {}),
+        });
+      }
+      if (mergedAvatarHrid === ally.avatarHrid && mergedOutfitHrid === ally.avatarOutfitHrid) {
+        return ally;
+      }
+      return {
+        ...ally,
+        ...(mergedAvatarHrid ? { avatarHrid: mergedAvatarHrid } : {}),
+        ...(mergedOutfitHrid ? { avatarOutfitHrid: mergedOutfitHrid } : {}),
+      };
+    });
     const labBattleEnemies = liveLabHit?.data.battleMonsters ?? [];
     const resolvedEnemies = labBattleEnemies.length
       ? mergeDomCastAndSplats(labBattleEnemies, domEnemies)

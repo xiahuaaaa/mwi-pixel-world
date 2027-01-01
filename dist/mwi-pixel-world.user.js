@@ -2,7 +2,7 @@
 // @name         MWI · Bifrost
 // @name:zh-CN   MWI · Bifrost（彩虹桥 · 像素世界）
 // @namespace    https://milkywayidle.com/mwi-bifrost
-// @version      0.19.0
+// @version      0.19.1
 // @description  Hi-Bit WebGL2 live pixel world for Milky Way Idle — 1:1 real-time mirror of all 13 skills, combat, labyrinth & 8-layer paper-doll gear. Zero UI skinning, strictly read-only (0 ws.send).
 // @description:zh-CN 银河奶牛放置（Milky Way Idle）高精像素世界插件（MWI · Hugunn 姐妹套件）——WebGL2 原生渲染，1:1 实时同步全部 13 项技能、战斗、迷宫与 8 层纸娃娃装备，零侵入原生 UI，严格只读安全（0 ws.send）。
 // @author       adudu
@@ -2806,7 +2806,9 @@
   __name(numNonNeg, "numNonNeg");
   function parsePlayerCombatActor(pRec, idx, fromStaticCombatUnit = false) {
     const d = pRec.combatDetails;
-    const name = typeof d?.name === "string" && d.name.trim() || typeof pRec.name === "string" && pRec.name.trim() || `Hero ${idx + 1}`;
+    const c = isPlainRecord(pRec.character) ? pRec.character : void 0;
+    const ci = isPlainRecord(pRec.characterInfo) ? pRec.characterInfo : void 0;
+    const name = nonEmptyStr(d?.name) ?? nonEmptyStr(pRec.name) ?? nonEmptyStr(c?.name) ?? nonEmptyStr(ci?.name) ?? `Hero ${idx + 1}`;
     const maxHp = numPos(d?.maxHitpoints ?? pRec.maxHitpoints, 1e3);
     const hp = numNonNeg(d?.currentHitpoints ?? pRec.currentHitpoints, maxHp);
     const maxMp = numPos(d?.maxManapoints ?? pRec.maxManapoints, 300);
@@ -2814,8 +2816,8 @@
     const extras = readActorFiberExtras(pRec);
     const castName = readActorCastName(pRec, extras);
     const weaponHint = typeof pRec.weaponHrid === "string" && pRec.weaponHrid || castName || "";
-    const avatarHrid = nonEmptyStr(pRec.avatarHrid ?? d?.avatarHrid);
-    const avatarOutfitHrid = nonEmptyStr(pRec.avatarOutfitHrid ?? d?.avatarOutfitHrid);
+    const avatarHrid = nonEmptyStr(pRec.avatarHrid) ?? nonEmptyStr(c?.avatarHrid) ?? nonEmptyStr(ci?.avatarHrid) ?? nonEmptyStr(d?.avatarHrid);
+    const avatarOutfitHrid = nonEmptyStr(pRec.avatarOutfitHrid) ?? nonEmptyStr(c?.avatarOutfitHrid) ?? nonEmptyStr(ci?.avatarOutfitHrid) ?? nonEmptyStr(d?.avatarOutfitHrid);
     return {
       id: `ally_${idx}_${name}`,
       name,
@@ -3806,6 +3808,7 @@
     localCycleStartMs = 0;
     localCycleLastCount = null;
     stickyActorStyles = /* @__PURE__ */ new Map();
+    stickyActorAvatars = /* @__PURE__ */ new Map();
     prevDomSplatSigs = /* @__PURE__ */ new Map();
     pendingDomSplats = /* @__PURE__ */ new Map();
     handleVisibilityChange = /* @__PURE__ */ __name(() => {
@@ -4506,7 +4509,31 @@
       }, "mergeDomCastAndSplats");
       const labBattleAllies = liveLabHit?.data.battleAllies ?? [];
       const primaryAllies = isLabCombat && labBattleAllies.length > 0 ? labBattleAllies[0].fromStaticCombatUnit && fiber?.allies?.length && !fiber.allies[0].fromStaticCombatUnit ? fiber.allies : labBattleAllies : fiber?.allies?.length ? fiber.allies : labBattleAllies;
-      const resolvedAllies = mergeDomCastAndSplats(primaryAllies, domAllies);
+      const resolvedAllies = mergeDomCastAndSplats(primaryAllies, domAllies).map((ally) => {
+        const nameKey = ally.name.trim().toLowerCase();
+        if (!nameKey || /^hero\s+\d+$/.test(nameKey)) return ally;
+        const prev = this.stickyActorAvatars.get(nameKey);
+        const mergedAvatarHrid = ally.avatarHrid ?? prev?.avatarHrid;
+        const mergedOutfitHrid = ally.avatarOutfitHrid ?? prev?.avatarOutfitHrid;
+        if (mergedAvatarHrid || mergedOutfitHrid) {
+          if (!prev && this.stickyActorAvatars.size >= 32) {
+            const oldest = this.stickyActorAvatars.keys().next().value;
+            if (oldest !== void 0) this.stickyActorAvatars.delete(oldest);
+          }
+          this.stickyActorAvatars.set(nameKey, {
+            ...mergedAvatarHrid ? { avatarHrid: mergedAvatarHrid } : {},
+            ...mergedOutfitHrid ? { avatarOutfitHrid: mergedOutfitHrid } : {}
+          });
+        }
+        if (mergedAvatarHrid === ally.avatarHrid && mergedOutfitHrid === ally.avatarOutfitHrid) {
+          return ally;
+        }
+        return {
+          ...ally,
+          ...mergedAvatarHrid ? { avatarHrid: mergedAvatarHrid } : {},
+          ...mergedOutfitHrid ? { avatarOutfitHrid: mergedOutfitHrid } : {}
+        };
+      });
       const labBattleEnemies = liveLabHit?.data.battleMonsters ?? [];
       const resolvedEnemies = labBattleEnemies.length ? mergeDomCastAndSplats(labBattleEnemies, domEnemies) : mergeDomCastAndSplats(fiber?.enemies, domEnemies);
       this.pendingDomSplats = domSplats;
@@ -4777,7 +4804,7 @@
   }, "stripPrefix");
   var normalizeAvatarSlug = /* @__PURE__ */ __name((raw) => stripPrefix(raw, /^\/avatars\//i), "normalizeAvatarSlug");
   var normalizeOutfitSlug = /* @__PURE__ */ __name((raw) => stripPrefix(raw, /^\/avatar_outfits\//i), "normalizeOutfitSlug");
-  var buildAvatarCacheKey = /* @__PURE__ */ __name((avatarSlug, outfitSlug) => `avatar_v1:${avatarSlug}__${outfitSlug ?? ""}`, "buildAvatarCacheKey");
+  var buildAvatarCacheKey = /* @__PURE__ */ __name((avatarSlug, outfitSlug) => `avatar_v1:${avatarSlug ?? ""}__${outfitSlug ?? ""}`, "buildAvatarCacheKey");
   function discoverAvatarSpriteUrls(root = typeof document !== "undefined" ? document : null) {
     let avatarUrl = null;
     let outfitUrl = null;
@@ -4795,14 +4822,14 @@
   __name(discoverAvatarSpriteUrls, "discoverAvatarSpriteUrls");
   async function rasterizeCompositeAvatarToPixels(avatarSym, outfitSym) {
     const sz = 44;
-    const baseImg = await loadSvgSymbolImage(avatarSym, sz, sz);
-    if (!baseImg) return null;
+    const baseImg = avatarSym ? await loadSvgSymbolImage(avatarSym, sz, sz) : null;
     const outfitImg = outfitSym ? await loadSvgSymbolImage(outfitSym, sz, sz) : null;
+    if (!baseImg && !outfitImg) return null;
     const ctx = createWorkCanvas(AVATAR_CELL_W, AVATAR_CELL_H)?.getContext("2d");
     if (!ctx) return null;
     ctx.clearRect(0, 0, AVATAR_CELL_W, AVATAR_CELL_H);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(baseImg, 2, AVATAR_FOOT_ANCHOR_Y - sz, sz, sz);
+    if (baseImg) ctx.drawImage(baseImg, 2, AVATAR_FOOT_ANCHOR_Y - sz, sz, sz);
     if (outfitImg) ctx.drawImage(outfitImg, 2, AVATAR_FOOT_ANCHOR_Y - sz, sz, sz);
     return pixelizeRgbaBuffer(ctx.getImageData(0, 0, AVATAR_CELL_W, AVATAR_CELL_H).data, AVATAR_CELL_W, AVATAR_CELL_H);
   }
@@ -4859,12 +4886,14 @@
     }
     putCompositeAvatar(avatarHridOrSlug, outfitHridOrSlug, rgba) {
       const aSlug = normalizeAvatarSlug(avatarHridOrSlug);
-      return aSlug ? this.putCell(buildAvatarCacheKey(aSlug, normalizeOutfitSlug(outfitHridOrSlug)), rgba, DEFAULT_ITEM_PALETTE) : null;
+      const oSlug = normalizeOutfitSlug(outfitHridOrSlug);
+      if (!aSlug && !oSlug) return null;
+      return this.putCell(buildAvatarCacheKey(aSlug, oSlug), rgba, DEFAULT_ITEM_PALETTE);
     }
     requestAvatar(avatarHridOrSlug, outfitHridOrSlug) {
       const aSlug = normalizeAvatarSlug(avatarHridOrSlug);
-      if (!aSlug) return null;
       const oSlug = normalizeOutfitSlug(outfitHridOrSlug);
+      if (!aSlug && !oSlug) return null;
       const key = buildAvatarCacheKey(aSlug, oSlug);
       const existing = this.lru.get(key);
       if (existing) return existing;
@@ -4882,8 +4911,9 @@
           return;
         }
         await this.ensureSpriteSheetsLoaded();
-        const avatarSym = this.sheets[0].syms.get(aSlug);
-        const rgba = avatarSym ? await rasterizeCompositeAvatarToPixels(avatarSym, oSlug ? this.sheets[1].syms.get(oSlug) : null) : null;
+        const avatarSym = aSlug ? this.sheets[0].syms.get(aSlug) : null;
+        const outfitSym = oSlug ? this.sheets[1].syms.get(oSlug) : null;
+        const rgba = avatarSym || outfitSym ? await rasterizeCompositeAvatarToPixels(avatarSym, outfitSym) : null;
         if (!rgba) {
           this.failedKeys.add(key);
           return;
@@ -7103,7 +7133,7 @@ void main() {
   __name(resolvePalette, "resolvePalette");
   function renderPaperDollHero(batcher, opts) {
     const { equipment, itemAtlas, activeToolHrid } = opts;
-    const cosmeticSlot = opts.appearanceMode === "cosmetic" && opts.avatarAtlas && opts.avatarHrid ? opts.avatarAtlas.requestAvatar(opts.avatarHrid, opts.avatarOutfitHrid) : null;
+    const cosmeticSlot = opts.appearanceMode === "cosmetic" && opts.avatarAtlas && Boolean(opts.avatarHrid || opts.avatarOutfitHrid) ? opts.avatarAtlas.requestAvatar(opts.avatarHrid, opts.avatarOutfitHrid) : null;
     const useCosmetic = Boolean(cosmeticSlot && typeof batcher.drawAvatarSprite === "function");
     if (!useCosmetic && !hasPaperDollEquipment(equipment, activeToolHrid)) {
       return false;
@@ -9497,7 +9527,9 @@ void main() {
               const scaleY = ally.alive ? 1 : 0.72;
               const isAtk = ally.alive && atkT > 0;
               const prefix = getHeroSpritePrefixForStyle(ally.combatStyle);
-              const drewPaperDoll = (idx === 0 || options?.appearanceMode === "cosmetic" && Boolean(ally.avatarHrid)) && renderPaperDollHero(b, {
+              const allyAvatarHrid = idx === 0 ? ally.avatarHrid ?? state.avatarHrid : ally.avatarHrid;
+              const allyOutfitHrid = idx === 0 ? ally.avatarOutfitHrid ?? state.avatarOutfitHrid : ally.avatarOutfitHrid;
+              const drewPaperDoll = (idx === 0 || options?.appearanceMode === "cosmetic" && Boolean(allyAvatarHrid || allyOutfitHrid)) && renderPaperDollHero(b, {
                 x: px,
                 y: py,
                 elapsed: t,
@@ -9506,8 +9538,8 @@ void main() {
                 paperDollAtlas: options?.paperDollAtlas ?? null,
                 appearanceMode: options?.appearanceMode,
                 avatarAtlas: options?.avatarAtlas ?? null,
-                avatarHrid: idx === 0 ? ally.avatarHrid ?? state.avatarHrid : ally.avatarHrid,
-                avatarOutfitHrid: idx === 0 ? ally.avatarOutfitHrid ?? state.avatarOutfitHrid : ally.avatarOutfitHrid,
+                avatarHrid: allyAvatarHrid,
+                avatarOutfitHrid: allyOutfitHrid,
                 choreography: "strike_forge",
                 swingPhase: isAtk ? Math.min(1, atkT / 0.36) : 0,
                 isActing: isAtk,
@@ -13997,7 +14029,7 @@ void main() {
     });
     mirror.start();
     window.__MWI_PIXEL_WORLD__ = {
-      version: true ? "0.19.0" : "0.19.0",
+      version: true ? "0.19.1" : "0.19.1",
       openWorld: /* @__PURE__ */ __name(() => shell.openWorld(), "openWorld"),
       closeWorld: /* @__PURE__ */ __name(() => shell.close(), "closeWorld"),
       toggleWorld: /* @__PURE__ */ __name(() => shell.toggleWorld(), "toggleWorld"),
