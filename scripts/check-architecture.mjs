@@ -216,13 +216,13 @@ export function checkArchitecture() {
     }
   }
 
-  // 10e. v0.18.1 monsters-animated.webp (Batch 1B, 16 animated monsters / 128 frames) must stay compact (<= 320 KB)
+  // 10e. v0.19.0 monsters-animated.webp (Batch 2, 22 animated monsters / 176 frames) must stay compact (<= 420 KB)
   const monstersAnimWebpPath = resolve(rootDir, 'assets/atlases/monsters-animated.webp');
   if (existsSync(monstersAnimWebpPath)) {
     const monstersAnimBytes = statSync(monstersAnimWebpPath).size;
-    if (monstersAnimBytes > 320 * 1024) {
+    if (monstersAnimBytes > 420 * 1024) {
       errors.push(
-        `monsters-animated.webp size ${(monstersAnimBytes / 1024).toFixed(1)}KB exceeds 320KB v0.18.1 budget`,
+        `monsters-animated.webp size ${(monstersAnimBytes / 1024).toFixed(1)}KB exceeds 420KB v0.19.0 budget`,
       );
     }
   }
