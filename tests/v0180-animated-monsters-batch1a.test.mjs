@@ -20,7 +20,7 @@ import {
 import { SceneManager } from '../src/scenes/scene-manager.ts';
 import { createDefaultSceneRegistry } from '../src/scenes/scene-registry.ts';
 
-const EXPECTED_BATCH1A_SLUGS = [
+const EXPECTED_LABYRINTH_SLUGS = [
   'shadow_archer',
   'pyre_hunter',
   'frost_sniper',
@@ -28,10 +28,30 @@ const EXPECTED_BATCH1A_SLUGS = [
   'salamander',
   'dryad',
   'giant_scorpion',
+  'giant_mantis',
+  'cyclops',
+  'mimic',
+];
+
+const EXPECTED_DRAGON_SLUGS = [
   'evergreen_dragon',
+  'frostfire_dragon',
+  'sky_dragon',
+  'elder_dragon',
+];
+
+const EXPECTED_INFERNAL_SLUGS = [
   'infernal_warlock',
   'soul_hunter',
 ];
+
+const EXPECTED_BATCH1B_SLUGS = [
+  ...EXPECTED_LABYRINTH_SLUGS,
+  ...EXPECTED_DRAGON_SLUGS,
+  ...EXPECTED_INFERNAL_SLUGS,
+];
+
+const DRAGON_SLUG_SET = new Set(EXPECTED_DRAGON_SLUGS);
 
 function loadAnimatedManifest() {
   return JSON.parse(
@@ -39,28 +59,28 @@ function loadAnimatedManifest() {
   );
 }
 
-test('v0.18.0 Gate 1: monsters-animated.json & .webp integrity (10 monsters, 80 frames, valid animations tags, WebP <= 200 KB)', () => {
+test('v0.18.1 Gate 1: monsters-animated.json & .webp integrity (v2, 16 monsters, 128 frames, Labyrinth 10/10 + Dragons 4/4, WebP <= 320 KB)', () => {
   const jsonPath = resolve(process.cwd(), 'assets/atlases/monsters-animated.json');
   const webpPath = resolve(process.cwd(), 'assets/atlases/monsters-animated.webp');
   const manifest = JSON.parse(readFileSync(jsonPath, 'utf8'));
   const webpBytes = statSync(webpPath).size;
 
   assert.equal(manifest.id, 'monsters-animated');
-  assert.equal(manifest.version, 1);
+  assert.equal(manifest.version, 2);
   assert.equal(manifest.image, 'monsters-animated.webp');
-  assert.equal(manifest.monsterCount, 10);
-  assert.equal(manifest.frameCount, 80);
-  assert.equal(Object.keys(manifest.animations).length, 10);
-  assert.equal(Object.keys(manifest.frames).length, 80);
+  assert.equal(manifest.monsterCount, 16);
+  assert.equal(manifest.frameCount, 128);
+  assert.equal(Object.keys(manifest.animations).length, 16);
+  assert.equal(Object.keys(manifest.frames).length, 128);
   assert.ok(
-    webpBytes > 0 && webpBytes <= 200 * 1024,
-    `monsters-animated.webp (${(webpBytes / 1024).toFixed(1)} KB) must be <= 200 KB`,
+    webpBytes > 0 && webpBytes <= 320 * 1024,
+    `monsters-animated.webp (${(webpBytes / 1024).toFixed(1)} KB) must be <= 320 KB`,
   );
 
-  for (const slug of EXPECTED_BATCH1A_SLUGS) {
+  for (const slug of EXPECTED_BATCH1B_SLUGS) {
     const anim = manifest.animations[slug];
     assert.ok(anim, `Missing animations entry for ${slug}`);
-    assert.equal(anim.cellSize, slug === 'evergreen_dragon' ? 72 : 56);
+    assert.equal(anim.cellSize, DRAGON_SLUG_SET.has(slug) ? 72 : 56);
     assert.equal(anim.idle.length, 4);
     assert.equal(anim.attack.length, 4);
     assert.equal(anim.idleFps, 5.5);
@@ -84,12 +104,14 @@ test('v0.18.0 Gate 1: monsters-animated.json & .webp integrity (10 monsters, 80 
   }
 });
 
-test('v0.18.0 Gate 2: ATLAS_SCHEMA_VERSIONS["monsters-animated"] === 1, combat extraAtlasIds registration & SceneManager GPU eviction via gl.deleteTexture', () => {
+test('v0.18.1 Gate 2: ATLAS_SCHEMA_VERSIONS["monsters-animated"] === 2, combat extraAtlasIds registration & SceneManager GPU eviction via gl.deleteTexture', () => {
   const manifest = loadAnimatedManifest();
-  assert.equal(ATLAS_SCHEMA_VERSIONS['monsters-animated'], 1);
-  assert.ok(ATLAS_REQUIRED_FRAMES['monsters-animated']?.length >= 4);
+  assert.equal(ATLAS_SCHEMA_VERSIONS['monsters-animated'], 2);
+  assert.ok(ATLAS_REQUIRED_FRAMES['monsters-animated']?.length >= 6);
+  assert.ok(ATLAS_REQUIRED_FRAMES['monsters-animated']?.includes('mimic_idle_0'));
+  assert.ok(ATLAS_REQUIRED_FRAMES['monsters-animated']?.includes('elder_dragon_idle_0'));
   assert.equal(isManifestCompatible('monsters-animated', manifest), true);
-  assert.equal(isManifestCompatible('monsters-animated', { ...manifest, version: 0 }), false);
+  assert.equal(isManifestCompatible('monsters-animated', { ...manifest, version: 1 }), false);
 
   const registry = createDefaultSceneRegistry();
   const combatDesc = registry.get('combat');
@@ -299,7 +321,7 @@ test('v0.18.0 Gate 4: BossArenaScene 3-tier enemy rendering priority (monsters-a
       manifest: {
         frames: {
           green_dragon: { x: 0, y: 0, w: 32, h: 32, anchorX: 0.5, anchorY: 1 },
-          cyclops: { x: 32, y: 0, w: 32, h: 32, anchorX: 0.5, anchorY: 1 },
+          fly: { x: 32, y: 0, w: 32, h: 32, anchorX: 0.5, anchorY: 1 },
         },
       },
     },
@@ -363,12 +385,12 @@ test('v0.18.0 Gate 4: BossArenaScene 3-tier enemy rendering priority (monsters-a
   // Render a mixed 3-enemy encounter hitting ALL 3 tiers in one frame:
   // - enemy_0: evergreen_dragon -> Tier 1 (monsters-animated)
   // - enemy_1: crystal_golem -> Tier 2 (MonsterPixelAtlas)
-  // - enemy_2: cyclops -> Tier 3 (monsters.webp legacy fallback)
+  // - enemy_2: fly -> Tier 3 (monsters.webp legacy fallback)
   const mock = makeMockBatcher();
   scene.render(
     mock.batcher,
     fakePrimaryAtlas,
-    makeCombatState(['/monsters/evergreen_dragon', '/monsters/crystal_golem', '/monsters/cyclops']),
+    makeCombatState(['/monsters/evergreen_dragon', '/monsters/crystal_golem', '/monsters/fly']),
     fakeMonstersSecondary,
     fakeAnimatedExtras,
     { monsterAtlas },
@@ -393,10 +415,10 @@ test('v0.18.0 Gate 4: BossArenaScene 3-tier enemy rendering priority (monsters-a
   assert.equal(mock.monsterDraws.length, 1, 'crystal_golem must render via Tier 2 MonsterPixelAtlas');
   assert.match(mock.monsterDraws[0].slot.slug, /crystal_golem/);
 
-  // Tier 3 check: cyclops rendered via legacy monsters.webp
+  // Tier 3 check: fly rendered via legacy monsters.webp
   const legacyMonsterDraws = mock.spriteDraws.filter((d) => d.atlasId === 'monsters');
-  assert.equal(legacyMonsterDraws.length, 1, 'cyclops must fall back to Tier 3 monsters.webp');
-  assert.equal(legacyMonsterDraws[0].frame, 'cyclops');
+  assert.equal(legacyMonsterDraws.length, 1, 'fly must fall back to Tier 3 monsters.webp');
+  assert.equal(legacyMonsterDraws[0].frame, 'fly');
 
   // Atlas binding hygiene: returns to boss-arena after Y-sorted loop
   assert.equal(mock.boundAtlases[mock.boundAtlases.length - 1], 'boss-arena');
