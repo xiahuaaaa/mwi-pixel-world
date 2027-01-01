@@ -8,6 +8,7 @@
  * - Zero third-party dependencies (@require = 0).
  */
 
+import type { ActionNodeAtlasSlot, ActionNodePixelAtlas } from '../assets/action-node-pixel-atlas.ts';
 import type { AtlasFrame, AtlasManifest, LoadedAtlas } from '../assets/atlas-cache.ts';
 import {
   AVATAR_FOOT_ANCHOR_X,
@@ -160,7 +161,7 @@ export interface AvatarSpriteDrawOptions {
 }
 
 export interface MonsterSpriteDrawOptions {
-  readonly atlas: MonsterPixelAtlas;
+  readonly atlas: MonsterPixelAtlas | ActionNodePixelAtlas;
   readonly slot: MonsterAtlasSlot;
   readonly x: number;
   readonly y: number;
@@ -171,6 +172,11 @@ export interface MonsterSpriteDrawOptions {
   readonly g?: number;
   readonly b?: number;
   readonly a?: number;
+}
+
+export interface ActionNodeSpriteDrawOptions extends MonsterSpriteDrawOptions {
+  readonly atlas: ActionNodePixelAtlas;
+  readonly slot: ActionNodeAtlasSlot;
 }
 
 export interface PaperDollLayerDrawOptions {
@@ -967,6 +973,10 @@ export class WebGL2SpriteBatcher {
     }
     const surface = opts.atlas.getBackingCanvas();
     if (surface) this.drawSingleQuad2d(surface, slot.x, slot.y, slot.w, slot.h, dx, dy, dw, dh, ca, opts.flipX);
+  }
+
+  public drawActionNodeSprite(opts: ActionNodeSpriteDrawOptions): void {
+    this.drawMonsterSprite(opts);
   }
 
   public flushAlpha(): void {

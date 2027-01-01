@@ -503,6 +503,16 @@ export class DynamicCellAtlasBase {
     return this.gpuTexture;
   }
 
+  public evictGpu(gl: GpuTextureDeletable | null): boolean {
+    if (!this.gpuTexture) return false;
+    gl?.deleteTexture(this.gpuTexture);
+    this.gpuTexture = null;
+    this.gpuGl = null;
+    this.deletedTextureCount += 1;
+    for (const k of this.pixelsByKey.keys()) this.dirtyUploadKeys.add(k);
+    return true;
+  }
+
   public dispose(gl: GpuTextureDeletable | null): void {
     if (this.gpuTexture) {
       gl?.deleteTexture(this.gpuTexture);

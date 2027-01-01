@@ -12,6 +12,11 @@
  * - Tracks rolling JS frame time (targeting < 2ms) & rAF tick counters for diagnostics.
  */
 
+import {
+  ActionNodePixelAtlas,
+  isGatheringZone,
+  type ActionNodePixelAtlasDiagnostics,
+} from '../assets/action-node-pixel-atlas.ts';
 import { AtlasCache, type AtlasCacheDiagnostics, type LoadedAtlas } from '../assets/atlas-cache.ts';
 import { AvatarPixelAtlas, type AvatarPixelAtlasDiagnostics } from '../assets/avatar-pixel-atlas.ts';
 import { ItemPixelAtlas, type ItemPixelAtlasDiagnostics } from '../assets/item-pixel-atlas.ts';
@@ -57,6 +62,7 @@ export interface EngineDiagnostics {
   readonly itemAtlas: ItemPixelAtlasDiagnostics;
   readonly avatarAtlas: AvatarPixelAtlasDiagnostics;
   readonly monsterAtlas: MonsterPixelAtlasDiagnostics;
+  readonly actionNodeAtlas: ActionNodePixelAtlasDiagnostics;
   readonly appearanceMode: AppearanceMode;
 }
 
@@ -65,6 +71,7 @@ export class SceneManager implements PixelWorldEngine {
   private readonly itemAtlas = new ItemPixelAtlas();
   private readonly avatarAtlas = new AvatarPixelAtlas();
   private readonly monsterAtlas = new MonsterPixelAtlas();
+  private readonly actionNodeAtlas = new ActionNodePixelAtlas();
   private readonly batcher = new WebGL2SpriteBatcher();
   private readonly registry: Map<IslandZone, SceneDescriptor>;
   private readonly instances = new Map<IslandZone, SceneInstance>();
@@ -158,6 +165,10 @@ export class SceneManager implements PixelWorldEngine {
     return this.monsterAtlas;
   }
 
+  public getActionNodePixelAtlas(): ActionNodePixelAtlas {
+    return this.actionNodeAtlas;
+  }
+
   public getAppearanceMode(): AppearanceMode {
     return this.appearanceMode;
   }
@@ -243,6 +254,7 @@ export class SceneManager implements PixelWorldEngine {
       itemAtlas: this.itemAtlas.getDiagnostics(),
       avatarAtlas: this.avatarAtlas.getDiagnostics(),
       monsterAtlas: this.monsterAtlas.getDiagnostics(),
+      actionNodeAtlas: this.actionNodeAtlas.getDiagnostics(),
       appearanceMode: this.appearanceMode,
     });
   }
@@ -365,6 +377,11 @@ export class SceneManager implements PixelWorldEngine {
       this.monsterAtlas.evictGpu(gl);
     } else {
       void this.monsterAtlas.ensureSpriteSheetLoaded();
+    }
+    if (!isGatheringZone(targetZone)) {
+      this.actionNodeAtlas.evictGpu(gl);
+    } else {
+      void this.actionNodeAtlas.ensureSpriteSheetLoaded();
     }
     if (!atlasMatches) {
       this.activeAtlas = null;
@@ -584,6 +601,7 @@ export class SceneManager implements PixelWorldEngine {
     this.itemAtlas.dispose(gl);
     this.avatarAtlas.dispose(gl);
     this.monsterAtlas.dispose(gl);
+    this.actionNodeAtlas.dispose(gl);
     this.atlasCache.disposeAll(gl);
     this.batcher.destroy();
     this.canvas = null;
@@ -670,6 +688,7 @@ export class SceneManager implements PixelWorldEngine {
         itemAtlas: this.itemAtlas,
         avatarAtlas: this.avatarAtlas,
         monsterAtlas: this.monsterAtlas,
+        actionNodeAtlas: this.actionNodeAtlas,
         appearanceMode: this.appearanceMode,
         paperDollAtlas: this.paperDollAtlas
           ? { atlas: this.paperDollAtlas, texture: this.paperDollTexture }
