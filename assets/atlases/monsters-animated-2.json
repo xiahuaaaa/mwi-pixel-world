@@ -1,0 +1,501 @@
+{
+  "id": "monsters-animated-2",
+  "version": 1,
+  "image": "monsters-animated-2.webp",
+  "width": 1024,
+  "height": 512,
+  "logicalWidth": 480,
+  "logicalHeight": 270,
+  "monsterCount": 6,
+  "frameCount": 48,
+  "animations": {
+    "chronofrost_sorcerer": {
+      "cellSize": 72,
+      "idle": [
+        "chronofrost_sorcerer_idle_0",
+        "chronofrost_sorcerer_idle_1",
+        "chronofrost_sorcerer_idle_2",
+        "chronofrost_sorcerer_idle_3"
+      ],
+      "attack": [
+        "chronofrost_sorcerer_attack_0",
+        "chronofrost_sorcerer_attack_1",
+        "chronofrost_sorcerer_attack_2",
+        "chronofrost_sorcerer_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "captain_fishhook": {
+      "cellSize": 72,
+      "idle": [
+        "captain_fishhook_idle_0",
+        "captain_fishhook_idle_1",
+        "captain_fishhook_idle_2",
+        "captain_fishhook_idle_3"
+      ],
+      "attack": [
+        "captain_fishhook_attack_0",
+        "captain_fishhook_attack_1",
+        "captain_fishhook_attack_2",
+        "captain_fishhook_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "enchanted_king": {
+      "cellSize": 72,
+      "idle": [
+        "enchanted_king_idle_0",
+        "enchanted_king_idle_1",
+        "enchanted_king_idle_2",
+        "enchanted_king_idle_3"
+      ],
+      "attack": [
+        "enchanted_king_attack_0",
+        "enchanted_king_attack_1",
+        "enchanted_king_attack_2",
+        "enchanted_king_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "enchanted_queen": {
+      "cellSize": 72,
+      "idle": [
+        "enchanted_queen_idle_0",
+        "enchanted_queen_idle_1",
+        "enchanted_queen_idle_2",
+        "enchanted_queen_idle_3"
+      ],
+      "attack": [
+        "enchanted_queen_attack_0",
+        "enchanted_queen_attack_1",
+        "enchanted_queen_attack_2",
+        "enchanted_queen_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "the_watcher": {
+      "cellSize": 72,
+      "idle": [
+        "the_watcher_idle_0",
+        "the_watcher_idle_1",
+        "the_watcher_idle_2",
+        "the_watcher_idle_3"
+      ],
+      "attack": [
+        "the_watcher_attack_0",
+        "the_watcher_attack_1",
+        "the_watcher_attack_2",
+        "the_watcher_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "gobo_chieftain": {
+      "cellSize": 72,
+      "idle": [
+        "gobo_chieftain_idle_0",
+        "gobo_chieftain_idle_1",
+        "gobo_chieftain_idle_2",
+        "gobo_chieftain_idle_3"
+      ],
+      "attack": [
+        "gobo_chieftain_attack_0",
+        "gobo_chieftain_attack_1",
+        "gobo_chieftain_attack_2",
+        "gobo_chieftain_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    }
+  },
+  "frames": {
+    "chronofrost_sorcerer_idle_0": {
+      "x": 4,
+      "y": 4,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "chronofrost_sorcerer_idle_1": {
+      "x": 78,
+      "y": 4,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "chronofrost_sorcerer_idle_2": {
+      "x": 152,
+      "y": 4,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "chronofrost_sorcerer_idle_3": {
+      "x": 226,
+      "y": 4,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "chronofrost_sorcerer_attack_0": {
+      "x": 300,
+      "y": 4,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "chronofrost_sorcerer_attack_1": {
+      "x": 374,
+      "y": 4,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "chronofrost_sorcerer_attack_2": {
+      "x": 448,
+      "y": 4,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "chronofrost_sorcerer_attack_3": {
+      "x": 522,
+      "y": 4,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "captain_fishhook_idle_0": {
+      "x": 4,
+      "y": 78,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "captain_fishhook_idle_1": {
+      "x": 78,
+      "y": 78,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "captain_fishhook_idle_2": {
+      "x": 152,
+      "y": 78,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "captain_fishhook_idle_3": {
+      "x": 226,
+      "y": 78,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "captain_fishhook_attack_0": {
+      "x": 300,
+      "y": 78,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "captain_fishhook_attack_1": {
+      "x": 374,
+      "y": 78,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "captain_fishhook_attack_2": {
+      "x": 448,
+      "y": 78,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "captain_fishhook_attack_3": {
+      "x": 522,
+      "y": 78,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "enchanted_king_idle_0": {
+      "x": 4,
+      "y": 152,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "enchanted_king_idle_1": {
+      "x": 78,
+      "y": 152,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "enchanted_king_idle_2": {
+      "x": 152,
+      "y": 152,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "enchanted_king_idle_3": {
+      "x": 226,
+      "y": 152,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "enchanted_king_attack_0": {
+      "x": 300,
+      "y": 152,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "enchanted_king_attack_1": {
+      "x": 374,
+      "y": 152,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "enchanted_king_attack_2": {
+      "x": 448,
+      "y": 152,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "enchanted_king_attack_3": {
+      "x": 522,
+      "y": 152,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "enchanted_queen_idle_0": {
+      "x": 4,
+      "y": 226,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "enchanted_queen_idle_1": {
+      "x": 78,
+      "y": 226,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "enchanted_queen_idle_2": {
+      "x": 152,
+      "y": 226,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "enchanted_queen_idle_3": {
+      "x": 226,
+      "y": 226,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "enchanted_queen_attack_0": {
+      "x": 300,
+      "y": 226,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "enchanted_queen_attack_1": {
+      "x": 374,
+      "y": 226,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "enchanted_queen_attack_2": {
+      "x": 448,
+      "y": 226,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "enchanted_queen_attack_3": {
+      "x": 522,
+      "y": 226,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "the_watcher_idle_0": {
+      "x": 4,
+      "y": 300,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "the_watcher_idle_1": {
+      "x": 78,
+      "y": 300,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "the_watcher_idle_2": {
+      "x": 152,
+      "y": 300,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "the_watcher_idle_3": {
+      "x": 226,
+      "y": 300,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "the_watcher_attack_0": {
+      "x": 300,
+      "y": 300,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "the_watcher_attack_1": {
+      "x": 374,
+      "y": 300,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "the_watcher_attack_2": {
+      "x": 448,
+      "y": 300,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "the_watcher_attack_3": {
+      "x": 522,
+      "y": 300,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "gobo_chieftain_idle_0": {
+      "x": 4,
+      "y": 374,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "gobo_chieftain_idle_1": {
+      "x": 78,
+      "y": 374,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "gobo_chieftain_idle_2": {
+      "x": 152,
+      "y": 374,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "gobo_chieftain_idle_3": {
+      "x": 226,
+      "y": 374,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "gobo_chieftain_attack_0": {
+      "x": 300,
+      "y": 374,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "gobo_chieftain_attack_1": {
+      "x": 374,
+      "y": 374,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "gobo_chieftain_attack_2": {
+      "x": 448,
+      "y": 374,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "gobo_chieftain_attack_3": {
+      "x": 522,
+      "y": 374,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    }
+  }
+}
