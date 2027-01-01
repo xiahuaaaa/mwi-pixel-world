@@ -2,7 +2,7 @@
 // @name         MWI · Bifrost
 // @name:zh-CN   MWI · Bifrost（彩虹桥 · 像素世界）
 // @namespace    https://milkywayidle.com/mwi-bifrost
-// @version      0.16.3
+// @version      0.17.0
 // @description  Hi-Bit WebGL2 live pixel world for Milky Way Idle — 1:1 real-time mirror of all 13 skills, combat, labyrinth & 8-layer paper-doll gear. Zero UI skinning, strictly read-only (0 ws.send).
 // @description:zh-CN 银河奶牛放置（Milky Way Idle）高精像素世界插件（MWI · Hugunn 姐妹套件）——WebGL2 原生渲染，1:1 实时同步全部 13 项技能、战斗、迷宫与 8 层纸娃娃装备，零侵入原生 UI，严格只读安全（0 ws.send）。
 // @author       adudu
@@ -4884,6 +4884,413 @@
     }
   };
 
+  // src/assets/monster-pixel-atlas.ts
+  var MONSTER_CELL_SIZE = 64;
+  var MONSTER_ATLAS_SIZE = 512;
+  var MONSTER_ATLAS_COLS = Math.floor(MONSTER_ATLAS_SIZE / MONSTER_CELL_SIZE);
+  var MONSTER_ATLAS_ROWS = Math.floor(MONSTER_ATLAS_SIZE / MONSTER_CELL_SIZE);
+  var MONSTER_ATLAS_CAPACITY = MONSTER_ATLAS_COLS * MONSTER_ATLAS_ROWS;
+  var MONSTER_FOOT_ANCHOR_X = 32;
+  var MONSTER_FOOT_ANCHOR_Y = 61;
+  var MONSTER_NORMAL_DRAW_SIZE = 44;
+  var MONSTER_BOSS_DRAW_SIZE = 60;
+  var MONSTER_ALPHA_CUTOFF = 105;
+  var MONSTER_QUANT_STEP = 16;
+  var BOSS_MONSTER_SLUGS = /* @__PURE__ */ new Set([
+    // Dragon Planet & Dragons
+    "evergreen_dragon",
+    "frostfire_dragon",
+    "sky_dragon",
+    "elder_dragon",
+    "red_dragon",
+    "blue_dragon",
+    "green_dragon",
+    "black_dragon",
+    "ancient_dragon",
+    // Dungeon & Zone Bosses
+    "the_kraken",
+    "demonic_overlord",
+    "luna_empress",
+    "crystal_colossus",
+    "dusk_revenant",
+    "chronofrost_sorcerer",
+    "gobo_chieftain",
+    "pirate_captain",
+    "ocular_overlord",
+    "ursa_major",
+    "leviathan",
+    "ancient_treant",
+    "swamp_giant",
+    "archmage",
+    "marine_huntress",
+    "sinister_ringmaster",
+    "chimerical_beast",
+    "vampire_lord",
+    "balrog",
+    "infernal_warlock",
+    "ringmaster",
+    "enchanted_queen",
+    "celestial_sovereign",
+    "solar_archon",
+    "abyssal_knight",
+    "the_watcher",
+    "manticore",
+    "griffin"
+  ]);
+  function normalizeMonsterSlug(raw) {
+    if (!raw || typeof raw !== "string") return null;
+    const stripped = raw.trim().replace(/^\/monsters\//i, "").trim();
+    const tail = stripped.includes("/") ? stripped.split("/").filter(Boolean).pop() ?? stripped : stripped;
+    const normalized = tail.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+    return normalized || null;
+  }
+  __name(normalizeMonsterSlug, "normalizeMonsterSlug");
+  function isBossMonsterSlug(slug) {
+    const norm = normalizeMonsterSlug(slug);
+    if (!norm) return false;
+    return BOSS_MONSTER_SLUGS.has(norm) || norm.endsWith("_dragon");
+  }
+  __name(isBossMonsterSlug, "isBossMonsterSlug");
+  function getMonsterTier(slug) {
+    return isBossMonsterSlug(slug) ? "boss" : "normal";
+  }
+  __name(getMonsterTier, "getMonsterTier");
+  function buildMonsterCacheKey(slug, tier = getMonsterTier(slug)) {
+    return `monster_v1:${slug}:${tier}`;
+  }
+  __name(buildMonsterCacheKey, "buildMonsterCacheKey");
+  function discoverMonstersSpriteUrl(root = typeof document !== "undefined" ? document : null, perf = typeof performance !== "undefined" ? performance : null) {
+    if (root && typeof root.querySelectorAll === "function") {
+      for (const el of root.querySelectorAll("svg use")) {
+        const href = getSvgUseHref(el);
+        if (!href || !href.includes("combat_monsters_sprite")) continue;
+        const base = href.split("#")[0]?.trim();
+        if (base) return base;
+      }
+    }
+    if (perf && typeof perf.getEntriesByType === "function") {
+      try {
+        const entries = perf.getEntriesByType("resource");
+        for (const entry of entries) {
+          const name = typeof entry?.name === "string" ? entry.name.trim() : "";
+          if (!name || !name.includes("combat_monsters_sprite") || !name.includes(".svg")) continue;
+          const base = name.split("#")[0]?.trim();
+          if (base) return base;
+        }
+      } catch {
+      }
+    }
+    return null;
+  }
+  __name(discoverMonstersSpriteUrl, "discoverMonstersSpriteUrl");
+  function extractMonsterSvgSymbols(svgText) {
+    const map = /* @__PURE__ */ new Map();
+    if (!svgText || typeof svgText !== "string") return map;
+    const re = /<symbol\b([^>]*)>([\s\S]*?)<\/symbol>/gi;
+    let match;
+    while ((match = re.exec(svgText)) !== null) {
+      const attrs = match[1] ?? "";
+      const innerHTML = match[2] ?? "";
+      const idMatch = attrs.match(/\bid\s*=\s*["']([^"']+)["']/i);
+      if (!idMatch?.[1]) continue;
+      const id = idMatch[1].trim();
+      if (!id) continue;
+      const vbMatch = attrs.match(/\bviewBox\s*=\s*["']([^"']+)["']/i);
+      const viewBox = vbMatch?.[1]?.trim() || "0 0 100 100";
+      const fillMatch = attrs.match(/\bfill\s*=\s*["']([^"']+)["']/i);
+      const fill = fillMatch?.[1]?.trim() || null;
+      map.set(id, { id, viewBox, innerHTML, fill });
+    }
+    return map;
+  }
+  __name(extractMonsterSvgSymbols, "extractMonsterSvgSymbols");
+  function buildStandaloneMonsterSvg(symbol, width, height) {
+    const fillAttr = symbol.fill ? ` fill="${symbol.fill.replace(/"/g, "&quot;")}"` : "";
+    return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${symbol.viewBox}" width="${width}" height="${height}"${fillAttr}>${symbol.innerHTML}</svg>`;
+  }
+  __name(buildStandaloneMonsterSvg, "buildStandaloneMonsterSvg");
+  async function fetchMonsterSvgSymbols(url) {
+    if (!url || typeof fetch !== "function") return null;
+    try {
+      const resp = await fetch(url, { credentials: "same-origin" });
+      return resp.ok ? extractMonsterSvgSymbols(await resp.text()) : null;
+    } catch {
+      return null;
+    }
+  }
+  __name(fetchMonsterSvgSymbols, "fetchMonsterSvgSymbols");
+  async function loadMonsterSvgImage(symbol, width, height) {
+    if (typeof Blob === "undefined" || typeof URL === "undefined" || typeof URL.createObjectURL !== "function") {
+      return null;
+    }
+    const svgDoc = buildStandaloneMonsterSvg(symbol, width, height);
+    const blob = new Blob([svgDoc], { type: "image/svg+xml;charset=utf-8" });
+    const blobUrl = URL.createObjectURL(blob);
+    try {
+      if (typeof Image !== "undefined") {
+        return await new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = (err) => reject(err);
+          img.src = blobUrl;
+        });
+      }
+      if (typeof createImageBitmap === "function") {
+        return await createImageBitmap(blob);
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      URL.revokeObjectURL(blobUrl);
+    }
+  }
+  __name(loadMonsterSvgImage, "loadMonsterSvgImage");
+  function bakeMonsterRgbaToHiBit(src, width = MONSTER_CELL_SIZE, height = MONSTER_CELL_SIZE, footAnchorX = MONSTER_FOOT_ANCHOR_X, footAnchorY = MONSTER_FOOT_ANCHOR_Y) {
+    const totalPx = width * height;
+    const stage = new Uint8ClampedArray(totalPx * 4);
+    const opaque = new Uint8Array(totalPx);
+    for (let p = 0; p < totalPx; p++) {
+      const i = p * 4;
+      const a = src[i + 3] ?? 0;
+      if (a < MONSTER_ALPHA_CUTOFF) continue;
+      opaque[p] = 1;
+      stage[i] = Math.max(0, Math.min(255, Math.round(src[i] / MONSTER_QUANT_STEP) * MONSTER_QUANT_STEP));
+      stage[i + 1] = Math.max(0, Math.min(255, Math.round(src[i + 1] / MONSTER_QUANT_STEP) * MONSTER_QUANT_STEP));
+      stage[i + 2] = Math.max(0, Math.min(255, Math.round(src[i + 2] / MONSTER_QUANT_STEP) * MONSTER_QUANT_STEP));
+      stage[i + 3] = 255;
+    }
+    let minX = width;
+    let maxX = -1;
+    let minY = height;
+    let maxY = -1;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const p = y * width + x;
+        if (opaque[p] === 1) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+          continue;
+        }
+        let nCount = 0;
+        let sumR = 0;
+        let sumG = 0;
+        let sumB = 0;
+        if (x > 0 && opaque[p - 1] === 1) {
+          const ni = (p - 1) * 4;
+          sumR += stage[ni];
+          sumG += stage[ni + 1];
+          sumB += stage[ni + 2];
+          nCount += 1;
+        }
+        if (x + 1 < width && opaque[p + 1] === 1) {
+          const ni = (p + 1) * 4;
+          sumR += stage[ni];
+          sumG += stage[ni + 1];
+          sumB += stage[ni + 2];
+          nCount += 1;
+        }
+        if (y > 0 && opaque[p - width] === 1) {
+          const ni = (p - width) * 4;
+          sumR += stage[ni];
+          sumG += stage[ni + 1];
+          sumB += stage[ni + 2];
+          nCount += 1;
+        }
+        if (y + 1 < height && opaque[p + width] === 1) {
+          const ni = (p + width) * 4;
+          sumR += stage[ni];
+          sumG += stage[ni + 1];
+          sumB += stage[ni + 2];
+          nCount += 1;
+        }
+        if (nCount > 0) {
+          const i = p * 4;
+          stage[i] = Math.max(12, Math.min(255, Math.round(sumR / nCount * 0.28)));
+          stage[i + 1] = Math.max(10, Math.min(255, Math.round(sumG / nCount * 0.24)));
+          stage[i + 2] = Math.max(22, Math.min(255, Math.round(sumB / nCount * 0.36)));
+          stage[i + 3] = 255;
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxY < 0 || maxX < 0) {
+      return stage;
+    }
+    const targetY = Math.max(0, Math.min(height - 1, footAnchorY));
+    let dy = targetY - maxY;
+    if (minY + dy < 0) dy = -minY;
+    if (maxY + dy >= height) dy = height - 1 - maxY;
+    const centerX = (minX + maxX) / 2;
+    let dx = Math.round(footAnchorX - centerX);
+    if (minX + dx < 0) dx = -minX;
+    if (maxX + dx >= width) dx = width - 1 - maxX;
+    if (dx === 0 && dy === 0) {
+      return stage;
+    }
+    const out = new Uint8ClampedArray(totalPx * 4);
+    for (let y = minY; y <= maxY; y++) {
+      const ny = y + dy;
+      if (ny < 0 || ny >= height) continue;
+      for (let x = minX; x <= maxX; x++) {
+        const nx = x + dx;
+        if (nx < 0 || nx >= width) continue;
+        const srcIdx = (y * width + x) * 4;
+        if (stage[srcIdx + 3] === 0) continue;
+        const dstIdx = (ny * width + nx) * 4;
+        out[dstIdx] = stage[srcIdx];
+        out[dstIdx + 1] = stage[srcIdx + 1];
+        out[dstIdx + 2] = stage[srcIdx + 2];
+        out[dstIdx + 3] = stage[srcIdx + 3];
+      }
+    }
+    return out;
+  }
+  __name(bakeMonsterRgbaToHiBit, "bakeMonsterRgbaToHiBit");
+  async function rasterizeMonsterSymbolToPixels(symbol, drawSize = MONSTER_NORMAL_DRAW_SIZE) {
+    const clampedSize = Math.max(16, Math.min(MONSTER_CELL_SIZE - 4, Math.round(drawSize)));
+    const img = await loadMonsterSvgImage(symbol, clampedSize, clampedSize);
+    if (!img) return null;
+    try {
+      const canvas = createWorkCanvas(MONSTER_CELL_SIZE, MONSTER_CELL_SIZE);
+      if (!canvas) return null;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      ctx.clearRect(0, 0, MONSTER_CELL_SIZE, MONSTER_CELL_SIZE);
+      ctx.imageSmoothingEnabled = true;
+      if ("imageSmoothingQuality" in ctx) {
+        ctx.imageSmoothingQuality = "high";
+      }
+      const ox = Math.floor((MONSTER_CELL_SIZE - clampedSize) / 2);
+      const oy = Math.floor((MONSTER_CELL_SIZE - clampedSize) / 2);
+      ctx.drawImage(img, ox, oy, clampedSize, clampedSize);
+      const imgData = ctx.getImageData(0, 0, MONSTER_CELL_SIZE, MONSTER_CELL_SIZE);
+      return bakeMonsterRgbaToHiBit(imgData.data, MONSTER_CELL_SIZE, MONSTER_CELL_SIZE);
+    } catch {
+      return null;
+    }
+  }
+  __name(rasterizeMonsterSymbolToPixels, "rasterizeMonsterSymbolToPixels");
+  var MonsterPixelAtlas = class extends DynamicCellAtlasBase {
+    static {
+      __name(this, "MonsterPixelAtlas");
+    }
+    spriteUrl = null;
+    symbols = /* @__PURE__ */ new Map();
+    spriteFetchPromise = null;
+    constructor() {
+      super(MONSTER_ATLAS_SIZE, MONSTER_CELL_SIZE, MONSTER_CELL_SIZE);
+    }
+    getDiagnostics() {
+      return Object.freeze({
+        spriteUrl: this.spriteUrl,
+        symbolCount: this.symbols.size,
+        cachedSlots: this.lru.size,
+        capacity: this.lru.capacity,
+        evictions: this.lru.getEvictionCount(),
+        deletedTextureCount: this.deletedTextureCount,
+        hasGpuTexture: this.gpuTexture !== null
+      });
+    }
+    hasSymbol(slug) {
+      const norm = normalizeMonsterSlug(slug);
+      return norm ? this.symbols.has(norm) : false;
+    }
+    ensureSpriteSheetLoaded(explicitUrl) {
+      if (this.symbols.size > 0) return Promise.resolve();
+      if (this.spriteFetchPromise) return this.spriteFetchPromise;
+      const url = explicitUrl ?? this.spriteUrl ?? discoverMonstersSpriteUrl();
+      if (!url) return Promise.resolve();
+      this.spriteUrl = url;
+      this.spriteFetchPromise = fetchMonsterSvgSymbols(url).then((parsed) => {
+        if (parsed && parsed.size > 0) {
+          this.symbols = parsed;
+          this.failedKeys.clear();
+        } else {
+          this.spriteFetchPromise = null;
+        }
+      });
+      return this.spriteFetchPromise;
+    }
+    putMonsterPixels(slugOrHrid, rgba, tier) {
+      const slug = normalizeMonsterSlug(slugOrHrid);
+      if (!slug) return null;
+      const resolvedTier = tier ?? getMonsterTier(slug);
+      const key = buildMonsterCacheKey(slug, resolvedTier);
+      return this.putCell(key, rgba, DEFAULT_ITEM_PALETTE);
+    }
+    requestOrGet(gl, slugOrHrid) {
+      const slug = normalizeMonsterSlug(slugOrHrid);
+      if (!slug) return null;
+      const tier = getMonsterTier(slug);
+      const key = buildMonsterCacheKey(slug, tier);
+      const existing = this.lru.get(key);
+      if (existing) {
+        if (gl && (!this.gpuTexture || this.dirtyUploadKeys.size > 0)) {
+          this.syncWebGLTexture(gl);
+        }
+        return existing;
+      }
+      if (!this.pendingKeys.has(key) && !this.failedKeys.has(key)) {
+        this.pendingKeys.add(key);
+        void this.hydrateOrBake(key, slug, tier);
+      }
+      return null;
+    }
+    /**
+     * Explicitly releases the GPU texture (`gl.deleteTexture`) when leaving combat
+     * while keeping CPU-side baked cells ready for fast re-upload on re-entry.
+     */
+    evictGpu(gl) {
+      if (!this.gpuTexture) return false;
+      gl?.deleteTexture(this.gpuTexture);
+      this.gpuTexture = null;
+      this.gpuGl = null;
+      this.deletedTextureCount += 1;
+      for (const k of this.pixelsByKey.keys()) {
+        this.dirtyUploadKeys.add(k);
+      }
+      return true;
+    }
+    async hydrateOrBake(key, slug, tier) {
+      try {
+        const cached = await readItemPixelIdb(key);
+        if (cached?.rgba && cached.rgba.length === MONSTER_CELL_SIZE * MONSTER_CELL_SIZE * 4) {
+          this.putMonsterPixels(
+            slug,
+            new Uint8ClampedArray(cached.rgba.buffer, cached.rgba.byteOffset, cached.rgba.byteLength),
+            tier
+          );
+          return;
+        }
+        await this.ensureSpriteSheetLoaded();
+        if (this.symbols.size === 0) {
+          return;
+        }
+        const sym = this.symbols.get(slug);
+        const drawSize = tier === "boss" ? MONSTER_BOSS_DRAW_SIZE : MONSTER_NORMAL_DRAW_SIZE;
+        const rgba = sym ? await rasterizeMonsterSymbolToPixels(sym, drawSize) : null;
+        if (!rgba) {
+          this.failedKeys.add(key);
+          return;
+        }
+        this.putMonsterPixels(slug, rgba, tier);
+        void writeItemPixelIdb({
+          slug: key,
+          rgba: new Uint8Array(rgba.buffer, rgba.byteOffset, rgba.byteLength),
+          cachedAt: Date.now()
+        });
+      } finally {
+        this.pendingKeys.delete(key);
+      }
+    }
+  };
+
   // src/render/webgl2-batcher.ts
   var LOGICAL_WIDTH = 480;
   var LOGICAL_HEIGHT = 270;
@@ -5381,11 +5788,11 @@ void main() {
         additive
       });
     }
-    drawSingleQuadGl(tex, dx, dy, dw, dh, u0, v0, u1, v1, fl, al, ramp) {
+    drawSingleQuadGl(tex, dx, dy, dw, dh, u0, v0, u1, v1, r, al, ramp, g = r, b = r) {
       const gl = this.gl;
       const prog = ramp ? this.rampProg : this.spriteProg;
       if (!gl || !this.spriteVao || !this.instanceVbo || !prog) return;
-      this.singleInstanceData.set([dx, dy, dw, dh, u0, v0, u1, v1, fl, fl, fl, al]);
+      this.singleInstanceData.set([dx, dy, dw, dh, u0, v0, u1, v1, r, g, b, al]);
       gl.useProgram(prog);
       gl.bindVertexArray(this.spriteVao);
       gl.enable(gl.BLEND);
@@ -5506,6 +5913,42 @@ void main() {
       }
       const surface = opts.atlas.getBackingCanvas();
       if (surface) this.drawSingleQuad2d(surface, slot.x, slot.y, slot.w, slot.h, dx, dy, dw, dh, opts.alpha ?? 1, opts.flipX);
+    }
+    drawMonsterSprite(opts) {
+      const { slot } = opts;
+      this.flushAlpha();
+      const dw = Math.max(1, Math.round(slot.w * (opts.scaleX ?? 1)));
+      const dh = Math.max(1, Math.round(slot.h * (opts.scaleY ?? 1)));
+      const dx = Math.round(opts.x - MONSTER_FOOT_ANCHOR_X / slot.w * dw);
+      const dy = Math.round(opts.y - MONSTER_FOOT_ANCHOR_Y / slot.h * dh);
+      const cr = opts.r ?? 1;
+      const cg = opts.g ?? 1;
+      const cb = opts.b ?? 1;
+      const ca = opts.a ?? 1;
+      if (this.gl) {
+        const tex = opts.atlas.syncWebGLTexture(this.gl);
+        if (tex) {
+          this.drawSingleQuadGl(
+            tex,
+            dx,
+            dy,
+            dw,
+            dh,
+            opts.flipX ? slot.u1 : slot.u0,
+            slot.v0,
+            opts.flipX ? slot.u0 : slot.u1,
+            slot.v1,
+            cr,
+            ca,
+            null,
+            cg,
+            cb
+          );
+        }
+        return;
+      }
+      const surface = opts.atlas.getBackingCanvas();
+      if (surface) this.drawSingleQuad2d(surface, slot.x, slot.y, slot.w, slot.h, dx, dy, dw, dh, ca, opts.flipX);
     }
     flushAlpha() {
       if (this.gl) {
@@ -9095,6 +9538,8 @@ void main() {
             }, "draw")
           });
         });
+        const monsterPixelAtlas = options?.monsterAtlas ?? null;
+        const glCtx = typeof batcher.getWebGLContext === "function" ? batcher.getWebGLContext() : null;
         enemies.forEach((enemy, idx) => {
           const slot = enemySlots[Math.min(idx, enemySlots.length - 1)];
           const anim = this.actorAnims.get(enemy.id);
@@ -9103,10 +9548,42 @@ void main() {
           const hitFlashT = Math.max(anim?.hitFlashTimer ?? 0, idx === 0 ? this.bossHitFlashTimer : 0);
           const recoilT = Math.max(anim?.recoilTimer ?? 0, idx === 0 ? this.bossRecoilTimer : 0);
           const [lungeX, lungeY] = this.computeStyleLunge(enemy.combatStyle, atkT, false);
+          const canonicalSlug = normalizeMonsterSlug(enemy.monsterId) ?? normalizeMonsterSlug(biome.defaultMonsters[0]);
+          const hiBitSlot = monsterPixelAtlas && canonicalSlug ? monsterPixelAtlas.requestOrGet(glCtx, canonicalSlug) : null;
           const spriteSlug = hasMonsterSprite(enemy.monsterId);
           const bob = enemy.alive ? Math.round(Math.sin(t * 2.5 + idx * 1.7) * 2) : 6;
           const isDowned = !enemy.alive;
-          if (spriteSlug && secondary) {
+          if (hiBitSlot && monsterPixelAtlas && typeof batcher.drawMonsterSprite === "function") {
+            entities.push({
+              id: enemy.id,
+              footY: slot.y,
+              atlasKind: "arena",
+              draw: /* @__PURE__ */ __name((b, sx, sy) => {
+                const recoilX = enemy.alive && recoilT > 0 ? 4 : hurtT > 0 ? 2 : 0;
+                const ex = slot.x + (enemy.alive ? lungeX : 0) + recoilX + sx;
+                const ey = slot.y + (enemy.alive ? lungeY : 0) + bob + sy;
+                const r = isDowned ? 0.62 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : 1;
+                const g = isDowned ? 0.64 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : 1;
+                const bl = isDowned ? 0.74 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : 1;
+                const breathe = enemy.alive ? Math.sin(t * 2.8 + idx * 1.7) : 0;
+                const msx = enemy.alive ? atkT > 0 ? 1.06 : 1 - 0.015 * breathe : 1;
+                const msy = isDowned ? 0.72 : atkT > 0 ? 0.94 : 1 + 0.02 * breathe;
+                b.drawMonsterSprite({
+                  atlas: monsterPixelAtlas,
+                  slot: hiBitSlot,
+                  x: ex,
+                  y: ey,
+                  scaleX: msx,
+                  scaleY: msy,
+                  flipX: false,
+                  r,
+                  g,
+                  b: bl,
+                  a: isDowned ? 0.78 : 1
+                });
+              }, "draw")
+            });
+          } else if (spriteSlug && secondary) {
             entities.push({
               id: enemy.id,
               footY: slot.y,
@@ -10291,6 +10768,7 @@ void main() {
     atlasCache;
     itemAtlas = new ItemPixelAtlas();
     avatarAtlas = new AvatarPixelAtlas();
+    monsterAtlas = new MonsterPixelAtlas();
     batcher = new WebGL2SpriteBatcher();
     registry;
     instances = /* @__PURE__ */ new Map();
@@ -10362,6 +10840,9 @@ void main() {
     getAvatarPixelAtlas() {
       return this.avatarAtlas;
     }
+    getMonsterPixelAtlas() {
+      return this.monsterAtlas;
+    }
     getAppearanceMode() {
       return this.appearanceMode;
     }
@@ -10427,6 +10908,7 @@ void main() {
         atlas: this.atlasCache.getDiagnostics(),
         itemAtlas: this.itemAtlas.getDiagnostics(),
         avatarAtlas: this.avatarAtlas.getDiagnostics(),
+        monsterAtlas: this.monsterAtlas.getDiagnostics(),
         appearanceMode: this.appearanceMode
       });
     }
@@ -10521,6 +11003,11 @@ void main() {
         keepIds.push("hero-paperdoll");
       }
       this.atlasCache.evictExcept(gl, keepIds);
+      if (nextDesc.secondaryAtlasId !== "monsters") {
+        this.monsterAtlas.evictGpu(gl);
+      } else {
+        void this.monsterAtlas.ensureSpriteSheetLoaded();
+      }
       if (!atlasMatches) {
         this.activeAtlas = null;
         this.activeTexture = null;
@@ -10707,6 +11194,7 @@ void main() {
       this.paperDollTexture = null;
       this.itemAtlas.dispose(gl);
       this.avatarAtlas.dispose(gl);
+      this.monsterAtlas.dispose(gl);
       this.atlasCache.disposeAll(gl);
       this.batcher.destroy();
       this.canvas = null;
@@ -10774,6 +11262,7 @@ void main() {
           bannerMode: this.layoutMode === "external",
           itemAtlas: this.itemAtlas,
           avatarAtlas: this.avatarAtlas,
+          monsterAtlas: this.monsterAtlas,
           appearanceMode: this.appearanceMode,
           paperDollAtlas: this.paperDollAtlas ? { atlas: this.paperDollAtlas, texture: this.paperDollTexture } : null
         });
@@ -13416,7 +13905,7 @@ void main() {
     });
     mirror.start();
     window.__MWI_PIXEL_WORLD__ = {
-      version: true ? "0.16.3" : "0.16.3",
+      version: true ? "0.17.0" : "0.17.0",
       openWorld: /* @__PURE__ */ __name(() => shell.openWorld(), "openWorld"),
       closeWorld: /* @__PURE__ */ __name(() => shell.close(), "closeWorld"),
       toggleWorld: /* @__PURE__ */ __name(() => shell.toggleWorld(), "toggleWorld"),

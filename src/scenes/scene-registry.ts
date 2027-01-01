@@ -9,6 +9,7 @@
 import type { LoadedAtlas } from '../assets/atlas-cache.ts';
 import type { AvatarPixelAtlas } from '../assets/avatar-pixel-atlas.ts';
 import type { ItemPixelAtlas } from '../assets/item-pixel-atlas.ts';
+import type { MonsterPixelAtlas } from '../assets/monster-pixel-atlas.ts';
 import type { IslandZone, MirrorState } from '../core/state-mirror.ts';
 import type { AppearanceMode } from '../core/storage.ts';
 import type { WebGL2SpriteBatcher } from '../render/webgl2-batcher.ts';
@@ -31,6 +32,8 @@ export interface SceneRenderOptions {
   readonly paperDollAtlas?: SecondaryAtlasBinding | null;
   /** Shared dynamic 512x512 dual-layer SVG-to-Pixel avatar+outfit atlas (v0.16.0). */
   readonly avatarAtlas?: AvatarPixelAtlas | null;
+  /** Shared dynamic 512x512 Vector-to-Pixel Hi-Bit monster atlas (v0.17.0). */
+  readonly monsterAtlas?: MonsterPixelAtlas | null;
   /** Cosmetic override mode ('equipment' | 'cosmetic'). */
   readonly appearanceMode?: AppearanceMode;
 }
