@@ -1,7 +1,9 @@
+import { getGameLang, isZhLang, t, type GameLang } from '../core/i18n.ts';
 import {
   EMPTY_PERSONAL_BUFF_SNAPSHOT,
   formatPersonalBuffBoost,
   formatPersonalBuffDetailedCountdown,
+  formatPersonalBuffName,
   formatPersonalBuffPillLabel,
   getActivePersonalBuffs,
   readPersonalBuffsSnapshot,
@@ -34,7 +36,7 @@ import {
 import { ZONE_MAP, getZoneLabel } from './types.ts';
 import type { PixelWorldEngine, WorldShellCallbacks } from './types.ts';
 
-const LABYRINTH_SKILL_ROOM_LABELS: Readonly<Partial<Record<IslandZone, string>>> = Object.freeze({
+const LABYRINTH_SKILL_ROOM_LABELS_ZH: Readonly<Partial<Record<IslandZone, string>>> = Object.freeze({
   milking: '挤奶房',
   foraging: '采摘房',
   woodcutting: '伐木房',
@@ -47,25 +49,44 @@ const LABYRINTH_SKILL_ROOM_LABELS: Readonly<Partial<Record<IslandZone, string>>>
   enhancing: '强化房',
 });
 
-export function formatLabyrinthHudSummary(lab: LabyrinthTelemetry): string {
-  const floorTag = `迷宫 F${lab.floor}`;
+const LABYRINTH_SKILL_ROOM_LABELS_EN: Readonly<Partial<Record<IslandZone, string>>> = Object.freeze({
+  milking: 'Milking Room',
+  foraging: 'Foraging Room',
+  woodcutting: 'Woodcutting Room',
+  cheesesmithing: 'Cheesesmithing Room',
+  crafting: 'Crafting Room',
+  tailoring: 'Tailoring Room',
+  cooking: 'Cooking Room',
+  brewing: 'Brewing Room',
+  alchemy: 'Alchemy Room',
+  enhancing: 'Enhancing Room',
+});
+
+export function formatLabyrinthHudSummary(
+  lab: LabyrinthTelemetry,
+  lang: GameLang = getGameLang(),
+): string {
+  const floorTag = t(`迷宫 F${lab.floor}`, `Labyrinth F${lab.floor}`, lang);
   if (lab.roomType === 'combat') {
-    const foe = lab.monsterName ?? lab.monsterId ?? '迷宫怪物';
+    const foe = lab.monsterName ?? lab.monsterId ?? t('迷宫怪物', 'Labyrinth Foe', lang);
     const lvl = lab.monsterLevel != null ? ` Lv.${lab.monsterLevel}` : '';
     const rem = lab.remainingSec != null ? ` · ${Math.max(0, Math.round(lab.remainingSec))}s` : '';
     return `${floorTag} · ${foe}${lvl}${rem}`;
   }
   if (lab.roomType === 'skilling') {
-    const roomLabel = (lab.skillZone && LABYRINTH_SKILL_ROOM_LABELS[lab.skillZone]) ?? '技能房';
+    const table = lang === 'zh' ? LABYRINTH_SKILL_ROOM_LABELS_ZH : LABYRINTH_SKILL_ROOM_LABELS_EN;
+    const roomLabel = (lab.skillZone && table[lab.skillZone]) ?? t('技能房', 'Skill Room', lang);
     const pct = Math.round(lab.roomProgress * 100);
     const rem = lab.remainingSec != null ? ` · ${Math.max(0, Math.round(lab.remainingSec))}s` : '';
     return `${floorTag} · ${roomLabel} (${pct}%${rem})`;
   }
   if (lab.roomType === 'treasure') {
-    return `${floorTag} · 宝藏房`;
+    return `${floorTag} · ${t('宝藏房', 'Treasure Room', lang)}`;
   }
-  return `${floorTag} · 传送层 (→ F${lab.floor + 1})`;
+  return `${floorTag} · ${t('传送层', 'Floor Exit', lang)} (→ F${lab.floor + 1})`;
 }
+
+export const formatLabyrinthActionLabel = formatLabyrinthHudSummary;
 
 declare const GM_addStyle: ((css: string) => void) | undefined;
 
@@ -1155,10 +1176,13 @@ export class PanoramicWorldShell {
   private statusDotEl: HTMLSpanElement | null = null;
   private statusTextEl: HTMLSpanElement | null = null;
   private followLiveBtnEl: HTMLButtonElement | null = null;
+  private overworldBtnEl: HTMLButtonElement | null = null;
   private appearanceBtnEl: HTMLButtonElement | null = null;
   private compactHudBtnEl: HTMLButtonElement | null = null;
   private opacityBtnEl: HTMLButtonElement | null = null;
   private modeBtnEl: HTMLButtonElement | null = null;
+  private minimizeBtnEl: HTMLButtonElement | null = null;
+  private offBtnEl: HTMLButtonElement | null = null;
   private combatLabelsEl: HTMLDivElement | null = null;
   private overworldDrawer: MiniOverworldDrawer | null = null;
   private mountObserver: MutationObserver | null = null;
@@ -1168,6 +1192,7 @@ export class PanoramicWorldShell {
   private framingRafId: number | null = null;
   private lastMirrorZone: IslandZone = 'idle';
   private lastState: MirrorState | null = null;
+  private lastLang: GameLang = getGameLang();
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
     if (event.key === 'Escape') {
@@ -1736,8 +1761,15 @@ export class PanoramicWorldShell {
   public updateState(state: MirrorState): void {
     this.lastMirrorZone = state.zone;
     this.lastState = state;
+    const lang = getGameLang();
+    if (lang !== this.lastLang) {
+      this.lastLang = lang;
+      this.syncHudControls();
+    }
     if (state.personalBuffs) {
       this.updatePersonalBuffs(state.personalBuffs, state.updatedAt > 0 ? state.updatedAt : Date.now());
+    } else if (this.personalBuffSnapshot.source !== 'none') {
+      this.syncPersonalBuffPill(Date.now());
     }
     this.engine.setState(state);
     this.renderHud(state);
@@ -1749,6 +1781,12 @@ export class PanoramicWorldShell {
   }
 
   public refreshHud(): void {
+    const lang = getGameLang();
+    if (lang !== this.lastLang) {
+      this.lastLang = lang;
+      this.syncHudControls();
+      this.syncPersonalBuffPill(Date.now());
+    }
     if (this.lastState) {
       this.renderHud(this.lastState);
     }
@@ -1826,7 +1864,7 @@ export class PanoramicWorldShell {
       nameEl.className = 'mwi-pw-actor-name';
       nameEl.textContent = alive
         ? `${name} [${Math.round(hp)}/${Math.round(maxHp)}]`
-        : `${name} [0/${Math.round(maxHp)} · 阵亡]`;
+        : `${name} [0/${Math.round(maxHp)} · ${t('阵亡', 'KO')}]`;
       tag.appendChild(nameEl);
 
       if (alive && castName) {
@@ -1848,6 +1886,7 @@ export class PanoramicWorldShell {
     });
 
     const biome = getCombatBiome(state.combat.combatZoneId);
+    const biomeName = isZhLang() ? biome.nameCn : biome.nameEn;
     const banner = document.createElement('div');
     banner.className = 'mwi-pw-biome-banner';
     if (state.labyrinth?.active && state.labyrinth.roomType === 'combat') {
@@ -1855,9 +1894,10 @@ export class PanoramicWorldShell {
         state.labyrinth.remainingSec != null
           ? ` · ${Math.max(0, Math.round(state.labyrinth.remainingSec))}s`
           : '';
-      banner.textContent = `⚔ 迷宫 F${state.labyrinth.floor} · ${biome.nameCn} · ${biome.nameEn} (${state.combat.allies.length}v${state.combat.enemies.length}${rem})`;
+      const floorLabel = t(`迷宫 F${state.labyrinth.floor}`, `Labyrinth F${state.labyrinth.floor}`);
+      banner.textContent = `⚔ ${floorLabel} · ${biomeName} (${state.combat.allies.length}v${state.combat.enemies.length}${rem})`;
     } else {
-      banner.textContent = `⚔ ${biome.nameCn} · ${biome.nameEn} (${state.combat.allies.length}v${state.combat.enemies.length})`;
+      banner.textContent = `⚔ ${biomeName} (${state.combat.allies.length}v${state.combat.enemies.length})`;
     }
     frag.appendChild(banner);
 
@@ -1873,49 +1913,99 @@ export class PanoramicWorldShell {
   private syncToggleButtonAppearance(): void {
     if (!this.toggleBtn) return;
     if (this.presentationMode === 'off') {
+      const label = t('恢复像素世界背景', 'Restore Pixel World');
       this.toggleBtn.textContent = '✦';
-      this.toggleBtn.title = '恢复像素世界背景 / Restore Pixel World';
-      this.toggleBtn.setAttribute('aria-label', '恢复像素世界背景 / Restore Pixel World');
+      this.toggleBtn.title = label;
+      this.toggleBtn.setAttribute('aria-label', label);
       this.toggleBtn.classList.add('mwi-pw-btn-off');
     } else {
+      const label = t('放大像素世界', 'Expand Pixel World');
       this.toggleBtn.textContent = '⤢';
-      this.toggleBtn.title = '放大像素世界 / Expand Pixel World';
-      this.toggleBtn.setAttribute('aria-label', '放大像素世界 / Expand Pixel World');
+      this.toggleBtn.title = label;
+      this.toggleBtn.setAttribute('aria-label', label);
       this.toggleBtn.classList.remove('mwi-pw-btn-off');
     }
   }
 
   public syncHudControls(): void {
+    this.lastLang = getGameLang();
+    if (this.followLiveBtnEl) {
+      this.followLiveBtnEl.textContent = t('↩ 回到当前活动', '↩ Follow Live');
+      this.followLiveBtnEl.title = t(
+        '回到当前正在进行的活动场景',
+        'Snap back to your live MWI activity scene',
+      );
+    }
+    if (this.overworldBtnEl) {
+      this.overworldBtnEl.textContent = t('🗺 世界地图', '🗺 World Map');
+      this.overworldBtnEl.title = t('打开世界地图', 'Open World Map');
+    }
     if (this.appearanceBtnEl) {
       this.appearanceBtnEl.textContent =
-        this.appearanceMode === 'cosmetic' ? '外观: 时装' : '外观: 装备';
+        this.appearanceMode === 'cosmetic'
+          ? t('外观: 时装', 'Look: Outfit')
+          : t('外观: 装备', 'Look: Gear');
+      this.appearanceBtnEl.title = t(
+        '切换人物外观：装备纸娃娃 / 角色时装',
+        'Toggle Appearance: Gear / Outfit',
+      );
       this.appearanceBtnEl.setAttribute('aria-pressed', this.appearanceMode === 'cosmetic' ? 'true' : 'false');
     }
     if (this.compactHudBtnEl) {
       if (this.buffMode === 'docked') {
-        this.compactHudBtnEl.textContent = 'Buff: 挪位';
-        this.compactHudBtnEl.title =
-          '社区增益停靠在行动条下方，不折叠也不挡动画 / Buffs Docked Below Action Bar';
+        this.compactHudBtnEl.textContent = t('Buff: 挪位', 'Buffs: Docked');
+        this.compactHudBtnEl.title = t(
+          '社区增益停靠在行动条下方，不折叠也不挡动画',
+          'Buffs Docked Below Action Bar',
+        );
         this.compactHudBtnEl.setAttribute('aria-pressed', 'true');
       } else if (this.buffMode === 'collapsed') {
-        this.compactHudBtnEl.textContent = 'Buff: 折叠';
-        this.compactHudBtnEl.title = '社区增益折叠为胶囊 / Buffs Collapsed to Pill';
+        this.compactHudBtnEl.textContent = t('Buff: 折叠', 'Buffs: Pill');
+        this.compactHudBtnEl.title = t('社区增益折叠为胶囊', 'Buffs Collapsed to Pill');
         this.compactHudBtnEl.setAttribute('aria-pressed', 'true');
       } else {
-        this.compactHudBtnEl.textContent = 'Buff: 原生';
-        this.compactHudBtnEl.title = '恢复原生顶栏布局 / Native Header Layout';
+        this.compactHudBtnEl.textContent = t('Buff: 原生', 'Buffs: Native');
+        this.compactHudBtnEl.title = t('恢复原生顶栏布局', 'Native Header Layout');
         this.compactHudBtnEl.setAttribute('aria-pressed', 'false');
       }
     }
     if (this.modeBtnEl) {
       this.modeBtnEl.textContent =
-        this.mode === 'fullscreen' ? '窗口: 全屏 / Full' : '窗口: 半屏 / Half';
+        this.mode === 'fullscreen' ? t('窗口: 全屏', 'View: Full') : t('窗口: 半屏', 'View: Half');
     }
     if (this.opacityBtnEl) {
       const pct = Math.round(this.bannerOpacity * 100);
       this.opacityBtnEl.textContent =
-        pct <= 0 ? '顶部背景: 0% (关)' : `顶部透明: ${pct}%`;
+        pct <= 0 ? t('顶部背景: 0% (关)', 'Backdrop: Off') : t(`顶部透明: ${pct}%`, `Backdrop: ${pct}%`);
+      this.opacityBtnEl.title = t(
+        '切换顶部背景透明度 (70% → 45% → 100% → 0%)',
+        'Cycle Backdrop Opacity (70% → 45% → 100% → 0%)',
+      );
     }
+    if (this.minimizeBtnEl) {
+      this.minimizeBtnEl.textContent = t('⤡ 收起到顶部', '⤡ Minimize');
+      this.minimizeBtnEl.title = t('收起到顶部背景 (ESC)', 'Minimize to Header (ESC)');
+    }
+    if (this.offBtnEl) {
+      this.offBtnEl.textContent = t('✕ 关闭背景', '✕ Hide');
+      this.offBtnEl.title = t('关闭像素世界背景', 'Hide Pixel World');
+    }
+    if (this.personalBuffPillEl) {
+      this.personalBuffPillEl.setAttribute('aria-label', t('个人增益倒计时', 'Personal Buff Countdown'));
+      this.personalBuffPillEl.title = t('个人增益详情', 'Personal Buffs');
+    }
+    if (this.buffPillEl) {
+      this.buffPillEl.setAttribute('aria-label', t('社区增益', 'Community Buffs'));
+      this.buffPillEl.title = t('查看社区增益', 'Toggle Community Buffs');
+    }
+    if (this.statusTextEl && !this.lastState) {
+      this.statusTextEl.textContent = t(
+        'Adventurer · 星光营地 · 空闲 (0%)',
+        'Adventurer · Idle Camp · Idle (0%)',
+      );
+    }
+    this.syncToggleButtonAppearance();
+    this.overworldDrawer?.syncLocale();
   }
 
   public destroy(): void {
@@ -2170,10 +2260,11 @@ export class PanoramicWorldShell {
     }
 
     tip.textContent = '';
+    const lang = getGameLang();
     const title = document.createElement('div');
     title.className = 'mwi-pw-pb-title';
     const count = active.length > 0 ? active.length : this.personalBuffSnapshot.domCount;
-    title.textContent = `⏫ 个人增益 / Personal Buffs (×${count})`;
+    title.textContent = t(`⏫ 个人增益 (×${count})`, `⏫ Personal Buffs (×${count})`, lang);
     tip.appendChild(title);
 
     if (active.length > 0) {
@@ -2183,7 +2274,7 @@ export class PanoramicWorldShell {
 
         const nameEl = document.createElement('span');
         nameEl.className = 'mwi-pw-pb-name';
-        nameEl.textContent = buff.name;
+        nameEl.textContent = formatPersonalBuffName(buff.typeHrid, buff.name, lang);
 
         const metaEl = document.createElement('span');
         metaEl.className = 'mwi-pw-pb-meta';
@@ -2209,7 +2300,11 @@ export class PanoramicWorldShell {
     } else {
       const hint = document.createElement('div');
       hint.className = 'mwi-pw-pb-hint';
-      hint.textContent = `已激活 ${this.personalBuffSnapshot.domCount} 个个人增益 · 点击展开详情`;
+      hint.textContent = t(
+        `已激活 ${this.personalBuffSnapshot.domCount} 个个人增益 · 点击展开详情`,
+        `${this.personalBuffSnapshot.domCount} personal buff(s) active · Click to expand`,
+        lang,
+      );
       tip.appendChild(hint);
     }
   }
@@ -2265,8 +2360,8 @@ export class PanoramicWorldShell {
       pill.id = PERSONAL_BUFF_PILL_ID;
       pill.type = 'button';
       pill.style.display = 'none';
-      pill.setAttribute('aria-label', '个人增益倒计时 / Personal Buff Countdown');
-      pill.title = '迷宫卷轴个人增益 / Personal Buffs';
+      pill.setAttribute('aria-label', t('个人增益倒计时', 'Personal Buff Countdown'));
+      pill.title = t('个人增益详情', 'Personal Buffs');
       pill.addEventListener('click', (event) => {
         event.stopPropagation();
         if (this.isCompactHudActive() && this.buffMode === 'collapsed') {
@@ -2350,8 +2445,8 @@ export class PanoramicWorldShell {
       pill.id = BUFF_PILL_ID;
       pill.type = 'button';
       pill.setAttribute('aria-expanded', 'false');
-      pill.setAttribute('aria-label', '社区增益 / Community Buffs');
-      pill.title = '查看社区增益 / Toggle Community Buffs';
+      pill.setAttribute('aria-label', t('社区增益', 'Community Buffs'));
+      pill.title = t('查看社区增益', 'Toggle Community Buffs');
       pill.addEventListener('click', (event) => {
         event.stopPropagation();
         this.toggleBuffsExpanded();
@@ -2529,7 +2624,10 @@ export class PanoramicWorldShell {
     const statusDot = document.createElement('span');
     statusDot.className = 'mwi-pw-status-dot';
     const statusText = document.createElement('span');
-    statusText.textContent = 'Adventurer · 星光广场 · Idle (0%)';
+    statusText.textContent = t(
+      'Adventurer · 星光营地 · 空闲 (0%)',
+      'Adventurer · Idle Camp · Idle (0%)',
+    );
     statusChip.append(statusDot, statusText);
 
     leftGroup.append(brand, statusChip);
@@ -2541,8 +2639,6 @@ export class PanoramicWorldShell {
     followLiveBtn.type = 'button';
     followLiveBtn.id = 'mwi-pw-follow-live-btn';
     followLiveBtn.className = 'mwi-pw-hud-btn mwi-pw-hud-btn-live';
-    followLiveBtn.textContent = '↩ 回到当前活动 / Follow Live';
-    followLiveBtn.title = 'Snap back to your live MWI activity scene';
     followLiveBtn.style.display = 'none';
     followLiveBtn.addEventListener('click', () => {
       this.engine.followLive?.();
@@ -2553,30 +2649,24 @@ export class PanoramicWorldShell {
     overworldBtn.type = 'button';
     overworldBtn.id = 'mwi-pw-overworld-btn';
     overworldBtn.className = 'mwi-pw-hud-btn';
-    overworldBtn.textContent = '🗺 世界地图 / Map';
-    overworldBtn.title = 'Open Mini-Overworld Region Map';
     overworldBtn.addEventListener('click', () => this.toggleOverworld());
 
     const appearanceBtn = document.createElement('button');
     appearanceBtn.type = 'button';
     appearanceBtn.id = 'mwi-pw-appearance-btn';
     appearanceBtn.className = 'mwi-pw-hud-btn';
-    appearanceBtn.title = '切换人物外观：装备纸娃娃 / 角色时装 · Toggle Appearance: Gear / Outfit';
     appearanceBtn.addEventListener('click', () => this.toggleAppearanceMode());
 
     const compactHudBtn = document.createElement('button');
     compactHudBtn.type = 'button';
     compactHudBtn.id = 'mwi-pw-compact-hud-btn';
     compactHudBtn.className = 'mwi-pw-hud-btn';
-    compactHudBtn.title =
-      '社区增益停靠在行动条下方，不折叠也不挡动画 / Buffs Docked Below Action Bar';
     compactHudBtn.addEventListener('click', () => this.cycleBuffMode());
 
     const opacityBtn = document.createElement('button');
     opacityBtn.type = 'button';
     opacityBtn.id = 'mwi-pw-opacity-btn';
     opacityBtn.className = 'mwi-pw-hud-btn';
-    opacityBtn.title = '切换顶部背景透明度 (70% → 45% → 100% → 0%)';
     opacityBtn.addEventListener('click', () => this.cycleBannerOpacity());
 
     const modeBtn = document.createElement('button');
@@ -2590,16 +2680,12 @@ export class PanoramicWorldShell {
     minimizeBtn.type = 'button';
     minimizeBtn.id = 'mwi-pw-minimize-btn';
     minimizeBtn.className = 'mwi-pw-hud-btn';
-    minimizeBtn.textContent = '⤡ 收起到顶部';
-    minimizeBtn.title = '收起到顶部背景 / Minimize to Header (ESC)';
     minimizeBtn.addEventListener('click', () => this.minimizeToBanner());
 
     const offBtn = document.createElement('button');
     offBtn.type = 'button';
     offBtn.id = 'mwi-pw-off-btn';
     offBtn.className = 'mwi-pw-hud-btn mwi-pw-hud-btn-close';
-    offBtn.textContent = '✕ 关闭背景';
-    offBtn.title = '关闭像素世界背景 / Turn Off Pixel World';
     offBtn.addEventListener('click', () => this.turnOff());
 
     rightGroup.append(
@@ -2648,10 +2734,13 @@ export class PanoramicWorldShell {
     this.statusDotEl = statusDot;
     this.statusTextEl = statusText;
     this.followLiveBtnEl = followLiveBtn;
+    this.overworldBtnEl = overworldBtn;
     this.appearanceBtnEl = appearanceBtn;
     this.compactHudBtnEl = compactHudBtn;
     this.opacityBtnEl = opacityBtn;
     this.modeBtnEl = modeBtn;
+    this.minimizeBtnEl = minimizeBtn;
+    this.offBtnEl = offBtn;
     this.combatLabelsEl = combatLabels;
     this.overworldDrawer = drawer;
 

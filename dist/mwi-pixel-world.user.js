@@ -2,7 +2,7 @@
 // @name         MWI · Bifrost
 // @name:zh-CN   MWI · Bifrost（彩虹桥 · 像素世界）
 // @namespace    https://milkywayidle.com/mwi-bifrost
-// @version      0.20.0
+// @version      0.21.0
 // @description  Hi-Bit WebGL2 live pixel world for Milky Way Idle — 1:1 real-time mirror of all 13 skills, combat, labyrinth & 8-layer paper-doll gear. Zero UI skinning, strictly read-only (0 ws.send).
 // @description:zh-CN 银河奶牛放置（Milky Way Idle）高精像素世界插件（MWI · Hugunn 姐妹套件）——WebGL2 原生渲染，1:1 实时同步全部 13 项技能、战斗、迷宫与 8 层纸娃娃装备，零侵入原生 UI，严格只读安全（0 ws.send）。
 // @author       adudu
@@ -1112,6 +1112,58 @@
     }
   };
 
+  // src/core/i18n.ts
+  var langOverrideForTest = null;
+  function parseLangPrefix(raw) {
+    if (typeof raw !== "string") return null;
+    const s = raw.trim().toLowerCase();
+    if (s.startsWith("zh")) return "zh";
+    if (s.startsWith("en")) return "en";
+    return null;
+  }
+  __name(parseLangPrefix, "parseLangPrefix");
+  function getGameLang(reactGameCore) {
+    if (langOverrideForTest !== null) return langOverrideForTest;
+    try {
+      if (typeof localStorage !== "undefined" && typeof localStorage.getItem === "function") {
+        const stored = parseLangPrefix(localStorage.getItem("i18nextLng"));
+        if (stored) return stored;
+      }
+    } catch {
+    }
+    try {
+      if (typeof document !== "undefined") {
+        const docLang = parseLangPrefix(document.documentElement?.lang);
+        if (docLang) return docLang;
+      }
+    } catch {
+    }
+    try {
+      if (typeof location !== "undefined" && typeof location.hostname === "string") {
+        if (location.hostname.toLowerCase().includes("milkywayidlecn")) return "zh";
+      }
+    } catch {
+    }
+    if (reactGameCore && typeof reactGameCore === "object") {
+      const direct = parseLangPrefix(reactGameCore.language);
+      if (direct) return direct;
+      const props = reactGameCore.props;
+      const i18n = props?.i18n;
+      const propLang = parseLangPrefix(i18n?.language);
+      if (propLang) return propLang;
+    }
+    return "en";
+  }
+  __name(getGameLang, "getGameLang");
+  function isZhLang(reactGameCore) {
+    return getGameLang(reactGameCore) === "zh";
+  }
+  __name(isZhLang, "isZhLang");
+  function t(zh, en, lang) {
+    return (lang ?? getGameLang()) === "zh" ? zh : en;
+  }
+  __name(t, "t");
+
   // src/core/selectors.ts
   var MWI_SELECTORS = {
     reactRoot: ["#root", '[class*="GamePage_gamePage"]', '[class*="GamePage_"]'],
@@ -1262,18 +1314,18 @@
 
   // src/core/personal-buffs.ts
   var PERSONAL_BUFF_CATALOG = Object.freeze({
-    "/personal_buff_types/action_speed": { shortName: "行动速度", name: "行动速度 / Action Speed", boostPct: 15 },
-    "/personal_buff_types/attack_speed": { shortName: "攻击速度", name: "攻击速度 / Attack Speed", boostPct: 15 },
-    "/personal_buff_types/cast_speed": { shortName: "施法速度", name: "施法速度 / Cast Speed", boostPct: 15 },
-    "/personal_buff_types/combat_drop": { shortName: "战斗掉落", name: "战斗掉落 / Combat Drop", boostPct: 15 },
-    "/personal_buff_types/critical_rate": { shortName: "暴击率", name: "暴击率 / Critical Rate", boostPct: 10 },
-    "/personal_buff_types/damage": { shortName: "伤害", name: "伤害 / Damage", boostPct: 8 },
-    "/personal_buff_types/efficiency": { shortName: "效率", name: "效率 / Efficiency", boostPct: 14 },
-    "/personal_buff_types/gathering": { shortName: "采集数量", name: "采集数量 / Gathering", boostPct: 18 },
-    "/personal_buff_types/gourmet": { shortName: "美食", name: "美食 / Gourmet", boostPct: 10 },
-    "/personal_buff_types/processing": { shortName: "加工", name: "加工 / Processing", boostPct: 16 },
-    "/personal_buff_types/rare_find": { shortName: "稀有发现", name: "稀有发现 / Rare Find", boostPct: 60 },
-    "/personal_buff_types/wisdom": { shortName: "经验", name: "经验 / Wisdom", boostPct: 20 }
+    "/personal_buff_types/action_speed": { shortNameZh: "行动速度", shortNameEn: "Action Spd", nameZh: "行动速度", nameEn: "Action Speed", boostPct: 15 },
+    "/personal_buff_types/attack_speed": { shortNameZh: "攻击速度", shortNameEn: "Atk Spd", nameZh: "攻击速度", nameEn: "Attack Speed", boostPct: 15 },
+    "/personal_buff_types/cast_speed": { shortNameZh: "施法速度", shortNameEn: "Cast Spd", nameZh: "施法速度", nameEn: "Cast Speed", boostPct: 15 },
+    "/personal_buff_types/combat_drop": { shortNameZh: "战斗掉落", shortNameEn: "Combat Drop", nameZh: "战斗掉落", nameEn: "Combat Drop", boostPct: 15 },
+    "/personal_buff_types/critical_rate": { shortNameZh: "暴击率", shortNameEn: "Crit Rate", nameZh: "暴击率", nameEn: "Critical Rate", boostPct: 10 },
+    "/personal_buff_types/damage": { shortNameZh: "伤害", shortNameEn: "Damage", nameZh: "伤害", nameEn: "Damage", boostPct: 8 },
+    "/personal_buff_types/efficiency": { shortNameZh: "效率", shortNameEn: "Efficiency", nameZh: "效率", nameEn: "Efficiency", boostPct: 14 },
+    "/personal_buff_types/gathering": { shortNameZh: "采集数量", shortNameEn: "Gathering", nameZh: "采集数量", nameEn: "Gathering", boostPct: 18 },
+    "/personal_buff_types/gourmet": { shortNameZh: "美食", shortNameEn: "Gourmet", nameZh: "美食", nameEn: "Gourmet", boostPct: 10 },
+    "/personal_buff_types/processing": { shortNameZh: "加工", shortNameEn: "Processing", nameZh: "加工", nameEn: "Processing", boostPct: 16 },
+    "/personal_buff_types/rare_find": { shortNameZh: "稀有发现", shortNameEn: "Rare Find", nameZh: "稀有发现", nameEn: "Rare Find", boostPct: 60 },
+    "/personal_buff_types/wisdom": { shortNameZh: "经验", shortNameEn: "Wisdom", nameZh: "经验", nameEn: "Wisdom", boostPct: 20 }
   });
   var EMPTY_PERSONAL_BUFF_SNAPSHOT = Object.freeze({
     buffs: Object.freeze([]),
@@ -1281,39 +1333,39 @@
     source: "none"
   });
   var BUFF_LABELS = Object.freeze({
-    experience: "经验 / Experience",
-    wisdom: "智慧经验 / Wisdom",
-    labyrinth_experience: "迷宫经验 / Labyrinth XP",
-    efficiency: "效率 / Efficiency",
-    labyrinth_efficiency: "迷宫效率 / Labyrinth Efficiency",
-    production_efficiency: "生产效率 / Production Efficiency",
-    gathering: "采集数量 / Gathering",
-    gathering_quantity: "采集数量 / Gathering",
-    action_speed: "行动速度 / Action Speed",
-    skilling_speed: "生活速度 / Skilling Speed",
-    enhancing_success: "强化成功 / Enhancing Success",
-    enhancing_speed: "强化速度 / Enhancing Speed",
-    alchemy_success: "炼金成功 / Alchemy Success",
-    rare_find: "稀有掉落 / Rare Find",
-    essence_find: "精华掉落 / Essence Find",
-    combat_drop: "战斗掉落 / Combat Drop",
-    combat_drop_quantity: "战斗掉落 / Combat Drops",
-    drop_quantity: "掉落数量 / Drop Quantity",
-    combat_drop_rate: "掉落率 / Drop Rate",
-    drop_rate: "掉落率 / Drop Rate",
-    critical_rate: "暴击率 / Critical Rate",
-    cast_speed: "施法速度 / Cast Speed",
-    gourmet: "双倍产出 / Gourmet",
-    processing: "加工转化 / Processing",
-    artisan: "节省材料 / Artisan",
-    attack_speed: "攻击速度 / Attack Speed",
-    damage: "伤害 / Damage",
-    combat_damage: "战斗伤害 / Combat Damage",
-    armor: "护甲 / Armor",
-    defense: "防御 / Defense",
-    labyrinth_torch: "迷宫火把 / Labyrinth Torch",
-    labyrinth_shroud: "迷宫帷幕 / Labyrinth Shroud",
-    labyrinth_scroll: "迷宫卷轴 / Labyrinth Scroll"
+    experience: ["经验", "Experience"],
+    wisdom: ["智慧经验", "Wisdom"],
+    labyrinth_experience: ["迷宫经验", "Labyrinth XP"],
+    efficiency: ["效率", "Efficiency"],
+    labyrinth_efficiency: ["迷宫效率", "Labyrinth Efficiency"],
+    production_efficiency: ["生产效率", "Production Efficiency"],
+    gathering: ["采集数量", "Gathering"],
+    gathering_quantity: ["采集数量", "Gathering"],
+    action_speed: ["行动速度", "Action Speed"],
+    skilling_speed: ["生活速度", "Skilling Speed"],
+    enhancing_success: ["强化成功", "Enhancing Success"],
+    enhancing_speed: ["强化速度", "Enhancing Speed"],
+    alchemy_success: ["炼金成功", "Alchemy Success"],
+    rare_find: ["稀有掉落", "Rare Find"],
+    essence_find: ["精华掉落", "Essence Find"],
+    combat_drop: ["战斗掉落", "Combat Drop"],
+    combat_drop_quantity: ["战斗掉落", "Combat Drops"],
+    drop_quantity: ["掉落数量", "Drop Quantity"],
+    combat_drop_rate: ["掉落率", "Drop Rate"],
+    drop_rate: ["掉落率", "Drop Rate"],
+    critical_rate: ["暴击率", "Critical Rate"],
+    cast_speed: ["施法速度", "Cast Speed"],
+    gourmet: ["双倍产出", "Gourmet"],
+    processing: ["加工转化", "Processing"],
+    artisan: ["节省材料", "Artisan"],
+    attack_speed: ["攻击速度", "Attack Speed"],
+    damage: ["伤害", "Damage"],
+    combat_damage: ["战斗伤害", "Combat Damage"],
+    armor: ["护甲", "Armor"],
+    defense: ["防御", "Defense"],
+    labyrinth_torch: ["迷宫火把", "Labyrinth Torch"],
+    labyrinth_shroud: ["迷宫帷幕", "Labyrinth Shroud"],
+    labyrinth_scroll: ["迷宫卷轴", "Labyrinth Scroll"]
   });
   var PERSONAL_BUFF_KEYS = [
     "characterBuffs",
@@ -1325,6 +1377,11 @@
     "personalBuffList",
     "personalBuffsMap"
   ];
+  var CJK_RE = /[\u4e00-\u9fff]/;
+  function humanizeTail(tail) {
+    return tail.split("_").filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+  }
+  __name(humanizeTail, "humanizeTail");
   function deriveShortName(name, catalogShortName) {
     if (catalogShortName && catalogShortName.trim()) return catalogShortName.trim();
     const slashIdx = name.indexOf("/");
@@ -1332,17 +1389,37 @@
     return head || name.trim();
   }
   __name(deriveShortName, "deriveShortName");
-  function formatPersonalBuffName(typeHrid, rawName) {
+  function formatPersonalBuffName(typeHrid, rawName, lang = getGameLang()) {
     const cleanRaw = typeof rawName === "string" ? rawName.trim() : "";
     const catalog = PERSONAL_BUFF_CATALOG[typeHrid];
-    if (cleanRaw && /[\u4e00-\u9fff]/.test(cleanRaw)) return cleanRaw;
-    if (catalog) return catalog.name;
     const tail = (typeHrid.split("/").filter(Boolean).pop() ?? typeHrid).trim().toLowerCase();
-    if (BUFF_LABELS[tail]) return BUFF_LABELS[tail];
-    if (cleanRaw) return cleanRaw;
-    return tail ? tail.split("_").filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ") : "个人增益 / Personal Buff";
+    const labelPair = BUFF_LABELS[tail];
+    if (lang === "zh") {
+      if (cleanRaw && CJK_RE.test(cleanRaw)) return cleanRaw;
+      if (catalog) return catalog.nameZh;
+      if (labelPair) return labelPair[0];
+      if (cleanRaw) return cleanRaw;
+      return tail ? humanizeTail(tail) : "个人增益";
+    }
+    if (catalog) return catalog.nameEn;
+    if (labelPair) return labelPair[1];
+    if (cleanRaw && !CJK_RE.test(cleanRaw)) return cleanRaw;
+    return tail ? humanizeTail(tail) : "Personal Buff";
   }
   __name(formatPersonalBuffName, "formatPersonalBuffName");
+  function formatPersonalBuffShortName(entry, lang = getGameLang()) {
+    const catalog = PERSONAL_BUFF_CATALOG[entry.typeHrid];
+    if (catalog) return lang === "zh" ? catalog.shortNameZh : catalog.shortNameEn;
+    const tail = (entry.typeHrid.split("/").filter(Boolean).pop() ?? entry.typeHrid).trim().toLowerCase();
+    const labelPair = BUFF_LABELS[tail];
+    if (labelPair) return lang === "zh" ? labelPair[0] : labelPair[1];
+    const fallback = deriveShortName(entry.name, entry.shortName);
+    if (lang === "en" && CJK_RE.test(fallback)) {
+      return tail ? humanizeTail(tail) : "Personal";
+    }
+    return fallback;
+  }
+  __name(formatPersonalBuffShortName, "formatPersonalBuffShortName");
   function formatPct(val) {
     const pct = Math.round(val * 1e3) / 10;
     return `${pct > 0 ? "+" : ""}${Number.isInteger(pct) ? pct : pct.toFixed(1)}%`;
@@ -1370,8 +1447,8 @@
       const s = v.trim();
       if (!s) return null;
       if (/^\d+(?:\.\d+)?$/.test(s)) return parseEpochMs(Number(s));
-      const t = Date.parse(s);
-      return Number.isFinite(t) ? t : null;
+      const t2 = Date.parse(s);
+      return Number.isFinite(t2) ? t2 : null;
     }
     if (typeof v === "number" && Number.isFinite(v) && v > 0) {
       if (v > 1e14) return Math.round(v / 1e6);
@@ -1463,8 +1540,10 @@
         }
       }
     }
-    const name = formatPersonalBuffName(hrid, rawName);
-    const shortName = rawShortName || deriveShortName(name, catalog?.shortName);
+    const lang = getGameLang();
+    const name = formatPersonalBuffName(hrid, rawName, lang);
+    const catalogShort = catalog ? lang === "zh" ? catalog.shortNameZh : catalog.shortNameEn : void 0;
+    const shortName = rawShortName || deriveShortName(name, catalogShort);
     return { typeHrid: hrid, name, shortName, flatBoost, ratioBoost, expireTime, startTime, duration };
   }
   __name(parseSingleBuff, "parseSingleBuff");
@@ -1640,12 +1719,12 @@
     return snapshot.buffs.filter((b) => b.expireTime === null || b.expireTime > now).sort(sortByExpire);
   }
   __name(getActivePersonalBuffs, "getActivePersonalBuffs");
-  function formatPersonalBuffPillLabel(snapshot, now = Date.now()) {
+  function formatPersonalBuffPillLabel(snapshot, now = Date.now(), lang = getGameLang()) {
     if (!snapshot) return null;
     const active = getActivePersonalBuffs(snapshot, now);
     if (active.length > 0) {
       const primary = active.find((b) => b.expireTime !== null) ?? active[0];
-      const shortLabel = deriveShortName(primary.name, primary.shortName);
+      const shortLabel = formatPersonalBuffShortName(primary, lang);
       const boost = formatPersonalBuffBoost(primary);
       const head = boost ? `${shortLabel}${boost}` : shortLabel;
       const extra = active.length > 1 ? ` (+${active.length - 1})` : "";
@@ -1654,7 +1733,10 @@
       }
       return `⏫ ${head}${extra}`;
     }
-    return snapshot.source === "dom" && snapshot.domCount > 0 ? `⏫ 个人×${snapshot.domCount}` : null;
+    if (snapshot.source === "dom" && snapshot.domCount > 0) {
+      return lang === "zh" ? `⏫ 个人×${snapshot.domCount}` : `⏫ Personal ×${snapshot.domCount}`;
+    }
+    return null;
   }
   __name(formatPersonalBuffPillLabel, "formatPersonalBuffPillLabel");
 
@@ -2394,7 +2476,7 @@
     return /^(?:auto[_ ]?attack|自动攻击|普通攻击)$/i.test(name.trim());
   }
   __name(isAutoAttackLabel, "isAutoAttackLabel");
-  var IDLE_PATTERN = /^(?:\s*|idle|none|resting|doing nothing|no active action|空闲|待机|休息|无动作)$/i;
+  var IDLE_PATTERN = /^(?:\s*|idle|none|resting|doing nothing|no action|no active action|空闲|待机|休息|无动作)$/i;
   function classifyActionCategory(actionTextOrHrid) {
     if (!actionTextOrHrid) return "idle";
     const normalized = actionTextOrHrid.trim();
@@ -3134,6 +3216,13 @@
     cyclops: "独眼巨人",
     mimic: "宝箱怪"
   });
+  function getLabyrinthMonsterName(monsterId, lang = getGameLang()) {
+    if (lang === "zh" && LABYRINTH_MONSTER_NAMES[monsterId]) {
+      return LABYRINTH_MONSTER_NAMES[monsterId];
+    }
+    return humanizeHridSegment(monsterId);
+  }
+  __name(getLabyrinthMonsterName, "getLabyrinthMonsterName");
   var LABYRINTH_SKILLING_ZONES = Object.freeze([
     "milking",
     "foraging",
@@ -3297,7 +3386,7 @@
       const hrid = typeof rec.hrid === "string" && rec.hrid || typeof rec.monsterHrid === "string" && rec.monsterHrid || null;
       const monsterId = normalizeLabyrinthMonsterSlug(hrid) ?? fallbackMonsterId;
       const rawName = typeof rec.name === "string" && rec.name.trim() ? rec.name.trim() : null;
-      const displayName = rawName ?? (monsterId && LABYRINTH_MONSTER_NAMES[monsterId]) ?? (monsterId ? humanizeHridSegment(monsterId) : `Labyrinth Foe ${idx + 1}`);
+      const displayName = rawName ?? (monsterId ? getLabyrinthMonsterName(monsterId) : `Labyrinth Foe ${idx + 1}`);
       const details = rec.combatDetails ?? {};
       const maxHp = numPos(
         details.maxHitpoints ?? rec.maxHitpoints ?? rec.maxHp,
@@ -3355,7 +3444,7 @@
     const monsterLevel = isFin(rawLevel) && rawLevel > 0 ? Math.round(rawLevel) : null;
     const battleMonsters = parseLabyrinthBattleMonsters(lbm, monsterId, monsterLevel);
     const battleAllies = extractBattleAllies(obj, true);
-    const monsterName = battleMonsters[0]?.name ?? nonEmptyStr(firstMonsterRec?.name) ?? (monsterId && LABYRINTH_MONSTER_NAMES[monsterId]) ?? (monsterId ? humanizeHridSegment(monsterId) : null);
+    const monsterName = battleMonsters[0]?.name ?? nonEmptyStr(firstMonsterRec?.name) ?? (monsterId ? getLabyrinthMonsterName(monsterId) : null);
     let roomProgress = 0;
     let remainingSec = null;
     let doubleProgressCount = null;
@@ -3468,7 +3557,7 @@
       roomType,
       skillZone,
       monsterId,
-      monsterName: monsterId ? LABYRINTH_MONSTER_NAMES[monsterId] ?? humanizeHridSegment(monsterId) : null,
+      monsterName: monsterId ? getLabyrinthMonsterName(monsterId) : null,
       monsterLevel: null,
       roomProgress,
       remainingSec,
@@ -4201,7 +4290,7 @@
         };
         const combatZoneId2 = ovCombat?.combatZoneId ?? (isLabCombat2 ? "labyrinth_chamber" : classifyCombatZone(actionHrid2) ?? classifyCombatZone(actionName2) ?? "dragon_planet");
         const labMonsterId = labyrinth2.monsterId ?? "shadow_archer";
-        const labMonsterName = labyrinth2.monsterName ?? LABYRINTH_MONSTER_NAMES[labMonsterId] ?? humanizeHridSegment(labMonsterId);
+        const labMonsterName = labyrinth2.monsterName ?? getLabyrinthMonsterName(labMonsterId);
         const fallbackActors = (zone2 === "combat" || isLabCombat2) && (!ovCombat?.allies?.length || !ovCombat?.enemies?.length) ? buildFallbackActors(
           combatZoneId2,
           this.overrideState.characterName ?? this.state.characterName,
@@ -5960,8 +6049,8 @@ void main() {
               if (px[i + 3] < 10) continue;
               const l = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / 255;
               if (l < 0.16) continue;
-              const t = Math.max(0, Math.min(1, (l - 0.25) / 0.72));
-              const a0 = t < 0.5 ? s : md, a1 = t < 0.5 ? md : h, u = t < 0.5 ? t * 2 : (t - 0.5) * 2;
+              const t2 = Math.max(0, Math.min(1, (l - 0.25) / 0.72));
+              const a0 = t2 < 0.5 ? s : md, a1 = t2 < 0.5 ? md : h, u = t2 < 0.5 ? t2 * 2 : (t2 - 0.5) * 2;
               for (let c = 0; c < 3; c++) px[i + c] = Math.min(255, Math.round((a0[c] + (a1[c] - a0[c]) * u) * 255));
             }
             sctx.putImageData(id, 0, 0);
@@ -6502,9 +6591,9 @@ void main() {
       ny: 198 / 360
     }
   };
-  function getZoneLabel(zone) {
+  function getZoneLabel(zone, lang = getGameLang()) {
     const meta = ZONE_MAP[zone] ?? ZONE_MAP.idle;
-    return `${meta.labelCn} · ${meta.labelEn}`;
+    return lang === "zh" ? meta.labelCn : meta.labelEn;
   }
   __name(getZoneLabel, "getZoneLabel");
 
@@ -6616,7 +6705,7 @@ void main() {
     });
   }
   __name(drawSkillingShaderFx, "drawSkillingShaderFx");
-  var mkPal = /* @__PURE__ */ __name((p, s, b, bh, t) => Object.freeze({ primary: p, secondary: s, bar: b, barHighlight: bh, tint: t }), "mkPal");
+  var mkPal = /* @__PURE__ */ __name((p, s, b, bh, t2) => Object.freeze({ primary: p, secondary: s, bar: b, barHighlight: bh, tint: t2 }), "mkPal");
   var MATERIAL_TIER_PALETTES = Object.freeze({
     standard: mkPal([1, 0.745, 0.42], [1, 0.965, 0.878], [0.92, 0.66, 0.32], [1, 0.965, 0.878], [1, 0.94, 0.84]),
     verdant: mkPal([0.133, 0.773, 0.545], [0.831, 1, 0.933], [0.133, 0.773, 0.545], [0.831, 1, 0.933], [0.46, 0.96, 0.74]),
@@ -7394,7 +7483,7 @@ void main() {
       return false;
     }
     const slots = equipment?.slots ?? {};
-    const t = opts.elapsed;
+    const t2 = opts.elapsed;
     const flash = opts.flash ?? 1;
     const alpha = opts.alpha ?? 1;
     const sy = opts.scaleY ?? 1;
@@ -7402,8 +7491,8 @@ void main() {
     const acting = Boolean(opts.isActing);
     const swing = opts.swingPhase ?? 0;
     const choreography = opts.choreography ?? (acting ? "strike_forge" : "idle");
-    const synthCycle = computeActionCycle(swing, t, 0, acting);
-    const pose = sampleChoreographyPose(choreography, t, synthCycle, acting);
+    const synthCycle = computeActionCycle(swing, t2, 0, acting);
+    const pose = sampleChoreographyPose(choreography, t2, synthCycle, acting);
     const frameIdx = opts.frameIndex ?? pose.frameIndex;
     const capeIdx = pose.capeLagFrame;
     const kin = PAPER_DOLL_FRAME_KINEMATICS[frameIdx];
@@ -7428,7 +7517,7 @@ void main() {
           lunge = dir;
         }
       } else {
-        const b = Math.sin(t * 3.4);
+        const b = Math.sin(t2 * 3.4);
         csx = 1 - 0.02 * b;
         csy = sy * (1 + 0.025 * b);
       }
@@ -7497,7 +7586,7 @@ void main() {
     );
     const auraTier = resolveEnhancementAuraTier(bestEnh);
     if (auraTier !== "none") {
-      drawEnhancementAura(batcher, px, py - Math.round(24 * sy), t, auraTier, alpha);
+      drawEnhancementAura(batcher, px, py - Math.round(24 * sy), t2, auraTier, alpha);
     }
     return true;
   }
@@ -7573,7 +7662,7 @@ void main() {
     if (!itemAtlas) return false;
     const slots = equipment?.slots ?? {};
     const sock = resolveSocketFrame(useCosmetic, frameIdx);
-    const t = opts.elapsed;
+    const t2 = opts.elapsed;
     const bannerMode = Boolean(opts.bannerMode);
     let drewAny = false;
     const mainHrid = activeToolHrid ?? slots.main_hand?.itemHrid;
@@ -7584,7 +7673,7 @@ void main() {
         const spec = WEAPON_MOUNT_TABLE[cat];
         const wx = px + dir * (sock.frontHandX + pose.toolOffsetX);
         const wy = py + Math.round((sock.frontHandY + pose.toolOffsetY) * sy);
-        const swingAngle = opts.isActing ? frameIdx === 1 ? spec.windupAngle : frameIdx === 2 ? spec.strikeAngle : frameIdx === 3 ? spec.followAngle : 0 : Math.sin(t * 2.6) * 0.05;
+        const swingAngle = opts.isActing ? frameIdx === 1 ? spec.windupAngle : frameIdx === 2 ? spec.strikeAngle : frameIdx === 3 ? spec.followAngle : 0 : Math.sin(t2 * 2.6) * 0.05;
         const rotation = dir * (spec.baseAngle + swingAngle);
         const effFlipX = opts.flipX ? !spec.flipX : spec.flipX;
         const effPivotX = effFlipX ? 1 - spec.pivotX : spec.pivotX;
@@ -7595,7 +7684,7 @@ void main() {
             batcher,
             wx + dir * spec.vfxOffsetX,
             wy + Math.round(spec.vfxOffsetY * sy),
-            t,
+            t2,
             weaponTier,
             alpha,
             bannerMode
@@ -7644,10 +7733,10 @@ void main() {
               a: alpha
             });
           } else {
-            const hoverY = Math.round(Math.sin(t * 3.2) * 2);
+            const hoverY = Math.round(Math.sin(t2 * 3.2) * 2);
             const tx = px + dir * sock.tomeX;
             const ty = py + Math.round((sock.tomeY + hoverY) * sy);
-            const glowA = (0.34 + 0.16 * Math.sin(t * 4.4)) * alpha * (bannerMode ? 0.6 : 1);
+            const glowA = (0.34 + 0.16 * Math.sin(t2 * 4.4)) * alpha * (bannerMode ? 0.6 : 1);
             batcher.drawRect(tx - 6, ty - 6, 12, 12, 0.42, 0.72, 1, glowA, true);
             batcher.drawRect(tx - 3, ty - 3, 6, 6, 0.78, 0.92, 1, glowA * 1.1, true);
             batcher.flushAdditive?.();
@@ -7658,7 +7747,7 @@ void main() {
               w: 15,
               h: 15,
               flipX: opts.flipX,
-              rotation: Math.sin(t * 2.1) * 0.08,
+              rotation: Math.sin(t2 * 2.1) * 0.08,
               pivotX: 0.5,
               pivotY: 0.5,
               r: flash,
@@ -7677,9 +7766,9 @@ void main() {
     return drewAny;
   }
   __name(renderFrontHandLayer, "renderFrontHandLayer");
-  function drawWeaponEnhancementVfx(batcher, wx, wy, t, tier, alpha, bannerMode = false) {
+  function drawWeaponEnhancementVfx(batcher, wx, wy, t2, tier, alpha, bannerMode = false) {
     const atten = bannerMode ? 0.6 : 1;
-    const pulse = 0.68 + 0.32 * Math.sin(t * 5.2);
+    const pulse = 0.68 + 0.32 * Math.sin(t2 * 5.2);
     const cx = Math.round(wx);
     const cy = Math.round(wy);
     const glowR = tier === "flames" ? 1 : tier === "wisps" ? 0.56 : tier === "sparks" ? 1 : 0.48;
@@ -7702,8 +7791,8 @@ void main() {
     if (tier === "glow") return;
     const sparkCount = bannerMode ? 3 : 5;
     for (let i = 0; i < sparkCount; i++) {
-      const phase = (t * 1.45 + i * 0.23) % 1;
-      const ox = Math.round(Math.sin(t * 4.1 + i * 2.1) * 5 + (i - 2) * 2);
+      const phase = (t2 * 1.45 + i * 0.23) % 1;
+      const ox = Math.round(Math.sin(t2 * 4.1 + i * 2.1) * 5 + (i - 2) * 2);
       const oy = Math.round(3 - phase * 14);
       const sa = Math.sin(phase * Math.PI) * 0.85 * alpha * atten;
       const isWarm = tier === "flames" || i % 2 === 0;
@@ -7722,20 +7811,20 @@ void main() {
     if (tier === "sparks") return;
     const wispCount = bannerMode ? 2 : 4;
     for (let i = 0; i < wispCount; i++) {
-      const ang = t * 4.2 + i * Math.PI * 2 / wispCount;
+      const ang = t2 * 4.2 + i * Math.PI * 2 / wispCount;
       const ox = Math.round(Math.cos(ang) * 8);
       const oy = Math.round(Math.sin(ang) * 6 - 1);
-      const wa = (0.62 + 0.38 * Math.sin(t * 7 + i * 1.7)) * alpha * atten;
-      const wr = tier === "flames" ? 1 : 0.54 + 0.42 * Math.sin(t * 3.5 + i);
-      const wg = tier === "flames" ? 0.82 : 0.78 + 0.2 * Math.cos(t * 3.5 + i);
+      const wa = (0.62 + 0.38 * Math.sin(t2 * 7 + i * 1.7)) * alpha * atten;
+      const wr = tier === "flames" ? 1 : 0.54 + 0.42 * Math.sin(t2 * 3.5 + i);
+      const wg = tier === "flames" ? 0.82 : 0.78 + 0.2 * Math.cos(t2 * 3.5 + i);
       const wb = tier === "flames" ? 0.34 : 1;
       batcher.drawRect(cx + ox - 1, cy + oy - 1, 3, 3, wr, wg, wb, wa, true);
     }
     if (tier === "wisps") return;
     const flameCount = bannerMode ? 3 : 5;
     for (let i = 0; i < flameCount; i++) {
-      const phase = (t * 2.2 + i * 0.19) % 1;
-      const fx = cx + Math.round((i - (flameCount - 1) * 0.5) * 3 + Math.sin(t * 8.5 + i) * 1.5);
+      const phase = (t2 * 2.2 + i * 0.19) % 1;
+      const fx = cx + Math.round((i - (flameCount - 1) * 0.5) * 3 + Math.sin(t2 * 8.5 + i) * 1.5);
       const fy = cy + Math.round(2 - phase * 13);
       const fh = Math.max(2, Math.round((1 - phase) * 6));
       const fa = (1 - phase * 0.8) * 0.92 * alpha * atten;
@@ -7773,15 +7862,15 @@ void main() {
     renderFrontHandLayer(batcher, opts, px, py, sy, dir, flash, alpha, frameIdx, pose, false);
   }
   __name(renderLoadingFallback, "renderLoadingFallback");
-  function drawEnhancementAura(batcher, cx, cy, t, tier, alpha) {
+  function drawEnhancementAura(batcher, cx, cy, t2, tier, alpha) {
     const n = tier === "prismatic" ? 7 : tier === "golden" ? 5 : 4;
     const spd = tier === "prismatic" ? 3.2 : 2.2;
     const rx = tier === "prismatic" ? 18 : 15;
     const ry = tier === "prismatic" ? 22 : 18;
     for (let i = 0; i < n; i++) {
-      const a = t * spd + i * Math.PI * 2 / n;
-      const tw = (0.55 + 0.45 * Math.sin(t * 7 + i * 2.1)) * alpha * 0.9;
-      const [r, g, b] = tier === "azure" ? i % 2 ? [0.68, 0.44, 1] : [0.38, 0.76, 1] : tier === "golden" ? i % 2 ? [1, 0.38, 0.28] : [1, 0.84, 0.26] : [0.62 + 0.38 * Math.sin(t * 4.2 + i * 1.1), 0.62 + 0.38 * Math.sin(t * 4.2 + i * 1.1 + 2.094), 0.62 + 0.38 * Math.sin(t * 4.2 + i * 1.1 + 4.188)];
+      const a = t2 * spd + i * Math.PI * 2 / n;
+      const tw = (0.55 + 0.45 * Math.sin(t2 * 7 + i * 2.1)) * alpha * 0.9;
+      const [r, g, b] = tier === "azure" ? i % 2 ? [0.68, 0.44, 1] : [0.38, 0.76, 1] : tier === "golden" ? i % 2 ? [1, 0.38, 0.28] : [1, 0.84, 0.26] : [0.62 + 0.38 * Math.sin(t2 * 4.2 + i * 1.1), 0.62 + 0.38 * Math.sin(t2 * 4.2 + i * 1.1 + 2.094), 0.62 + 0.38 * Math.sin(t2 * 4.2 + i * 1.1 + 4.188)];
       const sz = tier === "prismatic" && i % 2 === 0 ? 3 : 2;
       batcher.drawRect(Math.round(cx + Math.cos(a) * rx), Math.round(cy + Math.sin(a) * ry), sz, sz, r, g, b, tw, true);
     }
@@ -7939,24 +8028,24 @@ void main() {
       }
     }
     render(batcher, _atlas, state, _secondary, extras, options) {
-      const t = this.elapsed;
+      const t2 = this.elapsed;
       const v = this.variant;
       const rawProgress = Math.min(1, Math.max(0, state.progress));
       const channeling = rawProgress > 1e-3 || this.juice.completionTimer > 0 || state.zone !== "idle" && Boolean(state.actionHrid);
       this.juice.syncProgress(rawProgress, state.skilling?.durationSec ?? 0, channeling);
       const progress = this.juice.getDisplayProgress();
-      const pulse = 0.65 + 0.35 * Math.sin(t * 3.2);
+      const pulse = 0.65 + 0.35 * Math.sin(t2 * 3.2);
       const pal = resolveSkillingPalette(
         state.skilling?.tierPalette ?? "standard",
-        t,
+        t2,
         this.getFallbackPalette(),
         v.zone === "alchemy" ? state.skilling?.alchemyMode : null
       );
-      const cycle = computeActionCycle(progress, t, this.juice.completionTimer, channeling);
+      const cycle = computeActionCycle(progress, t2, this.juice.completionTimer, channeling);
       if (this.juice.observeCycleImpact(cycle)) {
         this.juice.spawnRadialParticles(240, 148, 10, v.sparkFrame, v.secondarySparkFrame, 48);
       }
-      const [sx, sy] = this.juice.getScreenShake(t);
+      const [sx, sy] = this.juice.getScreenShake(t2);
       batcher.drawSprite({ frame: "backdrop_sanctum", x: sx, y: sy });
       batcher.drawSprite({ frame: "sanctum_floor", x: 240 + sx, y: 202 + sy });
       batcher.flushAlpha();
@@ -7967,7 +8056,7 @@ void main() {
         r: pal.primary[0],
         g: pal.primary[1],
         b: pal.primary[2],
-        a: 0.45 + 0.25 * Math.sin(t * 2.6) + this.juice.completionTimer * 0.4,
+        a: 0.45 + 0.25 * Math.sin(t2 * 2.6) + this.juice.completionTimer * 0.4,
         additive: true
       });
       batcher.flushAdditive();
@@ -7975,7 +8064,7 @@ void main() {
       const heroY = 208 + sy;
       drawSkillingShaderFx(
         batcher,
-        t,
+        t2,
         240 + sx,
         202 + sy,
         240 + sx,
@@ -7988,7 +8077,7 @@ void main() {
         1,
         v.zone === "labyrinth" ? 1.15 : 0.75
       );
-      const torchFrame = Math.floor(t * 6) % 2 === 0 ? "torch_blue_0" : "torch_blue_1";
+      const torchFrame = Math.floor(t2 * 6) % 2 === 0 ? "torch_blue_0" : "torch_blue_1";
       if (v.zone === "alchemy") {
         batcher.drawSprite({ frame: "shelf_potions", x: 86 + sx, y: 184 + sy });
         batcher.drawSprite({ frame: "shelf_potions", x: 394 + sx, y: 184 + sy, flipX: true });
@@ -8000,7 +8089,7 @@ void main() {
       batcher.drawSprite({ frame: "hero_shadow", x: 240 + sx, y: 206 + sy, scaleX: 2, scaleY: 1 });
       const isTreasureRoom = v.zone === "labyrinth" && state.labyrinth?.roomType === "treasure";
       const isDescendRoom = v.zone === "labyrinth" && (state.labyrinth?.roomType === "descend" || state.labyrinth?.roomType === "portal");
-      const propShakeX = this.juice.getPropShakeX(t);
+      const propShakeX = this.juice.getPropShakeX(t2);
       const flashBoost = this.juice.getPropFlashBoost();
       if (isTreasureRoom) {
         const cx = 240 + sx + propShakeX;
@@ -8018,12 +8107,12 @@ void main() {
         batcher.drawRect(cx - 20, cy - 41, 40, 7, 1, 0.9, 0.4, 0.95);
         batcher.drawRect(cx - 4, cy - 34, 8, 9, 1, 0.86, 0.32, 1);
         batcher.drawRect(cx - 2, cy - 32, 4, 4, 0.34, 0.98, 0.92, 1);
-        const pillarPulse = 0.72 + 0.28 * Math.sin(t * 5.2);
+        const pillarPulse = 0.72 + 0.28 * Math.sin(t2 * 5.2);
         batcher.drawRect(cx - 22, cy - 140, 44, 108, 1, 0.84, 0.26, 0.18 * pillarPulse, true);
         batcher.drawRect(cx - 10, cy - 148, 20, 114, 1, 0.94, 0.54, 0.28 * pillarPulse, true);
         for (let i = 0; i < 8; i++) {
-          const lx = cx - 34 + (i * 19 + Math.floor(t * 14)) % 68;
-          const ly = cy - 118 + (i * 23 + Math.floor(t * 36)) % 88;
+          const lx = cx - 34 + (i * 19 + Math.floor(t2 * 14)) % 68;
+          const ly = cy - 118 + (i * 23 + Math.floor(t2 * 36)) % 88;
           batcher.drawRect(lx, ly, 3, 3, 1, 0.92, 0.36, 0.92, true);
         }
       } else {
@@ -8043,19 +8132,19 @@ void main() {
             const syStep = cy - 6 + step * 4;
             batcher.drawRect(cx - Math.floor(sw / 2), syStep, sw, 3, 0.12 + step * 0.04, 0.2 + step * 0.08, 0.34 + step * 0.1, 0.92);
           }
-          const swirl = 0.65 + 0.35 * Math.sin(t * 4.4);
+          const swirl = 0.65 + 0.35 * Math.sin(t2 * 4.4);
           batcher.drawRect(cx - 26, cy - 2, 52, 8, 0.2, 0.82, 1, 0.32 * swirl, true);
           batcher.drawRect(cx - 14, cy, 28, 4, 0.68, 0.98, 1, 0.62 * swirl, true);
         }
       }
       const itemAtlas = options?.itemAtlas ?? null;
-      const bobY = v.zone === "enhancing" ? Math.round(Math.sin(t * 3.4) * 4 - progress * 8) : 0;
+      const bobY = v.zone === "enhancing" ? Math.round(Math.sin(t2 * 3.4) * 4 - progress * 8) : 0;
       const boost = this.juice.completionTimer > 0 ? 1.38 : 1 + progress * 0.2;
       const drewArcaneItem = (v.zone === "enhancing" || v.zone === "alchemy") && drawWorkstationItem(batcher, itemAtlas, state.skilling?.targetItemHrid, {
         x: 240 + sx + propShakeX,
         y: v.zone === "enhancing" ? 122 + sy + bobY : 154 + sy,
         progress,
-        elapsed: t,
+        elapsed: t2,
         isImpact: cycle.isImpactFrame,
         flashBoost: boost,
         glowColor: pal.barHighlight,
@@ -8065,7 +8154,7 @@ void main() {
         const tier = state.skilling?.tierPalette ?? "standard";
         const mix = tier === "standard" ? 0 : 0.34;
         batcher.drawSprite({
-          frame: Math.floor(t * 4.5) % 2 === 0 ? "item_levitate_0" : "item_levitate_1",
+          frame: Math.floor(t2 * 4.5) % 2 === 0 ? "item_levitate_0" : "item_levitate_1",
           x: 240 + sx + propShakeX,
           y: 122 + sy + bobY,
           r: (1 - mix + pal.tint[0] * mix) * boost,
@@ -8076,7 +8165,7 @@ void main() {
       const drewPaperDoll = renderPaperDollHero(batcher, {
         x: heroX,
         y: heroY,
-        elapsed: t,
+        elapsed: t2,
         equipment: state.equipment,
         itemAtlas,
         paperDollAtlas: options?.paperDollAtlas ?? null,
@@ -8090,13 +8179,13 @@ void main() {
         isActing: channeling
       });
       if (!drewPaperDoll) {
-        const capeFrame = Math.floor(t * 5) % 2 === 0 ? "hero_cape_0" : "hero_cape_1";
-        const bodyFrame = channeling ? v.heroToolPrefix ? `${v.heroToolPrefix}_${cycle.frameIndex}` : Math.floor(t * 4) % 2 === 0 ? "hero_work_0" : "hero_work_1" : Math.floor(t * 2.2) % 2 === 0 ? "hero_idle_0" : "hero_idle_1";
+        const capeFrame = Math.floor(t2 * 5) % 2 === 0 ? "hero_cape_0" : "hero_cape_1";
+        const bodyFrame = channeling ? v.heroToolPrefix ? `${v.heroToolPrefix}_${cycle.frameIndex}` : Math.floor(t2 * 4) % 2 === 0 ? "hero_work_0" : "hero_work_1" : Math.floor(t2 * 2.2) % 2 === 0 ? "hero_idle_0" : "hero_idle_1";
         batcher.drawSprite({ frame: capeFrame, x: heroX + cycle.lungeX, y: heroY });
         batcher.drawSprite({ frame: bodyFrame, x: heroX + cycle.lungeX, y: heroY });
       }
       if (!options?.bannerMode) drawSkillingProgressBar(batcher, progress, pal);
-      drawLabyrinthRoomOverlay(batcher, t, state.labyrinth, this.juice.doubleBurstTimer);
+      drawLabyrinthRoomOverlay(batcher, t2, state.labyrinth, this.juice.doubleBurstTimer);
       this.juice.renderPopups(batcher, itemAtlas);
       batcher.flushAlpha();
       batcher.flushItems?.(itemAtlas);
@@ -8106,14 +8195,14 @@ void main() {
         const endX = 240 + sx + propShakeX;
         const endY = v.zone === "enhancing" ? 124 + sy + bobY : v.zone === "alchemy" ? 162 + sy : 148 + sy;
         const midX = (startX + endX) * 0.5;
-        const midY = Math.min(startY, endY) - 10 + Math.sin(t * 14) * 3;
+        const midY = Math.min(startY, endY) - 10 + Math.sin(t2 * 14) * 3;
         const arcSteps = 9;
         for (let i = 0; i <= arcSteps; i++) {
           const u = i / arcSteps;
           const inv = 1 - u;
           const bx = inv * inv * startX + 2 * inv * u * midX + u * u * endX;
           const by = inv * inv * startY + 2 * inv * u * midY + u * u * endY;
-          const jitter = i === 0 || i === arcSteps ? 0 : Math.sin(t * 28 + i * 1.9) * 3;
+          const jitter = i === 0 || i === arcSteps ? 0 : Math.sin(t2 * 28 + i * 1.9) * 3;
           const s = 0.72 + Math.sin(u * Math.PI) * 0.45 + (cycle.isImpactFrame ? 0.22 : 0);
           batcher.drawSprite({
             frame: i % 2 === 0 ? v.sparkFrame : v.secondarySparkFrame,
@@ -8131,7 +8220,7 @@ void main() {
       }
       if (v.zone === "enhancing" && (this.juice.completionTimer > 0 || progress > 0.72)) {
         batcher.drawSprite({
-          frame: Math.floor(t * 14) % 2 === 0 ? "lightning_arc_0" : "lightning_arc_1",
+          frame: Math.floor(t2 * 14) % 2 === 0 ? "lightning_arc_0" : "lightning_arc_1",
           x: 240 + sx,
           y: 122 + sy,
           a: this.juice.completionTimer > 0 ? 0.95 : 0.45 * pulse,
@@ -9998,18 +10087,18 @@ void main() {
       const state = maybeState ?? atlasOrState;
       const itemAtlas = options?.itemAtlas ?? null;
       const biome = getCombatBiome(state.combat.combatZoneId);
-      const t = this.elapsed;
+      const t2 = this.elapsed;
       let shakeX = 0;
       let shakeY = 0;
       if (this.shakeTimer > 0) {
         const mag = Math.max(1, Math.round(this.shakeIntensity * (this.shakeTimer / 0.22)));
-        shakeX = Math.round(Math.sin(t * 74) * mag);
-        shakeY = Math.round(Math.cos(t * 92) * mag);
+        shakeX = Math.round(Math.sin(t2 * 74) * mag);
+        shakeY = Math.round(Math.cos(t2 * 92) * mag);
       }
       const isAstral = biome.backdropArchetype === "astral_arena";
       const backdropFrame = getBackdropFrameForArchetype(biome.backdropArchetype);
       const hasBackdropFrame = Boolean(primaryAtlas?.manifest.frames[backdropFrame]);
-      const parallaxX = isAstral ? Math.round(Math.sin(t * 0.25) * 2) : 0;
+      const parallaxX = isAstral ? Math.round(Math.sin(t2 * 0.25) * 2) : 0;
       if (hasBackdropFrame) {
         batcher.drawSprite({
           frame: backdropFrame,
@@ -10032,10 +10121,10 @@ void main() {
           b: biome.floorTint[2]
         });
       }
-      this.drawBiomeProps(batcher, biome, t, shakeX, shakeY);
+      this.drawBiomeProps(batcher, biome, t2, shakeX, shakeY);
       batcher.flushAlpha();
       if (isAstral) {
-        const runePulse = 0.45 + 0.2 * Math.sin(t * 2.2);
+        const runePulse = 0.45 + 0.2 * Math.sin(t2 * 2.2);
         batcher.drawSprite({
           frame: "rune_seal",
           x: this.arenaCenterX + shakeX,
@@ -10061,7 +10150,7 @@ void main() {
       const primaryAllyPos = allySlots[0] ?? { x: this.playerBaseX, y: this.playerBaseY };
       const primaryEnemyPos = enemySlots[0] ?? { x: this.bossBaseX, y: this.bossBaseY };
       batcher.drawArenaShaderFx({
-        time: t,
+        time: t2,
         arenaCenterX: this.arenaCenterX + shakeX,
         arenaCenterY: this.arenaCenterY + shakeY,
         bossX: primaryEnemyPos.x + shakeX,
@@ -10118,8 +10207,8 @@ void main() {
           y: this.bossBaseY + 4 + shakeY
         });
       }
-      const bodyFrame = Math.floor(t * 2.2) % 2;
-      const capeFrame = Math.floor(t * 5) % 2;
+      const bodyFrame = Math.floor(t2 * 2.2) % 2;
+      const capeFrame = Math.floor(t2 * 5) % 2;
       const entities = isAstral ? [
         {
           id: "pillar_left",
@@ -10170,7 +10259,7 @@ void main() {
           const capeTint = ALLY_CAPE_TINTS[idx % ALLY_CAPE_TINTS.length];
           const flash = !ally.alive ? 0.45 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.38 : 1;
           const alpha = ally.alive ? 1 : 0.6;
-          const bob = ally.alive ? Math.round(Math.sin(t * 2.8 + idx * 1.3) * 1) : 4;
+          const bob = ally.alive ? Math.round(Math.sin(t2 * 2.8 + idx * 1.3) * 1) : 4;
           entities.push({
             id: ally.id,
             footY: slot.y,
@@ -10186,7 +10275,7 @@ void main() {
               const drewPaperDoll = (idx === 0 || options?.appearanceMode === "cosmetic" && Boolean(allyAvatarHrid || allyOutfitHrid)) && renderPaperDollHero(b, {
                 x: px,
                 y: py,
-                elapsed: t,
+                elapsed: t2,
                 equipment: idx === 0 ? state.equipment : null,
                 itemAtlas,
                 paperDollAtlas: options?.paperDollAtlas ?? null,
@@ -10289,7 +10378,7 @@ void main() {
           const canonicalSlug = normalizeMonsterSlug(enemy.monsterId) ?? normalizeMonsterSlug(biome.defaultMonsters[0]);
           const animResolved = animBinding && canonicalSlug ? resolveAnimatedMonsterFrame(canonicalSlug, animBinding.atlas.manifest, {
             alive: enemy.alive,
-            elapsed: t,
+            elapsed: t2,
             actorIdx: idx,
             attackTimer: atkT,
             attackDuration: ANIMATED_MONSTER_ATTACK_DURATION,
@@ -10304,7 +10393,7 @@ void main() {
           const freezeB = isFrozen ? 1.16 : 1;
           if (animResolved && animBinding) {
             const isFloating = canonicalSlug !== null && FLOATING_ANIMATED_MONSTERS.has(canonicalSlug);
-            const animBob = isDowned ? 4 : isFloating ? Math.round(Math.sin(t * 2.4 + idx * 1.1)) : 0;
+            const animBob = isDowned ? 4 : isFloating ? Math.round(Math.sin(t2 * 2.4 + idx * 1.1)) : 0;
             entities.push({
               id: enemy.id,
               footY: slot.y,
@@ -10334,7 +10423,7 @@ void main() {
           }
           const hiBitSlot = monsterPixelAtlas && canonicalSlug ? monsterPixelAtlas.requestOrGet(glCtx, canonicalSlug) : null;
           const spriteSlug = hasMonsterSprite(enemy.monsterId);
-          const bob = enemy.alive ? Math.round(Math.sin(t * 2.5 + idx * 1.7) * 2) : 6;
+          const bob = enemy.alive ? Math.round(Math.sin(t2 * 2.5 + idx * 1.7) * 2) : 6;
           if (hiBitSlot && monsterPixelAtlas && typeof batcher.drawMonsterSprite === "function") {
             entities.push({
               id: enemy.id,
@@ -10347,7 +10436,7 @@ void main() {
                 const r = (isDowned ? 0.62 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : 1) * freezeR;
                 const g = (isDowned ? 0.64 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : 1) * freezeG;
                 const bl = (isDowned ? 0.74 : hitFlashT > 0 ? 2 : hurtT > 0 ? 1.4 : 1) * freezeB;
-                const breathe = enemy.alive ? Math.sin(t * 2.8 + idx * 1.7) : 0;
+                const breathe = enemy.alive ? Math.sin(t2 * 2.8 + idx * 1.7) : 0;
                 const msx = enemy.alive ? atkT > 0 ? 1.06 : 1 - 0.015 * breathe : 1;
                 const msy = isDowned ? 0.72 : atkT > 0 ? 0.94 : 1 + 0.02 * breathe;
                 b.drawMonsterSprite({
@@ -10396,7 +10485,7 @@ void main() {
               footY: slot.y,
               atlasKind: "arena",
               draw: /* @__PURE__ */ __name((b, sx, sy) => {
-                this.drawClassicDragon(b, slot.x + sx, slot.y + sy, t, aoe?.active ?? false, isDowned);
+                this.drawClassicDragon(b, slot.x + sx, slot.y + sy, t2, aoe?.active ?? false, isDowned);
               }, "draw")
             });
           }
@@ -10414,7 +10503,7 @@ void main() {
             footY: bossY,
             atlasKind: "arena",
             draw: /* @__PURE__ */ __name((b, sx, sy) => {
-              this.drawClassicDragon(b, bossX + sx, bossY + sy, t, Boolean(aoe?.active), false);
+              this.drawClassicDragon(b, bossX + sx, bossY + sy, t2, Boolean(aoe?.active), false);
             }, "draw")
           },
           {
@@ -10428,7 +10517,7 @@ void main() {
               const drewPaperDoll = renderPaperDollHero(b, {
                 x: px,
                 y: py,
-                elapsed: t,
+                elapsed: t2,
                 equipment: state.equipment,
                 itemAtlas,
                 paperDollAtlas: options?.paperDollAtlas ?? null,
@@ -10501,7 +10590,7 @@ void main() {
       batcher.flushAlpha();
       batcher.flushItems?.(itemAtlas);
       if (useMultiActor && this.enemyStatuses.size > 0) {
-        this.drawEnemyStatusEffects(batcher, enemies, enemySlots, t, shakeX, shakeY, bannerMode);
+        this.drawEnemyStatusEffects(batcher, enemies, enemySlots, t2, shakeX, shakeY, bannerMode);
         batcher.flushAlpha();
         batcher.flushAdditive();
       }
@@ -10513,7 +10602,7 @@ void main() {
       this.abilityVfx.renderDomainDim(batcher);
       this.abilityVfx.renderStageChargeAndAftermath(batcher, shakeX, shakeY);
       this.drawProjectiles(batcher, shakeX, shakeY);
-      this.drawAmbientParticles(batcher, biome, t, shakeX, shakeY);
+      this.drawAmbientParticles(batcher, biome, t2, shakeX, shakeY);
       batcher.flushAlpha();
       batcher.flushAdditive();
       const vfxBinding = extras?.get("vfx-flipbooks") ?? null;
@@ -10594,8 +10683,8 @@ void main() {
       batcher.drawRect(sx, 146 + sy, LOGICAL_WIDTH, 88, fr * 0.38, fg * 0.38, fb * 0.42, 0.92);
       batcher.drawRect(44 + sx, 152 + sy, LOGICAL_WIDTH - 88, 72, fr * 0.46, fg * 0.46, fb * 0.5, 0.82);
     }
-    drawBiomeProps(batcher, biome, t, sx, sy) {
-      const pulse = 0.65 + 0.35 * Math.sin(t * 2.6);
+    drawBiomeProps(batcher, biome, t2, sx, sy) {
+      const pulse = 0.65 + 0.35 * Math.sin(t2 * 2.6);
       if (biome.propStyle === "crystals") {
         const crystals = [
           [26, 168, 8, 22, true],
@@ -10628,8 +10717,8 @@ void main() {
           batcher.drawRect(px + 2 + sx, 48 + sy, 4, 172, 0.16, 0.17, 0.25, 0.85);
           batcher.drawRect(px + sx, 44 + sy, 18, 5, 0.22, 0.24, 0.34, 0.95);
         }
-        const flickerA = 0.72 + 0.28 * Math.sin(t * 11.4);
-        const flickerB = 0.72 + 0.28 * Math.cos(t * 9.8 + 1.3);
+        const flickerA = 0.72 + 0.28 * Math.sin(t2 * 11.4);
+        const flickerB = 0.72 + 0.28 * Math.cos(t2 * 9.8 + 1.3);
         const sconces = [
           [38, 108, true, flickerA],
           [132, 88, false, flickerB],
@@ -10652,7 +10741,7 @@ void main() {
         }
       }
     }
-    drawEnemyStatusEffects(batcher, enemies, enemySlots, t, sx, sy, bannerMode) {
+    drawEnemyStatusEffects(batcher, enemies, enemySlots, t2, sx, sy, bannerMode) {
       const atten = bannerMode ? 0.6 : 1;
       for (let idx = 0; idx < enemies.length; idx++) {
         const enemy = enemies[idx];
@@ -10668,8 +10757,8 @@ void main() {
           if (entry.kind === "burn") {
             const count = bannerMode ? 3 : 5;
             for (let i = 0; i < count; i++) {
-              const ph = (t * 1.9 + i * 0.21 + idx * 0.13) % 1;
-              const fx = cx + Math.round((i - (count - 1) * 0.5) * 6 + Math.sin(t * 7 + i) * 2);
+              const ph = (t2 * 1.9 + i * 0.21 + idx * 0.13) % 1;
+              const fx = cx + Math.round((i - (count - 1) * 0.5) * 6 + Math.sin(t2 * 7 + i) * 2);
               const fy = cy - 12 - Math.round(ph * 26);
               const fh = Math.max(2, Math.round((1 - ph) * 5));
               const a = Math.sin(ph * Math.PI) * 0.92 * fade;
@@ -10679,10 +10768,10 @@ void main() {
           } else if (entry.kind === "freeze") {
             const count = bannerMode ? 2 : 4;
             for (let i = 0; i < count; i++) {
-              const ang = t * 1.6 + i * Math.PI * 2 / count;
+              const ang = t2 * 1.6 + i * Math.PI * 2 / count;
               const fx = cx + Math.round(Math.cos(ang) * 14);
               const fy = cy - 24 + Math.round(Math.sin(ang) * 10);
-              const a = (0.68 + 0.32 * Math.sin(t * 5 + i)) * fade;
+              const a = (0.68 + 0.32 * Math.sin(t2 * 5 + i)) * fade;
               batcher.drawRect(fx - 2, fy, 5, 1, 0.42, 0.92, 1, a, true);
               batcher.drawRect(fx, fy - 2, 1, 5, 0.42, 0.92, 1, a, true);
               batcher.drawRect(fx - 1, fy - 1, 3, 3, 0.84, 0.98, 1, a * 0.85, true);
@@ -10690,8 +10779,8 @@ void main() {
           } else if (entry.kind === "poison") {
             const count = bannerMode ? 3 : 5;
             for (let i = 0; i < count; i++) {
-              const ph = (t * 1.15 + i * 0.24 + idx * 0.17) % 1;
-              const bx = cx + Math.round((i - (count - 1) * 0.5) * 6 + Math.sin(t * 3.8 + i * 1.6) * 2);
+              const ph = (t2 * 1.15 + i * 0.24 + idx * 0.17) % 1;
+              const bx = cx + Math.round((i - (count - 1) * 0.5) * 6 + Math.sin(t2 * 3.8 + i * 1.6) * 2);
               const by = cy - 10 - Math.round(ph * 28);
               const a = Math.sin(ph * Math.PI) * 0.9 * fade;
               batcher.drawRect(bx - 1, by - 1, 3, 3, 0.16, 0.84, 0.36, a, false);
@@ -10701,17 +10790,17 @@ void main() {
             const count = bannerMode ? 2 : 3;
             const headY = cy - 48;
             for (let i = 0; i < count; i++) {
-              const ang = t * 4.4 + i * Math.PI * 2 / count;
+              const ang = t2 * 4.4 + i * Math.PI * 2 / count;
               const sxPos = cx + Math.round(Math.cos(ang) * 12);
               const syPos = headY + Math.round(Math.sin(ang) * 4);
-              const a = (0.78 + 0.22 * Math.sin(t * 8 + i)) * fade;
+              const a = (0.78 + 0.22 * Math.sin(t2 * 8 + i)) * fade;
               batcher.drawRect(sxPos - 1, syPos, 3, 1, 1, 0.86, 0.24, a, true);
               batcher.drawRect(sxPos, syPos - 1, 1, 3, 1, 0.96, 0.56, a, true);
             }
           } else if (entry.kind === "bleed") {
             const count = bannerMode ? 3 : 4;
             for (let i = 0; i < count; i++) {
-              const ph = (t * 1.65 + i * 0.27 + idx * 0.11) % 1;
+              const ph = (t2 * 1.65 + i * 0.27 + idx * 0.11) % 1;
               const dxPos = cx + Math.round((i - (count - 1) * 0.5) * 7);
               const dyPos = cy - 32 + Math.round(ph * 26);
               const a = (1 - ph * 0.7) * 0.92 * fade;
@@ -10722,12 +10811,12 @@ void main() {
         }
       }
     }
-    drawAmbientParticles(batcher, biome, t, sx, sy) {
+    drawAmbientParticles(batcher, biome, t2, sx, sy) {
       const [r, g, b] = biome.ambientColor;
       for (let i = 0; i < 10; i++) {
-        const px = Math.round((i * 53 + t * (8 + i % 3 * 4)) % 440 + 20) + sx;
-        const py = Math.round(72 + (i * 29 + Math.sin(t * 1.4 + i) * 14) % 150) + sy;
-        const a = 0.3 + 0.45 * Math.abs(Math.sin(t * 2 + i * 1.1));
+        const px = Math.round((i * 53 + t2 * (8 + i % 3 * 4)) % 440 + 20) + sx;
+        const py = Math.round(72 + (i * 29 + Math.sin(t2 * 1.4 + i) * 14) % 150) + sy;
+        const a = 0.3 + 0.45 * Math.abs(Math.sin(t2 * 2 + i * 1.1));
         batcher.drawRect(px, py, 2, 2, r, g, b, a, true);
       }
     }
@@ -10838,10 +10927,10 @@ void main() {
       allies.forEach((a, i) => drawUnitBar(a, allySlots[Math.min(i, allySlots.length - 1)]));
       enemies.forEach((e, i) => drawUnitBar(e, enemySlots[Math.min(i, enemySlots.length - 1)]));
     }
-    drawClassicDragon(b, bx, by, t, aoeActive, isDowned) {
-      const wingFrame = Math.floor(t * 3.4) % 2;
-      const bodyFrame = Math.floor(t * 2.2) % 2;
-      const bossBob = isDowned ? 6 : Math.round(Math.sin(t * 2.6) * 2);
+    drawClassicDragon(b, bx, by, t2, aoeActive, isDowned) {
+      const wingFrame = Math.floor(t2 * 3.4) % 2;
+      const bodyFrame = Math.floor(t2 * 2.2) % 2;
+      const bossBob = isDowned ? 6 : Math.round(Math.sin(t2 * 2.6) * 2);
       const bossFlash = isDowned ? 0.45 : this.bossHitFlashTimer > 0 ? 2 : this.bossHurtTimer > 0 ? 1.38 : 1;
       const alpha = isDowned ? 0.58 : 1;
       b.drawSprite({
@@ -11133,7 +11222,7 @@ void main() {
       }
     }
     render(batcher, _atlas, state, _secondary, extras, options) {
-      const t = this.elapsed;
+      const t2 = this.elapsed;
       const v = this.variant;
       const tier = state.skilling?.tierPalette ?? "standard";
       const cheeseCraft = v.zone === "cheesesmithing" && isCheeseCraftAction(state.skilling?.targetSlug, state.actionName);
@@ -11142,10 +11231,10 @@ void main() {
       const working = rawProgress > 1e-3 || this.juice.completionTimer > 0 || state.zone !== "idle" && Boolean(state.actionHrid);
       this.juice.syncProgress(rawProgress, state.skilling?.durationSec ?? 0, working);
       const progress = this.juice.getDisplayProgress();
-      const pal = resolveSkillingPalette(tier, t, this.getFallbackPalette());
-      const cycle = computeActionCycle(progress, t, this.juice.completionTimer, working);
+      const pal = resolveSkillingPalette(tier, t2, this.getFallbackPalette());
+      const cycle = computeActionCycle(progress, t2, this.juice.completionTimer, working);
       const choreography = resolveSkillChoreography(v.zone, { isCheesePress: cheeseCraft });
-      const pose = sampleChoreographyPose(choreography, t, cycle, working);
+      const pose = sampleChoreographyPose(choreography, t2, cycle, working);
       const heroX = 200;
       const heroY = 212;
       const stationX = 272;
@@ -11169,11 +11258,11 @@ void main() {
         }
       }
       batcher.drawSprite({ frame: "backdrop_workshop", x: 0, y: 0 });
-      batcher.drawSprite({ frame: Math.floor(t * 7) % 2 === 0 ? "hearth_fire_0" : "hearth_fire_1", x: 85, y: 158 });
+      batcher.drawSprite({ frame: Math.floor(t2 * 7) % 2 === 0 ? "hearth_fire_0" : "hearth_fire_1", x: 85, y: 158 });
       batcher.drawSprite({ frame: "prop_rack", x: 406, y: 184 });
       batcher.drawSprite({ frame: "hero_shadow", x: heroX + 2, y: heroY + 2 });
       batcher.drawSprite({ frame: "hero_shadow", x: stationX, y: stationY + 2, scaleX: 2.3, scaleY: 1 });
-      const propShakeX = pose.allowPropShake ? this.juice.getPropShakeX(t) : 0;
+      const propShakeX = pose.allowPropShake ? this.juice.getPropShakeX(t2) : 0;
       const flashBoost = pose.allowPropShake ? this.juice.getPropFlashBoost() : 1;
       const stationFrame = cheeseCraft ? "station_cheese_press" : v.stationFrame;
       const tierMix = tier === "standard" || cheeseCraft || v.zone === "brewing" ? 0 : 0.2;
@@ -11191,7 +11280,7 @@ void main() {
         x: stationX + itemAnchorDx + propShakeX,
         y: stationY + itemAnchorDy,
         progress,
-        elapsed: t,
+        elapsed: t2,
         isImpact: pose.allowPropShake && cycle.isImpactFrame,
         flashBoost,
         glowColor: pal.barHighlight,
@@ -11212,7 +11301,7 @@ void main() {
       const drewPaperDoll = renderPaperDollHero(batcher, {
         x: heroX,
         y: heroY,
-        elapsed: t,
+        elapsed: t2,
         equipment: state.equipment,
         itemAtlas,
         paperDollAtlas: options?.paperDollAtlas ?? null,
@@ -11227,20 +11316,20 @@ void main() {
         isActing: working
       });
       if (!drewPaperDoll) {
-        const capeFrame = Math.floor(t * 4.5) % 2 === 0 ? "hero_cape_0" : "hero_cape_1";
+        const capeFrame = Math.floor(t2 * 4.5) % 2 === 0 ? "hero_cape_0" : "hero_cape_1";
         const toolPrefix = cheeseCraft ? "hero_cheesemaking" : v.heroToolPrefix;
-        const bodyFrame = working ? `${toolPrefix}_${pose.frameIndex}` : Math.floor(t * 2.2) % 2 === 0 ? "hero_idle_0" : "hero_idle_1";
+        const bodyFrame = working ? `${toolPrefix}_${pose.frameIndex}` : Math.floor(t2 * 2.2) % 2 === 0 ? "hero_idle_0" : "hero_idle_1";
         batcher.drawSprite({ frame: capeFrame, x: heroX + pose.bodyOffsetX, y: heroY });
         batcher.drawSprite({ frame: bodyFrame, x: heroX + pose.bodyOffsetX, y: heroY });
       }
       if (!options?.bannerMode) drawSkillingProgressBar(batcher, progress, pal);
-      drawLabyrinthRoomOverlay(batcher, t, state.labyrinth, this.juice.doubleBurstTimer);
+      drawLabyrinthRoomOverlay(batcher, t2, state.labyrinth, this.juice.doubleBurstTimer);
       this.juice.renderPopups(batcher, itemAtlas);
       batcher.flushAlpha();
       batcher.flushItems?.(itemAtlas);
       drawSkillingShaderFx(
         batcher,
-        t,
+        t2,
         stationX,
         stationY,
         stationX,
@@ -11426,30 +11515,30 @@ void main() {
       }
     }
     render(batcher, _atlas, state, _secondary, extras, options) {
-      const t = this.elapsed;
+      const t2 = this.elapsed;
       const v = this.variant;
       const rawProgress = Math.min(1, Math.max(0, state.progress));
       const isGathering = v.showProgressBar && (rawProgress > 1e-3 || this.juice.completionTimer > 0 || state.zone !== "idle" && Boolean(state.actionHrid));
       this.juice.syncProgress(rawProgress, state.skilling?.durationSec ?? 0, isGathering);
       const progress = this.juice.getDisplayProgress();
-      const pal = resolveSkillingPalette(state.skilling?.tierPalette ?? "standard", t, this.getFallbackPalette());
-      const cycle = computeActionCycle(progress, t, this.juice.completionTimer, isGathering);
+      const pal = resolveSkillingPalette(state.skilling?.tierPalette ?? "standard", t2, this.getFallbackPalette());
+      const cycle = computeActionCycle(progress, t2, this.juice.completionTimer, isGathering);
       if (this.juice.observeCycleImpact(cycle)) {
         this.juice.spawnRadialParticles(v.propX - 16, v.propY - 26, 9, v.sparkFrame, "spark_gold", 48);
         if (v.zone === "woodcutting") {
           this.juice.spawnRadialParticles(v.propX - 4, v.propY - 68, 5, "spark_leaf", "spark_gold", 48);
         }
       }
-      const parallaxX = v.zone === "market" ? 0 : Math.round(Math.sin(t * 0.22) * 1.5);
+      const parallaxX = v.zone === "market" ? 0 : Math.round(Math.sin(t2 * 0.22) * 1.5);
       batcher.drawSprite({ frame: v.backdropFrame, x: parallaxX, y: 0 });
       if (v.secondaryProp) batcher.drawSprite({ frame: v.secondaryProp.frame, x: v.secondaryProp.x, y: v.secondaryProp.y });
       batcher.drawSprite({ frame: "hero_shadow", x: v.heroX + 2, y: v.heroY + 2 });
       batcher.drawSprite({ frame: "hero_shadow", x: v.propX, y: v.propY + 2, scaleX: 2, scaleY: 1 });
-      const propShakeX = this.juice.getPropShakeX(t);
+      const propShakeX = this.juice.getPropShakeX(t2);
       const flashBoost = this.juice.getPropFlashBoost();
       const tier = state.skilling?.tierPalette ?? "standard";
       const tierTintMix = tier === "standard" ? 0 : v.zone === "milking" ? 0.36 : 0.3;
-      const propFrame = Math.floor(t * (v.zone === "idle" ? 6 : 2.4)) % 2 === 0 ? v.propFrames[0] : v.propFrames[1];
+      const propFrame = Math.floor(t2 * (v.zone === "idle" ? 6 : 2.4)) % 2 === 0 ? v.propFrames[0] : v.propFrames[1];
       batcher.drawSprite({
         frame: propFrame,
         x: v.propX + propShakeX,
@@ -11464,7 +11553,7 @@ void main() {
           x: v.propX + propShakeX,
           y: v.zone === "woodcutting" ? v.propY - 58 : v.propY - 40,
           progress,
-          elapsed: t,
+          elapsed: t2,
           isImpact: cycle.isImpactFrame,
           flashBoost,
           glowColor: pal.barHighlight
@@ -11473,7 +11562,7 @@ void main() {
       const drewPaperDoll = renderPaperDollHero(batcher, {
         x: v.heroX,
         y: v.heroY,
-        elapsed: t,
+        elapsed: t2,
         equipment: state.equipment,
         itemAtlas,
         paperDollAtlas: options?.paperDollAtlas ?? null,
@@ -11487,26 +11576,26 @@ void main() {
         isActing: isGathering
       });
       if (!drewPaperDoll) {
-        const capeFrame = Math.floor(t * (v.zone === "idle" ? 2.5 : 4.8)) % 2 === 0 ? "hero_cape_0" : "hero_cape_1";
-        const bodyFrame = isGathering && v.heroToolPrefix ? `${v.heroToolPrefix}_${cycle.frameIndex}` : Math.floor(t * 2) % 2 === 0 ? "hero_idle_0" : "hero_idle_1";
+        const capeFrame = Math.floor(t2 * (v.zone === "idle" ? 2.5 : 4.8)) % 2 === 0 ? "hero_cape_0" : "hero_cape_1";
+        const bodyFrame = isGathering && v.heroToolPrefix ? `${v.heroToolPrefix}_${cycle.frameIndex}` : Math.floor(t2 * 2) % 2 === 0 ? "hero_idle_0" : "hero_idle_1";
         batcher.drawSprite({ frame: capeFrame, x: v.heroX + cycle.lungeX, y: v.heroY });
         batcher.drawSprite({ frame: bodyFrame, x: v.heroX + cycle.lungeX, y: v.heroY });
       }
       if (v.showProgressBar && !options?.bannerMode) drawSkillingProgressBar(batcher, progress, pal);
-      drawLabyrinthRoomOverlay(batcher, t, state.labyrinth, this.juice.doubleBurstTimer);
+      drawLabyrinthRoomOverlay(batcher, t2, state.labyrinth, this.juice.doubleBurstTimer);
       this.juice.renderPopups(batcher, itemAtlas);
       batcher.flushAlpha();
       batcher.flushItems?.(itemAtlas);
       drawSkillingShaderFx(
         batcher,
-        t,
+        t2,
         v.propX,
         v.propY,
         v.propX,
         v.zone === "woodcutting" ? v.propY - 64 : v.propY - 26,
         v.heroX + 8,
         v.heroY - 24,
-        v.zone === "idle" ? 1.15 + 0.18 * Math.sin(t * 7.5) : 0.78 + progress * 0.3 + this.juice.completionTimer * 0.55,
+        v.zone === "idle" ? 1.15 + 0.18 * Math.sin(t2 * 7.5) : 0.78 + progress * 0.3 + this.juice.completionTimer * 0.55,
         this.juice.propFlashTimer * 1.2,
         pal
       );
@@ -12179,11 +12268,15 @@ void main() {
     }
     callbacks;
     rootEl = null;
+    titleEl = null;
+    subEl = null;
+    closeBtnEl = null;
     open = false;
     activeZone = "idle";
     liveZone = "idle";
     pinnedZone = null;
     cardButtons = /* @__PURE__ */ new Map();
+    cardNames = /* @__PURE__ */ new Map();
     cardBadges = /* @__PURE__ */ new Map();
     constructor(callbacks) {
       this.callbacks = callbacks;
@@ -12194,7 +12287,6 @@ void main() {
       backdrop.id = "mwi-pw-overworld-drawer";
       backdrop.className = "mwi-pw-overworld-backdrop";
       backdrop.setAttribute("role", "dialog");
-      backdrop.setAttribute("aria-label", "Mini-Overworld Map");
       backdrop.setAttribute("aria-hidden", "true");
       backdrop.addEventListener("click", (ev) => {
         if (ev.target === backdrop) {
@@ -12208,22 +12300,18 @@ void main() {
       const titleWrap = document.createElement("div");
       const title = document.createElement("div");
       title.className = "mwi-pw-overworld-title";
-      title.textContent = "🗺 银河像素界 · MINI-OVERWORLD";
       const sub = document.createElement("div");
       sub.className = "mwi-pw-overworld-sub";
-      sub.textContent = "All 13 MWI Skill Scenes Active · 1:1 Auto-Synced with Live Activity";
       titleWrap.append(title, sub);
       const closeBtn = document.createElement("button");
       closeBtn.type = "button";
       closeBtn.className = "mwi-pw-hud-btn mwi-pw-hud-btn-close";
       closeBtn.textContent = "✕";
-      closeBtn.title = "Close Mini-Overworld";
       closeBtn.addEventListener("click", () => this.close());
       header.append(titleWrap, closeBtn);
       const grid = document.createElement("div");
       grid.className = "mwi-pw-overworld-grid";
       for (const region of OVERWORLD_REGIONS) {
-        const meta = ZONE_MAP[region.zone];
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = `mwi-pw-region-card mwi-pw-region-${region.status}`;
@@ -12232,7 +12320,7 @@ void main() {
         topRow.className = "mwi-pw-region-top";
         const iconName = document.createElement("span");
         iconName.className = "mwi-pw-region-name";
-        iconName.textContent = `${region.icon} ${meta.labelCn} · ${meta.labelEn}`;
+        iconName.textContent = `${region.icon} ${getZoneLabel(region.zone)}`;
         const badge = document.createElement("span");
         badge.className = "mwi-pw-region-badge mwi-pw-badge-active";
         badge.textContent = "ACTIVE";
@@ -12246,6 +12334,7 @@ void main() {
           this.close();
         });
         this.cardButtons.set(region.zone, btn);
+        this.cardNames.set(region.zone, iconName);
         this.cardBadges.set(region.zone, badge);
         grid.appendChild(btn);
       }
@@ -12253,7 +12342,32 @@ void main() {
       backdrop.appendChild(panel);
       container.appendChild(backdrop);
       this.rootEl = backdrop;
+      this.titleEl = title;
+      this.subEl = sub;
+      this.closeBtnEl = closeBtn;
+      this.syncLocale();
       this.syncCards();
+    }
+    syncLocale() {
+      this.rootEl?.setAttribute("aria-label", t("世界地图", "World Map"));
+      if (this.titleEl) {
+        this.titleEl.textContent = t("🗺 银河像素界 · 世界地图", "🗺 MWI · BIFROST WORLD MAP");
+      }
+      if (this.subEl) {
+        this.subEl.textContent = t(
+          "全部 13 个生活与战斗场景已就绪 · 1:1 实时同步当前活动",
+          "All 13 MWI Skill Scenes Active · 1:1 Auto-Synced with Live Activity"
+        );
+      }
+      if (this.closeBtnEl) {
+        this.closeBtnEl.title = t("关闭世界地图", "Close World Map");
+      }
+      for (const region of OVERWORLD_REGIONS) {
+        const nameEl = this.cardNames.get(region.zone);
+        if (nameEl) {
+          nameEl.textContent = `${region.icon} ${getZoneLabel(region.zone)}`;
+        }
+      }
     }
     isOpen() {
       return this.open;
@@ -12407,7 +12521,7 @@ void main() {
   __name(computeBannerFraming, "computeBannerFraming");
 
   // src/world/shell.ts
-  var LABYRINTH_SKILL_ROOM_LABELS = Object.freeze({
+  var LABYRINTH_SKILL_ROOM_LABELS_ZH = Object.freeze({
     milking: "挤奶房",
     foraging: "采摘房",
     woodcutting: "伐木房",
@@ -12419,24 +12533,37 @@ void main() {
     alchemy: "炼金房",
     enhancing: "强化房"
   });
-  function formatLabyrinthHudSummary(lab) {
-    const floorTag = `迷宫 F${lab.floor}`;
+  var LABYRINTH_SKILL_ROOM_LABELS_EN = Object.freeze({
+    milking: "Milking Room",
+    foraging: "Foraging Room",
+    woodcutting: "Woodcutting Room",
+    cheesesmithing: "Cheesesmithing Room",
+    crafting: "Crafting Room",
+    tailoring: "Tailoring Room",
+    cooking: "Cooking Room",
+    brewing: "Brewing Room",
+    alchemy: "Alchemy Room",
+    enhancing: "Enhancing Room"
+  });
+  function formatLabyrinthHudSummary(lab, lang = getGameLang()) {
+    const floorTag = t(`迷宫 F${lab.floor}`, `Labyrinth F${lab.floor}`, lang);
     if (lab.roomType === "combat") {
-      const foe = lab.monsterName ?? lab.monsterId ?? "迷宫怪物";
+      const foe = lab.monsterName ?? lab.monsterId ?? t("迷宫怪物", "Labyrinth Foe", lang);
       const lvl = lab.monsterLevel != null ? ` Lv.${lab.monsterLevel}` : "";
       const rem = lab.remainingSec != null ? ` · ${Math.max(0, Math.round(lab.remainingSec))}s` : "";
       return `${floorTag} · ${foe}${lvl}${rem}`;
     }
     if (lab.roomType === "skilling") {
-      const roomLabel = (lab.skillZone && LABYRINTH_SKILL_ROOM_LABELS[lab.skillZone]) ?? "技能房";
+      const table = lang === "zh" ? LABYRINTH_SKILL_ROOM_LABELS_ZH : LABYRINTH_SKILL_ROOM_LABELS_EN;
+      const roomLabel = (lab.skillZone && table[lab.skillZone]) ?? t("技能房", "Skill Room", lang);
       const pct = Math.round(lab.roomProgress * 100);
       const rem = lab.remainingSec != null ? ` · ${Math.max(0, Math.round(lab.remainingSec))}s` : "";
       return `${floorTag} · ${roomLabel} (${pct}%${rem})`;
     }
     if (lab.roomType === "treasure") {
-      return `${floorTag} · 宝藏房`;
+      return `${floorTag} · ${t("宝藏房", "Treasure Room", lang)}`;
     }
-    return `${floorTag} · 传送层 (→ F${lab.floor + 1})`;
+    return `${floorTag} · ${t("传送层", "Floor Exit", lang)} (→ F${lab.floor + 1})`;
   }
   __name(formatLabyrinthHudSummary, "formatLabyrinthHudSummary");
   var SHELL_STYLE_ID = "mwi-pw-shell-style";
@@ -13473,10 +13600,13 @@ void main() {
     statusDotEl = null;
     statusTextEl = null;
     followLiveBtnEl = null;
+    overworldBtnEl = null;
     appearanceBtnEl = null;
     compactHudBtnEl = null;
     opacityBtnEl = null;
     modeBtnEl = null;
+    minimizeBtnEl = null;
+    offBtnEl = null;
     combatLabelsEl = null;
     overworldDrawer = null;
     mountObserver = null;
@@ -13486,6 +13616,7 @@ void main() {
     framingRafId = null;
     lastMirrorZone = "idle";
     lastState = null;
+    lastLang = getGameLang();
     handleKeyDown = /* @__PURE__ */ __name((event) => {
       if (event.key === "Escape") {
         if (this.overworldDrawer?.isOpen()) {
@@ -13951,8 +14082,15 @@ void main() {
     updateState(state) {
       this.lastMirrorZone = state.zone;
       this.lastState = state;
+      const lang = getGameLang();
+      if (lang !== this.lastLang) {
+        this.lastLang = lang;
+        this.syncHudControls();
+      }
       if (state.personalBuffs) {
         this.updatePersonalBuffs(state.personalBuffs, state.updatedAt > 0 ? state.updatedAt : Date.now());
+      } else if (this.personalBuffSnapshot.source !== "none") {
+        this.syncPersonalBuffPill(Date.now());
       }
       this.engine.setState(state);
       this.renderHud(state);
@@ -13962,6 +14100,12 @@ void main() {
       this.syncPersonalBuffPill(now);
     }
     refreshHud() {
+      const lang = getGameLang();
+      if (lang !== this.lastLang) {
+        this.lastLang = lang;
+        this.syncHudControls();
+        this.syncPersonalBuffPill(Date.now());
+      }
       if (this.lastState) {
         this.renderHud(this.lastState);
       }
@@ -14006,7 +14150,7 @@ void main() {
         tag.style.top = `${(slotY - 56) / LOGICAL_HEIGHT * 100}%`;
         const nameEl = document.createElement("span");
         nameEl.className = "mwi-pw-actor-name";
-        nameEl.textContent = alive ? `${name} [${Math.round(hp)}/${Math.round(maxHp)}]` : `${name} [0/${Math.round(maxHp)} · 阵亡]`;
+        nameEl.textContent = alive ? `${name} [${Math.round(hp)}/${Math.round(maxHp)}]` : `${name} [0/${Math.round(maxHp)} · ${t("阵亡", "KO")}]`;
         tag.appendChild(nameEl);
         if (alive && castName) {
           const castEl = document.createElement("span");
@@ -14025,13 +14169,15 @@ void main() {
         addTag(e.name, e.hp, e.maxHp, e.alive, false, e.castingAbilityName, slot.x, slot.y);
       });
       const biome = getCombatBiome(state.combat.combatZoneId);
+      const biomeName = isZhLang() ? biome.nameCn : biome.nameEn;
       const banner = document.createElement("div");
       banner.className = "mwi-pw-biome-banner";
       if (state.labyrinth?.active && state.labyrinth.roomType === "combat") {
         const rem = state.labyrinth.remainingSec != null ? ` · ${Math.max(0, Math.round(state.labyrinth.remainingSec))}s` : "";
-        banner.textContent = `⚔ 迷宫 F${state.labyrinth.floor} · ${biome.nameCn} · ${biome.nameEn} (${state.combat.allies.length}v${state.combat.enemies.length}${rem})`;
+        const floorLabel = t(`迷宫 F${state.labyrinth.floor}`, `Labyrinth F${state.labyrinth.floor}`);
+        banner.textContent = `⚔ ${floorLabel} · ${biomeName} (${state.combat.allies.length}v${state.combat.enemies.length}${rem})`;
       } else {
-        banner.textContent = `⚔ ${biome.nameCn} · ${biome.nameEn} (${state.combat.allies.length}v${state.combat.enemies.length})`;
+        banner.textContent = `⚔ ${biomeName} (${state.combat.allies.length}v${state.combat.enemies.length})`;
       }
       frag.appendChild(banner);
       layer.textContent = "";
@@ -14044,44 +14190,93 @@ void main() {
     syncToggleButtonAppearance() {
       if (!this.toggleBtn) return;
       if (this.presentationMode === "off") {
+        const label = t("恢复像素世界背景", "Restore Pixel World");
         this.toggleBtn.textContent = "✦";
-        this.toggleBtn.title = "恢复像素世界背景 / Restore Pixel World";
-        this.toggleBtn.setAttribute("aria-label", "恢复像素世界背景 / Restore Pixel World");
+        this.toggleBtn.title = label;
+        this.toggleBtn.setAttribute("aria-label", label);
         this.toggleBtn.classList.add("mwi-pw-btn-off");
       } else {
+        const label = t("放大像素世界", "Expand Pixel World");
         this.toggleBtn.textContent = "⤢";
-        this.toggleBtn.title = "放大像素世界 / Expand Pixel World";
-        this.toggleBtn.setAttribute("aria-label", "放大像素世界 / Expand Pixel World");
+        this.toggleBtn.title = label;
+        this.toggleBtn.setAttribute("aria-label", label);
         this.toggleBtn.classList.remove("mwi-pw-btn-off");
       }
     }
     syncHudControls() {
+      this.lastLang = getGameLang();
+      if (this.followLiveBtnEl) {
+        this.followLiveBtnEl.textContent = t("↩ 回到当前活动", "↩ Follow Live");
+        this.followLiveBtnEl.title = t(
+          "回到当前正在进行的活动场景",
+          "Snap back to your live MWI activity scene"
+        );
+      }
+      if (this.overworldBtnEl) {
+        this.overworldBtnEl.textContent = t("🗺 世界地图", "🗺 World Map");
+        this.overworldBtnEl.title = t("打开世界地图", "Open World Map");
+      }
       if (this.appearanceBtnEl) {
-        this.appearanceBtnEl.textContent = this.appearanceMode === "cosmetic" ? "外观: 时装" : "外观: 装备";
+        this.appearanceBtnEl.textContent = this.appearanceMode === "cosmetic" ? t("外观: 时装", "Look: Outfit") : t("外观: 装备", "Look: Gear");
+        this.appearanceBtnEl.title = t(
+          "切换人物外观：装备纸娃娃 / 角色时装",
+          "Toggle Appearance: Gear / Outfit"
+        );
         this.appearanceBtnEl.setAttribute("aria-pressed", this.appearanceMode === "cosmetic" ? "true" : "false");
       }
       if (this.compactHudBtnEl) {
         if (this.buffMode === "docked") {
-          this.compactHudBtnEl.textContent = "Buff: 挪位";
-          this.compactHudBtnEl.title = "社区增益停靠在行动条下方，不折叠也不挡动画 / Buffs Docked Below Action Bar";
+          this.compactHudBtnEl.textContent = t("Buff: 挪位", "Buffs: Docked");
+          this.compactHudBtnEl.title = t(
+            "社区增益停靠在行动条下方，不折叠也不挡动画",
+            "Buffs Docked Below Action Bar"
+          );
           this.compactHudBtnEl.setAttribute("aria-pressed", "true");
         } else if (this.buffMode === "collapsed") {
-          this.compactHudBtnEl.textContent = "Buff: 折叠";
-          this.compactHudBtnEl.title = "社区增益折叠为胶囊 / Buffs Collapsed to Pill";
+          this.compactHudBtnEl.textContent = t("Buff: 折叠", "Buffs: Pill");
+          this.compactHudBtnEl.title = t("社区增益折叠为胶囊", "Buffs Collapsed to Pill");
           this.compactHudBtnEl.setAttribute("aria-pressed", "true");
         } else {
-          this.compactHudBtnEl.textContent = "Buff: 原生";
-          this.compactHudBtnEl.title = "恢复原生顶栏布局 / Native Header Layout";
+          this.compactHudBtnEl.textContent = t("Buff: 原生", "Buffs: Native");
+          this.compactHudBtnEl.title = t("恢复原生顶栏布局", "Native Header Layout");
           this.compactHudBtnEl.setAttribute("aria-pressed", "false");
         }
       }
       if (this.modeBtnEl) {
-        this.modeBtnEl.textContent = this.mode === "fullscreen" ? "窗口: 全屏 / Full" : "窗口: 半屏 / Half";
+        this.modeBtnEl.textContent = this.mode === "fullscreen" ? t("窗口: 全屏", "View: Full") : t("窗口: 半屏", "View: Half");
       }
       if (this.opacityBtnEl) {
         const pct = Math.round(this.bannerOpacity * 100);
-        this.opacityBtnEl.textContent = pct <= 0 ? "顶部背景: 0% (关)" : `顶部透明: ${pct}%`;
+        this.opacityBtnEl.textContent = pct <= 0 ? t("顶部背景: 0% (关)", "Backdrop: Off") : t(`顶部透明: ${pct}%`, `Backdrop: ${pct}%`);
+        this.opacityBtnEl.title = t(
+          "切换顶部背景透明度 (70% → 45% → 100% → 0%)",
+          "Cycle Backdrop Opacity (70% → 45% → 100% → 0%)"
+        );
       }
+      if (this.minimizeBtnEl) {
+        this.minimizeBtnEl.textContent = t("⤡ 收起到顶部", "⤡ Minimize");
+        this.minimizeBtnEl.title = t("收起到顶部背景 (ESC)", "Minimize to Header (ESC)");
+      }
+      if (this.offBtnEl) {
+        this.offBtnEl.textContent = t("✕ 关闭背景", "✕ Hide");
+        this.offBtnEl.title = t("关闭像素世界背景", "Hide Pixel World");
+      }
+      if (this.personalBuffPillEl) {
+        this.personalBuffPillEl.setAttribute("aria-label", t("个人增益倒计时", "Personal Buff Countdown"));
+        this.personalBuffPillEl.title = t("个人增益详情", "Personal Buffs");
+      }
+      if (this.buffPillEl) {
+        this.buffPillEl.setAttribute("aria-label", t("社区增益", "Community Buffs"));
+        this.buffPillEl.title = t("查看社区增益", "Toggle Community Buffs");
+      }
+      if (this.statusTextEl && !this.lastState) {
+        this.statusTextEl.textContent = t(
+          "Adventurer · 星光营地 · 空闲 (0%)",
+          "Adventurer · Idle Camp · Idle (0%)"
+        );
+      }
+      this.syncToggleButtonAppearance();
+      this.overworldDrawer?.syncLocale();
     }
     destroy() {
       this.presentationMode = "off";
@@ -14301,10 +14496,11 @@ void main() {
         return;
       }
       tip.textContent = "";
+      const lang = getGameLang();
       const title = document.createElement("div");
       title.className = "mwi-pw-pb-title";
       const count = active.length > 0 ? active.length : this.personalBuffSnapshot.domCount;
-      title.textContent = `⏫ 个人增益 / Personal Buffs (×${count})`;
+      title.textContent = t(`⏫ 个人增益 (×${count})`, `⏫ Personal Buffs (×${count})`, lang);
       tip.appendChild(title);
       if (active.length > 0) {
         for (const buff of active) {
@@ -14312,7 +14508,7 @@ void main() {
           row.className = "mwi-pw-pb-row";
           const nameEl = document.createElement("span");
           nameEl.className = "mwi-pw-pb-name";
-          nameEl.textContent = buff.name;
+          nameEl.textContent = formatPersonalBuffName(buff.typeHrid, buff.name, lang);
           const metaEl = document.createElement("span");
           metaEl.className = "mwi-pw-pb-meta";
           const boostStr = formatPersonalBuffBoost(buff);
@@ -14334,7 +14530,11 @@ void main() {
       } else {
         const hint = document.createElement("div");
         hint.className = "mwi-pw-pb-hint";
-        hint.textContent = `已激活 ${this.personalBuffSnapshot.domCount} 个个人增益 · 点击展开详情`;
+        hint.textContent = t(
+          `已激活 ${this.personalBuffSnapshot.domCount} 个个人增益 · 点击展开详情`,
+          `${this.personalBuffSnapshot.domCount} personal buff(s) active · Click to expand`,
+          lang
+        );
         tip.appendChild(hint);
       }
     }
@@ -14380,8 +14580,8 @@ void main() {
         pill.id = PERSONAL_BUFF_PILL_ID;
         pill.type = "button";
         pill.style.display = "none";
-        pill.setAttribute("aria-label", "个人增益倒计时 / Personal Buff Countdown");
-        pill.title = "迷宫卷轴个人增益 / Personal Buffs";
+        pill.setAttribute("aria-label", t("个人增益倒计时", "Personal Buff Countdown"));
+        pill.title = t("个人增益详情", "Personal Buffs");
         pill.addEventListener("click", (event) => {
           event.stopPropagation();
           if (this.isCompactHudActive() && this.buffMode === "collapsed") {
@@ -14452,8 +14652,8 @@ void main() {
         pill.id = BUFF_PILL_ID;
         pill.type = "button";
         pill.setAttribute("aria-expanded", "false");
-        pill.setAttribute("aria-label", "社区增益 / Community Buffs");
-        pill.title = "查看社区增益 / Toggle Community Buffs";
+        pill.setAttribute("aria-label", t("社区增益", "Community Buffs"));
+        pill.title = t("查看社区增益", "Toggle Community Buffs");
         pill.addEventListener("click", (event) => {
           event.stopPropagation();
           this.toggleBuffsExpanded();
@@ -14606,7 +14806,10 @@ void main() {
       const statusDot = document.createElement("span");
       statusDot.className = "mwi-pw-status-dot";
       const statusText = document.createElement("span");
-      statusText.textContent = "Adventurer · 星光广场 · Idle (0%)";
+      statusText.textContent = t(
+        "Adventurer · 星光营地 · 空闲 (0%)",
+        "Adventurer · Idle Camp · Idle (0%)"
+      );
       statusChip.append(statusDot, statusText);
       leftGroup.append(brand, statusChip);
       const rightGroup = document.createElement("div");
@@ -14615,8 +14818,6 @@ void main() {
       followLiveBtn.type = "button";
       followLiveBtn.id = "mwi-pw-follow-live-btn";
       followLiveBtn.className = "mwi-pw-hud-btn mwi-pw-hud-btn-live";
-      followLiveBtn.textContent = "↩ 回到当前活动 / Follow Live";
-      followLiveBtn.title = "Snap back to your live MWI activity scene";
       followLiveBtn.style.display = "none";
       followLiveBtn.addEventListener("click", () => {
         this.engine.followLive?.();
@@ -14626,26 +14827,21 @@ void main() {
       overworldBtn.type = "button";
       overworldBtn.id = "mwi-pw-overworld-btn";
       overworldBtn.className = "mwi-pw-hud-btn";
-      overworldBtn.textContent = "🗺 世界地图 / Map";
-      overworldBtn.title = "Open Mini-Overworld Region Map";
       overworldBtn.addEventListener("click", () => this.toggleOverworld());
       const appearanceBtn = document.createElement("button");
       appearanceBtn.type = "button";
       appearanceBtn.id = "mwi-pw-appearance-btn";
       appearanceBtn.className = "mwi-pw-hud-btn";
-      appearanceBtn.title = "切换人物外观：装备纸娃娃 / 角色时装 · Toggle Appearance: Gear / Outfit";
       appearanceBtn.addEventListener("click", () => this.toggleAppearanceMode());
       const compactHudBtn = document.createElement("button");
       compactHudBtn.type = "button";
       compactHudBtn.id = "mwi-pw-compact-hud-btn";
       compactHudBtn.className = "mwi-pw-hud-btn";
-      compactHudBtn.title = "社区增益停靠在行动条下方，不折叠也不挡动画 / Buffs Docked Below Action Bar";
       compactHudBtn.addEventListener("click", () => this.cycleBuffMode());
       const opacityBtn = document.createElement("button");
       opacityBtn.type = "button";
       opacityBtn.id = "mwi-pw-opacity-btn";
       opacityBtn.className = "mwi-pw-hud-btn";
-      opacityBtn.title = "切换顶部背景透明度 (70% → 45% → 100% → 0%)";
       opacityBtn.addEventListener("click", () => this.cycleBannerOpacity());
       const modeBtn = document.createElement("button");
       modeBtn.type = "button";
@@ -14657,15 +14853,11 @@ void main() {
       minimizeBtn.type = "button";
       minimizeBtn.id = "mwi-pw-minimize-btn";
       minimizeBtn.className = "mwi-pw-hud-btn";
-      minimizeBtn.textContent = "⤡ 收起到顶部";
-      minimizeBtn.title = "收起到顶部背景 / Minimize to Header (ESC)";
       minimizeBtn.addEventListener("click", () => this.minimizeToBanner());
       const offBtn = document.createElement("button");
       offBtn.type = "button";
       offBtn.id = "mwi-pw-off-btn";
       offBtn.className = "mwi-pw-hud-btn mwi-pw-hud-btn-close";
-      offBtn.textContent = "✕ 关闭背景";
-      offBtn.title = "关闭像素世界背景 / Turn Off Pixel World";
       offBtn.addEventListener("click", () => this.turnOff());
       rightGroup.append(
         followLiveBtn,
@@ -14706,10 +14898,13 @@ void main() {
       this.statusDotEl = statusDot;
       this.statusTextEl = statusText;
       this.followLiveBtnEl = followLiveBtn;
+      this.overworldBtnEl = overworldBtn;
       this.appearanceBtnEl = appearanceBtn;
       this.compactHudBtnEl = compactHudBtn;
       this.opacityBtnEl = opacityBtn;
       this.modeBtnEl = modeBtn;
+      this.minimizeBtnEl = minimizeBtn;
+      this.offBtnEl = offBtn;
       this.combatLabelsEl = combatLabels;
       this.overworldDrawer = drawer;
       this.engine.setSceneChangeHandler?.((zone, pinned) => {
@@ -14768,7 +14963,7 @@ void main() {
     });
     mirror.start();
     window.__MWI_PIXEL_WORLD__ = {
-      version: true ? "0.20.0" : "0.20.0",
+      version: true ? "0.21.0" : "0.21.0",
       openWorld: /* @__PURE__ */ __name(() => shell.openWorld(), "openWorld"),
       closeWorld: /* @__PURE__ */ __name(() => shell.close(), "closeWorld"),
       toggleWorld: /* @__PURE__ */ __name(() => shell.toggleWorld(), "toggleWorld"),

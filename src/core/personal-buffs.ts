@@ -1,3 +1,4 @@
+import { getGameLang, type GameLang } from './i18n.ts';
 import { MWI_SELECTORS, queryFirst } from './selectors.ts';
 
 export interface PersonalBuffEntry {
@@ -12,24 +13,26 @@ export interface PersonalBuffEntry {
 }
 
 export interface PersonalBuffCatalogItem {
-  readonly shortName: string;
-  readonly name: string;
+  readonly shortNameZh: string;
+  readonly shortNameEn: string;
+  readonly nameZh: string;
+  readonly nameEn: string;
   readonly boostPct: number;
 }
 
 export const PERSONAL_BUFF_CATALOG: Readonly<Record<string, PersonalBuffCatalogItem>> = Object.freeze({
-  '/personal_buff_types/action_speed': { shortName: '行动速度', name: '行动速度 / Action Speed', boostPct: 15 },
-  '/personal_buff_types/attack_speed': { shortName: '攻击速度', name: '攻击速度 / Attack Speed', boostPct: 15 },
-  '/personal_buff_types/cast_speed': { shortName: '施法速度', name: '施法速度 / Cast Speed', boostPct: 15 },
-  '/personal_buff_types/combat_drop': { shortName: '战斗掉落', name: '战斗掉落 / Combat Drop', boostPct: 15 },
-  '/personal_buff_types/critical_rate': { shortName: '暴击率', name: '暴击率 / Critical Rate', boostPct: 10 },
-  '/personal_buff_types/damage': { shortName: '伤害', name: '伤害 / Damage', boostPct: 8 },
-  '/personal_buff_types/efficiency': { shortName: '效率', name: '效率 / Efficiency', boostPct: 14 },
-  '/personal_buff_types/gathering': { shortName: '采集数量', name: '采集数量 / Gathering', boostPct: 18 },
-  '/personal_buff_types/gourmet': { shortName: '美食', name: '美食 / Gourmet', boostPct: 10 },
-  '/personal_buff_types/processing': { shortName: '加工', name: '加工 / Processing', boostPct: 16 },
-  '/personal_buff_types/rare_find': { shortName: '稀有发现', name: '稀有发现 / Rare Find', boostPct: 60 },
-  '/personal_buff_types/wisdom': { shortName: '经验', name: '经验 / Wisdom', boostPct: 20 },
+  '/personal_buff_types/action_speed': { shortNameZh: '行动速度', shortNameEn: 'Action Spd', nameZh: '行动速度', nameEn: 'Action Speed', boostPct: 15 },
+  '/personal_buff_types/attack_speed': { shortNameZh: '攻击速度', shortNameEn: 'Atk Spd', nameZh: '攻击速度', nameEn: 'Attack Speed', boostPct: 15 },
+  '/personal_buff_types/cast_speed': { shortNameZh: '施法速度', shortNameEn: 'Cast Spd', nameZh: '施法速度', nameEn: 'Cast Speed', boostPct: 15 },
+  '/personal_buff_types/combat_drop': { shortNameZh: '战斗掉落', shortNameEn: 'Combat Drop', nameZh: '战斗掉落', nameEn: 'Combat Drop', boostPct: 15 },
+  '/personal_buff_types/critical_rate': { shortNameZh: '暴击率', shortNameEn: 'Crit Rate', nameZh: '暴击率', nameEn: 'Critical Rate', boostPct: 10 },
+  '/personal_buff_types/damage': { shortNameZh: '伤害', shortNameEn: 'Damage', nameZh: '伤害', nameEn: 'Damage', boostPct: 8 },
+  '/personal_buff_types/efficiency': { shortNameZh: '效率', shortNameEn: 'Efficiency', nameZh: '效率', nameEn: 'Efficiency', boostPct: 14 },
+  '/personal_buff_types/gathering': { shortNameZh: '采集数量', shortNameEn: 'Gathering', nameZh: '采集数量', nameEn: 'Gathering', boostPct: 18 },
+  '/personal_buff_types/gourmet': { shortNameZh: '美食', shortNameEn: 'Gourmet', nameZh: '美食', nameEn: 'Gourmet', boostPct: 10 },
+  '/personal_buff_types/processing': { shortNameZh: '加工', shortNameEn: 'Processing', nameZh: '加工', nameEn: 'Processing', boostPct: 16 },
+  '/personal_buff_types/rare_find': { shortNameZh: '稀有发现', shortNameEn: 'Rare Find', nameZh: '稀有发现', nameEn: 'Rare Find', boostPct: 60 },
+  '/personal_buff_types/wisdom': { shortNameZh: '经验', shortNameEn: 'Wisdom', nameZh: '经验', nameEn: 'Wisdom', boostPct: 20 },
 });
 
 export interface PersonalBuffSnapshot {
@@ -44,40 +47,40 @@ export const EMPTY_PERSONAL_BUFF_SNAPSHOT: Readonly<PersonalBuffSnapshot> = Obje
   source: 'none',
 });
 
-const BUFF_LABELS: Readonly<Record<string, string>> = Object.freeze({
-  experience: '经验 / Experience',
-  wisdom: '智慧经验 / Wisdom',
-  labyrinth_experience: '迷宫经验 / Labyrinth XP',
-  efficiency: '效率 / Efficiency',
-  labyrinth_efficiency: '迷宫效率 / Labyrinth Efficiency',
-  production_efficiency: '生产效率 / Production Efficiency',
-  gathering: '采集数量 / Gathering',
-  gathering_quantity: '采集数量 / Gathering',
-  action_speed: '行动速度 / Action Speed',
-  skilling_speed: '生活速度 / Skilling Speed',
-  enhancing_success: '强化成功 / Enhancing Success',
-  enhancing_speed: '强化速度 / Enhancing Speed',
-  alchemy_success: '炼金成功 / Alchemy Success',
-  rare_find: '稀有掉落 / Rare Find',
-  essence_find: '精华掉落 / Essence Find',
-  combat_drop: '战斗掉落 / Combat Drop',
-  combat_drop_quantity: '战斗掉落 / Combat Drops',
-  drop_quantity: '掉落数量 / Drop Quantity',
-  combat_drop_rate: '掉落率 / Drop Rate',
-  drop_rate: '掉落率 / Drop Rate',
-  critical_rate: '暴击率 / Critical Rate',
-  cast_speed: '施法速度 / Cast Speed',
-  gourmet: '双倍产出 / Gourmet',
-  processing: '加工转化 / Processing',
-  artisan: '节省材料 / Artisan',
-  attack_speed: '攻击速度 / Attack Speed',
-  damage: '伤害 / Damage',
-  combat_damage: '战斗伤害 / Combat Damage',
-  armor: '护甲 / Armor',
-  defense: '防御 / Defense',
-  labyrinth_torch: '迷宫火把 / Labyrinth Torch',
-  labyrinth_shroud: '迷宫帷幕 / Labyrinth Shroud',
-  labyrinth_scroll: '迷宫卷轴 / Labyrinth Scroll',
+const BUFF_LABELS: Readonly<Record<string, readonly [string, string]>> = Object.freeze({
+  experience: ['经验', 'Experience'],
+  wisdom: ['智慧经验', 'Wisdom'],
+  labyrinth_experience: ['迷宫经验', 'Labyrinth XP'],
+  efficiency: ['效率', 'Efficiency'],
+  labyrinth_efficiency: ['迷宫效率', 'Labyrinth Efficiency'],
+  production_efficiency: ['生产效率', 'Production Efficiency'],
+  gathering: ['采集数量', 'Gathering'],
+  gathering_quantity: ['采集数量', 'Gathering'],
+  action_speed: ['行动速度', 'Action Speed'],
+  skilling_speed: ['生活速度', 'Skilling Speed'],
+  enhancing_success: ['强化成功', 'Enhancing Success'],
+  enhancing_speed: ['强化速度', 'Enhancing Speed'],
+  alchemy_success: ['炼金成功', 'Alchemy Success'],
+  rare_find: ['稀有掉落', 'Rare Find'],
+  essence_find: ['精华掉落', 'Essence Find'],
+  combat_drop: ['战斗掉落', 'Combat Drop'],
+  combat_drop_quantity: ['战斗掉落', 'Combat Drops'],
+  drop_quantity: ['掉落数量', 'Drop Quantity'],
+  combat_drop_rate: ['掉落率', 'Drop Rate'],
+  drop_rate: ['掉落率', 'Drop Rate'],
+  critical_rate: ['暴击率', 'Critical Rate'],
+  cast_speed: ['施法速度', 'Cast Speed'],
+  gourmet: ['双倍产出', 'Gourmet'],
+  processing: ['加工转化', 'Processing'],
+  artisan: ['节省材料', 'Artisan'],
+  attack_speed: ['攻击速度', 'Attack Speed'],
+  damage: ['伤害', 'Damage'],
+  combat_damage: ['战斗伤害', 'Combat Damage'],
+  armor: ['护甲', 'Armor'],
+  defense: ['防御', 'Defense'],
+  labyrinth_torch: ['迷宫火把', 'Labyrinth Torch'],
+  labyrinth_shroud: ['迷宫帷幕', 'Labyrinth Shroud'],
+  labyrinth_scroll: ['迷宫卷轴', 'Labyrinth Scroll'],
 });
 
 const PERSONAL_BUFF_KEYS = [
@@ -91,6 +94,16 @@ const PERSONAL_BUFF_KEYS = [
   'personalBuffsMap',
 ] as const;
 
+const CJK_RE = /[\u4e00-\u9fff]/;
+
+function humanizeTail(tail: string): string {
+  return tail
+    .split('_')
+    .filter(Boolean)
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join(' ');
+}
+
 function deriveShortName(name: string, catalogShortName?: string): string {
   if (catalogShortName && catalogShortName.trim()) return catalogShortName.trim();
   const slashIdx = name.indexOf('/');
@@ -98,17 +111,42 @@ function deriveShortName(name: string, catalogShortName?: string): string {
   return head || name.trim();
 }
 
-export function formatPersonalBuffName(typeHrid: string, rawName?: string | null): string {
+export function formatPersonalBuffName(
+  typeHrid: string,
+  rawName?: string | null,
+  lang: GameLang = getGameLang(),
+): string {
   const cleanRaw = typeof rawName === 'string' ? rawName.trim() : '';
   const catalog = PERSONAL_BUFF_CATALOG[typeHrid];
-  if (cleanRaw && /[\u4e00-\u9fff]/.test(cleanRaw)) return cleanRaw;
-  if (catalog) return catalog.name;
   const tail = (typeHrid.split('/').filter(Boolean).pop() ?? typeHrid).trim().toLowerCase();
-  if (BUFF_LABELS[tail]) return BUFF_LABELS[tail];
-  if (cleanRaw) return cleanRaw;
-  return tail
-    ? tail.split('_').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ')
-    : '个人增益 / Personal Buff';
+  const labelPair = BUFF_LABELS[tail];
+  if (lang === 'zh') {
+    if (cleanRaw && CJK_RE.test(cleanRaw)) return cleanRaw;
+    if (catalog) return catalog.nameZh;
+    if (labelPair) return labelPair[0];
+    if (cleanRaw) return cleanRaw;
+    return tail ? humanizeTail(tail) : '个人增益';
+  }
+  if (catalog) return catalog.nameEn;
+  if (labelPair) return labelPair[1];
+  if (cleanRaw && !CJK_RE.test(cleanRaw)) return cleanRaw;
+  return tail ? humanizeTail(tail) : 'Personal Buff';
+}
+
+export function formatPersonalBuffShortName(
+  entry: Pick<PersonalBuffEntry, 'typeHrid' | 'name' | 'shortName'>,
+  lang: GameLang = getGameLang(),
+): string {
+  const catalog = PERSONAL_BUFF_CATALOG[entry.typeHrid];
+  if (catalog) return lang === 'zh' ? catalog.shortNameZh : catalog.shortNameEn;
+  const tail = (entry.typeHrid.split('/').filter(Boolean).pop() ?? entry.typeHrid).trim().toLowerCase();
+  const labelPair = BUFF_LABELS[tail];
+  if (labelPair) return lang === 'zh' ? labelPair[0] : labelPair[1];
+  const fallback = deriveShortName(entry.name, entry.shortName);
+  if (lang === 'en' && CJK_RE.test(fallback)) {
+    return tail ? humanizeTail(tail) : 'Personal';
+  }
+  return fallback;
 }
 
 function formatPct(val: number): string {
@@ -239,8 +277,10 @@ function parseSingleBuff(
       }
     }
   }
-  const name = formatPersonalBuffName(hrid, rawName);
-  const shortName = rawShortName || deriveShortName(name, catalog?.shortName);
+  const lang = getGameLang();
+  const name = formatPersonalBuffName(hrid, rawName, lang);
+  const catalogShort = catalog ? (lang === 'zh' ? catalog.shortNameZh : catalog.shortNameEn) : undefined;
+  const shortName = rawShortName || deriveShortName(name, catalogShort);
   return { typeHrid: hrid, name, shortName, flatBoost, ratioBoost, expireTime, startTime, duration };
 }
 
@@ -457,12 +497,13 @@ export function getActivePersonalBuffs(
 export function formatPersonalBuffPillLabel(
   snapshot: PersonalBuffSnapshot | null | undefined,
   now = Date.now(),
+  lang: GameLang = getGameLang(),
 ): string | null {
   if (!snapshot) return null;
   const active = getActivePersonalBuffs(snapshot, now);
   if (active.length > 0) {
     const primary = active.find((b) => b.expireTime !== null) ?? active[0];
-    const shortLabel = deriveShortName(primary.name, primary.shortName);
+    const shortLabel = formatPersonalBuffShortName(primary, lang);
     const boost = formatPersonalBuffBoost(primary);
     const head = boost ? `${shortLabel}${boost}` : shortLabel;
     const extra = active.length > 1 ? ` (+${active.length - 1})` : '';
@@ -471,5 +512,8 @@ export function formatPersonalBuffPillLabel(
     }
     return `⏫ ${head}${extra}`;
   }
-  return snapshot.source === 'dom' && snapshot.domCount > 0 ? `⏫ 个人×${snapshot.domCount}` : null;
+  if (snapshot.source === 'dom' && snapshot.domCount > 0) {
+    return lang === 'zh' ? `⏫ 个人×${snapshot.domCount}` : `⏫ Personal ×${snapshot.domCount}`;
+  }
+  return null;
 }

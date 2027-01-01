@@ -1,3 +1,4 @@
+import { getGameLang, type GameLang } from '../core/i18n.ts';
 import type { IslandZone, MirrorState } from '../core/state-mirror.ts';
 import type {
   AppearanceMode,
@@ -176,9 +177,9 @@ export const ZONE_MAP: Readonly<Record<IslandZone, ZoneMeta>> = {
   },
 };
 
-export function getZoneLabel(zone: IslandZone): string {
+export function getZoneLabel(zone: IslandZone, lang: GameLang = getGameLang()): string {
   const meta = ZONE_MAP[zone] ?? ZONE_MAP.idle;
-  return `${meta.labelCn} · ${meta.labelEn}`;
+  return lang === 'zh' ? meta.labelCn : meta.labelEn;
 }
 
 export interface WorldShellCallbacks {

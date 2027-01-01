@@ -273,7 +273,7 @@ test('v0.16.1 Personal Buff Pill Gate 1: Fiber/gameCore extraction (single, mult
   assert.equal(fallbackSnap.source, 'dom');
   assert.equal(fallbackSnap.domCount, 3);
   assert.equal(fallbackSnap.buffs.length, 0);
-  assert.equal(formatPersonalBuffPillLabel(fallbackSnap, now), '⏫ 个人×3');
+  assert.equal(formatPersonalBuffPillLabel(fallbackSnap, now), '⏫ Personal ×3');
 });
 
 test('v0.16.1 Personal Buff Pill Gate 2: countdown formatting (3h35m, 42m15s, <1m seconds, detailed tooltip, soonest-expiring selection)', () => {
@@ -304,7 +304,7 @@ test('v0.16.1 Personal Buff Pill Gate 2: countdown formatting (3h35m, 42m15s, <1
       },
     ],
   };
-  assert.equal(formatPersonalBuffPillLabel(singleSnap, now), '⏫ 迷宫经验+15% 3h35m');
+  assert.equal(formatPersonalBuffPillLabel(singleSnap, now), '⏫ Labyrinth XP+15% 3h35m');
 
   // Multiple buffs -> shows count ×2 and soonest-expiring buff time (42m15s < 3h35m)
   const multiSnap = {
@@ -323,7 +323,7 @@ test('v0.16.1 Personal Buff Pill Gate 2: countdown formatting (3h35m, 42m15s, <1
       },
     ],
   };
-  assert.equal(formatPersonalBuffPillLabel(multiSnap, now), '⏫ 效率+10% 42m15s (+1)');
+  assert.equal(formatPersonalBuffPillLabel(multiSnap, now), '⏫ Efficiency+10% 42m15s (+1)');
 
   // 0 active buffs -> null (hidden)
   assert.equal(formatPersonalBuffPillLabel(EMPTY_PERSONAL_BUFF_SNAPSHOT, now), null);
@@ -485,7 +485,7 @@ test('v0.16.1 Personal Buff Pill Gate 3: pill auto-hide when 0, visible when >=1
 
     assert.equal(personalPill.classList.contains('mwi-pw-personal-buff-visible'), true);
     assert.equal(personalPill.style.display, '');
-    assert.equal(personalPill.textContent, '⏫ 效率+10% 42m15s (+1)');
+    assert.equal(personalPill.textContent, '⏫ Efficiency+10% 42m15s (+1)');
     assert.equal(header.classList.contains('mwi-pw-buffs-expanded'), false);
     assert.equal(personalBuffsDom.parentElement, communityBuffs, 'Must NEVER reparent PersonalBuffs_personalBuffs');
 
@@ -493,20 +493,20 @@ test('v0.16.1 Personal Buff Pill Gate 3: pill auto-hide when 0, visible when >=1
     personalPill.dispatch('mouseenter');
     assert.equal(personalTooltip.classList.contains('mwi-pw-personal-buff-tooltip-open'), true);
     const tipText = collectText(personalTooltip);
-    assert.match(tipText, /迷宫经验 \/ Labyrinth XP/);
+    assert.match(tipText, /Labyrinth XP/);
     assert.match(tipText, /\+15%/);
     assert.match(tipText, /3h 35m 5[78]s/);
-    assert.match(tipText, /效率 \/ Efficiency/);
+    assert.match(tipText, /Efficiency/);
     assert.match(tipText, /\+10%/);
     assert.match(tipText, /42m 1[45]s/);
 
     personalPill.dispatch('mouseleave');
     assert.equal(personalTooltip.classList.contains('mwi-pw-personal-buff-tooltip-open'), false);
 
-    // 4. DOM fallback mode (count = 2, no Fiber timestamps) -> shows '⏫ 个人×2' & clicking expands buffs popup
+    // 4. DOM fallback mode (count = 2, no Fiber timestamps) -> shows '⏫ Personal ×2' & clicking expands buffs popup
     shell.updatePersonalBuffs({ source: 'dom', domCount: 2, buffs: [] }, now);
     assert.equal(personalPill.classList.contains('mwi-pw-personal-buff-visible'), true);
-    assert.equal(personalPill.textContent, '⏫ 个人×2');
+    assert.equal(personalPill.textContent, '⏫ Personal ×2');
     personalPill.click();
     assert.equal(shell.isBuffsExpanded(), true);
     personalPill.click();
