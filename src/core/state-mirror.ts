@@ -145,6 +145,10 @@ export interface CombatActor {
   readonly fromStaticCombatUnit?: boolean;
   readonly avatarHrid?: string | null;
   readonly avatarOutfitHrid?: string | null;
+  /** Optional real weapon enhancement level when provided by Fiber (never faked). */
+  readonly weaponEnhancement?: number;
+  /** Optional active debuff HRIDs/names when provided by Fiber. */
+  readonly debuffs?: readonly string[];
 }
 
 export type CombatActionEventKind =
@@ -1257,6 +1261,14 @@ function parsePlayerCombatActor(
     nonEmptyStr(c?.avatarOutfitHrid) ??
     nonEmptyStr(ci?.avatarOutfitHrid) ??
     nonEmptyStr(d?.avatarOutfitHrid);
+  const weaponEnhRaw =
+    pRec.weaponEnhancement ??
+    d?.weaponEnhancement ??
+    (isPlainRecord(pRec.mainHand) ? pRec.mainHand.enhancementLevel : undefined);
+  const weaponEnhancement =
+    typeof weaponEnhRaw === 'number' && Number.isFinite(weaponEnhRaw) && weaponEnhRaw > 0
+      ? Math.floor(weaponEnhRaw)
+      : undefined;
   return {
     id: `ally_${idx}_${name}`,
     name,
@@ -1276,6 +1288,7 @@ function parsePlayerCombatActor(
     ...(fromStaticCombatUnit ? { fromStaticCombatUnit: true } : {}),
     ...(avatarHrid ? { avatarHrid } : {}),
     ...(avatarOutfitHrid ? { avatarOutfitHrid } : {}),
+    ...(weaponEnhancement !== undefined ? { weaponEnhancement } : {}),
   };
 }
 

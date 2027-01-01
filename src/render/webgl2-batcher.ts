@@ -26,7 +26,47 @@ import {
 export const LOGICAL_WIDTH = 480;
 export const LOGICAL_HEIGHT = 270;
 const MAX_INSTANCES = 512;
-const FLOATS_PER_INSTANCE = 12; // dstRect(4) + uvRect(4) + color(4)
+const FLOATS_PER_INSTANCE = 16; // dstRect(4) + uvRect(4) + color(4) + xform(rot, pivX, pivY, skewX)(4)
+
+export interface QuadCorner {
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * Pure helper mirroring `SPRITE_VS` quad vertex transform:
+ * 1. Top-vertex horizontal shear (`skewX` px applied to top 2 vertices relative to grounded bottom 2).
+ * 2. 2D rotation (`rotation` radians) around normalized pivot `(pivotX, pivotY)`.
+ * Returns 4 corners in TRIANGLE_STRIP order: TL (0,0), TR (1,0), BL (0,1), BR (1,1).
+ */
+export function computeTransformedQuadCorners(
+  dx: number,
+  dy: number,
+  dw: number,
+  dh: number,
+  rotation = 0,
+  pivotX = 0.5,
+  pivotY = 0.5,
+  skewX = 0,
+): readonly [QuadCorner, QuadCorner, QuadCorner, QuadCorner] {
+  const hasRot = Math.abs(rotation) > 0.0001;
+  const c = hasRot ? Math.cos(rotation) : 1;
+  const s = hasRot ? Math.sin(rotation) : 0;
+  const pivX = pivotX * dw;
+  const pivY = pivotY * dh;
+  const cornerOf = (cx: number, cy: number): QuadCorner => {
+    let lx = cx * dw + (1 - cy) * skewX;
+    let ly = cy * dh;
+    if (hasRot) {
+      const rx = lx - pivX;
+      const ry = ly - pivY;
+      lx = pivX + rx * c - ry * s;
+      ly = pivY + rx * s + ry * c;
+    }
+    return { x: dx + lx, y: dy + ly };
+  };
+  return [cornerOf(0, 0), cornerOf(1, 0), cornerOf(0, 1), cornerOf(1, 1)];
+}
 
 export interface IntegerScaleLayout {
   readonly logicalWidth: number;
@@ -87,6 +127,12 @@ export interface ItemSpriteDrawOptions {
   readonly anchorX?: number;
   readonly anchorY?: number;
   readonly flipX?: boolean;
+  /** Optional clockwise rotation in radians around `(pivotX, pivotY)`. */
+  readonly rotation?: number;
+  /** Normalized rotation/grip pivot X in [0..1] (default 0.5). */
+  readonly pivotX?: number;
+  /** Normalized rotation/grip pivot Y in [0..1] (default 0.5). */
+  readonly pivotY?: number;
   readonly r?: number;
   readonly g?: number;
   readonly b?: number;
@@ -107,6 +153,8 @@ export interface AvatarSpriteDrawOptions {
   readonly scaleX?: number;
   readonly scaleY?: number;
   readonly flipX?: boolean;
+  /** Horizontal shear (logical px) applied to top 2 vertices relative to grounded bottom 2 vertices. */
+  readonly skewX?: number;
   readonly flash?: number;
   readonly alpha?: number;
 }
@@ -177,6 +225,7 @@ layout(location = 0) in vec2 a_corner;
 layout(location = 1) in vec4 a_dstRect;
 layout(location = 2) in vec4 a_uvRect;
 layout(location = 3) in vec4 a_color;
+layout(location = 4) in vec4 a_xform; // (rotation, pivotX, pivotY, skewX)
 
 uniform vec2 u_resolution;
 
@@ -184,7 +233,17 @@ out vec2 v_uv;
 out vec4 v_color;
 
 void main() {
-  vec2 pos = a_dstRect.xy + a_corner * a_dstRect.zw;
+  vec2 local = a_corner * a_dstRect.zw;
+  local.x += (1.0 - a_corner.y) * a_xform.w;
+  float rot = a_xform.x;
+  if (abs(rot) > 0.0001) {
+    vec2 piv = a_xform.yz * a_dstRect.zw;
+    vec2 rel = local - piv;
+    float c = cos(rot);
+    float s = sin(rot);
+    local = piv + vec2(rel.x * c - rel.y * s, rel.x * s + rel.y * c);
+  }
+  vec2 pos = a_dstRect.xy + local;
   vec2 clip = (pos / u_resolution) * 2.0 - 1.0;
   gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
   v_uv = mix(a_uvRect.xy, a_uvRect.zw, a_corner);
@@ -591,6 +650,10 @@ export class WebGL2SpriteBatcher {
     gl.vertexAttribPointer(3, 4, gl.FLOAT, false, stride, 32);
     gl.vertexAttribDivisor(3, 1);
 
+    gl.enableVertexAttribArray(4);
+    gl.vertexAttribPointer(4, 4, gl.FLOAT, false, stride, 48);
+    gl.vertexAttribDivisor(4, 1);
+
     // FX fullscreen quad VAO
     this.fxVao = gl.createVertexArray();
     gl.bindVertexArray(this.fxVao);
@@ -683,6 +746,10 @@ export class WebGL2SpriteBatcher {
     buf[base + 9] = opts.g ?? 1;
     buf[base + 10] = opts.b ?? 1;
     buf[base + 11] = opts.a ?? 1;
+    buf[base + 12] = 0;
+    buf[base + 13] = 0.5;
+    buf[base + 14] = 0.5;
+    buf[base + 15] = 0;
 
     if (opts.additive) {
       this.addCount += 1;
@@ -731,11 +798,19 @@ export class WebGL2SpriteBatcher {
     ramp?: ColorRampStops | null,
     g = r,
     b = r,
+    rot = 0,
+    pivX = 0.5,
+    pivY = 0.5,
+    skewX = 0,
   ): void {
     const gl = this.gl;
     const prog = ramp ? this.rampProg : this.spriteProg;
     if (!gl || !this.spriteVao || !this.instanceVbo || !prog) return;
-    this.singleInstanceData.set([dx, dy, dw, dh, u0, v0, u1, v1, r, g, b, al]);
+    const d = this.singleInstanceData;
+    d[0] = dx; d[1] = dy; d[2] = dw; d[3] = dh;
+    d[4] = u0; d[5] = v0; d[6] = u1; d[7] = v1;
+    d[8] = r; d[9] = g; d[10] = b; d[11] = al;
+    d[12] = rot; d[13] = pivX; d[14] = pivY; d[15] = skewX;
     gl.useProgram(prog);
     gl.bindVertexArray(this.spriteVao);
     gl.enable(gl.BLEND);
@@ -750,7 +825,7 @@ export class WebGL2SpriteBatcher {
       gl.uniform3fv(this.uRampHighlight, ramp.highlight);
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceVbo);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.singleInstanceData);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, d);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1);
     gl.bindVertexArray(null);
   }
@@ -767,13 +842,22 @@ export class WebGL2SpriteBatcher {
     dh: number,
     al: number,
     flipX?: boolean,
+    skewX = 0,
   ): void {
     const ctx = this.ctx2d;
     if (!ctx) return;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = al;
-    if (flipX) {
+    if (Math.abs(skewX) > 0.001 && dh > 0) {
+      ctx.translate(dx, dy);
+      ctx.transform(1, 0, -skewX / dh, 1, skewX, 0);
+      if (flipX) {
+        ctx.translate(dw, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(src, sx, sy, sw, sh, 0, 0, dw, dh);
+    } else if (flipX) {
       ctx.translate(dx + dw, dy);
       ctx.scale(-1, 1);
       ctx.drawImage(src, sx, sy, sw, sh, 0, 0, dw, dh);
@@ -840,20 +924,22 @@ export class WebGL2SpriteBatcher {
     const dh = Math.max(1, Math.round(slot.h * (opts.scaleY ?? 1)));
     const dx = Math.round(opts.x - (AVATAR_FOOT_ANCHOR_X / slot.w) * dw);
     const dy = Math.round(opts.y - (AVATAR_FOOT_ANCHOR_Y / slot.h) * dh);
+    const skewX = opts.skewX ?? 0;
     if (this.gl) {
       const tex = opts.atlas.syncWebGLTexture(this.gl);
       if (tex) {
+        const fl = opts.flash ?? 1;
         this.drawSingleQuadGl(
           tex, dx, dy, dw, dh,
           opts.flipX ? slot.u1 : slot.u0, slot.v0,
           opts.flipX ? slot.u0 : slot.u1, slot.v1,
-          opts.flash ?? 1, opts.alpha ?? 1,
+          fl, opts.alpha ?? 1, null, fl, fl, 0, 0.5, 0.5, skewX,
         );
       }
       return;
     }
     const surface = opts.atlas.getBackingCanvas();
-    if (surface) this.drawSingleQuad2d(surface, slot.x, slot.y, slot.w, slot.h, dx, dy, dw, dh, opts.alpha ?? 1, opts.flipX);
+    if (surface) this.drawSingleQuad2d(surface, slot.x, slot.y, slot.w, slot.h, dx, dy, dw, dh, opts.alpha ?? 1, opts.flipX, skewX);
   }
 
   public drawMonsterSprite(opts: MonsterSpriteDrawOptions): void {
@@ -915,8 +1001,10 @@ export class WebGL2SpriteBatcher {
     const { slot } = opts;
     const dw = Math.round(opts.w ?? slot.w);
     const dh = Math.round(opts.h ?? slot.h);
-    const ax = opts.anchorX ?? 0.5;
-    const ay = opts.anchorY ?? 0.5;
+    const pivX = opts.pivotX ?? 0.5;
+    const pivY = opts.pivotY ?? 0.5;
+    const ax = opts.anchorX ?? pivX;
+    const ay = opts.anchorY ?? pivY;
     const dx = Math.round(opts.x - ax * dw);
     const dy = Math.round(opts.y - ay * dh);
     let u0 = slot.u0;
@@ -938,6 +1026,10 @@ export class WebGL2SpriteBatcher {
     this.itemData[base + 9] = opts.g ?? 1;
     this.itemData[base + 10] = opts.b ?? 1;
     this.itemData[base + 11] = opts.a ?? 1;
+    this.itemData[base + 12] = opts.rotation ?? 0;
+    this.itemData[base + 13] = pivX;
+    this.itemData[base + 14] = pivY;
+    this.itemData[base + 15] = 0;
     this.itemCount += 1;
   }
 
@@ -972,13 +1064,21 @@ export class WebGL2SpriteBatcher {
           const { slot } = opts;
           const dw = Math.round(opts.w ?? slot.w);
           const dh = Math.round(opts.h ?? slot.h);
-          const dx = Math.round(opts.x - (opts.anchorX ?? 0.5) * dw);
-          const dy = Math.round(opts.y - (opts.anchorY ?? 0.5) * dh);
+          const pivX = opts.pivotX ?? 0.5;
+          const pivY = opts.pivotY ?? 0.5;
+          const dx = Math.round(opts.x - (opts.anchorX ?? pivX) * dw);
+          const dy = Math.round(opts.y - (opts.anchorY ?? pivY) * dh);
+          const rot = opts.rotation ?? 0;
           ctx.globalAlpha = opts.a ?? 1;
-          if (opts.flipX) {
+          if (Math.abs(rot) > 0.0001 || opts.flipX) {
             ctx.save();
-            ctx.translate(dx + dw, dy);
-            ctx.scale(-1, 1);
+            ctx.translate(dx + pivX * dw, dy + pivY * dh);
+            if (Math.abs(rot) > 0.0001) ctx.rotate(rot);
+            ctx.translate(-pivX * dw, -pivY * dh);
+            if (opts.flipX) {
+              ctx.translate(dw, 0);
+              ctx.scale(-1, 1);
+            }
             ctx.drawImage(surface, slot.x, slot.y, slot.w, slot.h, 0, 0, dw, dh);
             ctx.restore();
           } else {

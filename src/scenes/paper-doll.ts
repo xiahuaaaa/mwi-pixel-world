@@ -54,7 +54,125 @@ export const PAPER_DOLL_LAYER_ORDER: readonly PaperDollLayerId[] = Object.freeze
 export type HeadArchetype = 'chef' | 'hood' | 'helm' | 'crown' | 'hat';
 export type TorsoArchetype = 'plate' | 'robe';
 export type EnhancementAuraTier = 'none' | 'azure' | 'golden' | 'prismatic';
+export type WeaponEnhancementTier = 'none' | 'glow' | 'sparks' | 'wisps' | 'flames';
+export type WeaponCategory =
+  | 'sword'
+  | 'dagger'
+  | 'axe'
+  | 'mace'
+  | 'spear'
+  | 'bow'
+  | 'crossbow'
+  | 'staff'
+  | 'wand'
+  | 'tool';
+export type OffHandMode = 'back_quiver' | 'shield' | 'floating_tome' | 'offhand_blade';
 export type ThreeStopColorRamp = ColorRampStops;
+
+export interface WeaponMountSpec {
+  readonly category: WeaponCategory;
+  /** Whether the raw MWI icon needs horizontal flip to face right (toward enemies). */
+  readonly flipX: boolean;
+  /** Normalized grip pivot X in [0..1] for right-facing orientation. */
+  readonly pivotX: number;
+  /** Normalized grip pivot Y in [0..1]. */
+  readonly pivotY: number;
+  /** Resting mount angle in radians (screen Y-down, clockwise positive). */
+  readonly baseAngle: number;
+  /** Windup anticipation angle offset (radians, keyframe 1). */
+  readonly windupAngle: number;
+  /** Strike lunge angle offset (radians, keyframe 2). */
+  readonly strikeAngle: number;
+  /** Follow-through angle offset (radians, keyframe 3). */
+  readonly followAngle: number;
+  /** Render pixel size (logical px). */
+  readonly size: number;
+  /** Weapon VFX anchor offset from hand socket (right-facing, logical px). */
+  readonly vfxOffsetX: number;
+  readonly vfxOffsetY: number;
+}
+
+export const WEAPON_MOUNT_TABLE: Readonly<Record<WeaponCategory, WeaponMountSpec>> = Object.freeze({
+  sword: Object.freeze({
+    category: 'sword', flipX: false, pivotX: 0.24, pivotY: 0.78,
+    baseAngle: -0.22, windupAngle: -0.78, strikeAngle: 0.92, followAngle: 0.36,
+    size: 20, vfxOffsetX: 6, vfxOffsetY: -6,
+  }),
+  dagger: Object.freeze({
+    category: 'dagger', flipX: false, pivotX: 0.26, pivotY: 0.76,
+    baseAngle: 0.14, windupAngle: -0.52, strikeAngle: 0.74, followAngle: 0.28,
+    size: 16, vfxOffsetX: 5, vfxOffsetY: -3,
+  }),
+  axe: Object.freeze({
+    category: 'axe', flipX: false, pivotX: 0.26, pivotY: 0.80,
+    baseAngle: -0.18, windupAngle: -0.96, strikeAngle: 1.08, followAngle: 0.44,
+    size: 20, vfxOffsetX: 6, vfxOffsetY: -7,
+  }),
+  mace: Object.freeze({
+    category: 'mace', flipX: false, pivotX: 0.26, pivotY: 0.80,
+    baseAngle: -0.16, windupAngle: -0.92, strikeAngle: 1.04, followAngle: 0.42,
+    size: 20, vfxOffsetX: 6, vfxOffsetY: -7,
+  }),
+  spear: Object.freeze({
+    category: 'spear', flipX: false, pivotX: 0.30, pivotY: 0.74,
+    baseAngle: 0.32, windupAngle: -0.26, strikeAngle: 0.62, followAngle: 0.22,
+    size: 22, vfxOffsetX: 9, vfxOffsetY: -4,
+  }),
+  bow: Object.freeze({
+    category: 'bow', flipX: false, pivotX: 0.46, pivotY: 0.52,
+    baseAngle: 0.06, windupAngle: -0.20, strikeAngle: 0.14, followAngle: 0.06,
+    size: 20, vfxOffsetX: 4, vfxOffsetY: -2,
+  }),
+  crossbow: Object.freeze({
+    category: 'crossbow', flipX: false, pivotX: 0.34, pivotY: 0.62,
+    baseAngle: 0.02, windupAngle: -0.12, strikeAngle: 0.10, followAngle: 0.04,
+    size: 18, vfxOffsetX: 5, vfxOffsetY: -2,
+  }),
+  staff: Object.freeze({
+    category: 'staff', flipX: false, pivotX: 0.32, pivotY: 0.76,
+    baseAngle: -0.14, windupAngle: -0.44, strikeAngle: 0.46, followAngle: 0.16,
+    size: 22, vfxOffsetX: 6, vfxOffsetY: -9,
+  }),
+  wand: Object.freeze({
+    category: 'wand', flipX: false, pivotX: 0.24, pivotY: 0.78,
+    baseAngle: -0.10, windupAngle: -0.40, strikeAngle: 0.52, followAngle: 0.18,
+    size: 17, vfxOffsetX: 6, vfxOffsetY: -6,
+  }),
+  tool: Object.freeze({
+    category: 'tool', flipX: false, pivotX: 0.30, pivotY: 0.76,
+    baseAngle: -0.12, windupAngle: -0.64, strikeAngle: 0.72, followAngle: 0.24,
+    size: 18, vfxOffsetX: 5, vfxOffsetY: -5,
+  }),
+});
+
+export interface CosmeticHandSocket {
+  readonly frontHandX: number;
+  readonly frontHandY: number;
+  readonly backHandX: number;
+  readonly backHandY: number;
+  readonly backQuiverX: number;
+  readonly backQuiverY: number;
+  readonly shieldX: number;
+  readonly shieldY: number;
+  readonly tomeX: number;
+  readonly tomeY: number;
+}
+
+/**
+ * Dedicated hand & off-hand sockets tuned for official 48x64 MWI cosmetic avatars
+ * (frog/mermaid/cow/santa outfits where arms sit lower & wider than `hero-paperdoll`).
+ */
+export const COSMETIC_HAND_SOCKETS: readonly [
+  CosmeticHandSocket,
+  CosmeticHandSocket,
+  CosmeticHandSocket,
+  CosmeticHandSocket,
+] = Object.freeze([
+  Object.freeze({ frontHandX: 14, frontHandY: -14, backHandX: -13, backHandY: -14, backQuiverX: -10, backQuiverY: -24, shieldX: 12, shieldY: -13, tomeX: -15, tomeY: -22 }),
+  Object.freeze({ frontHandX: 11, frontHandY: -19, backHandX: -14, backHandY: -16, backQuiverX: -11, backQuiverY: -25, shieldX: 10, shieldY: -15, tomeX: -16, tomeY: -24 }),
+  Object.freeze({ frontHandX: 17, frontHandY: -13, backHandX: -11, backHandY: -15, backQuiverX: -9, backQuiverY: -23, shieldX: 14, shieldY: -12, tomeX: -13, tomeY: -21 }),
+  Object.freeze({ frontHandX: 15, frontHandY: -12, backHandX: -12, backHandY: -14, backQuiverX: -10, backQuiverY: -24, shieldX: 13, shieldY: -13, tomeX: -14, tomeY: -22 }),
+]);
 
 export interface PaperDollLayerSpec {
   readonly id: PaperDollLayerId;
@@ -120,6 +238,14 @@ export interface PaperDollRenderOptions {
   readonly avatarAtlas?: AvatarPixelAtlas | null;
   readonly avatarHrid?: string | null;
   readonly avatarOutfitHrid?: string | null;
+  /** Attenuates weapon VFX intensity & density to ~60% in ambient banner mode. */
+  readonly bannerMode?: boolean;
+  /** Enables combat battle lean (`skewX`) on front-facing cosmetic avatars. */
+  readonly combatLean?: boolean;
+  /** True when the actor is currently in hurt/recoil frames (drives `-3px` battle lean). */
+  readonly isHurt?: boolean;
+  /** Optional explicit real weapon enhancement level (e.g. from Fiber for teammates; never faked). */
+  readonly weaponEnhancementOverride?: number;
 }
 
 const VISIBLE_WEARABLE_SLOTS: readonly EquipmentSlotId[] = Object.freeze([
@@ -172,6 +298,89 @@ export function resolveEnhancementAuraTier(level: number | null | undefined): En
   if (n >= 12) return 'golden';
   if (n >= 7) return 'azure';
   return 'none';
+}
+
+/**
+ * Classifies tiered weapon enhancement VFX at exact +10 / +12 / +15 / +18 thresholds:
+ * - < 10:   'none'   (no weapon glow)
+ * - 10..11: 'glow'   (subtle pulsing starlight glow behind weapon)
+ * - 12..14: 'sparks' (glow + rising embers/sparks)
+ * - 15..17: 'wisps'  (glow + sparks + orbiting luminous energy wisps)
+ * - 18+:    'flames' (blazing prismatic/solar flame tongues + embers + intense aura)
+ */
+export function resolveWeaponEnhancementTier(
+  level: number | null | undefined,
+): WeaponEnhancementTier {
+  const n = typeof level === 'number' && Number.isFinite(level) ? Math.floor(level) : 0;
+  if (n >= 18) return 'flames';
+  if (n >= 15) return 'wisps';
+  if (n >= 12) return 'sparks';
+  if (n >= 10) return 'glow';
+  return 'none';
+}
+
+/**
+ * Classifies a main-hand weapon or skilling tool HRID into a `WEAPON_MOUNT_TABLE` category.
+ */
+export function classifyWeaponCategory(itemHrid: string | null | undefined): WeaponCategory {
+  const slug = (normalizeItemSlug(itemHrid) ?? '').toLowerCase();
+  if (!slug) return 'tool';
+  if (/crossbow/.test(slug)) return 'crossbow';
+  if (/(?:longbow|shortbow|recurve|bow)(?:$|_)/.test(slug)) return 'bow';
+  if (/(?:staff|stave|quarterstaff|trident|scepter)/.test(slug)) return 'staff';
+  if (/(?:wand|rod)(?:$|_)/.test(slug)) return 'wand';
+  if (/(?:spear|lance|halberd|pike|glaive|polearm|harpoon)/.test(slug)) return 'spear';
+  if (/(?:dagger|dirk|knife|stiletto|kris|shiv)/.test(slug)) return 'dagger';
+  if (/(?:greataxe|battleaxe|hatchet|cleaver|axe)(?:$|_)/.test(slug)) return 'axe';
+  if (/(?:warhammer|morningstar|hammer|mace|maul|flail|club)(?:$|_)/.test(slug)) return 'mace';
+  if (/(?:greatsword|claymore|scimitar|katana|rapier|sabre|saber|cutlass|sword|blade)/.test(slug)) return 'sword';
+  return 'tool';
+}
+
+/**
+ * Classifies an off-hand item HRID into one of 4 semantic mounting modes:
+ * - 'back_quiver':   quivers mounted BEHIND the character body (never held in hand)
+ * - 'shield':        shields/bucklers/bulwarks on the enemy-facing front forearm
+ * - 'floating_tome': tomes/codices/orbs/relics/books hovering above the off-hand palm
+ * - 'offhand_blade': defenders/dirks/daggers angled ready in the off-hand
+ */
+export function classifyOffHandMode(itemHrid: string | null | undefined): OffHandMode {
+  const slug = (normalizeItemSlug(itemHrid) ?? '').toLowerCase();
+  if (/quiver/.test(slug)) return 'back_quiver';
+  if (/(?:shield|buckler|aegis|bulwark|ward|targe|kite)/.test(slug)) return 'shield';
+  if (/(?:tome|codex|orb|relic|book|grimoire|spellbook|chronicle|lantern|focus)/.test(slug)) return 'floating_tome';
+  return 'offhand_blade';
+}
+
+/**
+ * Computes horizontal shear (`skewX` in logical px) for front-facing cosmetic avatars in combat:
+ * - Hurt recoil:       -3 * dir
+ * - Windup (frame 1):  -2 * dir
+ * - Strike (frame 2):  +4 * dir
+ * - Idle / follow:     +2 * dir
+ * Returns 0 outside combat when idle.
+ */
+export function computeAvatarBattleLean(opts: {
+  readonly isCombat: boolean;
+  readonly isActing: boolean;
+  readonly frameIndex: 0 | 1 | 2 | 3;
+  readonly isHurt?: boolean;
+  readonly dir?: 1 | -1;
+}): number {
+  const dir = opts.dir ?? 1;
+  if (!opts.isCombat) {
+    if (!opts.isActing) return 0;
+    if (opts.frameIndex === 1) return -1 * dir;
+    if (opts.frameIndex === 2) return 2 * dir;
+    return 0;
+  }
+  if (opts.isHurt) return -3 * dir;
+  if (opts.isActing) {
+    if (opts.frameIndex === 1) return -2 * dir;
+    if (opts.frameIndex === 2) return 4 * dir;
+    if (opts.frameIndex === 3) return 2 * dir;
+  }
+  return 2 * dir;
 }
 
 /**
@@ -336,6 +545,15 @@ export function renderPaperDollHero(
       csx = 1 - 0.02 * b;
       csy = sy * (1 + 0.025 * b);
     }
+    const skewX = computeAvatarBattleLean({
+      isCombat: Boolean(opts.combatLean),
+      isActing: acting,
+      frameIndex: frameIdx,
+      isHurt: Boolean(opts.isHurt || flash > 1.25),
+      dir: dir === -1 ? -1 : 1,
+    });
+    // Back layer (quiver / far-side off-hand blade) drawn & flushed BEFORE avatar body
+    renderBackHandLayer(batcher, opts, px + lunge, py, sy, dir, flash, alpha, frameIdx, pose, true);
     batcher.drawAvatarSprite({
       atlas: opts.avatarAtlas,
       slot: cosmeticSlot,
@@ -344,10 +562,12 @@ export function renderPaperDollHero(
       scaleX: csx,
       scaleY: csy,
       flipX: opts.flipX,
+      skewX,
       flash,
       alpha,
     });
-    renderHandItemSockets(batcher, opts, px + lunge, py, sy, dir, flash, alpha, kin, pose);
+    // Front layer (weapon + enhancement VFX behind weapon + shield / floating tome) drawn AFTER avatar body
+    renderFrontHandLayer(batcher, opts, px + lunge, py, sy, dir, flash, alpha, frameIdx, pose, true);
   } else {
     const pdBinding = opts.paperDollAtlas ?? null;
     const hasHiBitAtlas =
@@ -366,17 +586,19 @@ export function renderPaperDollHero(
       const rampOf = (hrid: string | null | undefined, def: RgbTuple): ThreeStopColorRamp =>
         computeThreeStopColorRamp(resolvePalette(hrid, itemAtlas, def));
       for (const layer of layers) {
-        if (layer.id === 'back' && slots.back?.itemHrid) draw(`layer_cape_f${capeIdx}`, rampOf(slots.back.itemHrid, [0.58, 0.24, 0.34]));
-        else if (layer.id === 'base_body') draw(`hero_base_f${frameIdx}`, null);
+        if (layer.id === 'back') {
+          if (slots.back?.itemHrid) draw(`layer_cape_f${capeIdx}`, rampOf(slots.back.itemHrid, [0.58, 0.24, 0.34]));
+          renderBackHandLayer(batcher, opts, px, py, sy, dir, flash, alpha, frameIdx, pose, false);
+        } else if (layer.id === 'base_body') draw(`hero_base_f${frameIdx}`, null);
         else if (layer.id === 'legs') draw(`layer_legs_f${frameIdx}`, rampOf(slots.legs?.itemHrid, [0.28, 0.34, 0.50]));
         else if (layer.id === 'feet') draw(`layer_feet_f${frameIdx}`, rampOf(slots.feet?.itemHrid, [0.42, 0.28, 0.20]));
         else if (layer.id === 'body') draw(`layer_torso_${inferTorsoArchetype(slots.body?.itemHrid)}_f${frameIdx}`, rampOf(slots.body?.itemHrid, [0.34, 0.48, 0.76]));
         else if (layer.id === 'hands') draw(`layer_hands_f${frameIdx}`, rampOf(slots.hands?.itemHrid, [0.48, 0.44, 0.58]));
         else if (layer.id === 'head' && slots.head?.itemHrid) draw(`layer_head_${inferHeadArchetype(slots.head.itemHrid)}`, rampOf(slots.head.itemHrid, [0.42, 0.52, 0.78]), kin.headDx, kin.headDy);
-        else if (layer.id === 'hand_items') renderHandItemSockets(batcher, opts, px, py, sy, dir, flash, alpha, kin, pose);
+        else if (layer.id === 'hand_items') renderFrontHandLayer(batcher, opts, px, py, sy, dir, flash, alpha, frameIdx, pose, false);
       }
     } else {
-      renderLoadingFallback(batcher, opts, px, py, sy, dir, flash, alpha, kin, pose);
+      renderLoadingFallback(batcher, opts, px, py, sy, dir, flash, alpha, frameIdx, pose);
     }
   }
 
@@ -395,7 +617,32 @@ export function renderPaperDollHero(
   return true;
 }
 
-function renderHandItemSockets(
+function resolveSocketFrame(
+  useCosmetic: boolean,
+  frameIdx: 0 | 1 | 2 | 3,
+): CosmeticHandSocket {
+  if (useCosmetic) return COSMETIC_HAND_SOCKETS[frameIdx];
+  const k = PAPER_DOLL_FRAME_KINEMATICS[frameIdx];
+  return {
+    frontHandX: k.frontHandX + 4,
+    frontHandY: k.frontHandY - 2,
+    backHandX: k.backHandX - 3,
+    backHandY: k.backHandY,
+    backQuiverX: k.backHandX - 1,
+    backQuiverY: k.backHandY - 8,
+    shieldX: k.frontHandX - 1,
+    shieldY: k.frontHandY + 2,
+    tomeX: k.backHandX - 5,
+    tomeY: k.backHandY - 7,
+  };
+}
+
+/**
+ * Draws back-layer hand/off-hand items BEFORE the character body (e.g. `back_quiver` behind
+ * shoulders and far-side `offhand_blade` so nothing pokes across the character's face),
+ * then flushes items so WebGL2/Canvas2D rasterizes them strictly behind the body.
+ */
+export function renderBackHandLayer(
   batcher: WebGL2SpriteBatcher,
   opts: PaperDollRenderOptions,
   px: number,
@@ -404,23 +651,312 @@ function renderHandItemSockets(
   dir: number,
   flash: number,
   alpha: number,
-  kin: PaperDollFrameKinematics,
+  frameIdx: 0 | 1 | 2 | 3,
   pose: ReturnType<typeof sampleChoreographyPose>,
-): void {
+  useCosmetic: boolean,
+): boolean {
   const { equipment, itemAtlas, activeToolHrid } = opts;
-  if (!itemAtlas) return;
+  if (!itemAtlas || activeToolHrid) return false;
+  const offHrid = equipment?.slots?.off_hand?.itemHrid;
+  if (!offHrid) return false;
+
+  const mode = classifyOffHandMode(offHrid);
+  if (mode !== 'back_quiver' && mode !== 'offhand_blade') return false;
+
+  const slot = itemAtlas.requestItem(offHrid);
+  if (!slot) return false;
+
+  const sock = resolveSocketFrame(useCosmetic, frameIdx);
+  if (mode === 'back_quiver') {
+    batcher.drawItemSprite({
+      slot,
+      x: px + dir * sock.backQuiverX,
+      y: py + Math.round(sock.backQuiverY * sy),
+      w: 16,
+      h: 16,
+      flipX: opts.flipX,
+      rotation: dir * -0.34,
+      pivotX: 0.5,
+      pivotY: 0.5,
+      r: flash,
+      g: flash,
+      b: flash,
+      a: alpha,
+    });
+  } else {
+    // Far-side off-hand blade angled ready toward the enemy
+    const swingOff = opts.isActing ? (frameIdx === 1 ? -0.38 : frameIdx === 2 ? 0.52 : 0.16) : 0;
+    const baseFlip = Boolean(opts.flipX);
+    batcher.drawItemSprite({
+      slot,
+      x: px + dir * (sock.backHandX + pose.offHandOffsetX),
+      y: py + Math.round((sock.backHandY + pose.offHandOffsetY) * sy),
+      w: 15,
+      h: 15,
+      flipX: baseFlip,
+      rotation: dir * (0.28 + swingOff),
+      pivotX: baseFlip ? 0.74 : 0.26,
+      pivotY: 0.76,
+      r: flash,
+      g: flash,
+      b: flash,
+      a: alpha,
+    });
+  }
+  batcher.flushItems?.(itemAtlas);
+  return true;
+}
+
+/**
+ * Draws front-layer hand items AFTER the character body:
+ * 1. Main-hand weapon / active skilling tool with `WEAPON_MOUNT_TABLE` pivot & swing rotation,
+ *    preceded by additive `+10/+12/+15/+18` weapon enhancement VFX flushed BEHIND the weapon.
+ * 2. Front-layer off-hand (`shield` on enemy-facing forearm, or `floating_tome` with sine bob & arcane glow).
+ */
+export function renderFrontHandLayer(
+  batcher: WebGL2SpriteBatcher,
+  opts: PaperDollRenderOptions,
+  px: number,
+  py: number,
+  sy: number,
+  dir: number,
+  flash: number,
+  alpha: number,
+  frameIdx: 0 | 1 | 2 | 3,
+  pose: ReturnType<typeof sampleChoreographyPose>,
+  useCosmetic: boolean,
+): boolean {
+  const { equipment, itemAtlas, activeToolHrid } = opts;
+  if (!itemAtlas) return false;
   const slots = equipment?.slots ?? {};
-  const drawSock = (hrid: string | null | undefined, ox: number, oy: number, sz: number): void => {
-    const slot = hrid ? itemAtlas.requestItem(hrid) : null;
-    if (slot) {
+  const sock = resolveSocketFrame(useCosmetic, frameIdx);
+  const t = opts.elapsed;
+  const bannerMode = Boolean(opts.bannerMode);
+  let drewAny = false;
+
+  // 1. Main-hand weapon / active tool + tiered enhancement VFX (drawn BEHIND weapon)
+  const mainHrid = activeToolHrid ?? slots.main_hand?.itemHrid;
+  if (mainHrid) {
+    const mainSlot = itemAtlas.requestItem(mainHrid);
+    if (mainSlot) {
+      const cat = classifyWeaponCategory(mainHrid);
+      const spec = WEAPON_MOUNT_TABLE[cat];
+      const wx = px + dir * (sock.frontHandX + pose.toolOffsetX);
+      const wy = py + Math.round((sock.frontHandY + pose.toolOffsetY) * sy);
+
+      const swingAngle = opts.isActing
+        ? frameIdx === 1
+          ? spec.windupAngle
+          : frameIdx === 2
+            ? spec.strikeAngle
+            : frameIdx === 3
+              ? spec.followAngle
+              : 0
+        : Math.sin(t * 2.6) * 0.05;
+      const rotation = dir * (spec.baseAngle + swingAngle);
+      const effFlipX = opts.flipX ? !spec.flipX : spec.flipX;
+      const effPivotX = effFlipX ? 1 - spec.pivotX : spec.pivotX;
+
+      const realWeaponEnh =
+        opts.weaponEnhancementOverride !== undefined
+          ? opts.weaponEnhancementOverride
+          : activeToolHrid
+            ? findSlotEnhancement(slots, activeToolHrid)
+            : (slots.main_hand?.enhancementLevel ?? equipment?.weaponEnhancement ?? 0);
+      const weaponTier = resolveWeaponEnhancementTier(realWeaponEnh);
+      if (weaponTier !== 'none') {
+        drawWeaponEnhancementVfx(
+          batcher,
+          wx + dir * spec.vfxOffsetX,
+          wy + Math.round(spec.vfxOffsetY * sy),
+          t,
+          weaponTier,
+          alpha,
+          bannerMode,
+        );
+        batcher.flushAdditive?.();
+      }
+
       batcher.drawItemSprite({
-        slot, x: px + dir * ox, y: py + Math.round(oy * sy), w: sz, h: sz,
-        flipX: opts.flipX, r: flash, g: flash, b: flash, a: alpha,
+        slot: mainSlot,
+        x: wx,
+        y: wy,
+        w: spec.size,
+        h: spec.size,
+        flipX: effFlipX,
+        rotation,
+        pivotX: effPivotX,
+        pivotY: spec.pivotY,
+        r: flash,
+        g: flash,
+        b: flash,
+        a: alpha,
       });
+      drewAny = true;
     }
-  };
-  if (!activeToolHrid) drawSock(slots.off_hand?.itemHrid, kin.backHandX + pose.offHandOffsetX - 3, kin.backHandY + pose.offHandOffsetY, 16);
-  drawSock(activeToolHrid ?? slots.main_hand?.itemHrid, kin.frontHandX + pose.toolOffsetX + 4, kin.frontHandY + pose.toolOffsetY - 2, 18);
+  }
+
+  // 2. Front-layer off-hand (`shield` or `floating_tome`)
+  if (!activeToolHrid && slots.off_hand?.itemHrid) {
+    const offHrid = slots.off_hand.itemHrid;
+    const mode = classifyOffHandMode(offHrid);
+    if (mode === 'shield' || mode === 'floating_tome') {
+      const offSlot = itemAtlas.requestItem(offHrid);
+      if (offSlot) {
+        if (mode === 'shield') {
+          const guardTilt = opts.isActing && frameIdx === 1 ? -0.14 : 0.06;
+          batcher.drawItemSprite({
+            slot: offSlot,
+            x: px + dir * sock.shieldX,
+            y: py + Math.round(sock.shieldY * sy),
+            w: 16,
+            h: 16,
+            flipX: opts.flipX,
+            rotation: dir * guardTilt,
+            pivotX: 0.5,
+            pivotY: 0.5,
+            r: flash,
+            g: flash,
+            b: flash,
+            a: alpha,
+          });
+        } else {
+          // Floating tome/codex/orb hovering above off-hand palm with soft arcane glow
+          const hoverY = Math.round(Math.sin(t * 3.2) * 2);
+          const tx = px + dir * sock.tomeX;
+          const ty = py + Math.round((sock.tomeY + hoverY) * sy);
+          const glowA = (0.34 + 0.16 * Math.sin(t * 4.4)) * alpha * (bannerMode ? 0.6 : 1);
+          batcher.drawRect(tx - 6, ty - 6, 12, 12, 0.42, 0.72, 1.0, glowA, true);
+          batcher.drawRect(tx - 3, ty - 3, 6, 6, 0.78, 0.92, 1.0, glowA * 1.1, true);
+          batcher.flushAdditive?.();
+          batcher.drawItemSprite({
+            slot: offSlot,
+            x: tx,
+            y: ty,
+            w: 15,
+            h: 15,
+            flipX: opts.flipX,
+            rotation: Math.sin(t * 2.1) * 0.08,
+            pivotX: 0.5,
+            pivotY: 0.5,
+            r: flash,
+            g: flash,
+            b: flash,
+            a: alpha,
+          });
+        }
+        drewAny = true;
+      }
+    }
+  }
+
+  if (drewAny) {
+    batcher.flushItems?.(itemAtlas);
+  }
+  return drewAny;
+}
+
+/**
+ * Zero-GC deterministic weapon enhancement VFX drawn BEHIND the weapon at its hand socket.
+ * Tiers: +10..+11 'glow', +12..+14 'sparks', +15..+17 'wisps', +18+ 'flames'.
+ * Attenuated to ~60% intensity & density in `bannerMode`.
+ */
+export function drawWeaponEnhancementVfx(
+  batcher: WebGL2SpriteBatcher,
+  wx: number,
+  wy: number,
+  t: number,
+  tier: Exclude<WeaponEnhancementTier, 'none'>,
+  alpha: number,
+  bannerMode = false,
+): void {
+  const atten = bannerMode ? 0.6 : 1.0;
+  const pulse = 0.68 + 0.32 * Math.sin(t * 5.2);
+  const cx = Math.round(wx);
+  const cy = Math.round(wy);
+
+  // Layer 1 (all tiers >= +10): pulsing starlight core glow behind weapon
+  const glowR = tier === 'flames' ? 1.0 : tier === 'wisps' ? 0.56 : tier === 'sparks' ? 1.0 : 0.48;
+  const glowG = tier === 'flames' ? 0.64 : tier === 'wisps' ? 0.84 : tier === 'sparks' ? 0.78 : 0.82;
+  const glowB = tier === 'flames' ? 0.24 : tier === 'wisps' ? 1.0 : tier === 'sparks' ? 0.32 : 1.0;
+  const haloSz = tier === 'flames' ? 14 : tier === 'wisps' ? 12 : 10;
+  const haloHalf = haloSz >> 1;
+  batcher.drawRect(
+    cx - haloHalf,
+    cy - haloHalf,
+    haloSz,
+    haloSz,
+    glowR,
+    glowG,
+    glowB,
+    0.26 * pulse * alpha * atten,
+    true,
+  );
+  batcher.drawRect(cx - 3, cy - 3, 6, 6, 1.0, 0.96, 0.88, 0.34 * pulse * alpha * atten, true);
+
+  if (tier === 'glow') return;
+
+  // Layer 2 (+12+): rising embers/sparks (zero-GC deterministic loop)
+  const sparkCount = bannerMode ? 3 : 5;
+  for (let i = 0; i < sparkCount; i++) {
+    const phase = (t * 1.45 + i * 0.23) % 1;
+    const ox = Math.round(Math.sin(t * 4.1 + i * 2.1) * 5 + (i - 2) * 2);
+    const oy = Math.round(3 - phase * 14);
+    const sa = Math.sin(phase * Math.PI) * 0.85 * alpha * atten;
+    const isWarm = tier === 'flames' || i % 2 === 0;
+    batcher.drawRect(
+      cx + ox,
+      cy + oy,
+      2,
+      2,
+      isWarm ? 1.0 : 0.56,
+      isWarm ? 0.76 : 0.90,
+      isWarm ? 0.24 : 1.0,
+      sa,
+      true,
+    );
+  }
+
+  if (tier === 'sparks') return;
+
+  // Layer 3 (+15+): orbiting luminous energy wisps along the weapon
+  const wispCount = bannerMode ? 2 : 4;
+  for (let i = 0; i < wispCount; i++) {
+    const ang = t * 4.2 + (i * Math.PI * 2) / wispCount;
+    const ox = Math.round(Math.cos(ang) * 8);
+    const oy = Math.round(Math.sin(ang) * 6 - 1);
+    const wa = (0.62 + 0.38 * Math.sin(t * 7.0 + i * 1.7)) * alpha * atten;
+    const wr = tier === 'flames' ? 1.0 : 0.54 + 0.42 * Math.sin(t * 3.5 + i);
+    const wg = tier === 'flames' ? 0.82 : 0.78 + 0.20 * Math.cos(t * 3.5 + i);
+    const wb = tier === 'flames' ? 0.34 : 1.0;
+    batcher.drawRect(cx + ox - 1, cy + oy - 1, 3, 3, wr, wg, wb, wa, true);
+  }
+
+  if (tier === 'wisps') return;
+
+  // Layer 4 (+18+): blazing prismatic/solar flame tongues behind the weapon
+  const flameCount = bannerMode ? 3 : 5;
+  for (let i = 0; i < flameCount; i++) {
+    const phase = (t * 2.2 + i * 0.19) % 1;
+    const fx = cx + Math.round((i - (flameCount - 1) * 0.5) * 3 + Math.sin(t * 8.5 + i) * 1.5);
+    const fy = cy + Math.round(2 - phase * 13);
+    const fh = Math.max(2, Math.round((1 - phase) * 6));
+    const fa = (1 - phase * 0.8) * 0.92 * alpha * atten;
+    // Prismatic solar tongue: gold/orange core with violet-cyan rim shimmer
+    const isPrismatic = i % 2 === 1;
+    batcher.drawRect(
+      fx - 1,
+      fy - fh,
+      3,
+      fh,
+      isPrismatic ? 0.92 : 1.0,
+      isPrismatic ? 0.52 : 0.54,
+      isPrismatic ? 0.96 : 0.14,
+      fa,
+      true,
+    );
+    batcher.drawRect(fx, fy - Math.max(1, fh - 2), 1, Math.max(1, fh - 2), 1.0, 0.96, 0.62, fa, true);
+  }
 }
 
 function renderLoadingFallback(
@@ -432,9 +968,10 @@ function renderLoadingFallback(
   dir: number,
   flash: number,
   alpha: number,
-  kin: PaperDollFrameKinematics,
+  frameIdx: 0 | 1 | 2 | 3,
   pose: ReturnType<typeof sampleChoreographyPose>,
 ): void {
+  renderBackHandLayer(batcher, opts, px, py, sy, dir, flash, alpha, frameIdx, pose, false);
   const body = resolvePalette(opts.equipment?.slots?.body?.itemHrid, opts.itemAtlas, [0.34, 0.48, 0.72]).primary;
   const o: RgbTuple = [0.06, 0.075, 0.13];
   const boxes: readonly (readonly [number, number, number, number, RgbTuple])[] = [
@@ -444,7 +981,7 @@ function renderLoadingFallback(
   for (const [ox, oy, w, h, c] of boxes) {
     batcher.drawRect(dir === 1 ? px + ox : px - ox - w, py + Math.round(oy * sy), w, Math.max(1, Math.round(h * sy)), c[0] * flash, c[1] * flash, c[2] * flash, alpha, false);
   }
-  renderHandItemSockets(batcher, opts, px, py, sy, dir, flash, alpha, kin, pose);
+  renderFrontHandLayer(batcher, opts, px, py, sy, dir, flash, alpha, frameIdx, pose, false);
 }
 
 function drawEnhancementAura(
