@@ -170,6 +170,7 @@ export function checkArchitecture() {
     'indoor-workshop',
     'wilds-town',
     'monsters',
+    'monsters-animated',
     'vfx-flipbooks',
     'hero-paperdoll',
   ];
@@ -211,6 +212,17 @@ export function checkArchitecture() {
     if (monstersBytes > 45 * 1024) {
       errors.push(
         `monsters.webp size ${(monstersBytes / 1024).toFixed(1)}KB exceeds 45KB Phase 6 budget`,
+      );
+    }
+  }
+
+  // 10e. v0.18.0 monsters-animated.webp (Batch 1A, 10 animated monsters) must stay compact (<= 200 KB)
+  const monstersAnimWebpPath = resolve(rootDir, 'assets/atlases/monsters-animated.webp');
+  if (existsSync(monstersAnimWebpPath)) {
+    const monstersAnimBytes = statSync(monstersAnimWebpPath).size;
+    if (monstersAnimBytes > 200 * 1024) {
+      errors.push(
+        `monsters-animated.webp size ${(monstersAnimBytes / 1024).toFixed(1)}KB exceeds 200KB v0.18.0 budget`,
       );
     }
   }

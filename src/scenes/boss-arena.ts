@@ -12,7 +12,7 @@
  * - Crisp hitstop, integer-snapped screen shake, sparks, and zero-Mixel damage glyphs
  */
 
-import type { LoadedAtlas } from '../assets/atlas-cache.ts';
+import type { AtlasManifest, LoadedAtlas } from '../assets/atlas-cache.ts';
 import { normalizeMonsterSlug } from '../assets/monster-pixel-atlas.ts';
 import {
   classifyCombatStyle,
@@ -263,10 +263,79 @@ export function resolveFloatingTextPosition(opts: {
   };
 }
 
+export type AnimatedMonsterState = 'downed' | 'hurt' | 'attack' | 'windup' | 'idle';
+
+export interface AnimatedMonsterFrameParams {
+  readonly alive: boolean;
+  readonly elapsed: number;
+  readonly actorIdx?: number;
+  readonly attackTimer?: number;
+  readonly attackDuration?: number;
+  readonly hurtTimer?: number;
+  readonly recoilTimer?: number;
+  readonly castProgress?: number;
+}
+
+export interface ResolvedAnimatedMonsterFrame {
+  readonly state: AnimatedMonsterState;
+  readonly frame: string;
+  readonly chargeGlow: number;
+}
+
+const ANIMATED_MONSTER_ATTACK_DURATION = 0.44;
+const FLOATING_ANIMATED_MONSTERS: ReadonlySet<string> = new Set(['soul_hunter', 'siren']);
+
+export function resolveAnimatedMonsterFrame(
+  slug: string | null | undefined,
+  animManifest: Pick<AtlasManifest, 'animations' | 'frames'> | null | undefined,
+  params: AnimatedMonsterFrameParams,
+): ResolvedAnimatedMonsterFrame | null {
+  const canonical = normalizeMonsterSlug(slug);
+  if (!canonical || !animManifest?.animations) return null;
+  const spec = animManifest.animations[canonical];
+  if (!spec || !Array.isArray(spec.idle) || spec.idle.length === 0) return null;
+
+  const pickFrame = (candidate: string | undefined): string =>
+    candidate && (!animManifest.frames || animManifest.frames[candidate]) ? candidate : spec.idle[0];
+
+  if (!params.alive) {
+    return { state: 'downed', frame: pickFrame(spec.idle[0]), chargeGlow: 0 };
+  }
+
+  const atkTimer = params.attackTimer ?? 0;
+  if (atkTimer > 0) {
+    const dur =
+      params.attackDuration && params.attackDuration > 0
+        ? params.attackDuration
+        : ANIMATED_MONSTER_ATTACK_DURATION;
+    const progress = Math.min(0.9999, Math.max(0, 1 - atkTimer / dur));
+    const atkFrames = spec.attack?.length ? spec.attack : spec.idle;
+    const idx = Math.min(atkFrames.length - 1, Math.floor(progress * atkFrames.length));
+    return { state: 'attack', frame: pickFrame(atkFrames[idx]), chargeGlow: 0 };
+  }
+
+  const castProgress = params.castProgress ?? 0;
+  if (castProgress >= 0.65 && castProgress < 1.0) {
+    const atkFrames = spec.attack?.length ? spec.attack : spec.idle;
+    const idx = castProgress < 0.85 ? 0 : Math.min(1, atkFrames.length - 1);
+    const chargeGlow = Math.min(1, Math.max(0.15, (castProgress - 0.65) / 0.35));
+    return { state: 'windup', frame: pickFrame(atkFrames[idx]), chargeGlow };
+  }
+
+  if ((params.hurtTimer ?? 0) > 0 || (params.recoilTimer ?? 0) > 0) {
+    return { state: 'hurt', frame: pickFrame(spec.idle[0]), chargeGlow: 0 };
+  }
+
+  const fps = spec.idleFps > 0 ? spec.idleFps : 5.5;
+  const phase = (params.actorIdx ?? 0) * 0.37;
+  const frameIdx = Math.floor(Math.max(0, params.elapsed + phase) * fps) % spec.idle.length;
+  return { state: 'idle', frame: pickFrame(spec.idle[frameIdx]), chargeGlow: 0 };
+}
+
 export interface YSortableEntity {
   readonly id: string;
   readonly footY: number;
-  readonly atlasKind: 'arena' | 'monsters';
+  readonly atlasKind: 'arena' | 'monsters' | 'monsters-animated';
   readonly draw: (batcher: WebGL2SpriteBatcher, shakeX: number, shakeY: number) => void;
 }
 
@@ -617,7 +686,7 @@ export class BossArenaScene implements SceneInstance {
 
       if (actor.castSeq > anim.lastCastSeq) {
         anim.lastCastSeq = actor.castSeq;
-        anim.attackTimer = 0.36;
+        anim.attackTimer = actor.isAlly ? 0.36 : ANIMATED_MONSTER_ATTACK_DURATION;
         if (fromSlot && toSlot) {
           this.triggerActorAttackVisual(actor, fromSlot, toSlot, target?.id);
         }
@@ -690,7 +759,7 @@ export class BossArenaScene implements SceneInstance {
 
     if (kind !== 'damage' && kind !== 'crit') {
       if (anim) {
-        anim.attackTimer = 0.38;
+        anim.attackTimer = ev.isAlly ? 0.38 : ANIMATED_MONSTER_ATTACK_DURATION;
         anim.style = ev.combatStyle;
       }
       if (!isAutoAttackName(ev.abilityName)) {
@@ -1396,7 +1465,8 @@ export class BossArenaScene implements SceneInstance {
         });
       });
 
-      // Enemies on right
+      // Enemies on right (3-tier priority: monsters-animated -> MonsterPixelAtlas -> monsters.webp)
+      const animBinding = extras?.get('monsters-animated') ?? null;
       const monsterPixelAtlas = options?.monsterAtlas ?? null;
       const glCtx = typeof batcher.getWebGLContext === 'function' ? batcher.getWebGLContext() : null;
       enemies.forEach((enemy, idx) => {
@@ -1409,13 +1479,57 @@ export class BossArenaScene implements SceneInstance {
         const [lungeX, lungeY] = this.computeStyleLunge(enemy.combatStyle, atkT, false);
         const canonicalSlug =
           normalizeMonsterSlug(enemy.monsterId) ?? normalizeMonsterSlug(biome.defaultMonsters[0]);
+        const animResolved = animBinding && canonicalSlug
+          ? resolveAnimatedMonsterFrame(canonicalSlug, animBinding.atlas.manifest, {
+              alive: enemy.alive,
+              elapsed: t,
+              actorIdx: idx,
+              attackTimer: atkT,
+              attackDuration: ANIMATED_MONSTER_ATTACK_DURATION,
+              hurtTimer: hurtT,
+              recoilTimer: recoilT,
+              castProgress: enemy.castProgress,
+            })
+          : null;
+        const isDowned = !enemy.alive;
+
+        if (animResolved && animBinding) {
+          const isFloating = canonicalSlug !== null && FLOATING_ANIMATED_MONSTERS.has(canonicalSlug);
+          const animBob = isDowned ? 4 : isFloating ? Math.round(Math.sin(t * 2.4 + idx * 1.1)) : 0;
+          entities.push({
+            id: enemy.id,
+            footY: slot.y,
+            atlasKind: 'monsters-animated',
+            draw: (b, sx, sy) => {
+              const recoilX = enemy.alive && recoilT > 0 ? 4 : hurtT > 0 ? 2 : 0;
+              const ex = slot.x + (enemy.alive ? lungeX : 0) + recoilX + sx;
+              const ey = slot.y + (enemy.alive ? lungeY : 0) + animBob + sy;
+              const glow = animResolved.chargeGlow > 0 ? 1 + animResolved.chargeGlow * 0.22 : 1;
+              const r = isDowned ? 0.62 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : glow;
+              const g = isDowned ? 0.64 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : glow;
+              const bl = isDowned ? 0.74 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : glow;
+              b.drawSprite({
+                frame: animResolved.frame,
+                x: ex,
+                y: ey,
+                scaleX: 1,
+                scaleY: isDowned ? 0.72 : 1,
+                r,
+                g,
+                b: bl,
+                a: isDowned ? 0.78 : 1.0,
+              });
+            },
+          });
+          return;
+        }
+
         const hiBitSlot =
           monsterPixelAtlas && canonicalSlug
             ? monsterPixelAtlas.requestOrGet(glCtx, canonicalSlug)
             : null;
         const spriteSlug = hasMonsterSprite(enemy.monsterId);
         const bob = enemy.alive ? Math.round(Math.sin(t * 2.5 + idx * 1.7) * 2) : 6;
-        const isDowned = !enemy.alive;
 
         if (hiBitSlot && monsterPixelAtlas && typeof batcher.drawMonsterSprite === 'function') {
           entities.push({
@@ -1566,15 +1680,19 @@ export class BossArenaScene implements SceneInstance {
       );
     }
 
-    // Interleaved Y-sorted draw across arena & monsters atlases
-    let currentAtlas: 'arena' | 'monsters' = 'arena';
+    // Interleaved Y-sorted draw across arena, monsters, & monsters-animated atlases
+    const animBindingForSort = extras?.get('monsters-animated') ?? null;
+    let currentAtlas: 'arena' | 'monsters' | 'monsters-animated' = 'arena';
     const primaryTex = batcher.getActiveTexture();
 
     for (const ent of sortEntitiesByY(entities)) {
       if (ent.atlasKind !== currentAtlas) {
         batcher.flushAlpha();
         batcher.flushAdditive();
-        if (ent.atlasKind === 'monsters' && secondary) {
+        if (ent.atlasKind === 'monsters-animated' && animBindingForSort) {
+          batcher.bindAtlas(animBindingForSort.atlas, animBindingForSort.texture);
+          currentAtlas = 'monsters-animated';
+        } else if (ent.atlasKind === 'monsters' && secondary) {
           batcher.bindAtlas(secondary.atlas, secondary.texture);
           currentAtlas = 'monsters';
         } else if (primaryAtlas) {

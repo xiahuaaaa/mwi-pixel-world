@@ -139,7 +139,7 @@ export function createDefaultSceneRegistry(): Map<IslandZone, SceneDescriptor> {
     requiredFrames: ['backdrop_cavern', 'hero_magic_idle_0'],
     secondaryAtlasId: 'monsters',
     secondaryAtlasVersion: 2,
-    extraAtlasIds: ['vfx-flipbooks'],
+    extraAtlasIds: ['vfx-flipbooks', 'monsters-animated'],
     archetype: 'boss-arena',
     create: () => new BossArenaScene(),
   });
