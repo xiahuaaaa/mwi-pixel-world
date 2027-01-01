@@ -1,0 +1,825 @@
+{
+  "id": "monsters-animated",
+  "version": 1,
+  "image": "monsters-animated.webp",
+  "width": 512,
+  "height": 1024,
+  "logicalWidth": 480,
+  "logicalHeight": 270,
+  "monsterCount": 10,
+  "frameCount": 80,
+  "animations": {
+    "shadow_archer": {
+      "cellSize": 56,
+      "idle": [
+        "shadow_archer_idle_0",
+        "shadow_archer_idle_1",
+        "shadow_archer_idle_2",
+        "shadow_archer_idle_3"
+      ],
+      "attack": [
+        "shadow_archer_attack_0",
+        "shadow_archer_attack_1",
+        "shadow_archer_attack_2",
+        "shadow_archer_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "pyre_hunter": {
+      "cellSize": 56,
+      "idle": [
+        "pyre_hunter_idle_0",
+        "pyre_hunter_idle_1",
+        "pyre_hunter_idle_2",
+        "pyre_hunter_idle_3"
+      ],
+      "attack": [
+        "pyre_hunter_attack_0",
+        "pyre_hunter_attack_1",
+        "pyre_hunter_attack_2",
+        "pyre_hunter_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "frost_sniper": {
+      "cellSize": 56,
+      "idle": [
+        "frost_sniper_idle_0",
+        "frost_sniper_idle_1",
+        "frost_sniper_idle_2",
+        "frost_sniper_idle_3"
+      ],
+      "attack": [
+        "frost_sniper_attack_0",
+        "frost_sniper_attack_1",
+        "frost_sniper_attack_2",
+        "frost_sniper_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "siren": {
+      "cellSize": 56,
+      "idle": [
+        "siren_idle_0",
+        "siren_idle_1",
+        "siren_idle_2",
+        "siren_idle_3"
+      ],
+      "attack": [
+        "siren_attack_0",
+        "siren_attack_1",
+        "siren_attack_2",
+        "siren_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "salamander": {
+      "cellSize": 56,
+      "idle": [
+        "salamander_idle_0",
+        "salamander_idle_1",
+        "salamander_idle_2",
+        "salamander_idle_3"
+      ],
+      "attack": [
+        "salamander_attack_0",
+        "salamander_attack_1",
+        "salamander_attack_2",
+        "salamander_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "dryad": {
+      "cellSize": 56,
+      "idle": [
+        "dryad_idle_0",
+        "dryad_idle_1",
+        "dryad_idle_2",
+        "dryad_idle_3"
+      ],
+      "attack": [
+        "dryad_attack_0",
+        "dryad_attack_1",
+        "dryad_attack_2",
+        "dryad_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "giant_scorpion": {
+      "cellSize": 56,
+      "idle": [
+        "giant_scorpion_idle_0",
+        "giant_scorpion_idle_1",
+        "giant_scorpion_idle_2",
+        "giant_scorpion_idle_3"
+      ],
+      "attack": [
+        "giant_scorpion_attack_0",
+        "giant_scorpion_attack_1",
+        "giant_scorpion_attack_2",
+        "giant_scorpion_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "infernal_warlock": {
+      "cellSize": 56,
+      "idle": [
+        "infernal_warlock_idle_0",
+        "infernal_warlock_idle_1",
+        "infernal_warlock_idle_2",
+        "infernal_warlock_idle_3"
+      ],
+      "attack": [
+        "infernal_warlock_attack_0",
+        "infernal_warlock_attack_1",
+        "infernal_warlock_attack_2",
+        "infernal_warlock_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "soul_hunter": {
+      "cellSize": 56,
+      "idle": [
+        "soul_hunter_idle_0",
+        "soul_hunter_idle_1",
+        "soul_hunter_idle_2",
+        "soul_hunter_idle_3"
+      ],
+      "attack": [
+        "soul_hunter_attack_0",
+        "soul_hunter_attack_1",
+        "soul_hunter_attack_2",
+        "soul_hunter_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "evergreen_dragon": {
+      "cellSize": 72,
+      "idle": [
+        "evergreen_dragon_idle_0",
+        "evergreen_dragon_idle_1",
+        "evergreen_dragon_idle_2",
+        "evergreen_dragon_idle_3"
+      ],
+      "attack": [
+        "evergreen_dragon_attack_0",
+        "evergreen_dragon_attack_1",
+        "evergreen_dragon_attack_2",
+        "evergreen_dragon_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    }
+  },
+  "frames": {
+    "shadow_archer_idle_0": {
+      "x": 4,
+      "y": 4,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "shadow_archer_idle_1": {
+      "x": 62,
+      "y": 4,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "shadow_archer_idle_2": {
+      "x": 120,
+      "y": 4,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "shadow_archer_idle_3": {
+      "x": 178,
+      "y": 4,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "shadow_archer_attack_0": {
+      "x": 236,
+      "y": 4,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "shadow_archer_attack_1": {
+      "x": 294,
+      "y": 4,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "shadow_archer_attack_2": {
+      "x": 352,
+      "y": 4,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "shadow_archer_attack_3": {
+      "x": 410,
+      "y": 4,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "pyre_hunter_idle_0": {
+      "x": 4,
+      "y": 66,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "pyre_hunter_idle_1": {
+      "x": 62,
+      "y": 66,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "pyre_hunter_idle_2": {
+      "x": 120,
+      "y": 66,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "pyre_hunter_idle_3": {
+      "x": 178,
+      "y": 66,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "pyre_hunter_attack_0": {
+      "x": 236,
+      "y": 66,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "pyre_hunter_attack_1": {
+      "x": 294,
+      "y": 66,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "pyre_hunter_attack_2": {
+      "x": 352,
+      "y": 66,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "pyre_hunter_attack_3": {
+      "x": 410,
+      "y": 66,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "frost_sniper_idle_0": {
+      "x": 4,
+      "y": 128,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "frost_sniper_idle_1": {
+      "x": 62,
+      "y": 128,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "frost_sniper_idle_2": {
+      "x": 120,
+      "y": 128,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "frost_sniper_idle_3": {
+      "x": 178,
+      "y": 128,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "frost_sniper_attack_0": {
+      "x": 236,
+      "y": 128,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "frost_sniper_attack_1": {
+      "x": 294,
+      "y": 128,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "frost_sniper_attack_2": {
+      "x": 352,
+      "y": 128,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "frost_sniper_attack_3": {
+      "x": 410,
+      "y": 128,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "siren_idle_0": {
+      "x": 4,
+      "y": 190,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "siren_idle_1": {
+      "x": 62,
+      "y": 190,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "siren_idle_2": {
+      "x": 120,
+      "y": 190,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "siren_idle_3": {
+      "x": 178,
+      "y": 190,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "siren_attack_0": {
+      "x": 236,
+      "y": 190,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "siren_attack_1": {
+      "x": 294,
+      "y": 190,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "siren_attack_2": {
+      "x": 352,
+      "y": 190,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "siren_attack_3": {
+      "x": 410,
+      "y": 190,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "salamander_idle_0": {
+      "x": 4,
+      "y": 252,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "salamander_idle_1": {
+      "x": 62,
+      "y": 252,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "salamander_idle_2": {
+      "x": 120,
+      "y": 252,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "salamander_idle_3": {
+      "x": 178,
+      "y": 252,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "salamander_attack_0": {
+      "x": 236,
+      "y": 252,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "salamander_attack_1": {
+      "x": 294,
+      "y": 252,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "salamander_attack_2": {
+      "x": 352,
+      "y": 252,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "salamander_attack_3": {
+      "x": 410,
+      "y": 252,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "dryad_idle_0": {
+      "x": 4,
+      "y": 314,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "dryad_idle_1": {
+      "x": 62,
+      "y": 314,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "dryad_idle_2": {
+      "x": 120,
+      "y": 314,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "dryad_idle_3": {
+      "x": 178,
+      "y": 314,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "dryad_attack_0": {
+      "x": 236,
+      "y": 314,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "dryad_attack_1": {
+      "x": 294,
+      "y": 314,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "dryad_attack_2": {
+      "x": 352,
+      "y": 314,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "dryad_attack_3": {
+      "x": 410,
+      "y": 314,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "giant_scorpion_idle_0": {
+      "x": 4,
+      "y": 376,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "giant_scorpion_idle_1": {
+      "x": 62,
+      "y": 376,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "giant_scorpion_idle_2": {
+      "x": 120,
+      "y": 376,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "giant_scorpion_idle_3": {
+      "x": 178,
+      "y": 376,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "giant_scorpion_attack_0": {
+      "x": 236,
+      "y": 376,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "giant_scorpion_attack_1": {
+      "x": 294,
+      "y": 376,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "giant_scorpion_attack_2": {
+      "x": 352,
+      "y": 376,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "giant_scorpion_attack_3": {
+      "x": 410,
+      "y": 376,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "infernal_warlock_idle_0": {
+      "x": 4,
+      "y": 438,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "infernal_warlock_idle_1": {
+      "x": 62,
+      "y": 438,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "infernal_warlock_idle_2": {
+      "x": 120,
+      "y": 438,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "infernal_warlock_idle_3": {
+      "x": 178,
+      "y": 438,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "infernal_warlock_attack_0": {
+      "x": 236,
+      "y": 438,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "infernal_warlock_attack_1": {
+      "x": 294,
+      "y": 438,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "infernal_warlock_attack_2": {
+      "x": 352,
+      "y": 438,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "infernal_warlock_attack_3": {
+      "x": 410,
+      "y": 438,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "soul_hunter_idle_0": {
+      "x": 4,
+      "y": 500,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "soul_hunter_idle_1": {
+      "x": 62,
+      "y": 500,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "soul_hunter_idle_2": {
+      "x": 120,
+      "y": 500,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "soul_hunter_idle_3": {
+      "x": 178,
+      "y": 500,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "soul_hunter_attack_0": {
+      "x": 236,
+      "y": 500,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "soul_hunter_attack_1": {
+      "x": 294,
+      "y": 500,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "soul_hunter_attack_2": {
+      "x": 352,
+      "y": 500,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "soul_hunter_attack_3": {
+      "x": 410,
+      "y": 500,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "evergreen_dragon_idle_0": {
+      "x": 4,
+      "y": 562,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "evergreen_dragon_idle_1": {
+      "x": 78,
+      "y": 562,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "evergreen_dragon_idle_2": {
+      "x": 152,
+      "y": 562,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "evergreen_dragon_idle_3": {
+      "x": 226,
+      "y": 562,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "evergreen_dragon_attack_0": {
+      "x": 4,
+      "y": 636,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "evergreen_dragon_attack_1": {
+      "x": 78,
+      "y": 636,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "evergreen_dragon_attack_2": {
+      "x": 152,
+      "y": 636,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "evergreen_dragon_attack_3": {
+      "x": 226,
+      "y": 636,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    }
+  }
+}
