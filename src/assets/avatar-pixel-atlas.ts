@@ -53,8 +53,10 @@ const stripPrefix = (raw: string | null | undefined, re: RegExp): string | null 
 
 export const normalizeAvatarSlug = (raw: string | null | undefined): string | null => stripPrefix(raw, /^\/avatars\//i);
 export const normalizeOutfitSlug = (raw: string | null | undefined): string | null => stripPrefix(raw, /^\/avatar_outfits\//i);
-export const buildAvatarCacheKey = (avatarSlug: string, outfitSlug: string | null | undefined): string =>
-  `avatar_v1:${avatarSlug}__${outfitSlug ?? ''}`;
+export const buildAvatarCacheKey = (
+  avatarSlug: string | null | undefined,
+  outfitSlug: string | null | undefined,
+): string => `avatar_v1:${avatarSlug ?? ''}__${outfitSlug ?? ''}`;
 
 export function discoverAvatarSpriteUrls(
   root: ParentNode | null = typeof document !== 'undefined' ? document : null,
@@ -74,13 +76,13 @@ export function discoverAvatarSpriteUrls(
 }
 
 export async function rasterizeCompositeAvatarToPixels(
-  avatarSym: SvgSymbolDef,
+  avatarSym: SvgSymbolDef | null | undefined,
   outfitSym?: SvgSymbolDef | null,
 ): Promise<Uint8ClampedArray | null> {
   const sz = 44;
-  const baseImg = await loadSvgSymbolImage(avatarSym, sz, sz);
-  if (!baseImg) return null;
+  const baseImg = avatarSym ? await loadSvgSymbolImage(avatarSym, sz, sz) : null;
   const outfitImg = outfitSym ? await loadSvgSymbolImage(outfitSym, sz, sz) : null;
+  if (!baseImg && !outfitImg) return null;
   const ctx = createWorkCanvas(AVATAR_CELL_W, AVATAR_CELL_H)?.getContext('2d') as
     | CanvasRenderingContext2D
     | OffscreenCanvasRenderingContext2D
@@ -88,7 +90,7 @@ export async function rasterizeCompositeAvatarToPixels(
   if (!ctx) return null;
   ctx.clearRect(0, 0, AVATAR_CELL_W, AVATAR_CELL_H);
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(baseImg, 2, AVATAR_FOOT_ANCHOR_Y - sz, sz, sz);
+  if (baseImg) ctx.drawImage(baseImg, 2, AVATAR_FOOT_ANCHOR_Y - sz, sz, sz);
   if (outfitImg) ctx.drawImage(outfitImg, 2, AVATAR_FOOT_ANCHOR_Y - sz, sz, sz);
   return pixelizeRgbaBuffer(ctx.getImageData(0, 0, AVATAR_CELL_W, AVATAR_CELL_H).data, AVATAR_CELL_W, AVATAR_CELL_H);
 }
@@ -144,18 +146,20 @@ export class AvatarPixelAtlas extends DynamicCellAtlasBase {
   }
 
   public putCompositeAvatar(
-    avatarHridOrSlug: string,
+    avatarHridOrSlug: string | null | undefined,
     outfitHridOrSlug: string | null | undefined,
     rgba: Uint8ClampedArray,
   ): AvatarAtlasSlot | null {
     const aSlug = normalizeAvatarSlug(avatarHridOrSlug);
-    return aSlug ? this.putCell(buildAvatarCacheKey(aSlug, normalizeOutfitSlug(outfitHridOrSlug)), rgba, DEFAULT_ITEM_PALETTE) : null;
+    const oSlug = normalizeOutfitSlug(outfitHridOrSlug);
+    if (!aSlug && !oSlug) return null;
+    return this.putCell(buildAvatarCacheKey(aSlug, oSlug), rgba, DEFAULT_ITEM_PALETTE);
   }
 
   public requestAvatar(avatarHridOrSlug: string | null | undefined, outfitHridOrSlug?: string | null): AvatarAtlasSlot | null {
     const aSlug = normalizeAvatarSlug(avatarHridOrSlug);
-    if (!aSlug) return null;
     const oSlug = normalizeOutfitSlug(outfitHridOrSlug);
+    if (!aSlug && !oSlug) return null;
     const key = buildAvatarCacheKey(aSlug, oSlug);
     const existing = this.lru.get(key);
     if (existing) return existing;
@@ -166,7 +170,7 @@ export class AvatarPixelAtlas extends DynamicCellAtlasBase {
     return null;
   }
 
-  private async hydrateOrBake(key: string, aSlug: string, oSlug: string | null): Promise<void> {
+  private async hydrateOrBake(key: string, aSlug: string | null, oSlug: string | null): Promise<void> {
     try {
       const cached = await readItemPixelIdb(key);
       if (cached?.rgba && cached.rgba.length === AVATAR_CELL_W * AVATAR_CELL_H * 4) {
@@ -174,8 +178,9 @@ export class AvatarPixelAtlas extends DynamicCellAtlasBase {
         return;
       }
       await this.ensureSpriteSheetsLoaded();
-      const avatarSym = this.sheets[0].syms.get(aSlug);
-      const rgba = avatarSym ? await rasterizeCompositeAvatarToPixels(avatarSym, oSlug ? this.sheets[1].syms.get(oSlug) : null) : null;
+      const avatarSym = aSlug ? this.sheets[0].syms.get(aSlug) : null;
+      const outfitSym = oSlug ? this.sheets[1].syms.get(oSlug) : null;
+      const rgba = avatarSym || outfitSym ? await rasterizeCompositeAvatarToPixels(avatarSym, outfitSym) : null;
       if (!rgba) {
         this.failedKeys.add(key);
         return;

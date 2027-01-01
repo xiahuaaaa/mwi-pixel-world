@@ -294,7 +294,9 @@ export function renderPaperDollHero(
 ): boolean {
   const { equipment, itemAtlas, activeToolHrid } = opts;
   const cosmeticSlot =
-    opts.appearanceMode === 'cosmetic' && opts.avatarAtlas && opts.avatarHrid
+    opts.appearanceMode === 'cosmetic' &&
+    opts.avatarAtlas &&
+    Boolean(opts.avatarHrid || opts.avatarOutfitHrid)
       ? opts.avatarAtlas.requestAvatar(opts.avatarHrid, opts.avatarOutfitHrid)
       : null;
   const useCosmetic = Boolean(cosmeticSlot && typeof batcher.drawAvatarSprite === 'function');
