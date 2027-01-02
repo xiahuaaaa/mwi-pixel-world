@@ -1620,10 +1620,12 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
   if (Array.isArray(stateObj.recentLootItems)) snapshot.recentLootItems = stateObj.recentLootItems;
 
   // 2. Active monsters[] (multi-actor roster + primary boss summary)
+  const nonEmpty = (v: unknown): unknown[] | null => (Array.isArray(v) && v.length > 0 ? v : null);
   const monsters =
-    (Array.isArray(stateObj.monsters) ? stateObj.monsters : null) ??
-    (Array.isArray(stateObj.combatMonsters) ? stateObj.combatMonsters : null) ??
-    (Array.isArray(stateObj.labyrinthBattleMonsters) ? stateObj.labyrinthBattleMonsters : null);
+    nonEmpty(stateObj.monsters) ??
+    nonEmpty(stateObj.battleMonsters) ??
+    nonEmpty(stateObj.combatMonsters) ??
+    nonEmpty(stateObj.labyrinthBattleMonsters);
   if (monsters && monsters.length > 0) {
     const zoneHint = classifyCombatZone(snapshot.actionHrid ?? snapshot.actionName) ?? 'dragon_planet';
     const parsedEnemies: CombatActor[] = [];
@@ -1743,16 +1745,29 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
 export function scoreBattleProps(p: unknown): number {
   if (!p || typeof p !== 'object') return -1;
   const r = p as Record<string, unknown>;
-  const rawPlayers = Array.isArray(r.players)
-    ? r.players
-    : Array.isArray(r.labyrinthBattlePlayers)
-      ? r.labyrinthBattlePlayers
-      : null;
-  const rawMonsters = Array.isArray(r.monsters)
-    ? r.monsters
-    : Array.isArray(r.labyrinthBattleMonsters)
-      ? r.labyrinthBattleMonsters
-      : null;
+  const nonEmpty = (v: unknown): unknown[] | null => (Array.isArray(v) && v.length > 0 ? v : null);
+  const rawPlayers =
+    nonEmpty(r.players) ??
+    nonEmpty(r.battlePlayers) ??
+    nonEmpty(r.labyrinthBattlePlayers) ??
+    (Array.isArray(r.players)
+      ? r.players
+      : Array.isArray(r.battlePlayers)
+        ? r.battlePlayers
+        : Array.isArray(r.labyrinthBattlePlayers)
+          ? r.labyrinthBattlePlayers
+          : null);
+  const rawMonsters =
+    nonEmpty(r.monsters) ??
+    nonEmpty(r.battleMonsters) ??
+    nonEmpty(r.labyrinthBattleMonsters) ??
+    (Array.isArray(r.monsters)
+      ? r.monsters
+      : Array.isArray(r.battleMonsters)
+        ? r.battleMonsters
+        : Array.isArray(r.labyrinthBattleMonsters)
+          ? r.labyrinthBattleMonsters
+          : null);
   if (!rawPlayers || !rawMonsters) return -1;
   const players = rawPlayers as unknown[];
   const monsters = rawMonsters as unknown[];
