@@ -2,7 +2,7 @@
 // @name         MWI · Bifrost
 // @name:zh-CN   MWI · Bifrost（彩虹桥 · 像素世界）
 // @namespace    https://milkywayidle.com/mwi-bifrost
-// @version      0.23.0
+// @version      0.24.0
 // @description  Hi-Bit WebGL2 live pixel world for Milky Way Idle — 1:1 real-time mirror of all 13 skills, combat, labyrinth & 8-layer paper-doll gear. Zero UI skinning, strictly read-only (0 ws.send).
 // @description:zh-CN 银河奶牛放置（Milky Way Idle）高精像素世界插件（MWI · Hugunn 姐妹套件）——WebGL2 原生渲染，1:1 实时同步全部 13 项技能、战斗、迷宫与 8 层纸娃娃装备，零侵入原生 UI，严格只读安全（0 ws.send）。
 // @author       adudu
@@ -40,7 +40,7 @@
     "boss-arena": 2,
     monsters: 2,
     "monsters-animated": 3,
-    "monsters-animated-2": 1,
+    "monsters-animated-2": 2,
     "vfx-flipbooks": 6,
     "hero-paperdoll": 1,
     "arcane-sanctuary": 3,
@@ -67,7 +67,13 @@
       "enchanted_king_idle_0",
       "enchanted_queen_idle_0",
       "the_watcher_idle_0",
-      "gobo_chieftain_idle_0"
+      "gobo_chieftain_idle_0",
+      "marine_huntress_idle_0",
+      "deranged_jester_idle_0",
+      "manticore_idle_0",
+      "griffin_idle_0",
+      "centaur_archer_idle_0",
+      "red_panda_idle_0"
     ]),
     "vfx-flipbooks": Object.freeze([
       "vfx_vine_eruption_0",
@@ -15211,7 +15217,7 @@ void main() {
     });
     mirror.start();
     window.__MWI_PIXEL_WORLD__ = {
-      version: true ? "0.23.0" : "0.23.0",
+      version: true ? "0.24.0" : "0.24.0",
       openWorld: /* @__PURE__ */ __name(() => shell.openWorld(), "openWorld"),
       closeWorld: /* @__PURE__ */ __name(() => shell.close(), "closeWorld"),
       toggleWorld: /* @__PURE__ */ __name(() => shell.toggleWorld(), "toggleWorld"),

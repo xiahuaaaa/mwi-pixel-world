@@ -1,13 +1,13 @@
 {
   "id": "monsters-animated-2",
-  "version": 1,
+  "version": 2,
   "image": "monsters-animated-2.webp",
   "width": 1024,
-  "height": 512,
+  "height": 1024,
   "logicalWidth": 480,
   "logicalHeight": 270,
-  "monsterCount": 6,
-  "frameCount": 48,
+  "monsterCount": 12,
+  "frameCount": 96,
   "animations": {
     "chronofrost_sorcerer": {
       "cellSize": 72,
@@ -107,6 +107,108 @@
         "gobo_chieftain_attack_1",
         "gobo_chieftain_attack_2",
         "gobo_chieftain_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "marine_huntress": {
+      "cellSize": 72,
+      "idle": [
+        "marine_huntress_idle_0",
+        "marine_huntress_idle_1",
+        "marine_huntress_idle_2",
+        "marine_huntress_idle_3"
+      ],
+      "attack": [
+        "marine_huntress_attack_0",
+        "marine_huntress_attack_1",
+        "marine_huntress_attack_2",
+        "marine_huntress_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "deranged_jester": {
+      "cellSize": 72,
+      "idle": [
+        "deranged_jester_idle_0",
+        "deranged_jester_idle_1",
+        "deranged_jester_idle_2",
+        "deranged_jester_idle_3"
+      ],
+      "attack": [
+        "deranged_jester_attack_0",
+        "deranged_jester_attack_1",
+        "deranged_jester_attack_2",
+        "deranged_jester_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "manticore": {
+      "cellSize": 72,
+      "idle": [
+        "manticore_idle_0",
+        "manticore_idle_1",
+        "manticore_idle_2",
+        "manticore_idle_3"
+      ],
+      "attack": [
+        "manticore_attack_0",
+        "manticore_attack_1",
+        "manticore_attack_2",
+        "manticore_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "griffin": {
+      "cellSize": 72,
+      "idle": [
+        "griffin_idle_0",
+        "griffin_idle_1",
+        "griffin_idle_2",
+        "griffin_idle_3"
+      ],
+      "attack": [
+        "griffin_attack_0",
+        "griffin_attack_1",
+        "griffin_attack_2",
+        "griffin_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "centaur_archer": {
+      "cellSize": 72,
+      "idle": [
+        "centaur_archer_idle_0",
+        "centaur_archer_idle_1",
+        "centaur_archer_idle_2",
+        "centaur_archer_idle_3"
+      ],
+      "attack": [
+        "centaur_archer_attack_0",
+        "centaur_archer_attack_1",
+        "centaur_archer_attack_2",
+        "centaur_archer_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "red_panda": {
+      "cellSize": 72,
+      "idle": [
+        "red_panda_idle_0",
+        "red_panda_idle_1",
+        "red_panda_idle_2",
+        "red_panda_idle_3"
+      ],
+      "attack": [
+        "red_panda_attack_0",
+        "red_panda_attack_1",
+        "red_panda_attack_2",
+        "red_panda_attack_3"
       ],
       "idleFps": 5.5,
       "attackFps": 9.0
@@ -492,6 +594,390 @@
     "gobo_chieftain_attack_3": {
       "x": 522,
       "y": 374,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "marine_huntress_idle_0": {
+      "x": 4,
+      "y": 448,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "marine_huntress_idle_1": {
+      "x": 78,
+      "y": 448,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "marine_huntress_idle_2": {
+      "x": 152,
+      "y": 448,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "marine_huntress_idle_3": {
+      "x": 226,
+      "y": 448,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "marine_huntress_attack_0": {
+      "x": 300,
+      "y": 448,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "marine_huntress_attack_1": {
+      "x": 374,
+      "y": 448,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "marine_huntress_attack_2": {
+      "x": 448,
+      "y": 448,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "marine_huntress_attack_3": {
+      "x": 522,
+      "y": 448,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "deranged_jester_idle_0": {
+      "x": 4,
+      "y": 522,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "deranged_jester_idle_1": {
+      "x": 78,
+      "y": 522,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "deranged_jester_idle_2": {
+      "x": 152,
+      "y": 522,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "deranged_jester_idle_3": {
+      "x": 226,
+      "y": 522,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "deranged_jester_attack_0": {
+      "x": 300,
+      "y": 522,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "deranged_jester_attack_1": {
+      "x": 374,
+      "y": 522,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "deranged_jester_attack_2": {
+      "x": 448,
+      "y": 522,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "deranged_jester_attack_3": {
+      "x": 522,
+      "y": 522,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "manticore_idle_0": {
+      "x": 4,
+      "y": 596,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "manticore_idle_1": {
+      "x": 78,
+      "y": 596,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "manticore_idle_2": {
+      "x": 152,
+      "y": 596,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "manticore_idle_3": {
+      "x": 226,
+      "y": 596,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "manticore_attack_0": {
+      "x": 300,
+      "y": 596,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "manticore_attack_1": {
+      "x": 374,
+      "y": 596,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "manticore_attack_2": {
+      "x": 448,
+      "y": 596,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "manticore_attack_3": {
+      "x": 522,
+      "y": 596,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "griffin_idle_0": {
+      "x": 4,
+      "y": 670,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "griffin_idle_1": {
+      "x": 78,
+      "y": 670,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "griffin_idle_2": {
+      "x": 152,
+      "y": 670,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "griffin_idle_3": {
+      "x": 226,
+      "y": 670,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "griffin_attack_0": {
+      "x": 300,
+      "y": 670,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "griffin_attack_1": {
+      "x": 374,
+      "y": 670,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "griffin_attack_2": {
+      "x": 448,
+      "y": 670,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "griffin_attack_3": {
+      "x": 522,
+      "y": 670,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "centaur_archer_idle_0": {
+      "x": 4,
+      "y": 744,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "centaur_archer_idle_1": {
+      "x": 78,
+      "y": 744,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "centaur_archer_idle_2": {
+      "x": 152,
+      "y": 744,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "centaur_archer_idle_3": {
+      "x": 226,
+      "y": 744,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "centaur_archer_attack_0": {
+      "x": 300,
+      "y": 744,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "centaur_archer_attack_1": {
+      "x": 374,
+      "y": 744,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "centaur_archer_attack_2": {
+      "x": 448,
+      "y": 744,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "centaur_archer_attack_3": {
+      "x": 522,
+      "y": 744,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "red_panda_idle_0": {
+      "x": 4,
+      "y": 818,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "red_panda_idle_1": {
+      "x": 78,
+      "y": 818,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "red_panda_idle_2": {
+      "x": 152,
+      "y": 818,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "red_panda_idle_3": {
+      "x": 226,
+      "y": 818,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "red_panda_attack_0": {
+      "x": 300,
+      "y": 818,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "red_panda_attack_1": {
+      "x": 374,
+      "y": 818,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "red_panda_attack_2": {
+      "x": 448,
+      "y": 818,
+      "w": 72,
+      "h": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.9583
+    },
+    "red_panda_attack_3": {
+      "x": 522,
+      "y": 818,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,

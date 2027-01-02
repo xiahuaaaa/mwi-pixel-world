@@ -29,6 +29,20 @@ const EXPECTED_BATCH3A_SLUGS = [
   'gobo_chieftain',
 ];
 
+const EXPECTED_BATCH3B_SLUGS = [
+  'marine_huntress',
+  'deranged_jester',
+  'manticore',
+  'griffin',
+  'centaur_archer',
+  'red_panda',
+];
+
+const EXPECTED_ANIMATED2_SLUGS = [
+  ...EXPECTED_BATCH3A_SLUGS,
+  ...EXPECTED_BATCH3B_SLUGS,
+];
+
 function loadAnimatedManifest1() {
   return JSON.parse(
     readFileSync(resolve(process.cwd(), 'assets/atlases/monsters-animated.json'), 'utf8'),
@@ -41,25 +55,25 @@ function loadAnimatedManifest2() {
   );
 }
 
-test('v0.22.0 Gate 1: monsters-animated-2.json & .webp integrity (v1, 6 bosses, 48 frames, all 72x72, WebP <= 200 KB)', () => {
+test('v0.24.0 Gate 1: monsters-animated-2.json & .webp integrity (v2, 12 bosses, 96 frames, all 72x72, WebP <= 420 KB)', () => {
   const jsonPath = resolve(process.cwd(), 'assets/atlases/monsters-animated-2.json');
   const webpPath = resolve(process.cwd(), 'assets/atlases/monsters-animated-2.webp');
   const manifest = JSON.parse(readFileSync(jsonPath, 'utf8'));
   const webpBytes = statSync(webpPath).size;
 
   assert.equal(manifest.id, 'monsters-animated-2');
-  assert.equal(manifest.version, 1);
+  assert.equal(manifest.version, 2);
   assert.equal(manifest.image, 'monsters-animated-2.webp');
-  assert.equal(manifest.monsterCount, 6);
-  assert.equal(manifest.frameCount, 48);
-  assert.equal(Object.keys(manifest.animations).length, 6);
-  assert.equal(Object.keys(manifest.frames).length, 48);
+  assert.equal(manifest.monsterCount, 12);
+  assert.equal(manifest.frameCount, 96);
+  assert.equal(Object.keys(manifest.animations).length, 12);
+  assert.equal(Object.keys(manifest.frames).length, 96);
   assert.ok(
-    webpBytes > 0 && webpBytes <= 200 * 1024,
-    `monsters-animated-2.webp (${(webpBytes / 1024).toFixed(1)} KB) must be <= 200 KB`,
+    webpBytes > 0 && webpBytes <= 420 * 1024,
+    `monsters-animated-2.webp (${(webpBytes / 1024).toFixed(1)} KB) must be <= 420 KB`,
   );
 
-  for (const slug of EXPECTED_BATCH3A_SLUGS) {
+  for (const slug of EXPECTED_ANIMATED2_SLUGS) {
     const anim = manifest.animations[slug];
     assert.ok(anim, `Missing animations entry for ${slug}`);
     assert.equal(anim.cellSize, 72);
@@ -86,14 +100,14 @@ test('v0.22.0 Gate 1: monsters-animated-2.json & .webp integrity (v1, 6 bosses, 
   }
 });
 
-test('v0.22.0 Gate 2: ATLAS_SCHEMA_VERSIONS["monsters-animated-2"] === 1, ATLAS_REQUIRED_FRAMES, isManifestCompatible, combat extraAtlasIds & GPU eviction', () => {
+test('v0.24.0 Gate 2: ATLAS_SCHEMA_VERSIONS["monsters-animated-2"] === 2, ATLAS_REQUIRED_FRAMES (12 bosses), stale v1 rejection, combat extraAtlasIds & GPU eviction', () => {
   const manifest2 = loadAnimatedManifest2();
 
-  assert.equal(ATLAS_SCHEMA_VERSIONS['monsters-animated-2'], 1);
+  assert.equal(ATLAS_SCHEMA_VERSIONS['monsters-animated-2'], 2);
   const reqFrames = ATLAS_REQUIRED_FRAMES['monsters-animated-2'];
   assert.ok(Array.isArray(reqFrames), 'ATLAS_REQUIRED_FRAMES["monsters-animated-2"] must be defined');
-  assert.equal(reqFrames.length, 6);
-  for (const slug of EXPECTED_BATCH3A_SLUGS) {
+  assert.equal(reqFrames.length, 12);
+  for (const slug of EXPECTED_ANIMATED2_SLUGS) {
     assert.ok(
       reqFrames.includes(`${slug}_idle_0`),
       `ATLAS_REQUIRED_FRAMES["monsters-animated-2"] must include ${slug}_idle_0`,
@@ -101,13 +115,19 @@ test('v0.22.0 Gate 2: ATLAS_SCHEMA_VERSIONS["monsters-animated-2"] === 1, ATLAS_
   }
 
   assert.equal(isManifestCompatible('monsters-animated-2', manifest2), true);
-  assert.equal(isManifestCompatible('monsters-animated-2', { ...manifest2, version: 0 }), false);
+  assert.equal(isManifestCompatible('monsters-animated-2', { ...manifest2, version: 1 }), false);
   const missingFrameManifest = {
     ...manifest2,
     frames: { ...manifest2.frames },
   };
   delete missingFrameManifest.frames.the_watcher_idle_0;
   assert.equal(isManifestCompatible('monsters-animated-2', missingFrameManifest), false);
+  const missingBatch3bManifest = {
+    ...manifest2,
+    frames: { ...manifest2.frames },
+  };
+  delete missingBatch3bManifest.frames.marine_huntress_idle_0;
+  assert.equal(isManifestCompatible('monsters-animated-2', missingBatch3bManifest), false);
 
   const registry = createDefaultSceneRegistry();
   const combatDesc = registry.get('combat');
@@ -159,13 +179,17 @@ test('v0.22.0 Gate 2: ATLAS_SCHEMA_VERSIONS["monsters-animated-2"] === 1, ATLAS_
   );
 });
 
-test('v0.22.0 Gate 3: BossArenaScene Tier 1 multi-atlas priority (monsters-animated + monsters-animated-2 idle & attack + fallback, zero bleed)', () => {
+test('v0.24.0 Gate 3: BossArenaScene Tier 1 multi-atlas priority (monsters-animated + monsters-animated-2 v2 Batch 3A & 3B idle & attack + fallback, zero bleed)', () => {
   const animManifest1 = loadAnimatedManifest1();
   const animManifest2 = loadAnimatedManifest2();
 
-  // Quick 5-state check on Batch 3A monsters via resolveAnimatedMonsterFrame
+  // Quick 5-state check on Batch 3A & 3B monsters via resolveAnimatedMonsterFrame
   assert.equal(
     resolveAnimatedMonsterFrame('chronofrost_sorcerer', animManifest2, { alive: true, elapsed: 0 })?.state,
+    'idle',
+  );
+  assert.equal(
+    resolveAnimatedMonsterFrame('marine_huntress', animManifest2, { alive: true, elapsed: 0 })?.state,
     'idle',
   );
   assert.equal(
@@ -173,24 +197,28 @@ test('v0.22.0 Gate 3: BossArenaScene Tier 1 multi-atlas priority (monsters-anima
     'windup',
   );
   assert.equal(
-    resolveAnimatedMonsterFrame('the_watcher', animManifest2, { alive: true, elapsed: 0, attackTimer: 0.25 })?.state,
+    resolveAnimatedMonsterFrame('deranged_jester', animManifest2, { alive: true, elapsed: 0, attackTimer: 0.25 })?.state,
     'attack',
   );
   assert.equal(
-    resolveAnimatedMonsterFrame('chronofrost_sorcerer', animManifest2, { alive: true, elapsed: 0, hurtTimer: 0.1 })?.state,
+    resolveAnimatedMonsterFrame('manticore', animManifest2, { alive: true, elapsed: 0, hurtTimer: 0.1 })?.state,
     'hurt',
   );
   assert.equal(
-    resolveAnimatedMonsterFrame('gobo_chieftain', animManifest2, { alive: false, elapsed: 0 })?.state,
+    resolveAnimatedMonsterFrame('red_panda', animManifest2, { alive: false, elapsed: 0 })?.state,
     'downed',
   );
 
   const monsterAtlas = new MonsterPixelAtlas();
   const dummy = new Uint8ClampedArray(MONSTER_CELL_SIZE * MONSTER_CELL_SIZE * 4);
-  // Pre-bake evergreen_dragon, chronofrost_sorcerer, and the_watcher in Tier 2 to ensure Tier 1 beats Tier 2 with zero bleed
+  // Pre-bake evergreen_dragon, Batch 3A & Batch 3B bosses in Tier 2 to ensure Tier 1 beats Tier 2 with zero bleed
   monsterAtlas.putMonsterPixels('evergreen_dragon', dummy);
   monsterAtlas.putMonsterPixels('chronofrost_sorcerer', dummy);
   monsterAtlas.putMonsterPixels('the_watcher', dummy);
+  monsterAtlas.putMonsterPixels('marine_huntress', dummy);
+  monsterAtlas.putMonsterPixels('deranged_jester', dummy);
+  monsterAtlas.putMonsterPixels('manticore', dummy);
+  monsterAtlas.putMonsterPixels('red_panda', dummy);
 
   const makeMockBatcher = () => {
     let currentAtlasId = 'boss-arena';
@@ -403,4 +431,63 @@ test('v0.22.0 Gate 3: BossArenaScene Tier 1 multi-atlas priority (monsters-anima
   assert.equal(atkLegacyDraws[0].frame, 'fly');
   assert.equal(mockAttack.monsterDraws.length, 0);
   assert.equal(mockAttack.bindCalls[mockAttack.bindCalls.length - 1]?.atlasId, 'boss-arena');
+
+  // Pass 3: Batch 3B bosses (marine_huntress, deranged_jester, manticore, red_panda) — IDLE & ATTACK Tier 1 rendering with zero bleed
+  const batch3bIdleState = makeCombatState([
+    { monsterId: '/monsters/marine_huntress', castSeq: 0 },
+    { monsterId: '/monsters/deranged_jester', castSeq: 0 },
+    { monsterId: '/monsters/manticore', castSeq: 0 },
+    { monsterId: '/monsters/red_panda', castSeq: 0 },
+  ]);
+  scene.enter(batch3bIdleState);
+  scene.onStateUpdate(batch3bIdleState);
+
+  const mockBatch3bIdle = makeMockBatcher();
+  scene.render(
+    mockBatch3bIdle.batcher,
+    fakePrimaryAtlas,
+    batch3bIdleState,
+    fakeMonstersSecondary,
+    fakeAnimatedExtras,
+    { monsterAtlas },
+  );
+
+  const b3bIdleDraws = mockBatch3bIdle.spriteDraws.filter((d) => d.atlasId === 'monsters-animated-2');
+  assert.equal(b3bIdleDraws.length, 4, 'all 4 Batch 3B bosses must draw from monsters-animated-2');
+  for (const slug of ['marine_huntress', 'deranged_jester', 'manticore', 'red_panda']) {
+    assert.ok(
+      b3bIdleDraws.some((d) => new RegExp(`^${slug}_idle_[0-3]$`).test(d.frame) && d.texture === texAnim2),
+      `${slug} must draw idle frame from monsters-animated-2 with animBinding2.texture`,
+    );
+  }
+  assert.equal(mockBatch3bIdle.monsterDraws.length, 0, 'Batch 3B Tier 1 bosses must NOT bleed into Tier 2 MonsterPixelAtlas');
+
+  const batch3bAttackState = makeCombatState([
+    { monsterId: '/monsters/marine_huntress', castSeq: 1 },
+    { monsterId: '/monsters/deranged_jester', castSeq: 1 },
+    { monsterId: '/monsters/manticore', castSeq: 1 },
+    { monsterId: '/monsters/red_panda', castSeq: 1 },
+  ]);
+  scene.onStateUpdate(batch3bAttackState);
+
+  const mockBatch3bAttack = makeMockBatcher();
+  scene.render(
+    mockBatch3bAttack.batcher,
+    fakePrimaryAtlas,
+    batch3bAttackState,
+    fakeMonstersSecondary,
+    fakeAnimatedExtras,
+    { monsterAtlas },
+  );
+
+  const b3bAtkDraws = mockBatch3bAttack.spriteDraws.filter((d) => d.atlasId === 'monsters-animated-2');
+  assert.equal(b3bAtkDraws.length, 4, 'all 4 Batch 3B bosses must draw attack frames from monsters-animated-2');
+  for (const slug of ['marine_huntress', 'deranged_jester', 'manticore', 'red_panda']) {
+    assert.ok(
+      b3bAtkDraws.some((d) => new RegExp(`^${slug}_attack_[0-3]$`).test(d.frame) && d.texture === texAnim2),
+      `${slug} must draw attack frame from monsters-animated-2 with animBinding2.texture`,
+    );
+  }
+  assert.equal(mockBatch3bAttack.monsterDraws.length, 0);
+  assert.equal(mockBatch3bAttack.bindCalls[mockBatch3bAttack.bindCalls.length - 1]?.atlasId, 'boss-arena');
 });
