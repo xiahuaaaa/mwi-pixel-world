@@ -93,11 +93,20 @@ export const DEFAULT_ATLAS_BASE_URLS: readonly string[] = Object.freeze([
 
 export const DEFAULT_ATLAS_BASE_URL = DEFAULT_ATLAS_BASE_URLS[0];
 
+export const ANIMATED_MONSTER_ATLAS_IDS = Object.freeze([
+  'monsters-animated',
+  'monsters-animated-2',
+  'monsters-animated-3',
+] as const);
+
+export type AnimatedMonsterAtlasId = (typeof ANIMATED_MONSTER_ATLAS_IDS)[number];
+
 export const ATLAS_SCHEMA_VERSIONS: Readonly<Record<string, number>> = Object.freeze({
   'boss-arena': 2,
   monsters: 2,
   'monsters-animated': 3,
   'monsters-animated-2': 2,
+  'monsters-animated-3': 1,
   'vfx-flipbooks': 6,
   'hero-paperdoll': 1,
   'arcane-sanctuary': 3,
@@ -132,6 +141,17 @@ export const ATLAS_REQUIRED_FRAMES: Readonly<Record<string, readonly string[]>> 
     'griffin_idle_0',
     'centaur_archer_idle_0',
     'red_panda_idle_0',
+  ]),
+  'monsters-animated-3': Object.freeze([
+    'enchanted_knight_idle_0',
+    'enchanted_pawn_idle_0',
+    'juggler_idle_0',
+    'orion_idle_0',
+    'leo_idle_0',
+    'taurus_idle_0',
+    'gemini_idle_0',
+    'pegasus_idle_0',
+    'draco_idle_0',
   ]),
   'vfx-flipbooks': Object.freeze([
     'vfx_vine_eruption_0',

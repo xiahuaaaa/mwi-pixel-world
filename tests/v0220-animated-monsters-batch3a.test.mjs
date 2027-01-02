@@ -131,11 +131,9 @@ test('v0.24.0 Gate 2: ATLAS_SCHEMA_VERSIONS["monsters-animated-2"] === 2, ATLAS_
 
   const registry = createDefaultSceneRegistry();
   const combatDesc = registry.get('combat');
-  assert.deepEqual(combatDesc?.extraAtlasIds, [
-    'vfx-flipbooks',
-    'monsters-animated',
-    'monsters-animated-2',
-  ]);
+  assert.ok(combatDesc?.extraAtlasIds?.includes('vfx-flipbooks'));
+  assert.ok(combatDesc?.extraAtlasIds?.includes('monsters-animated'));
+  assert.ok(combatDesc?.extraAtlasIds?.includes('monsters-animated-2'));
 
   // Verify SceneManager evicts monsters-animated-2 GPU texture via gl.deleteTexture when leaving combat
   const deletedTextures = [];

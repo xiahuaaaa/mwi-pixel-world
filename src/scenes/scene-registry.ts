@@ -7,7 +7,7 @@
  */
 
 import type { ActionNodePixelAtlas } from '../assets/action-node-pixel-atlas.ts';
-import type { LoadedAtlas } from '../assets/atlas-cache.ts';
+import { ANIMATED_MONSTER_ATLAS_IDS, type LoadedAtlas } from '../assets/atlas-cache.ts';
 import type { AvatarPixelAtlas } from '../assets/avatar-pixel-atlas.ts';
 import type { ItemPixelAtlas } from '../assets/item-pixel-atlas.ts';
 import type { MonsterPixelAtlas } from '../assets/monster-pixel-atlas.ts';
@@ -142,7 +142,7 @@ export function createDefaultSceneRegistry(): Map<IslandZone, SceneDescriptor> {
     requiredFrames: ['backdrop_cavern', 'hero_magic_idle_0'],
     secondaryAtlasId: 'monsters',
     secondaryAtlasVersion: 2,
-    extraAtlasIds: ['vfx-flipbooks', 'monsters-animated', 'monsters-animated-2'],
+    extraAtlasIds: ['vfx-flipbooks', ...ANIMATED_MONSTER_ATLAS_IDS],
     archetype: 'boss-arena',
     create: () => new BossArenaScene(),
   });

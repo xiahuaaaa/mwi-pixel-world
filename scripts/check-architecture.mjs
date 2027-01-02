@@ -172,6 +172,7 @@ export function checkArchitecture() {
     'monsters',
     'monsters-animated',
     'monsters-animated-2',
+    'monsters-animated-3',
     'vfx-flipbooks',
     'hero-paperdoll',
   ];
@@ -235,6 +236,17 @@ export function checkArchitecture() {
     if (monstersAnim2Bytes > 420 * 1024) {
       errors.push(
         `monsters-animated-2.webp size ${(monstersAnim2Bytes / 1024).toFixed(1)}KB exceeds 420KB v0.24.0 budget`,
+      );
+    }
+  }
+
+  // 10g. v0.25.0 monsters-animated-3.webp (v1, Batch 4A, 9 animated monsters / 72 frames) must stay compact (<= 420 KB)
+  const monstersAnim3WebpPath = resolve(rootDir, 'assets/atlases/monsters-animated-3.webp');
+  if (existsSync(monstersAnim3WebpPath)) {
+    const monstersAnim3Bytes = statSync(monstersAnim3WebpPath).size;
+    if (monstersAnim3Bytes > 420 * 1024) {
+      errors.push(
+        `monsters-animated-3.webp size ${(monstersAnim3Bytes / 1024).toFixed(1)}KB exceeds 420KB v0.25.0 budget`,
       );
     }
   }
