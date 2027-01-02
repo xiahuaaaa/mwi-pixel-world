@@ -2,7 +2,7 @@
 // @name         MWI · Bifrost
 // @name:zh-CN   MWI · Bifrost（彩虹桥 · 像素世界）
 // @namespace    https://milkywayidle.com/mwi-bifrost
-// @version      0.28.0
+// @version      0.28.1
 // @description  Hi-Bit WebGL2 live pixel world for Milky Way Idle — 1:1 real-time mirror of all 13 skills, combat, labyrinth & 8-layer paper-doll gear. Zero UI skinning, strictly read-only (0 ws.send).
 // @description:zh-CN 银河奶牛放置（Milky Way Idle）高精像素世界插件（MWI · Hugunn 姐妹套件）——WebGL2 原生渲染，1:1 实时同步全部 13 项技能、战斗、迷宫与 8 层纸娃娃装备，零侵入原生 UI，严格只读安全（0 ws.send）。
 // @author       adudu
@@ -3224,7 +3224,8 @@
     }
     if (isFin(stateObj.recentLootCounter)) snapshot.recentLootCounter = stateObj.recentLootCounter;
     if (Array.isArray(stateObj.recentLootItems)) snapshot.recentLootItems = stateObj.recentLootItems;
-    const monsters = (Array.isArray(stateObj.monsters) ? stateObj.monsters : null) ?? (Array.isArray(stateObj.combatMonsters) ? stateObj.combatMonsters : null) ?? (Array.isArray(stateObj.labyrinthBattleMonsters) ? stateObj.labyrinthBattleMonsters : null);
+    const nonEmpty = /* @__PURE__ */ __name((v) => Array.isArray(v) && v.length > 0 ? v : null, "nonEmpty");
+    const monsters = nonEmpty(stateObj.monsters) ?? nonEmpty(stateObj.battleMonsters) ?? nonEmpty(stateObj.combatMonsters) ?? nonEmpty(stateObj.labyrinthBattleMonsters);
     if (monsters && monsters.length > 0) {
       const zoneHint = classifyCombatZone(snapshot.actionHrid ?? snapshot.actionName) ?? "dragon_planet";
       const parsedEnemies = [];
@@ -3325,8 +3326,9 @@
   function scoreBattleProps(p) {
     if (!p || typeof p !== "object") return -1;
     const r = p;
-    const rawPlayers = Array.isArray(r.players) ? r.players : Array.isArray(r.labyrinthBattlePlayers) ? r.labyrinthBattlePlayers : null;
-    const rawMonsters = Array.isArray(r.monsters) ? r.monsters : Array.isArray(r.labyrinthBattleMonsters) ? r.labyrinthBattleMonsters : null;
+    const nonEmpty = /* @__PURE__ */ __name((v) => Array.isArray(v) && v.length > 0 ? v : null, "nonEmpty");
+    const rawPlayers = nonEmpty(r.players) ?? nonEmpty(r.battlePlayers) ?? nonEmpty(r.labyrinthBattlePlayers) ?? (Array.isArray(r.players) ? r.players : Array.isArray(r.battlePlayers) ? r.battlePlayers : Array.isArray(r.labyrinthBattlePlayers) ? r.labyrinthBattlePlayers : null);
+    const rawMonsters = nonEmpty(r.monsters) ?? nonEmpty(r.battleMonsters) ?? nonEmpty(r.labyrinthBattleMonsters) ?? (Array.isArray(r.monsters) ? r.monsters : Array.isArray(r.battleMonsters) ? r.battleMonsters : Array.isArray(r.labyrinthBattleMonsters) ? r.labyrinthBattleMonsters : null);
     if (!rawPlayers || !rawMonsters) return -1;
     const players = rawPlayers;
     const monsters = rawMonsters;
@@ -15466,7 +15468,7 @@ void main() {
     });
     mirror.start();
     window.__MWI_PIXEL_WORLD__ = {
-      version: true ? "0.28.0" : "0.28.0",
+      version: true ? "0.28.1" : "0.28.1",
       openWorld: /* @__PURE__ */ __name(() => shell.openWorld(), "openWorld"),
       closeWorld: /* @__PURE__ */ __name(() => shell.close(), "closeWorld"),
       toggleWorld: /* @__PURE__ */ __name(() => shell.toggleWorld(), "toggleWorld"),
