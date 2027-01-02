@@ -207,7 +207,7 @@ test('v0.15.2 Gate 4: Built userscript @connect whitelist includes fastly.jsdeli
   assert.match(header, /^\s*\/\/\s*@connect\s+raw\.githubusercontent\.com\s*$/m);
   assert.doesNotMatch(header, /^\s*\/\/\s*@connect\s+\*\s*$/m);
   assert.match(header, /^\s*\/\/\s*@license\s+MIT\s*$/m);
-  assert.match(header, /^\s*\/\/\s*@version\s+0\.27\.1\s*$/m);
+  assert.match(header, /^\s*\/\/\s*@version\s+0\.28\.0\s*$/m);
 });
 
 test('v0.15.2 Gate 5: Dragon Planet monsters (evergreen_dragon, frostfire_dragon, etc.) & zone backdrops resolve cleanly', () => {
