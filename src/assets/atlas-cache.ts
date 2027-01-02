@@ -98,6 +98,7 @@ export const ANIMATED_MONSTER_ATLAS_IDS = Object.freeze([
   'monsters-animated-2',
   'monsters-animated-3',
   'monsters-animated-4',
+  'monsters-animated-5',
 ] as const);
 
 export type AnimatedMonsterAtlasId = (typeof ANIMATED_MONSTER_ATLAS_IDS)[number];
@@ -109,6 +110,7 @@ export const ATLAS_SCHEMA_VERSIONS: Readonly<Record<string, number>> = Object.fr
   'monsters-animated-2': 2,
   'monsters-animated-3': 2,
   'monsters-animated-4': 2,
+  'monsters-animated-5': 1,
   'vfx-flipbooks': 6,
   'hero-paperdoll': 1,
   'arcane-sanctuary': 3,
@@ -168,6 +170,12 @@ export const ATLAS_REQUIRED_FRAMES: Readonly<Record<string, readonly string[]>> 
     'veyes_idle_0',
     'alligator_idle_0',
     'polar_bear_idle_0',
+  ]),
+  'monsters-animated-5': Object.freeze([
+    'gummy_bear_idle_0',
+    'panda_idle_0',
+    'squawker_idle_0',
+    'trial_badger_idle_0',
   ]),
   'vfx-flipbooks': Object.freeze([
     'vfx_vine_eruption_0',
