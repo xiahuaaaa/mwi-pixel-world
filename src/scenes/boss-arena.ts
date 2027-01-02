@@ -12,7 +12,12 @@
  * - Crisp hitstop, integer-snapped screen shake, sparks, and zero-Mixel damage glyphs
  */
 
-import type { AtlasManifest, LoadedAtlas } from '../assets/atlas-cache.ts';
+import {
+  ANIMATED_MONSTER_ATLAS_IDS,
+  type AnimatedMonsterAtlasId,
+  type AtlasManifest,
+  type LoadedAtlas,
+} from '../assets/atlas-cache.ts';
 import { normalizeMonsterSlug } from '../assets/monster-pixel-atlas.ts';
 import {
   classifyCombatStyle,
@@ -335,7 +340,7 @@ export function resolveAnimatedMonsterFrame(
 export interface YSortableEntity {
   readonly id: string;
   readonly footY: number;
-  readonly atlasKind: 'arena' | 'monsters' | 'monsters-animated' | 'monsters-animated-2';
+  readonly atlasKind: 'arena' | 'monsters' | AnimatedMonsterAtlasId;
   readonly draw: (batcher: WebGL2SpriteBatcher, shakeX: number, shakeY: number) => void;
 }
 
@@ -1709,9 +1714,7 @@ export class BossArenaScene implements SceneInstance {
         });
       });
 
-      // Enemies on right (3-tier priority: monsters-animated -> monsters-animated-2 -> MonsterPixelAtlas -> monsters.webp)
-      const animBinding = extras?.get('monsters-animated') ?? null;
-      const animBinding2 = extras?.get('monsters-animated-2') ?? null;
+      // Enemies on right (3-tier priority: animated atlases -> MonsterPixelAtlas -> monsters.webp)
       const monsterPixelAtlas = options?.monsterAtlas ?? null;
       const glCtx = typeof batcher.getWebGLContext === 'function' ? batcher.getWebGLContext() : null;
       enemies.forEach((enemy, idx) => {
@@ -1734,19 +1737,22 @@ export class BossArenaScene implements SceneInstance {
           recoilTimer: recoilT,
           castProgress: enemy.castProgress,
         };
-        let animResolved: ResolvedAnimatedMonsterFrame | null =
-          animBinding && canonicalSlug
-            ? resolveAnimatedMonsterFrame(canonicalSlug, animBinding.atlas.manifest, animFrameParams)
-            : null;
-        let animAtlasKind: 'monsters-animated' | 'monsters-animated-2' = 'monsters-animated';
-        if (!animResolved && animBinding2 && canonicalSlug) {
-          animResolved = resolveAnimatedMonsterFrame(
-            canonicalSlug,
-            animBinding2.atlas.manifest,
-            animFrameParams,
-          );
-          if (animResolved) {
-            animAtlasKind = 'monsters-animated-2';
+        let animResolved: ResolvedAnimatedMonsterFrame | null = null;
+        let animAtlasKind: AnimatedMonsterAtlasId = ANIMATED_MONSTER_ATLAS_IDS[0];
+        if (canonicalSlug && extras) {
+          for (const id of ANIMATED_MONSTER_ATLAS_IDS) {
+            const binding = extras.get(id);
+            if (!binding) continue;
+            const resolved = resolveAnimatedMonsterFrame(
+              canonicalSlug,
+              binding.atlas.manifest,
+              animFrameParams,
+            );
+            if (resolved) {
+              animResolved = resolved;
+              animAtlasKind = id;
+              break;
+            }
           }
         }
         const isDowned = !enemy.alive;
@@ -1756,6 +1762,7 @@ export class BossArenaScene implements SceneInstance {
         const freezeB = isFrozen ? 1.16 : 1;
 
         if (animResolved) {
+          const resolvedAnim = animResolved;
           const isFloating = canonicalSlug !== null && FLOATING_ANIMATED_MONSTERS.has(canonicalSlug);
           const animBob = isDowned ? 4 : isFloating ? Math.round(Math.sin(t * 2.4 + idx * 1.1)) : 0;
           entities.push({
@@ -1766,12 +1773,12 @@ export class BossArenaScene implements SceneInstance {
               const recoilX = enemy.alive && recoilT > 0 ? 4 : hurtT > 0 ? 2 : 0;
               const ex = slot.x + (enemy.alive ? lungeX : 0) + recoilX + sx;
               const ey = slot.y + (enemy.alive ? lungeY : 0) + animBob + sy;
-              const glow = animResolved.chargeGlow > 0 ? 1 + animResolved.chargeGlow * 0.22 : 1;
+              const glow = resolvedAnim.chargeGlow > 0 ? 1 + resolvedAnim.chargeGlow * 0.22 : 1;
               const r = (isDowned ? 0.62 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : glow) * freezeR;
               const g = (isDowned ? 0.64 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : glow) * freezeG;
               const bl = (isDowned ? 0.74 : hitFlashT > 0 ? 2.0 : hurtT > 0 ? 1.4 : glow) * freezeB;
               b.drawSprite({
-                frame: animResolved.frame,
+                frame: resolvedAnim.frame,
                 x: ex,
                 y: ey,
                 scaleX: 1,
@@ -1945,22 +1952,21 @@ export class BossArenaScene implements SceneInstance {
       );
     }
 
-    // Interleaved Y-sorted draw across arena, monsters, monsters-animated, & monsters-animated-2 atlases
-    const animBindingForSort = extras?.get('monsters-animated') ?? null;
-    const animBinding2ForSort = extras?.get('monsters-animated-2') ?? null;
-    let currentAtlas: 'arena' | 'monsters' | 'monsters-animated' | 'monsters-animated-2' = 'arena';
+    // Interleaved Y-sorted draw across arena, monsters, & animated monster atlases
+    let currentAtlas: YSortableEntity['atlasKind'] = 'arena';
     const primaryTex = batcher.getActiveTexture();
 
     for (const ent of sortEntitiesByY(entities)) {
       if (ent.atlasKind !== currentAtlas) {
         batcher.flushAlpha();
         batcher.flushAdditive();
-        if (ent.atlasKind === 'monsters-animated' && animBindingForSort) {
-          batcher.bindAtlas(animBindingForSort.atlas, animBindingForSort.texture);
-          currentAtlas = 'monsters-animated';
-        } else if (ent.atlasKind === 'monsters-animated-2' && animBinding2ForSort) {
-          batcher.bindAtlas(animBinding2ForSort.atlas, animBinding2ForSort.texture);
-          currentAtlas = 'monsters-animated-2';
+        const extraBinding =
+          ent.atlasKind !== 'arena' && ent.atlasKind !== 'monsters'
+            ? extras?.get(ent.atlasKind)
+            : null;
+        if (extraBinding) {
+          batcher.bindAtlas(extraBinding.atlas, extraBinding.texture);
+          currentAtlas = ent.atlasKind;
         } else if (ent.atlasKind === 'monsters' && secondary) {
           batcher.bindAtlas(secondary.atlas, secondary.texture);
           currentAtlas = 'monsters';
