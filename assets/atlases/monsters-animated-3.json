@@ -1,13 +1,13 @@
 {
   "id": "monsters-animated-3",
-  "version": 1,
+  "version": 2,
   "image": "monsters-animated-3.webp",
   "width": 1024,
   "height": 1024,
   "logicalWidth": 480,
   "logicalHeight": 270,
-  "monsterCount": 9,
-  "frameCount": 72,
+  "monsterCount": 21,
+  "frameCount": 168,
   "animations": {
     "enchanted_knight": {
       "cellSize": 56,
@@ -56,6 +56,210 @@
         "juggler_attack_1",
         "juggler_attack_2",
         "juggler_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "enchanted_rook": {
+      "cellSize": 56,
+      "idle": [
+        "enchanted_rook_idle_0",
+        "enchanted_rook_idle_1",
+        "enchanted_rook_idle_2",
+        "enchanted_rook_idle_3"
+      ],
+      "attack": [
+        "enchanted_rook_attack_0",
+        "enchanted_rook_attack_1",
+        "enchanted_rook_attack_2",
+        "enchanted_rook_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "enchanted_bishop": {
+      "cellSize": 56,
+      "idle": [
+        "enchanted_bishop_idle_0",
+        "enchanted_bishop_idle_1",
+        "enchanted_bishop_idle_2",
+        "enchanted_bishop_idle_3"
+      ],
+      "attack": [
+        "enchanted_bishop_attack_0",
+        "enchanted_bishop_attack_1",
+        "enchanted_bishop_attack_2",
+        "enchanted_bishop_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "acrobat": {
+      "cellSize": 56,
+      "idle": [
+        "acrobat_idle_0",
+        "acrobat_idle_1",
+        "acrobat_idle_2",
+        "acrobat_idle_3"
+      ],
+      "attack": [
+        "acrobat_attack_0",
+        "acrobat_attack_1",
+        "acrobat_attack_2",
+        "acrobat_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "magnetic_golem": {
+      "cellSize": 56,
+      "idle": [
+        "magnetic_golem_idle_0",
+        "magnetic_golem_idle_1",
+        "magnetic_golem_idle_2",
+        "magnetic_golem_idle_3"
+      ],
+      "attack": [
+        "magnetic_golem_attack_0",
+        "magnetic_golem_attack_1",
+        "magnetic_golem_attack_2",
+        "magnetic_golem_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "granite_golem": {
+      "cellSize": 56,
+      "idle": [
+        "granite_golem_idle_0",
+        "granite_golem_idle_1",
+        "granite_golem_idle_2",
+        "granite_golem_idle_3"
+      ],
+      "attack": [
+        "granite_golem_attack_0",
+        "granite_golem_attack_1",
+        "granite_golem_attack_2",
+        "granite_golem_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "stalactite_golem": {
+      "cellSize": 56,
+      "idle": [
+        "stalactite_golem_idle_0",
+        "stalactite_golem_idle_1",
+        "stalactite_golem_idle_2",
+        "stalactite_golem_idle_3"
+      ],
+      "attack": [
+        "stalactite_golem_attack_0",
+        "stalactite_golem_attack_1",
+        "stalactite_golem_attack_2",
+        "stalactite_golem_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "flame_sorcerer": {
+      "cellSize": 56,
+      "idle": [
+        "flame_sorcerer_idle_0",
+        "flame_sorcerer_idle_1",
+        "flame_sorcerer_idle_2",
+        "flame_sorcerer_idle_3"
+      ],
+      "attack": [
+        "flame_sorcerer_attack_0",
+        "flame_sorcerer_attack_1",
+        "flame_sorcerer_attack_2",
+        "flame_sorcerer_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "ice_sorcerer": {
+      "cellSize": 56,
+      "idle": [
+        "ice_sorcerer_idle_0",
+        "ice_sorcerer_idle_1",
+        "ice_sorcerer_idle_2",
+        "ice_sorcerer_idle_3"
+      ],
+      "attack": [
+        "ice_sorcerer_attack_0",
+        "ice_sorcerer_attack_1",
+        "ice_sorcerer_attack_2",
+        "ice_sorcerer_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "elementalist": {
+      "cellSize": 56,
+      "idle": [
+        "elementalist_idle_0",
+        "elementalist_idle_1",
+        "elementalist_idle_2",
+        "elementalist_idle_3"
+      ],
+      "attack": [
+        "elementalist_attack_0",
+        "elementalist_attack_1",
+        "elementalist_attack_2",
+        "elementalist_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "werewolf": {
+      "cellSize": 56,
+      "idle": [
+        "werewolf_idle_0",
+        "werewolf_idle_1",
+        "werewolf_idle_2",
+        "werewolf_idle_3"
+      ],
+      "attack": [
+        "werewolf_attack_0",
+        "werewolf_attack_1",
+        "werewolf_attack_2",
+        "werewolf_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "vampire": {
+      "cellSize": 56,
+      "idle": [
+        "vampire_idle_0",
+        "vampire_idle_1",
+        "vampire_idle_2",
+        "vampire_idle_3"
+      ],
+      "attack": [
+        "vampire_attack_0",
+        "vampire_attack_1",
+        "vampire_attack_2",
+        "vampire_attack_3"
+      ],
+      "idleFps": 5.5,
+      "attackFps": 9.0
+    },
+    "zombie": {
+      "cellSize": 56,
+      "idle": [
+        "zombie_idle_0",
+        "zombie_idle_1",
+        "zombie_idle_2",
+        "zombie_idle_3"
+      ],
+      "attack": [
+        "zombie_attack_0",
+        "zombie_attack_1",
+        "zombie_attack_2",
+        "zombie_attack_3"
       ],
       "idleFps": 5.5,
       "attackFps": 9.0
@@ -356,9 +560,777 @@
       "anchorX": 0.5,
       "anchorY": 0.9464
     },
+    "enchanted_rook_idle_0": {
+      "x": 476,
+      "y": 62,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "enchanted_rook_idle_1": {
+      "x": 534,
+      "y": 62,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "enchanted_rook_idle_2": {
+      "x": 592,
+      "y": 62,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "enchanted_rook_idle_3": {
+      "x": 650,
+      "y": 62,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "enchanted_rook_attack_0": {
+      "x": 708,
+      "y": 62,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "enchanted_rook_attack_1": {
+      "x": 766,
+      "y": 62,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "enchanted_rook_attack_2": {
+      "x": 824,
+      "y": 62,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "enchanted_rook_attack_3": {
+      "x": 882,
+      "y": 62,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "enchanted_bishop_idle_0": {
+      "x": 4,
+      "y": 120,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "enchanted_bishop_idle_1": {
+      "x": 62,
+      "y": 120,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "enchanted_bishop_idle_2": {
+      "x": 120,
+      "y": 120,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "enchanted_bishop_idle_3": {
+      "x": 178,
+      "y": 120,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "enchanted_bishop_attack_0": {
+      "x": 236,
+      "y": 120,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "enchanted_bishop_attack_1": {
+      "x": 294,
+      "y": 120,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "enchanted_bishop_attack_2": {
+      "x": 352,
+      "y": 120,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "enchanted_bishop_attack_3": {
+      "x": 410,
+      "y": 120,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "acrobat_idle_0": {
+      "x": 476,
+      "y": 120,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "acrobat_idle_1": {
+      "x": 534,
+      "y": 120,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "acrobat_idle_2": {
+      "x": 592,
+      "y": 120,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "acrobat_idle_3": {
+      "x": 650,
+      "y": 120,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "acrobat_attack_0": {
+      "x": 708,
+      "y": 120,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "acrobat_attack_1": {
+      "x": 766,
+      "y": 120,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "acrobat_attack_2": {
+      "x": 824,
+      "y": 120,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "acrobat_attack_3": {
+      "x": 882,
+      "y": 120,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "magnetic_golem_idle_0": {
+      "x": 4,
+      "y": 178,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "magnetic_golem_idle_1": {
+      "x": 62,
+      "y": 178,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "magnetic_golem_idle_2": {
+      "x": 120,
+      "y": 178,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "magnetic_golem_idle_3": {
+      "x": 178,
+      "y": 178,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "magnetic_golem_attack_0": {
+      "x": 236,
+      "y": 178,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "magnetic_golem_attack_1": {
+      "x": 294,
+      "y": 178,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "magnetic_golem_attack_2": {
+      "x": 352,
+      "y": 178,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "magnetic_golem_attack_3": {
+      "x": 410,
+      "y": 178,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "granite_golem_idle_0": {
+      "x": 476,
+      "y": 178,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "granite_golem_idle_1": {
+      "x": 534,
+      "y": 178,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "granite_golem_idle_2": {
+      "x": 592,
+      "y": 178,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "granite_golem_idle_3": {
+      "x": 650,
+      "y": 178,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "granite_golem_attack_0": {
+      "x": 708,
+      "y": 178,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "granite_golem_attack_1": {
+      "x": 766,
+      "y": 178,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "granite_golem_attack_2": {
+      "x": 824,
+      "y": 178,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "granite_golem_attack_3": {
+      "x": 882,
+      "y": 178,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "stalactite_golem_idle_0": {
+      "x": 4,
+      "y": 236,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "stalactite_golem_idle_1": {
+      "x": 62,
+      "y": 236,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "stalactite_golem_idle_2": {
+      "x": 120,
+      "y": 236,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "stalactite_golem_idle_3": {
+      "x": 178,
+      "y": 236,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "stalactite_golem_attack_0": {
+      "x": 236,
+      "y": 236,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "stalactite_golem_attack_1": {
+      "x": 294,
+      "y": 236,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "stalactite_golem_attack_2": {
+      "x": 352,
+      "y": 236,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "stalactite_golem_attack_3": {
+      "x": 410,
+      "y": 236,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "flame_sorcerer_idle_0": {
+      "x": 476,
+      "y": 236,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "flame_sorcerer_idle_1": {
+      "x": 534,
+      "y": 236,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "flame_sorcerer_idle_2": {
+      "x": 592,
+      "y": 236,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "flame_sorcerer_idle_3": {
+      "x": 650,
+      "y": 236,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "flame_sorcerer_attack_0": {
+      "x": 708,
+      "y": 236,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "flame_sorcerer_attack_1": {
+      "x": 766,
+      "y": 236,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "flame_sorcerer_attack_2": {
+      "x": 824,
+      "y": 236,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "flame_sorcerer_attack_3": {
+      "x": 882,
+      "y": 236,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "ice_sorcerer_idle_0": {
+      "x": 4,
+      "y": 294,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "ice_sorcerer_idle_1": {
+      "x": 62,
+      "y": 294,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "ice_sorcerer_idle_2": {
+      "x": 120,
+      "y": 294,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "ice_sorcerer_idle_3": {
+      "x": 178,
+      "y": 294,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "ice_sorcerer_attack_0": {
+      "x": 236,
+      "y": 294,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "ice_sorcerer_attack_1": {
+      "x": 294,
+      "y": 294,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "ice_sorcerer_attack_2": {
+      "x": 352,
+      "y": 294,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "ice_sorcerer_attack_3": {
+      "x": 410,
+      "y": 294,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "elementalist_idle_0": {
+      "x": 476,
+      "y": 294,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "elementalist_idle_1": {
+      "x": 534,
+      "y": 294,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "elementalist_idle_2": {
+      "x": 592,
+      "y": 294,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "elementalist_idle_3": {
+      "x": 650,
+      "y": 294,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "elementalist_attack_0": {
+      "x": 708,
+      "y": 294,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "elementalist_attack_1": {
+      "x": 766,
+      "y": 294,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "elementalist_attack_2": {
+      "x": 824,
+      "y": 294,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "elementalist_attack_3": {
+      "x": 882,
+      "y": 294,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "werewolf_idle_0": {
+      "x": 4,
+      "y": 352,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "werewolf_idle_1": {
+      "x": 62,
+      "y": 352,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "werewolf_idle_2": {
+      "x": 120,
+      "y": 352,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "werewolf_idle_3": {
+      "x": 178,
+      "y": 352,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "werewolf_attack_0": {
+      "x": 236,
+      "y": 352,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "werewolf_attack_1": {
+      "x": 294,
+      "y": 352,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "werewolf_attack_2": {
+      "x": 352,
+      "y": 352,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "werewolf_attack_3": {
+      "x": 410,
+      "y": 352,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "vampire_idle_0": {
+      "x": 476,
+      "y": 352,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "vampire_idle_1": {
+      "x": 534,
+      "y": 352,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "vampire_idle_2": {
+      "x": 592,
+      "y": 352,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "vampire_idle_3": {
+      "x": 650,
+      "y": 352,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "vampire_attack_0": {
+      "x": 708,
+      "y": 352,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "vampire_attack_1": {
+      "x": 766,
+      "y": 352,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "vampire_attack_2": {
+      "x": 824,
+      "y": 352,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "vampire_attack_3": {
+      "x": 882,
+      "y": 352,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "zombie_idle_0": {
+      "x": 4,
+      "y": 410,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "zombie_idle_1": {
+      "x": 62,
+      "y": 410,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "zombie_idle_2": {
+      "x": 120,
+      "y": 410,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "zombie_idle_3": {
+      "x": 178,
+      "y": 410,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "zombie_attack_0": {
+      "x": 236,
+      "y": 410,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "zombie_attack_1": {
+      "x": 294,
+      "y": 410,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "zombie_attack_2": {
+      "x": 352,
+      "y": 410,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
+    "zombie_attack_3": {
+      "x": 410,
+      "y": 410,
+      "w": 56,
+      "h": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.9464
+    },
     "orion_idle_0": {
       "x": 4,
-      "y": 126,
+      "y": 474,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -366,7 +1338,7 @@
     },
     "orion_idle_1": {
       "x": 78,
-      "y": 126,
+      "y": 474,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -374,7 +1346,7 @@
     },
     "orion_idle_2": {
       "x": 152,
-      "y": 126,
+      "y": 474,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -382,7 +1354,7 @@
     },
     "orion_idle_3": {
       "x": 226,
-      "y": 126,
+      "y": 474,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -390,7 +1362,7 @@
     },
     "orion_attack_0": {
       "x": 300,
-      "y": 126,
+      "y": 474,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -398,7 +1370,7 @@
     },
     "orion_attack_1": {
       "x": 374,
-      "y": 126,
+      "y": 474,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -406,7 +1378,7 @@
     },
     "orion_attack_2": {
       "x": 448,
-      "y": 126,
+      "y": 474,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -414,7 +1386,7 @@
     },
     "orion_attack_3": {
       "x": 522,
-      "y": 126,
+      "y": 474,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -422,7 +1394,7 @@
     },
     "leo_idle_0": {
       "x": 4,
-      "y": 200,
+      "y": 548,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -430,7 +1402,7 @@
     },
     "leo_idle_1": {
       "x": 78,
-      "y": 200,
+      "y": 548,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -438,7 +1410,7 @@
     },
     "leo_idle_2": {
       "x": 152,
-      "y": 200,
+      "y": 548,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -446,7 +1418,7 @@
     },
     "leo_idle_3": {
       "x": 226,
-      "y": 200,
+      "y": 548,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -454,7 +1426,7 @@
     },
     "leo_attack_0": {
       "x": 300,
-      "y": 200,
+      "y": 548,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -462,7 +1434,7 @@
     },
     "leo_attack_1": {
       "x": 374,
-      "y": 200,
+      "y": 548,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -470,7 +1442,7 @@
     },
     "leo_attack_2": {
       "x": 448,
-      "y": 200,
+      "y": 548,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -478,7 +1450,7 @@
     },
     "leo_attack_3": {
       "x": 522,
-      "y": 200,
+      "y": 548,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -486,7 +1458,7 @@
     },
     "taurus_idle_0": {
       "x": 4,
-      "y": 274,
+      "y": 622,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -494,7 +1466,7 @@
     },
     "taurus_idle_1": {
       "x": 78,
-      "y": 274,
+      "y": 622,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -502,7 +1474,7 @@
     },
     "taurus_idle_2": {
       "x": 152,
-      "y": 274,
+      "y": 622,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -510,7 +1482,7 @@
     },
     "taurus_idle_3": {
       "x": 226,
-      "y": 274,
+      "y": 622,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -518,7 +1490,7 @@
     },
     "taurus_attack_0": {
       "x": 300,
-      "y": 274,
+      "y": 622,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -526,7 +1498,7 @@
     },
     "taurus_attack_1": {
       "x": 374,
-      "y": 274,
+      "y": 622,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -534,7 +1506,7 @@
     },
     "taurus_attack_2": {
       "x": 448,
-      "y": 274,
+      "y": 622,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -542,7 +1514,7 @@
     },
     "taurus_attack_3": {
       "x": 522,
-      "y": 274,
+      "y": 622,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -550,7 +1522,7 @@
     },
     "gemini_idle_0": {
       "x": 4,
-      "y": 348,
+      "y": 696,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -558,7 +1530,7 @@
     },
     "gemini_idle_1": {
       "x": 78,
-      "y": 348,
+      "y": 696,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -566,7 +1538,7 @@
     },
     "gemini_idle_2": {
       "x": 152,
-      "y": 348,
+      "y": 696,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -574,7 +1546,7 @@
     },
     "gemini_idle_3": {
       "x": 226,
-      "y": 348,
+      "y": 696,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -582,7 +1554,7 @@
     },
     "gemini_attack_0": {
       "x": 300,
-      "y": 348,
+      "y": 696,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -590,7 +1562,7 @@
     },
     "gemini_attack_1": {
       "x": 374,
-      "y": 348,
+      "y": 696,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -598,7 +1570,7 @@
     },
     "gemini_attack_2": {
       "x": 448,
-      "y": 348,
+      "y": 696,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -606,7 +1578,7 @@
     },
     "gemini_attack_3": {
       "x": 522,
-      "y": 348,
+      "y": 696,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -614,7 +1586,7 @@
     },
     "pegasus_idle_0": {
       "x": 4,
-      "y": 422,
+      "y": 770,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -622,7 +1594,7 @@
     },
     "pegasus_idle_1": {
       "x": 78,
-      "y": 422,
+      "y": 770,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -630,7 +1602,7 @@
     },
     "pegasus_idle_2": {
       "x": 152,
-      "y": 422,
+      "y": 770,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -638,7 +1610,7 @@
     },
     "pegasus_idle_3": {
       "x": 226,
-      "y": 422,
+      "y": 770,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -646,7 +1618,7 @@
     },
     "pegasus_attack_0": {
       "x": 300,
-      "y": 422,
+      "y": 770,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -654,7 +1626,7 @@
     },
     "pegasus_attack_1": {
       "x": 374,
-      "y": 422,
+      "y": 770,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -662,7 +1634,7 @@
     },
     "pegasus_attack_2": {
       "x": 448,
-      "y": 422,
+      "y": 770,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -670,7 +1642,7 @@
     },
     "pegasus_attack_3": {
       "x": 522,
-      "y": 422,
+      "y": 770,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -678,7 +1650,7 @@
     },
     "draco_idle_0": {
       "x": 4,
-      "y": 496,
+      "y": 844,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -686,7 +1658,7 @@
     },
     "draco_idle_1": {
       "x": 78,
-      "y": 496,
+      "y": 844,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -694,7 +1666,7 @@
     },
     "draco_idle_2": {
       "x": 152,
-      "y": 496,
+      "y": 844,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -702,7 +1674,7 @@
     },
     "draco_idle_3": {
       "x": 226,
-      "y": 496,
+      "y": 844,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -710,7 +1682,7 @@
     },
     "draco_attack_0": {
       "x": 300,
-      "y": 496,
+      "y": 844,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -718,7 +1690,7 @@
     },
     "draco_attack_1": {
       "x": 374,
-      "y": 496,
+      "y": 844,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -726,7 +1698,7 @@
     },
     "draco_attack_2": {
       "x": 448,
-      "y": 496,
+      "y": 844,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
@@ -734,7 +1706,7 @@
     },
     "draco_attack_3": {
       "x": 522,
-      "y": 496,
+      "y": 844,
       "w": 72,
       "h": 72,
       "anchorX": 0.5,
