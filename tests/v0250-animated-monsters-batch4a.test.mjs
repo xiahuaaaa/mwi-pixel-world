@@ -25,6 +25,26 @@ const EXPECTED_DUNGEON_SLUGS = [
   'enchanted_knight',
   'enchanted_pawn',
   'juggler',
+  'enchanted_rook',
+  'enchanted_bishop',
+  'acrobat',
+];
+
+const EXPECTED_HIGH_TIER_SLUGS = [
+  'magnetic_golem',
+  'granite_golem',
+  'stalactite_golem',
+  'flame_sorcerer',
+  'ice_sorcerer',
+  'elementalist',
+  'werewolf',
+  'vampire',
+  'zombie',
+];
+
+const EXPECTED_56_SLUGS = [
+  ...EXPECTED_DUNGEON_SLUGS,
+  ...EXPECTED_HIGH_TIER_SLUGS,
 ];
 
 const EXPECTED_CONSTELLATION_SLUGS = [
@@ -37,8 +57,24 @@ const EXPECTED_CONSTELLATION_SLUGS = [
 ];
 
 const EXPECTED_ANIMATED3_SLUGS = [
-  ...EXPECTED_DUNGEON_SLUGS,
+  ...EXPECTED_56_SLUGS,
   ...EXPECTED_CONSTELLATION_SLUGS,
+];
+
+const EXPECTED_REQUIRED_SENTINEL_FRAMES = [
+  'enchanted_knight_idle_0',
+  'enchanted_pawn_idle_0',
+  'juggler_idle_0',
+  'orion_idle_0',
+  'leo_idle_0',
+  'taurus_idle_0',
+  'gemini_idle_0',
+  'pegasus_idle_0',
+  'draco_idle_0',
+  'enchanted_rook_idle_0',
+  'magnetic_golem_idle_0',
+  'flame_sorcerer_idle_0',
+  'werewolf_idle_0',
 ];
 
 function loadManifest(id) {
@@ -47,26 +83,26 @@ function loadManifest(id) {
   );
 }
 
-test('v0.25.0 Gate 1: monsters-animated-3.json & .webp integrity (v1, 9 monsters, 72 frames, 56x56/72x72, WebP <= 420 KB)', () => {
+test('v0.26.0 Gate 1: monsters-animated-3.json & .webp integrity (v2, 21 monsters, 168 frames, 56x56/72x72, WebP <= 420 KB)', () => {
   const jsonPath = resolve(process.cwd(), 'assets/atlases/monsters-animated-3.json');
   const webpPath = resolve(process.cwd(), 'assets/atlases/monsters-animated-3.webp');
   const manifest = JSON.parse(readFileSync(jsonPath, 'utf8'));
   const webpBytes = statSync(webpPath).size;
 
   assert.equal(manifest.id, 'monsters-animated-3');
-  assert.equal(manifest.version, 1);
+  assert.equal(manifest.version, 2);
   assert.equal(manifest.image, 'monsters-animated-3.webp');
-  assert.equal(manifest.monsterCount, 9);
-  assert.equal(manifest.frameCount, 72);
-  assert.equal(Object.keys(manifest.animations).length, 9);
-  assert.equal(Object.keys(manifest.frames).length, 72);
+  assert.equal(manifest.monsterCount, 21);
+  assert.equal(manifest.frameCount, 168);
+  assert.equal(Object.keys(manifest.animations).length, 21);
+  assert.equal(Object.keys(manifest.frames).length, 168);
   assert.ok(
     webpBytes > 0 && webpBytes <= 420 * 1024,
     `monsters-animated-3.webp (${(webpBytes / 1024).toFixed(1)} KB) must be <= 420 KB`,
   );
 
   for (const slug of EXPECTED_ANIMATED3_SLUGS) {
-    const expectedSize = EXPECTED_DUNGEON_SLUGS.includes(slug) ? 56 : 72;
+    const expectedSize = EXPECTED_56_SLUGS.includes(slug) ? 56 : 72;
     const anim = manifest.animations[slug];
     assert.ok(anim, `Missing animations entry for ${slug}`);
     assert.equal(anim.cellSize, expectedSize);
@@ -93,7 +129,7 @@ test('v0.25.0 Gate 1: monsters-animated-3.json & .webp integrity (v1, 9 monsters
   }
 });
 
-test('v0.25.0 Gate 2: ATLAS_SCHEMA_VERSIONS["monsters-animated-3"] === 1, ATLAS_REQUIRED_FRAMES (9 monsters), combat extraAtlasIds & GPU eviction', () => {
+test('v0.26.0 Gate 2: ATLAS_SCHEMA_VERSIONS["monsters-animated-3"] === 2, compact sentinel ATLAS_REQUIRED_FRAMES, stale v1 rejection, combat extraAtlasIds & GPU eviction', () => {
   const manifest3 = loadManifest('monsters-animated-3');
 
   assert.deepEqual(ANIMATED_MONSTER_ATLAS_IDS, [
@@ -101,26 +137,32 @@ test('v0.25.0 Gate 2: ATLAS_SCHEMA_VERSIONS["monsters-animated-3"] === 1, ATLAS_
     'monsters-animated-2',
     'monsters-animated-3',
   ]);
-  assert.equal(ATLAS_SCHEMA_VERSIONS['monsters-animated-3'], 1);
+  assert.equal(ATLAS_SCHEMA_VERSIONS['monsters-animated-3'], 2);
 
   const reqFrames = ATLAS_REQUIRED_FRAMES['monsters-animated-3'];
   assert.ok(Array.isArray(reqFrames), 'ATLAS_REQUIRED_FRAMES["monsters-animated-3"] must be defined');
-  assert.equal(reqFrames.length, 9);
-  for (const slug of EXPECTED_ANIMATED3_SLUGS) {
+  assert.equal(reqFrames.length, EXPECTED_REQUIRED_SENTINEL_FRAMES.length);
+  for (const frameKey of EXPECTED_REQUIRED_SENTINEL_FRAMES) {
     assert.ok(
-      reqFrames.includes(`${slug}_idle_0`),
-      `ATLAS_REQUIRED_FRAMES["monsters-animated-3"] must include ${slug}_idle_0`,
+      reqFrames.includes(frameKey),
+      `ATLAS_REQUIRED_FRAMES["monsters-animated-3"] must include ${frameKey}`,
     );
   }
 
   assert.equal(isManifestCompatible('monsters-animated-3', manifest3), true);
-  assert.equal(isManifestCompatible('monsters-animated-3', { ...manifest3, version: 0 }), false);
+  assert.equal(isManifestCompatible('monsters-animated-3', { ...manifest3, version: 1 }), false);
   const missingFrameManifest = {
     ...manifest3,
     frames: { ...manifest3.frames },
   };
   delete missingFrameManifest.frames.orion_idle_0;
   assert.equal(isManifestCompatible('monsters-animated-3', missingFrameManifest), false);
+  const missingV2SentinelManifest = {
+    ...manifest3,
+    frames: { ...manifest3.frames },
+  };
+  delete missingV2SentinelManifest.frames.magnetic_golem_idle_0;
+  assert.equal(isManifestCompatible('monsters-animated-3', missingV2SentinelManifest), false);
 
   const registry = createDefaultSceneRegistry();
   const combatDesc = registry.get('combat');
@@ -179,14 +221,18 @@ test('v0.25.0 Gate 2: ATLAS_SCHEMA_VERSIONS["monsters-animated-3"] === 1, ATLAS_
   );
 });
 
-test('v0.25.0 Gate 3: BossArenaScene Tier 1 loop resolves enemies across all 3 animated atlases simultaneously (idle & attack, zero Tier 2 bleed)', () => {
+test('v0.26.0 Gate 3: BossArenaScene Tier 1 loop resolves enemies across all 3 animated atlases + Batch 4B+4C monsters simultaneously (idle & attack, zero Tier 2 bleed)', () => {
   const animManifest1 = loadManifest('monsters-animated');
   const animManifest2 = loadManifest('monsters-animated-2');
   const animManifest3 = loadManifest('monsters-animated-3');
 
-  // Verify resolveAnimatedMonsterFrame across states for monsters-animated-3
+  // Verify resolveAnimatedMonsterFrame across states for monsters-animated-3 (Batch 4A + 4B/4C)
   assert.equal(
     resolveAnimatedMonsterFrame('orion', animManifest3, { alive: true, elapsed: 0 })?.state,
+    'idle',
+  );
+  assert.equal(
+    resolveAnimatedMonsterFrame('magnetic_golem', animManifest3, { alive: true, elapsed: 0 })?.state,
     'idle',
   );
   assert.equal(
@@ -194,11 +240,19 @@ test('v0.25.0 Gate 3: BossArenaScene Tier 1 loop resolves enemies across all 3 a
     'attack',
   );
   assert.equal(
+    resolveAnimatedMonsterFrame('flame_sorcerer', animManifest3, { alive: true, elapsed: 0, attackTimer: 0.2 })?.state,
+    'attack',
+  );
+  assert.equal(
     resolveAnimatedMonsterFrame('draco', animManifest3, { alive: true, elapsed: 0, castProgress: 0.8 })?.state,
     'windup',
   );
   assert.equal(
-    resolveAnimatedMonsterFrame('juggler', animManifest3, { alive: false, elapsed: 0 })?.state,
+    resolveAnimatedMonsterFrame('werewolf', animManifest3, { alive: true, elapsed: 0, hurtTimer: 0.1 })?.state,
+    'hurt',
+  );
+  assert.equal(
+    resolveAnimatedMonsterFrame('acrobat', animManifest3, { alive: false, elapsed: 0 })?.state,
     'downed',
   );
 
@@ -209,6 +263,10 @@ test('v0.25.0 Gate 3: BossArenaScene Tier 1 loop resolves enemies across all 3 a
   monsterAtlas.putMonsterPixels('manticore', dummy);
   monsterAtlas.putMonsterPixels('orion', dummy);
   monsterAtlas.putMonsterPixels('enchanted_knight', dummy);
+  monsterAtlas.putMonsterPixels('magnetic_golem', dummy);
+  monsterAtlas.putMonsterPixels('flame_sorcerer', dummy);
+  monsterAtlas.putMonsterPixels('werewolf', dummy);
+  monsterAtlas.putMonsterPixels('acrobat', dummy);
 
   const makeMockBatcher = () => {
     let currentAtlasId = 'boss-arena';
@@ -433,4 +491,60 @@ test('v0.25.0 Gate 3: BossArenaScene Tier 1 loop resolves enemies across all 3 a
   assert.equal(mockAttack.monsterDraws.length, 0, 'Attack state must NOT bleed into Tier 2 MonsterPixelAtlas');
   assert.equal(mockAttack.spriteDraws.filter((d) => d.atlasId === 'monsters').length, 0);
   assert.equal(mockAttack.bindCalls[mockAttack.bindCalls.length - 1]?.atlasId, 'boss-arena');
+
+  // Pass 3: Batch 4B+4C monsters (magnetic_golem, flame_sorcerer, werewolf, acrobat) — IDLE & ATTACK Tier 1 rendering with zero bleed
+  const batch4bcSlugs = ['magnetic_golem', 'flame_sorcerer', 'werewolf', 'acrobat'];
+  const batch4bcIdleState = makeCombatState(
+    batch4bcSlugs.map((slug) => ({ monsterId: `/monsters/${slug}`, castSeq: 0 })),
+  );
+  scene.enter(batch4bcIdleState);
+  scene.onStateUpdate(batch4bcIdleState);
+
+  const mockBatch4bcIdle = makeMockBatcher();
+  scene.render(
+    mockBatch4bcIdle.batcher,
+    fakePrimaryAtlas,
+    batch4bcIdleState,
+    fakeMonstersSecondary,
+    fakeAnimatedExtras,
+    { monsterAtlas },
+  );
+
+  const b4bcIdleDraws = mockBatch4bcIdle.spriteDraws.filter((d) => d.atlasId === 'monsters-animated-3');
+  assert.equal(b4bcIdleDraws.length, 4, 'all 4 Batch 4B+4C monsters must draw from monsters-animated-3');
+  for (const slug of batch4bcSlugs) {
+    assert.ok(
+      b4bcIdleDraws.some((d) => new RegExp(`^${slug}_idle_[0-3]$`).test(d.frame) && d.texture === texAnim3),
+      `${slug} must draw idle frame with monsters-animated-3 texture`,
+    );
+  }
+  assert.equal(mockBatch4bcIdle.monsterDraws.length, 0, 'Batch 4B+4C Tier 1 monsters must NOT bleed into Tier 2 MonsterPixelAtlas');
+  assert.equal(mockBatch4bcIdle.spriteDraws.filter((d) => d.atlasId === 'monsters').length, 0);
+
+  const batch4bcAttackState = makeCombatState(
+    batch4bcSlugs.map((slug) => ({ monsterId: `/monsters/${slug}`, castSeq: 1 })),
+  );
+  scene.onStateUpdate(batch4bcAttackState);
+
+  const mockBatch4bcAttack = makeMockBatcher();
+  scene.render(
+    mockBatch4bcAttack.batcher,
+    fakePrimaryAtlas,
+    batch4bcAttackState,
+    fakeMonstersSecondary,
+    fakeAnimatedExtras,
+    { monsterAtlas },
+  );
+
+  const b4bcAtkDraws = mockBatch4bcAttack.spriteDraws.filter((d) => d.atlasId === 'monsters-animated-3');
+  assert.equal(b4bcAtkDraws.length, 4, 'all 4 Batch 4B+4C monsters must draw attack frames from monsters-animated-3');
+  for (const slug of batch4bcSlugs) {
+    assert.ok(
+      b4bcAtkDraws.some((d) => new RegExp(`^${slug}_attack_[0-3]$`).test(d.frame) && d.texture === texAnim3),
+      `${slug} must draw attack frame with monsters-animated-3 texture`,
+    );
+  }
+  assert.equal(mockBatch4bcAttack.monsterDraws.length, 0, 'Batch 4B+4C attack state must NOT bleed into Tier 2 MonsterPixelAtlas');
+  assert.equal(mockBatch4bcAttack.spriteDraws.filter((d) => d.atlasId === 'monsters').length, 0);
+  assert.equal(mockBatch4bcAttack.bindCalls[mockBatch4bcAttack.bindCalls.length - 1]?.atlasId, 'boss-arena');
 });
