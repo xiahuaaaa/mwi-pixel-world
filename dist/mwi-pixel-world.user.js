@@ -2,7 +2,7 @@
 // @name         MWI · Bifrost
 // @name:zh-CN   MWI · Bifrost（彩虹桥 · 像素世界）
 // @namespace    https://milkywayidle.com/mwi-bifrost
-// @version      0.27.0
+// @version      0.27.1
 // @description  Hi-Bit WebGL2 live pixel world for Milky Way Idle — 1:1 real-time mirror of all 13 skills, combat, labyrinth & 8-layer paper-doll gear. Zero UI skinning, strictly read-only (0 ws.send).
 // @description:zh-CN 银河奶牛放置（Milky Way Idle）高精像素世界插件（MWI · Hugunn 姐妹套件）——WebGL2 原生渲染，1:1 实时同步全部 13 项技能、战斗、迷宫与 8 层纸娃娃装备，零侵入原生 UI，严格只读安全（0 ws.send）。
 // @author       adudu
@@ -2855,6 +2855,184 @@
     });
   }
   __name(parseCharacterEquipmentMap, "parseCharacterEquipmentMap");
+  var ALLY_GEAR_CACHE_KEY = "mwi_bifrost_ally_gear_v1";
+  var ALLY_GEAR_CACHE_MAX_ENTRIES = 16;
+  var allyGearLru = /* @__PURE__ */ new Map();
+  var hydratedAllyGearStorage;
+  function resolveAllyGearStorage(storage) {
+    if (storage !== void 0) return storage;
+    try {
+      return typeof localStorage !== "undefined" ? localStorage : null;
+    } catch {
+      return null;
+    }
+  }
+  __name(resolveAllyGearStorage, "resolveAllyGearStorage");
+  function extractProfileSharedEquipment(payload) {
+    if (!isPlainRecord(payload)) return null;
+    if (typeof payload.type === "string" && payload.type !== "profile_shared") return null;
+    const profile = isPlainRecord(payload.profile) ? payload.profile : payload;
+    const sharable = isPlainRecord(profile.sharableCharacter) ? profile.sharableCharacter : null;
+    const charObj = isPlainRecord(profile.character) ? profile.character : null;
+    const name = nonEmptyStr(sharable?.name) ?? nonEmptyStr(charObj?.name) ?? nonEmptyStr(profile.name) ?? nonEmptyStr(payload.name);
+    if (!name) return null;
+    const rawWearables = profile.wearableItemMap ?? payload.wearableItemMap;
+    if (!rawWearables || typeof rawWearables !== "object") return null;
+    const fallbackList = Array.isArray(rawWearables) ? rawWearables : rawWearables instanceof Map ? Array.from(rawWearables.values()) : Object.values(rawWearables);
+    const equipment = parseCharacterEquipmentMap(
+      Array.isArray(rawWearables) ? null : rawWearables,
+      fallbackList
+    );
+    if (Object.keys(equipment.slots).length === 0) return null;
+    return { name, equipment };
+  }
+  __name(extractProfileSharedEquipment, "extractProfileSharedEquipment");
+  function hydrateAllyGearCache(storage) {
+    if (hydratedAllyGearStorage === storage) return;
+    hydratedAllyGearStorage = storage;
+    allyGearLru.clear();
+    if (!storage) return;
+    try {
+      const raw = storage.getItem(ALLY_GEAR_CACHE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return;
+      for (const row of parsed) {
+        if (!Array.isArray(row) || typeof row[0] !== "string" || !Array.isArray(row[1])) continue;
+        const key = row[0].trim().toLowerCase();
+        if (!key) continue;
+        const mapObj = {};
+        for (const item of row[1]) {
+          if (!Array.isArray(item) || typeof item[0] !== "string" || typeof item[1] !== "string") continue;
+          const hrid = item[1].startsWith("/") ? item[1] : `/items/${item[1]}`;
+          const enh = typeof item[2] === "number" && Number.isFinite(item[2]) ? Math.max(0, Math.floor(item[2])) : 0;
+          mapObj[item[0]] = { itemHrid: hrid, enhancementLevel: enh };
+        }
+        const eq = parseCharacterEquipmentMap(mapObj);
+        if (Object.keys(eq.slots).length > 0) {
+          allyGearLru.delete(key);
+          allyGearLru.set(key, eq);
+        }
+      }
+      while (allyGearLru.size > ALLY_GEAR_CACHE_MAX_ENTRIES) {
+        const oldest = allyGearLru.keys().next().value;
+        if (oldest === void 0) break;
+        allyGearLru.delete(oldest);
+      }
+    } catch {
+    }
+  }
+  __name(hydrateAllyGearCache, "hydrateAllyGearCache");
+  function persistAllyGearCache(storage) {
+    if (!storage) return;
+    try {
+      const rows = [];
+      for (const [key, eq] of allyGearLru.entries()) {
+        const entries = [];
+        for (const [slotId, item] of Object.entries(eq.slots)) {
+          if (!item) continue;
+          entries.push([slotId, item.itemHrid.replace(/^\/items\//, ""), item.enhancementLevel]);
+        }
+        if (entries.length > 0) rows.push([key, entries]);
+      }
+      storage.setItem(ALLY_GEAR_CACHE_KEY, JSON.stringify(rows));
+    } catch {
+    }
+  }
+  __name(persistAllyGearCache, "persistAllyGearCache");
+  function cacheAllyEquipment(name, equipment, storage) {
+    const key = name.trim().toLowerCase();
+    if (!key || Object.keys(equipment.slots).length === 0) return false;
+    const st = resolveAllyGearStorage(storage);
+    hydrateAllyGearCache(st);
+    allyGearLru.delete(key);
+    allyGearLru.set(key, equipment);
+    while (allyGearLru.size > ALLY_GEAR_CACHE_MAX_ENTRIES) {
+      const oldest = allyGearLru.keys().next().value;
+      if (oldest === void 0) break;
+      allyGearLru.delete(oldest);
+    }
+    persistAllyGearCache(st);
+    return true;
+  }
+  __name(cacheAllyEquipment, "cacheAllyEquipment");
+  function getCachedAllyEquipment(name, storage) {
+    if (!name) return null;
+    const key = name.trim().toLowerCase();
+    if (!key) return null;
+    const st = resolveAllyGearStorage(storage);
+    hydrateAllyGearCache(st);
+    const hit = allyGearLru.get(key);
+    if (!hit) return null;
+    allyGearLru.delete(key);
+    allyGearLru.set(key, hit);
+    return hit;
+  }
+  __name(getCachedAllyEquipment, "getCachedAllyEquipment");
+  function ingestProfileSharedPayload(payload, storage) {
+    const parsed = extractProfileSharedEquipment(payload);
+    if (!parsed) return null;
+    cacheAllyEquipment(parsed.name, parsed.equipment, storage);
+    return parsed;
+  }
+  __name(ingestProfileSharedPayload, "ingestProfileSharedPayload");
+  var hookedWsPrototypes = /* @__PURE__ */ new WeakSet();
+  var observedWsInstances = /* @__PURE__ */ new WeakSet();
+  function handlePassiveProfileMessage(ev) {
+    try {
+      const data = ev.data;
+      if (typeof data !== "string" || !data.includes('"profile_shared"')) return;
+      ingestProfileSharedPayload(JSON.parse(data));
+    } catch {
+    }
+  }
+  __name(handlePassiveProfileMessage, "handlePassiveProfileMessage");
+  function installPassiveProfileWsObserver() {
+    try {
+      if (typeof WebSocket === "undefined" || !WebSocket.prototype) return;
+      const proto = WebSocket.prototype;
+      if (hookedWsPrototypes.has(proto)) return;
+      const origAdd = proto.addEventListener;
+      if (typeof origAdd !== "function") return;
+      hookedWsPrototypes.add(proto);
+      const attachOnce = /* @__PURE__ */ __name((ws) => {
+        if (!ws || typeof ws !== "object" || observedWsInstances.has(ws)) return;
+        observedWsInstances.add(ws);
+        try {
+          origAdd.call(ws, "message", handlePassiveProfileMessage);
+        } catch {
+        }
+      }, "attachOnce");
+      proto.addEventListener = function(...args) {
+        attachOnce(this);
+        return origAdd.apply(this, args);
+      };
+      const onmsgDesc = Object.getOwnPropertyDescriptor(proto, "onmessage");
+      if (onmsgDesc?.set && onmsgDesc.configurable !== false) {
+        Object.defineProperty(proto, "onmessage", {
+          ...onmsgDesc,
+          set(fn) {
+            attachOnce(this);
+            onmsgDesc.set.call(this, fn);
+          }
+        });
+      }
+    } catch {
+    }
+  }
+  __name(installPassiveProfileWsObserver, "installPassiveProfileWsObserver");
+  function resolveSelfAllyIndex(allies, characterName) {
+    if (allies.length === 0) return -1;
+    const selfKey = (characterName ?? "").trim().toLowerCase();
+    if (selfKey && selfKey !== "adventurer") {
+      const matched = allies.findIndex((a) => a.name.trim().toLowerCase() === selfKey);
+      if (matched >= 0) return matched;
+      if (allies.length === 1 && /^hero\s+\d+$/i.test(allies[0].name.trim())) return 0;
+      return -1;
+    }
+    return 0;
+  }
+  __name(resolveSelfAllyIndex, "resolveSelfAllyIndex");
   function selectActiveSkillingTool(zone, equipment, labyrinth) {
     const effectiveZone = labyrinth?.active && labyrinth.roomType === "skilling" && labyrinth.skillZone ? labyrinth.skillZone : zone;
     const toolSlot = ZONE_TO_TOOL_SLOT[effectiveZone];
@@ -3129,6 +3307,13 @@
     const personalBuffs = extractPersonalBuffsFromObject(stateObj);
     if (personalBuffs.length > 0) {
       snapshot.personalBuffs = personalBuffs;
+    }
+    for (const cand of [stateObj.sharedProfile, stateObj.characterProfile, stateObj.viewedProfile, stateObj.profile]) {
+      const shared = extractProfileSharedEquipment(cand);
+      if (shared) {
+        snapshot.sharedProfileEquipment = shared;
+        break;
+      }
     }
     return Object.keys(snapshot).length > 0 ? snapshot : null;
   }
@@ -3982,6 +4167,7 @@
     start() {
       if (this.running) return;
       this.running = true;
+      installPassiveProfileWsObserver();
       if (typeof document !== "undefined") {
         document.addEventListener("visibilitychange", this.handleVisibilityChange);
       }
@@ -4286,7 +4472,12 @@
         skilling,
         labyrinth
       });
-      const actorDiff = /* @__PURE__ */ __name((a, p) => !p || a.id !== p.id || a.hp !== p.hp || a.combatStyle !== p.combatStyle || a.castingAbilityName !== p.castingAbilityName || a.attackAttemptCounter !== p.attackAttemptCounter || a.damageSplatCounter !== p.damageSplatCounter || a.criticalDamageSplatCounter !== p.criticalDamageSplatCounter || a.avatarHrid !== p.avatarHrid || a.avatarOutfitHrid !== p.avatarOutfitHrid, "actorDiff");
+      const eqDiff = /* @__PURE__ */ __name((a, p) => {
+        if (Boolean(a) !== Boolean(p)) return true;
+        if (!a || !p) return false;
+        return a.maxEnhancement !== p.maxEnhancement || a.weaponEnhancement !== p.weaponEnhancement || Object.keys(a.slots).length !== Object.keys(p.slots).length || a.slots.main_hand?.itemHrid !== p.slots.main_hand?.itemHrid || a.slots.body?.itemHrid !== p.slots.body?.itemHrid;
+      }, "eqDiff");
+      const actorDiff = /* @__PURE__ */ __name((a, p) => !p || a.id !== p.id || a.hp !== p.hp || a.combatStyle !== p.combatStyle || a.castingAbilityName !== p.castingAbilityName || a.attackAttemptCounter !== p.attackAttemptCounter || a.damageSplatCounter !== p.damageSplatCounter || a.criticalDamageSplatCounter !== p.criticalDamageSplatCounter || a.avatarHrid !== p.avatarHrid || a.avatarOutfitHrid !== p.avatarOutfitHrid || eqDiff(a.equipment, p.equipment), "actorDiff");
       const actorsChanged = next.combat.allies.some((a, i) => actorDiff(a, this.state.combat.allies[i])) || next.combat.enemies.some((e, i) => actorDiff(e, this.state.combat.enemies[i]));
       const changed = completed || actorsChanged || next.zone !== this.state.zone || next.actionName !== this.state.actionName || next.actionHrid !== this.state.actionHrid || Math.abs(next.progress - this.state.progress) > 5e-3 || next.currentCount !== this.state.currentCount || next.maxCount !== this.state.maxCount || next.primaryItemHash !== this.state.primaryItemHash || next.monsterName !== this.state.monsterName || next.characterName !== this.state.characterName || next.avatarHrid !== this.state.avatarHrid || next.avatarOutfitHrid !== this.state.avatarOutfitHrid || next.recentLoot.length !== this.state.recentLoot.length || next.recentXp.length !== this.state.recentXp.length || next.combat.mode !== this.state.combat.mode || next.combat.combatZoneId !== this.state.combat.combatZoneId || next.combat.allies.length !== this.state.combat.allies.length || next.combat.enemies.length !== this.state.combat.enemies.length || next.combat.actionEvents.length > 0 || next.combat.swingSeq !== this.state.combat.swingSeq || next.combat.bossSwingSeq !== this.state.combat.bossSwingSeq || next.combat.bossHp !== this.state.combat.bossHp || next.combat.playerHp !== this.state.combat.playerHp || next.combat.equipment.weaponTier !== this.state.combat.equipment.weaponTier || next.combat.equipment.armorTier !== this.state.combat.equipment.armorTier || next.combat.aoeTelegraph?.active !== this.state.combat.aoeTelegraph?.active || (next.combat.aoeTelegraph?.progress ?? -1) !== (this.state.combat.aoeTelegraph?.progress ?? -1) || next.combat.events.length > 0 || next.skilling.tierPalette !== this.state.skilling.tierPalette || next.skilling.targetItemHrid !== this.state.skilling.targetItemHrid || next.skilling.activeToolHrid !== this.state.skilling.activeToolHrid || next.skilling.enhancingOutcome !== this.state.skilling.enhancingOutcome || next.skilling.enhancingLevel !== this.state.skilling.enhancingLevel || next.skilling.queueLength !== this.state.skilling.queueLength || next.skilling.alchemyMode !== this.state.skilling.alchemyMode || next.equipment.maxEnhancement !== this.state.equipment.maxEnhancement || next.equipment.weaponEnhancement !== this.state.equipment.weaponEnhancement || Object.keys(next.equipment.slots).length !== Object.keys(this.state.equipment.slots).length || next.labyrinth.active !== this.state.labyrinth.active || next.labyrinth.floor !== this.state.labyrinth.floor || next.labyrinth.roomType !== this.state.labyrinth.roomType || next.labyrinth.skillZone !== this.state.labyrinth.skillZone || next.labyrinth.monsterId !== this.state.labyrinth.monsterId || Math.abs(next.labyrinth.roomProgress - this.state.labyrinth.roomProgress) > 5e-3 || next.labyrinth.remainingSec !== this.state.labyrinth.remainingSec || next.labyrinth.doubleProgressSeq !== this.state.labyrinth.doubleProgressSeq;
       this.state = next;
@@ -4496,6 +4687,9 @@
         playerMaxHp: liveBattleSnap.playerMaxHp
       } : rawFiber;
       this.lastRecentLootCounter = typeof fiber?.recentLootCounter === "number" ? fiber.recentLootCounter : null;
+      if (fiber?.sharedProfileEquipment) {
+        cacheAllyEquipment(fiber.sharedProfileEquipment.name, fiber.sharedProfileEquipment.equipment);
+      }
       const domActionHrid = actionNameEl?.getAttribute("data-action-hrid") ?? headerActionEl?.getAttribute("data-action-hrid") ?? null;
       const actionHrid = fiber?.actionHrid ?? domActionHrid;
       const domActionText = (actionNameEl?.textContent ?? "").trim();
@@ -4692,7 +4886,25 @@
         fiber?.bossMaxHp ?? domBossHp.max,
         equipment
       ) : null;
-      const finalAllies = resolvedAllies.length ? resolvedAllies : fallback?.allies ?? [];
+      const fullEquipment = fiber?.equipment ?? INITIAL_EQUIPMENT_STATE;
+      const rawFinalAllies = resolvedAllies.length ? resolvedAllies : fallback?.allies ?? [];
+      const selfAllyIdx = resolveSelfAllyIndex(rawFinalAllies, characterName);
+      const finalAllies = rawFinalAllies.map((ally, idx) => {
+        if (idx === selfAllyIdx) {
+          return ally.equipment ? ally : { ...ally, equipment: fullEquipment };
+        }
+        const cachedEq = ally.equipment ?? getCachedAllyEquipment(ally.name);
+        if (!cachedEq) return ally;
+        const mainHrid = cachedEq.slots.main_hand?.itemHrid;
+        const inferredStyle = mainHrid ? classifyCombatStyle(mainHrid) : null;
+        return {
+          ...ally,
+          equipment: cachedEq,
+          ...ally.weaponEnhancement === void 0 && cachedEq.weaponEnhancement > 0 ? { weaponEnhancement: cachedEq.weaponEnhancement } : {},
+          ...mainHrid ? { weaponTier: classifyWeaponTier(mainHrid) } : {},
+          ...ally.combatStyle === "slash" && inferredStyle && inferredStyle !== "slash" ? { combatStyle: inferredStyle } : {}
+        };
+      });
       const finalEnemies = resolvedEnemies.length ? resolvedEnemies : isLabCombat && labyrinth.monsterId ? [
         {
           id: `labyrinth_enemy_0_${labyrinth.monsterId}`,
@@ -4714,7 +4926,6 @@
       const recentLoot = readLootDeltas(this.root);
       const recentXp = readXpDeltas(this.root);
       const targetSlug = extractTargetSlug(actionHrid);
-      const fullEquipment = fiber?.equipment ?? INITIAL_EQUIPMENT_STATE;
       const targetItemHrid = resolveTargetItemHrid({
         primaryItemHash,
         actionHrid,
@@ -10486,13 +10697,15 @@ void main() {
         return resolveMonsterFrame(slug, monstersAtlas.manifest.frames, biome.defaultMonsters[0]);
       }, "hasMonsterSprite");
       if (useMultiActor) {
+        const selfAllyIdx = resolveSelfAllyIndex(allies, state.characterName);
         allies.forEach((ally, idx) => {
+          const isSelf = idx === selfAllyIdx;
           const slot = allySlots[Math.min(idx, allySlots.length - 1)];
           const anim = this.actorAnims.get(ally.id);
-          const atkT = Math.max(anim?.attackTimer ?? 0, idx === 0 ? this.playerAttackTimer : 0);
-          const hurtT = Math.max(anim?.hurtTimer ?? 0, idx === 0 ? this.playerHurtTimer : 0);
-          const hitFlashT = Math.max(anim?.hitFlashTimer ?? 0, idx === 0 ? this.playerHitFlashTimer : 0);
-          const recoilT = Math.max(anim?.recoilTimer ?? 0, idx === 0 ? this.playerRecoilTimer : 0);
+          const atkT = Math.max(anim?.attackTimer ?? 0, isSelf ? this.playerAttackTimer : 0);
+          const hurtT = Math.max(anim?.hurtTimer ?? 0, isSelf ? this.playerHurtTimer : 0);
+          const hitFlashT = Math.max(anim?.hitFlashTimer ?? 0, isSelf ? this.playerHitFlashTimer : 0);
+          const recoilT = Math.max(anim?.recoilTimer ?? 0, isSelf ? this.playerRecoilTimer : 0);
           const [lungeX, lungeY] = this.computeStyleLunge(ally.combatStyle, atkT, true);
           const recoilX = ally.alive && recoilT > 0 ? -3 : 0;
           const capeTint = ALLY_CAPE_TINTS[idx % ALLY_CAPE_TINTS.length];
@@ -10509,13 +10722,15 @@ void main() {
               const scaleY = ally.alive ? 1 : 0.72;
               const isAtk = ally.alive && atkT > 0;
               const prefix = getHeroSpritePrefixForStyle(ally.combatStyle);
-              const allyAvatarHrid = idx === 0 ? ally.avatarHrid ?? state.avatarHrid : ally.avatarHrid;
-              const allyOutfitHrid = idx === 0 ? ally.avatarOutfitHrid ?? state.avatarOutfitHrid : ally.avatarOutfitHrid;
-              const drewPaperDoll = (idx === 0 || options?.appearanceMode === "cosmetic" && Boolean(allyAvatarHrid || allyOutfitHrid)) && renderPaperDollHero(b, {
+              const allyAvatarHrid = isSelf ? ally.avatarHrid ?? state.avatarHrid : ally.avatarHrid;
+              const allyOutfitHrid = isSelf ? ally.avatarOutfitHrid ?? state.avatarOutfitHrid : ally.avatarOutfitHrid;
+              const allyEquipment = ally.equipment ?? (isSelf ? state.equipment : null);
+              const canRenderPaperDoll = isSelf || options?.appearanceMode === "cosmetic" && Boolean(allyAvatarHrid || allyOutfitHrid) || Boolean(allyEquipment);
+              const drewPaperDoll = canRenderPaperDoll && renderPaperDollHero(b, {
                 x: px,
                 y: py,
                 elapsed: t2,
-                equipment: idx === 0 ? state.equipment : null,
+                equipment: allyEquipment,
                 itemAtlas,
                 paperDollAtlas: options?.paperDollAtlas ?? null,
                 appearanceMode: options?.appearanceMode,
@@ -10531,7 +10746,7 @@ void main() {
                 bannerMode,
                 combatLean: true,
                 isHurt: ally.alive && (hurtT > 0 || recoilT > 0),
-                weaponEnhancementOverride: idx === 0 ? void 0 : ally.weaponEnhancement ?? 0
+                weaponEnhancementOverride: isSelf || allyEquipment ? void 0 : ally.weaponEnhancement ?? 0
               });
               if (drewPaperDoll) {
               } else if (prefix === "player_body") {
@@ -15247,7 +15462,7 @@ void main() {
     });
     mirror.start();
     window.__MWI_PIXEL_WORLD__ = {
-      version: true ? "0.27.0" : "0.27.0",
+      version: true ? "0.27.1" : "0.27.1",
       openWorld: /* @__PURE__ */ __name(() => shell.openWorld(), "openWorld"),
       closeWorld: /* @__PURE__ */ __name(() => shell.close(), "closeWorld"),
       toggleWorld: /* @__PURE__ */ __name(() => shell.toggleWorld(), "toggleWorld"),

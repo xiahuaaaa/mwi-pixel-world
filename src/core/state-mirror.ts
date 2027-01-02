@@ -148,6 +148,8 @@ export interface CombatActor {
   readonly avatarOutfitHrid?: string | null;
   /** Optional real weapon enhancement level when provided by Fiber (never faked). */
   readonly weaponEnhancement?: number;
+  /** Optional real equipped gear snapshot (self via Fiber, teammates via passive profile_shared cache). */
+  readonly equipment?: EquipmentState | null;
   /** Optional active debuff HRIDs/names when provided by Fiber. */
   readonly debuffs?: readonly string[];
 }
@@ -239,6 +241,8 @@ export interface EquipmentState {
   readonly avgEnhancement: number;
   readonly weaponEnhancement: number;
 }
+
+export type EquippedGearSnapshot = EquipmentState;
 
 export const INITIAL_EQUIPMENT_STATE: Readonly<EquipmentState> = Object.freeze({
   slots: Object.freeze({}),
@@ -970,6 +974,7 @@ export interface FiberSnapshot {
   weaponHrid?: string | null;
   armorHrid?: string | null;
   equipment?: EquipmentState;
+  sharedProfileEquipment?: { readonly name: string; readonly equipment: EquipmentState } | null;
   actionDetailMap?: Record<string, unknown> | null;
   allies?: CombatActor[];
   enemies?: CombatActor[];
@@ -1110,6 +1115,246 @@ export function parseCharacterEquipmentMap(
     avgEnhancement: count > 0 ? Number((sumEnh / count).toFixed(2)) : 0,
     weaponEnhancement: slots.main_hand?.enhancementLevel ?? 0,
   });
+}
+
+export const ALLY_GEAR_CACHE_KEY = 'mwi_bifrost_ally_gear_v1';
+export const ALLY_GEAR_CACHE_MAX_ENTRIES = 16;
+
+const allyGearLru = new Map<string, EquipmentState>();
+let hydratedAllyGearStorage: Storage | null | undefined;
+
+function resolveAllyGearStorage(storage?: Storage | null): Storage | null {
+  if (storage !== undefined) return storage;
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Extracts `{ name, equipment }` from an MWI `profile_shared` WebSocket payload or Fiber profile object.
+ * Normalizes `wearableItemMap` entries (`{ itemHrid, enhancementLevel, itemLocationHrid }`, including `two_hand`).
+ */
+export function extractProfileSharedEquipment(
+  payload: unknown,
+): { name: string; equipment: EquippedGearSnapshot } | null {
+  if (!isPlainRecord(payload)) return null;
+  if (typeof payload.type === 'string' && payload.type !== 'profile_shared') return null;
+
+  const profile = isPlainRecord(payload.profile) ? payload.profile : payload;
+  const sharable = isPlainRecord(profile.sharableCharacter) ? profile.sharableCharacter : null;
+  const charObj = isPlainRecord(profile.character) ? profile.character : null;
+  const name =
+    nonEmptyStr(sharable?.name) ??
+    nonEmptyStr(charObj?.name) ??
+    nonEmptyStr(profile.name) ??
+    nonEmptyStr(payload.name);
+  if (!name) return null;
+
+  const rawWearables = profile.wearableItemMap ?? payload.wearableItemMap;
+  if (!rawWearables || typeof rawWearables !== 'object') return null;
+
+  const fallbackList = Array.isArray(rawWearables)
+    ? rawWearables
+    : rawWearables instanceof Map
+      ? Array.from(rawWearables.values())
+      : Object.values(rawWearables as Record<string, unknown>);
+  const equipment = parseCharacterEquipmentMap(
+    Array.isArray(rawWearables) ? null : rawWearables,
+    fallbackList,
+  );
+  if (Object.keys(equipment.slots).length === 0) return null;
+  return { name, equipment };
+}
+
+function hydrateAllyGearCache(storage: Storage | null): void {
+  if (hydratedAllyGearStorage === storage) return;
+  hydratedAllyGearStorage = storage;
+  allyGearLru.clear();
+  if (!storage) return;
+  try {
+    const raw = storage.getItem(ALLY_GEAR_CACHE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return;
+    for (const row of parsed) {
+      if (!Array.isArray(row) || typeof row[0] !== 'string' || !Array.isArray(row[1])) continue;
+      const key = row[0].trim().toLowerCase();
+      if (!key) continue;
+      const mapObj: Record<string, { itemHrid: string; enhancementLevel: number }> = {};
+      for (const item of row[1]) {
+        if (!Array.isArray(item) || typeof item[0] !== 'string' || typeof item[1] !== 'string') continue;
+        const hrid = item[1].startsWith('/') ? item[1] : `/items/${item[1]}`;
+        const enh = typeof item[2] === 'number' && Number.isFinite(item[2]) ? Math.max(0, Math.floor(item[2])) : 0;
+        mapObj[item[0]] = { itemHrid: hrid, enhancementLevel: enh };
+      }
+      const eq = parseCharacterEquipmentMap(mapObj);
+      if (Object.keys(eq.slots).length > 0) {
+        allyGearLru.delete(key);
+        allyGearLru.set(key, eq);
+      }
+    }
+    while (allyGearLru.size > ALLY_GEAR_CACHE_MAX_ENTRIES) {
+      const oldest = allyGearLru.keys().next().value;
+      if (oldest === undefined) break;
+      allyGearLru.delete(oldest);
+    }
+  } catch {
+    // Ignore corrupt or unavailable localStorage
+  }
+}
+
+function persistAllyGearCache(storage: Storage | null): void {
+  if (!storage) return;
+  try {
+    const rows: [string, [string, string, number][]][] = [];
+    for (const [key, eq] of allyGearLru.entries()) {
+      const entries: [string, string, number][] = [];
+      for (const [slotId, item] of Object.entries(eq.slots)) {
+        if (!item) continue;
+        entries.push([slotId, item.itemHrid.replace(/^\/items\//, ''), item.enhancementLevel]);
+      }
+      if (entries.length > 0) rows.push([key, entries]);
+    }
+    storage.setItem(ALLY_GEAR_CACHE_KEY, JSON.stringify(rows));
+  } catch {
+    // Ignore storage quota or sandbox errors
+  }
+}
+
+export function cacheAllyEquipment(
+  name: string,
+  equipment: EquippedGearSnapshot,
+  storage?: Storage | null,
+): boolean {
+  const key = name.trim().toLowerCase();
+  if (!key || Object.keys(equipment.slots).length === 0) return false;
+  const st = resolveAllyGearStorage(storage);
+  hydrateAllyGearCache(st);
+  allyGearLru.delete(key);
+  allyGearLru.set(key, equipment);
+  while (allyGearLru.size > ALLY_GEAR_CACHE_MAX_ENTRIES) {
+    const oldest = allyGearLru.keys().next().value;
+    if (oldest === undefined) break;
+    allyGearLru.delete(oldest);
+  }
+  persistAllyGearCache(st);
+  return true;
+}
+
+export function getCachedAllyEquipment(
+  name: string | null | undefined,
+  storage?: Storage | null,
+): EquippedGearSnapshot | null {
+  if (!name) return null;
+  const key = name.trim().toLowerCase();
+  if (!key) return null;
+  const st = resolveAllyGearStorage(storage);
+  hydrateAllyGearCache(st);
+  const hit = allyGearLru.get(key);
+  if (!hit) return null;
+  allyGearLru.delete(key);
+  allyGearLru.set(key, hit);
+  return hit;
+}
+
+export function clearAllyGearCache(storage?: Storage | null): void {
+  const st = resolveAllyGearStorage(storage);
+  allyGearLru.clear();
+  hydratedAllyGearStorage = undefined;
+  if (st) {
+    try {
+      st.removeItem?.(ALLY_GEAR_CACHE_KEY);
+    } catch {
+      // Ignore storage error
+    }
+  }
+}
+
+export function ingestProfileSharedPayload(
+  payload: unknown,
+  storage?: Storage | null,
+): { name: string; equipment: EquippedGearSnapshot } | null {
+  const parsed = extractProfileSharedEquipment(payload);
+  if (!parsed) return null;
+  cacheAllyEquipment(parsed.name, parsed.equipment, storage);
+  return parsed;
+}
+
+const hookedWsPrototypes = new WeakSet<object>();
+const observedWsInstances = new WeakSet<object>();
+
+function handlePassiveProfileMessage(ev: Event): void {
+  try {
+    const data = (ev as MessageEvent).data;
+    if (typeof data !== 'string' || !data.includes('"profile_shared"')) return;
+    ingestProfileSharedPayload(JSON.parse(data));
+  } catch {
+    // Strictly read-only passive observer: never throw into host WS loop
+  }
+}
+
+/**
+ * Installs a lightweight, strictly read-only passive WebSocket message observer
+ * that captures incoming `profile_shared` frames into the ally equipment LRU cache.
+ */
+export function installPassiveProfileWsObserver(): void {
+  try {
+    if (typeof WebSocket === 'undefined' || !WebSocket.prototype) return;
+    const proto = WebSocket.prototype as unknown as Record<string, unknown>;
+    if (hookedWsPrototypes.has(proto)) return;
+    const origAdd = proto.addEventListener;
+    if (typeof origAdd !== 'function') return;
+    hookedWsPrototypes.add(proto);
+
+    const attachOnce = (ws: object): void => {
+      if (!ws || typeof ws !== 'object' || observedWsInstances.has(ws)) return;
+      observedWsInstances.add(ws);
+      try {
+        (origAdd as (...args: unknown[]) => unknown).call(ws, 'message', handlePassiveProfileMessage);
+      } catch {
+        // Ignore non-EventTarget mocks
+      }
+    };
+
+    proto.addEventListener = function (this: object, ...args: unknown[]): unknown {
+      attachOnce(this);
+      return (origAdd as (...a: unknown[]) => unknown).apply(this, args);
+    };
+
+    const onmsgDesc = Object.getOwnPropertyDescriptor(proto, 'onmessage');
+    if (onmsgDesc?.set && onmsgDesc.configurable !== false) {
+      Object.defineProperty(proto, 'onmessage', {
+        ...onmsgDesc,
+        set(this: object, fn: unknown) {
+          attachOnce(this);
+          onmsgDesc.set!.call(this, fn);
+        },
+      });
+    }
+  } catch {
+    // Ignore frozen or restricted WebSocket prototypes
+  }
+}
+
+/**
+ * Matches the local player's index in `combat.allies` by case-insensitive trimmed `characterName`,
+ * falling back to `0` only when self name is unavailable (empty or generic `'Adventurer'`).
+ */
+export function resolveSelfAllyIndex(
+  allies: readonly Pick<CombatActor, 'name'>[],
+  characterName: string | null | undefined,
+): number {
+  if (allies.length === 0) return -1;
+  const selfKey = (characterName ?? '').trim().toLowerCase();
+  if (selfKey && selfKey !== 'adventurer') {
+    const matched = allies.findIndex((a) => a.name.trim().toLowerCase() === selfKey);
+    if (matched >= 0) return matched;
+    if (allies.length === 1 && /^hero\s+\d+$/i.test(allies[0].name.trim())) return 0;
+    return -1;
+  }
+  return 0;
 }
 
 /**
@@ -1481,6 +1726,15 @@ export function extractGameCoreState(candidate: unknown): FiberSnapshot | null {
   const personalBuffs = extractPersonalBuffsFromObject(stateObj);
   if (personalBuffs.length > 0) {
     snapshot.personalBuffs = personalBuffs;
+  }
+
+  // 5. Open sharedProfile / characterProfile in React Fiber state (passive capture)
+  for (const cand of [stateObj.sharedProfile, stateObj.characterProfile, stateObj.viewedProfile, stateObj.profile]) {
+    const shared = extractProfileSharedEquipment(cand);
+    if (shared) {
+      snapshot.sharedProfileEquipment = shared;
+      break;
+    }
   }
 
   return Object.keys(snapshot).length > 0 ? snapshot : null;
@@ -2541,6 +2795,7 @@ export class MwiStateMirror {
   public start(): void {
     if (this.running) return;
     this.running = true;
+    installPassiveProfileWsObserver();
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', this.handleVisibilityChange);
     }
@@ -2940,6 +3195,17 @@ export class MwiStateMirror {
       labyrinth,
     });
 
+    const eqDiff = (a?: EquipmentState | null, p?: EquipmentState | null): boolean => {
+      if (Boolean(a) !== Boolean(p)) return true;
+      if (!a || !p) return false;
+      return (
+        a.maxEnhancement !== p.maxEnhancement ||
+        a.weaponEnhancement !== p.weaponEnhancement ||
+        Object.keys(a.slots).length !== Object.keys(p.slots).length ||
+        a.slots.main_hand?.itemHrid !== p.slots.main_hand?.itemHrid ||
+        a.slots.body?.itemHrid !== p.slots.body?.itemHrid
+      );
+    };
     const actorDiff = (a: CombatActor, p?: CombatActor): boolean =>
       !p ||
       a.id !== p.id ||
@@ -2950,7 +3216,8 @@ export class MwiStateMirror {
       a.damageSplatCounter !== p.damageSplatCounter ||
       a.criticalDamageSplatCounter !== p.criticalDamageSplatCounter ||
       a.avatarHrid !== p.avatarHrid ||
-      a.avatarOutfitHrid !== p.avatarOutfitHrid;
+      a.avatarOutfitHrid !== p.avatarOutfitHrid ||
+      eqDiff(a.equipment, p.equipment);
     const actorsChanged =
       next.combat.allies.some((a, i) => actorDiff(a, this.state.combat.allies[i])) ||
       next.combat.enemies.some((e, i) => actorDiff(e, this.state.combat.enemies[i]));
@@ -3276,6 +3543,9 @@ export class MwiStateMirror {
         : rawFiber;
     this.lastRecentLootCounter =
       typeof fiber?.recentLootCounter === 'number' ? fiber.recentLootCounter : null;
+    if (fiber?.sharedProfileEquipment) {
+      cacheAllyEquipment(fiber.sharedProfileEquipment.name, fiber.sharedProfileEquipment.equipment);
+    }
 
     // Priority 2: DOM action bar text & attributes
     const domActionHrid =
@@ -3560,9 +3830,31 @@ export class MwiStateMirror {
             equipment,
           )
         : null;
-    const finalAllies: CombatActor[] = resolvedAllies.length
+    const fullEquipment: EquipmentState = fiber?.equipment ?? INITIAL_EQUIPMENT_STATE;
+    const rawFinalAllies: CombatActor[] = resolvedAllies.length
       ? resolvedAllies
       : (fallback?.allies ?? []);
+    const selfAllyIdx = resolveSelfAllyIndex(rawFinalAllies, characterName);
+    const finalAllies: CombatActor[] = rawFinalAllies.map((ally, idx) => {
+      if (idx === selfAllyIdx) {
+        return ally.equipment ? ally : { ...ally, equipment: fullEquipment };
+      }
+      const cachedEq = ally.equipment ?? getCachedAllyEquipment(ally.name);
+      if (!cachedEq) return ally;
+      const mainHrid = cachedEq.slots.main_hand?.itemHrid;
+      const inferredStyle = mainHrid ? classifyCombatStyle(mainHrid) : null;
+      return {
+        ...ally,
+        equipment: cachedEq,
+        ...(ally.weaponEnhancement === undefined && cachedEq.weaponEnhancement > 0
+          ? { weaponEnhancement: cachedEq.weaponEnhancement }
+          : {}),
+        ...(mainHrid ? { weaponTier: classifyWeaponTier(mainHrid) } : {}),
+        ...(ally.combatStyle === 'slash' && inferredStyle && inferredStyle !== 'slash'
+          ? { combatStyle: inferredStyle }
+          : {}),
+      };
+    });
     const finalEnemies: CombatActor[] = resolvedEnemies.length
       ? resolvedEnemies
       : isLabCombat && labyrinth.monsterId
@@ -3593,7 +3885,6 @@ export class MwiStateMirror {
     const recentXp = readXpDeltas(this.root);
 
     const targetSlug = extractTargetSlug(actionHrid);
-    const fullEquipment: EquipmentState = fiber?.equipment ?? INITIAL_EQUIPMENT_STATE;
     const targetItemHrid = resolveTargetItemHrid({
       primaryItemHash,
       actionHrid,

@@ -21,6 +21,7 @@ import {
 import { normalizeMonsterSlug } from '../assets/monster-pixel-atlas.ts';
 import {
   classifyCombatStyle,
+  resolveSelfAllyIndex,
   type CombatActionEvent,
   type CombatActor,
   type CombatEvent,
@@ -1575,13 +1576,15 @@ export class BossArenaScene implements SceneInstance {
 
     if (useMultiActor) {
       // Allies on left
+      const selfAllyIdx = resolveSelfAllyIndex(allies, state.characterName);
       allies.forEach((ally, idx) => {
+        const isSelf = idx === selfAllyIdx;
         const slot = allySlots[Math.min(idx, allySlots.length - 1)];
         const anim = this.actorAnims.get(ally.id);
-        const atkT = Math.max(anim?.attackTimer ?? 0, idx === 0 ? this.playerAttackTimer : 0);
-        const hurtT = Math.max(anim?.hurtTimer ?? 0, idx === 0 ? this.playerHurtTimer : 0);
-        const hitFlashT = Math.max(anim?.hitFlashTimer ?? 0, idx === 0 ? this.playerHitFlashTimer : 0);
-        const recoilT = Math.max(anim?.recoilTimer ?? 0, idx === 0 ? this.playerRecoilTimer : 0);
+        const atkT = Math.max(anim?.attackTimer ?? 0, isSelf ? this.playerAttackTimer : 0);
+        const hurtT = Math.max(anim?.hurtTimer ?? 0, isSelf ? this.playerHurtTimer : 0);
+        const hitFlashT = Math.max(anim?.hitFlashTimer ?? 0, isSelf ? this.playerHitFlashTimer : 0);
+        const recoilT = Math.max(anim?.recoilTimer ?? 0, isSelf ? this.playerRecoilTimer : 0);
         const [lungeX, lungeY] = this.computeStyleLunge(ally.combatStyle, atkT, true);
         const recoilX = ally.alive && recoilT > 0 ? -3 : 0;
         const capeTint = ALLY_CAPE_TINTS[idx % ALLY_CAPE_TINTS.length];
@@ -1599,15 +1602,20 @@ export class BossArenaScene implements SceneInstance {
             const scaleY = ally.alive ? 1 : 0.72;
             const isAtk = ally.alive && atkT > 0;
             const prefix = getHeroSpritePrefixForStyle(ally.combatStyle);
-            const allyAvatarHrid = idx === 0 ? (ally.avatarHrid ?? state.avatarHrid) : ally.avatarHrid;
-            const allyOutfitHrid = idx === 0 ? (ally.avatarOutfitHrid ?? state.avatarOutfitHrid) : ally.avatarOutfitHrid;
+            const allyAvatarHrid = isSelf ? (ally.avatarHrid ?? state.avatarHrid) : ally.avatarHrid;
+            const allyOutfitHrid = isSelf ? (ally.avatarOutfitHrid ?? state.avatarOutfitHrid) : ally.avatarOutfitHrid;
+            const allyEquipment = ally.equipment ?? (isSelf ? state.equipment : null);
+            const canRenderPaperDoll =
+              isSelf ||
+              (options?.appearanceMode === 'cosmetic' && Boolean(allyAvatarHrid || allyOutfitHrid)) ||
+              Boolean(allyEquipment);
             const drewPaperDoll =
-              (idx === 0 || (options?.appearanceMode === 'cosmetic' && Boolean(allyAvatarHrid || allyOutfitHrid))) &&
+              canRenderPaperDoll &&
               renderPaperDollHero(b, {
                 x: px,
                 y: py,
                 elapsed: t,
-                equipment: idx === 0 ? state.equipment : null,
+                equipment: allyEquipment,
                 itemAtlas,
                 paperDollAtlas: options?.paperDollAtlas ?? null,
                 appearanceMode: options?.appearanceMode,
@@ -1623,7 +1631,8 @@ export class BossArenaScene implements SceneInstance {
                 bannerMode,
                 combatLean: true,
                 isHurt: ally.alive && (hurtT > 0 || recoilT > 0),
-                weaponEnhancementOverride: idx === 0 ? undefined : (ally.weaponEnhancement ?? 0),
+                weaponEnhancementOverride:
+                  isSelf || allyEquipment ? undefined : (ally.weaponEnhancement ?? 0),
               });
 
             if (drewPaperDoll) {

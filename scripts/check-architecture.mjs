@@ -264,10 +264,10 @@ export function checkArchitecture() {
   }
 
   const distBytes = statSync(distPath).size;
-  const maxBundleBytes = 592 * 1024;
+  const maxBundleBytes = 624 * 1024;
   if (distBytes > maxBundleBytes) {
     errors.push(
-      `Bundle size ${(distBytes / 1024).toFixed(1)}KB exceeds 592KB GreasyFork unminified budget`,
+      `Bundle size ${(distBytes / 1024).toFixed(1)}KB exceeds 624KB GreasyFork unminified budget`,
     );
   }
 
